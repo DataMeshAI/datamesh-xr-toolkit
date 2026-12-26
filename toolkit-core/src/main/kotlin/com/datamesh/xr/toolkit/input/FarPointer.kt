@@ -78,8 +78,8 @@ public data class FarPointerResult(
  *    block what is behind them. Hits from behind a face are ignored.
  *  - Hover: the enabled button under the ray is NEAR with proximity 1.
  *  - A pinch that STARTS on an enabled button presses it (PRESSED, depth 1), unless within
- *    [FarPointerConfig.debounceMs] of the previous click. A pinch already held when the ray arrives does nothing until
- *    it is released.
+ *    [FarPointerConfig.debounceMs] of the previous click. A pinch already held when the ray arrives (or at the first
+ *    update, or across [reset]) does nothing until it is released.
  *  - Releasing the pinch while the ray is still on the pressed button clicks it, once.
  *  - The ray leaving the pressed button, losing the ray or the hand, or a changed button list cancels the press: no
  *    click. Moving targets (a pose change) do not cancel.
@@ -92,7 +92,8 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
     private val handRay = HandRay(config.ray)
     private val pinch = PinchRecognizer(config.pinch)
     private var layout: List<List<PokeButton>> = emptyList()
-    private var wasPinching = false
+    // Starts true so a pinch already held at the first update (or after reset) must be released before it can press.
+    private var wasPinching = true
     private var pressed: Pair<Int, Int>? = null
     private var lastClickMs: Long? = null
 
@@ -133,8 +134,11 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
         return FarPointerResult(results, ray, hit, pinching)
     }
 
-    /** Drops any press in progress (no click) and the ray smoothing, for example when the targets hide. */
-    public fun reset() { pressed = null; handRay.reset() }
+    /**
+     * Drops any press in progress (no click) and the ray smoothing, for example when the targets hide. A pinch held
+     * across the reset must be released before it can press again.
+     */
+    public fun reset() { pressed = null; wasPinching = true; handRay.reset() }
 
     private fun debouncing(timeMs: Long) = lastClickMs?.let { timeMs - it < config.debounceMs } == true
 

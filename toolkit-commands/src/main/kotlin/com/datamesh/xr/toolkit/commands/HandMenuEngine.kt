@@ -43,7 +43,8 @@ import com.datamesh.xr.toolkit.solvers.HandConstraintSolver
  * @param smoothingHalfLifeMs how quickly the menu follows the hand: after this long it has moved half of the way.
  * @param farSelect the far-pointer tuning to enable far select with, or null (the default) for poke only.
  * @param pokeWinsWithinM how close (metres) the poking fingertip, over the menu's face (or within 1 cm of its edges),
- *   must be to the face to suspend far select. The default is the poke's near distance plus 2 cm.
+ *   must be to the face to suspend far select. The default is the poke's near distance plus 2 cm; keep it above
+ *   [PokeConfig.nearDistanceM], or the poke glow is lost between the two.
  */
 public class HandMenuEngine(
     palmUp: PalmUpConfig = PalmUpConfig(),

@@ -283,7 +283,7 @@ public class SimulatedHandSource(
      */
     private fun aimingPose(side: HandSide, worldPoint: Vec3, pinch: Float): SimPose {
         val head = head()
-        val knuckleInPalm = SimHandModel.local(side, FingerCurls.AIMING).getValue(HandJoint.INDEX_PROXIMAL).position
+        val knuckleInPalm = SimHandModel.joints(side, Pose3(), FingerCurls.AIMING).getValue(HandJoint.INDEX_PROXIMAL).position
         var knuckle = head.transformPoint(mirror(side, Vec3(0.15f, -0.25f, -0.45f)))
         var dir = Vec3.FORWARD
         repeat(12) {

@@ -12,8 +12,7 @@ Android XR gives 2D panels (`SpatialPanel` content) hand-ray and pinch input on 
 rebuild that:
 
 - **System input on panels.** A pinch on a panel clicks Compose `clickable`s, including `PressableButton` (it is a
-  `clickable` with `Role.Button`). The system draws its own ray. The toolkit does not see that input, so it draws no
-  hover glow for it.
+  `clickable` with `Role.Button`). The toolkit does not see that input, so it draws no hover glow for it.
 - **The toolkit's far pointer** is for targets whose hit test the toolkit owns:
   - the hand menu's button rectangles (`HandMenuLayout`), when far select is on;
   - app-defined targets that the system does not make interactive: SceneCore entities, or regions of a panel that
@@ -29,17 +28,17 @@ A button must never fire twice from one pinch (the system's click plus the toolk
 1. **Never register a target that already gets system input.** Compose buttons on an interactive `SpatialPanel` are
    clicked by the system. Do not also give them to a `FarPointer`.
 2. **Far select on the hand menu is opt-in and off by default** (`HandMenuEngine(farSelect = null)`). Turn it on
-   (`farSelect = FarPointerConfig()`) only when the menu's panel does not get the system's ray and pinch. For
-   example, when you draw the menu somewhere the system does not route input to, when you have turned system input
-   off for that panel, or in the simulator and tests. With far select off, the hand menu is poked, and a pinch from
-   a distance reaches it only through the system (if its panel is interactive).
+   (`farSelect = FarPointerConfig()`) only when the menu's panel does not get the system's ray and pinch: for
+   example, when you draw the menu somewhere the system does not route input to, or in the simulator and tests.
+   With far select off, the hand menu is poked. A pinch from a distance reaches it only through the system, if its
+   panel receives system input.
 3. **Poke wins over far select.** While the poking hand's index tip is over the menu and within
    `pokeWinsWithinM` (default 7 cm, the poke's near distance plus 2 cm) of its face, far select is suspended, and a
    far press in progress is cancelled. A fingertip push therefore never also produces a far click.
 
-Why off by default: the usual way to show a hand menu on a device is a `SpatialPanel` with `HandMenu` inside. Its
-buttons are system-clickable there. Turning far select on by default would double-fire on exactly that common setup.
-The cost of leaving it off is only the toolkit's hover glow on pinch, which the system's own ray feedback replaces.
+Why off by default: if the menu is drawn as `HandMenu` inside a panel that receives system input, its buttons are
+already pinch-clickable through the system. Far select on by default would fire them twice in that setup. Leaving it
+off costs only the toolkit's hover glow on a far pinch.
 
 ## HandRay
 
@@ -138,4 +137,5 @@ These were checked with unit tests and the simulator only:
 
 - Ray steadiness and the MRTK3 pivot defaults with real ARCore hand joints.
 - Pinch thresholds on real hands.
-- How the system's own panel input coexists with the toolkit's pointer in one scene.
+- How the system's own panel input coexists with the toolkit's pointer in one scene: whether the system draws its
+  own ray and feedback there, and which panels receive system input in a given setup.

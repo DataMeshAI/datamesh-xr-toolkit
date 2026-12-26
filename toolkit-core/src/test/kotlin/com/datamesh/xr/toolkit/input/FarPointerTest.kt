@@ -75,6 +75,16 @@ class FarPointerTest {
         assertEquals(0 to 0, p.step(onA, false).clicked)
     }
 
+    @Test fun aPinchHeldAtTheFirstUpdateOrAcrossAResetDoesNothing() {
+        val p = FarPointer()
+        assertEquals(PressPhase.NEAR, p.step(onA, true).targets[0].visuals[0].phase)
+        assertNull(p.step(onA, false).clicked)
+        p.step(onA, true) // a fresh pinch presses
+        p.reset()
+        assertEquals(PressPhase.NEAR, p.step(onA, true).targets[0].visuals[0].phase)
+        assertNull(p.step(onA, false).clicked)
+    }
+
     @Test fun losingTheRayCancelsAndIsNotARelease() {
         val p = FarPointer()
         p.step(onA, false); p.step(onA, true)

@@ -94,6 +94,20 @@ class HandMenuFarSelectTest {
         assertTrue(engine.run(300).clicks.isEmpty())
     }
 
+    @Test fun aPinchHeldBeforeTheMenuAppearsDoesNotClick() {
+        val engine = HandMenuEngine(farSelect = FarPointerConfig())
+        // Find where button 1 will be, then start over with the right hand already aimed there and pinched.
+        val (centre, _) = engine.menuUp(1)
+        sim.hide(HandSide.LEFT); engine.run(1_500)
+        sim.aimAt(HandSide.RIGHT, centre); sim.pinch(HandSide.RIGHT, true); engine.run(400)
+        sim.palmUp(HandSide.LEFT)
+        val shown = engine.run(900)
+        assertTrue(shown.last.shown)
+        assertTrue("never pressed", shown.states.none { s -> s.visuals.any { it.phase == PressPhase.PRESSED } })
+        sim.pinch(HandSide.RIGHT, false)
+        assertTrue(engine.run(300).clicks.isEmpty())
+    }
+
     @Test fun hidingTheMenuDropsTheFarState() {
         val engine = HandMenuEngine(farSelect = FarPointerConfig())
         val (centre, _) = engine.menuUp(1)

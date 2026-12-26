@@ -28,9 +28,12 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Renders [FarPinchDemo] to PNGs on the JVM (Robolectric native graphics), as [GalleryShotTest] does: the auto-play
- * loop runs on the simulator's clock and is captured twice, about 2.85 s in ("Confirm" selected, the second panel
- * button pinched) and about 7.15 s in (the ray pinching a hand-menu button). One activity for both: the simulator's
- * timing is only reliable for the first activity in a test JVM. Checks that it renders content; no golden images.
+ * loop runs on the simulator's clock and is captured about 2.85 s in ("Confirm" selected, the second panel button
+ * pinched), 7.15 s in (the ray pinching a hand-menu button) and 8.7 s in (after the loop wrapped: the hand-menu
+ * command selected, the first panel button about to be pinched again). One activity for all three: when this class
+ * built a second activity, that one rendered without simulated hands (observed; likely the first one's ticker still
+ * running). Checks that
+ * it renders content; no golden images.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,7 +42,8 @@ class FarPinchShotTest {
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun panelAndHandMenu() {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
         activity.setContent { Box(Modifier.size(720.dp, 900.dp).background(Color.Black)) { FarPinchDemo() } }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()
@@ -49,6 +53,11 @@ class FarPinchShotTest {
         val root: View = activity.findViewById(android.R.id.content)
         runTo(2_850); shoot(root, "far-pinch-demo.png")
         runTo(7_150); shoot(root, "far-pinch-hand-menu.png")
+        runTo(8_700); shoot(root, "far-pinch-loop.png")
+        // Stop the simulator's ticker and let its last resumptions run, so no work is left in flight for the next test
+        // class in this JVM (a dispatch cut off by Robolectric's reset stalls later Compose effects).
+        controller.pause().stop().destroy()
+        repeat(5) { Thread.sleep(50); looper.idleFor(Duration.ofMillis(50)) }
     }
 
     private fun shoot(root: View, name: String) {
