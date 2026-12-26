@@ -55,6 +55,7 @@ Before 1.0, minor versions may contain breaking API changes.
   - A far-pinch screen: a panel 1.5 m away and the hand menu, selected by the simulated hand's ray and pinch, in a
     loop that plays on its own.
   - A Themes tab with every preset on black, grey or a stand-in room; the Voice tab uses toolkit-voice.
+  - `PinchToPlaceTest`: the simulated hand's ray and pinch driving tap to place end to end.
 
 ## [0.1.0] - unreleased
 

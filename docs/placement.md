@@ -92,6 +92,22 @@ tap.confirm(nowMs)
 tap.update(nowMs)?.let { showContentAt(it, dimmed = tap.tracking != AnchorTracking.TRACKING) }
 ```
 
+### Pinch to place
+
+With [far interaction](far-interaction.md), the hand ray aims and the start of a pinch confirms. Confirm on the
+frame the pinch starts, not while it is held, so a pinch already held when placing begins does nothing:
+
+```kotlin
+val ray = HandRay(); val pinch = PinchRecognizer(); var wasPinching = true
+// every frame:
+ray.update(frame.right, frame.head, frame.timeMs)?.let { tap.aim(it) }
+val pinching = pinch.update(frame.right)
+if (pinching && !wasPinching) tap.confirm(frame.timeMs)
+wasPinching = pinching
+```
+
+`PinchToPlaceTest` in the sample runs exactly this against the simulated hand and a simulated floor.
+
 ## Sample
 
 The sample's **Placement** tab shows a room from above with no XR session (`InMemoryWorldAnchors`). A simulated head

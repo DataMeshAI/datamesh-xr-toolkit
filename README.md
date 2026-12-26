@@ -1,8 +1,9 @@
 # DataMesh XR Toolkit
 
 Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpack Compose, Jetpack XR): hand input
-and gesture recognizers, placement solvers, a hand menu, pressable buttons, near menus, dialogs and themes, plus a hand
-simulator so all of it can be developed and tested without a headset. The design is inspired by
+and gesture recognizers (palm up, poke, far pinch), placement (follow, pin, world anchors, tap to place), a hand menu,
+pressable buttons, controls, near menus, dialogs, a pluggable voice layer and themes, plus a hand simulator so all of
+it can be developed and tested without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity).
 
 > **Status: 0.1 (pre-release).** The API may change between 0.x versions. Default thresholds are starting points:
@@ -28,7 +29,8 @@ This toolkit fills that layer, with three priorities:
 
 - Android XR only (Jetpack XR 1.0, `minSdk` 30). No Unity, Godot or other platforms.
 - Input the system already provides, such as ray and pinch on 2D panels, is not re-implemented. The toolkit adds what
-  the system lacks: palm-up hand menus, fingertip poke, solvers and voice-first commands.
+  the system lacks: palm-up hand menus, fingertip poke, far pinch on targets the toolkit hit-tests itself (see
+  [far interaction](docs/far-interaction.md) for the boundary), solvers and voice-first commands.
 - Not a port of MRTK3. There is no keyboard, profiler or editor tooling.
 
 ## Install
@@ -131,7 +133,8 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 ```
 
 - **Keyboard** (emulator): forward key-down events to `SimKeyboard.handle(keyCode, hands)`. H toggles palm up / away,
-  J points, the arrows and I / K / U / O move the fingertip, 0 hides both hands.
+  J points, F aims a far ray and P toggles a pinch, the arrows and I / K / U / O move the fingertip, 0 hides both
+  hands.
 - **adb**: parse text with `SimCommand.parse("palm_up:left")` from a broadcast receiver in your debug build, then
   `apply(hands)`. The grammar is in [docs/sim.md](docs/sim.md).
 - **Tests**: pass a virtual clock and step it; see `HandMenuEngineTest`.
@@ -142,24 +145,24 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 
 - **Gallery**: every component in both presets and every press state.
 - **Hand menu**: the simulated hand driving the real engine, seen through a perspective view.
-- **Voice**: one command list shown as a dock and a hand menu and run by voice (the platform `SpeechRecognizer`,
-  or typed text when the device has none). No backend is needed.
+- **Voice**: one command list shown as a dock and a hand menu and run by voice (toolkit-voice with the platform
+  `SpeechRecognizer`, or typed text when the device has none). No backend is needed.
+- **Placement**: a near menu that follows and can be pinned, tap to place on simulated surfaces, world-locked content.
+- **Far pinch**: a simulated hand's ray and pinch selecting buttons on a far panel and on the hand menu.
+- **Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
+- **Controls**: toggle, checkbox, switch, slider, list and progress in each preset, operable by touch and by typed
+  voice phrases.
+
+The Placement and Far pinch screens play a loop on their own, so they can be recorded hands-free.
 
 ## Roadmap
 
-Planned for the releases after 0.1, in rough priority order. Feedback decides the order.
+Feedback decides the order.
 
-**Next**
-
-- **Far pinch**: connect the existing pinch recognizer to the toolkit's own 3D elements and the hand menu. 2D panels
-  keep the system's input.
-- **Pin and anchor**: pin the near menu in space or let it follow; anchor content in the world with ARCore anchors;
-  tap to place.
-- **More controls**: toggle, checkbox, slider, scrolling list and progress bar, all usable by poke, pinch and voice.
-- **Pluggable voice layer**: swap the recognition engine (platform `SpeechRecognizer`, an offline engine, or your own)
-  behind one interface.
-- **Accessibility**: TalkBack semantics, minimum target sizes and a high-contrast theme.
-- **Theme presets**: separate additive (optical see-through) and passthrough presets, and easier custom themes.
+**Done since 0.1** (in [Unreleased](CHANGELOG.md)): far pinch, near-menu pin and follow, world anchors and tap to
+place, toggle / checkbox / switch / slider / list / progress controls, the pluggable voice layer (with an optional
+Vosk engine), TalkBack semantics and minimum target sizes, and the High-contrast and Passthrough presets. All of it
+is verified with unit tests and the simulator; thresholds still need tuning on devices.
 
 **Later, on demand**
 
