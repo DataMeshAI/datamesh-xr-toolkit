@@ -393,6 +393,27 @@ public final class com/datamesh/xr/toolkit/math/Quat$Companion {
 	public static synthetic fun lookRotation$default (Lcom/datamesh/xr/toolkit/math/Quat$Companion;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Quat;
 }
 
+public final class com/datamesh/xr/toolkit/math/Ray3 {
+	public static final field Companion Lcom/datamesh/xr/toolkit/math/Ray3$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun at (F)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Ray3;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Ray3;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getOrigin ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public final fun intersectPlane (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Ljava/lang/Float;
+	public final fun toLocal (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Ray3;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/math/Ray3$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Ray3;
+}
+
 public final class com/datamesh/xr/toolkit/math/RectDp {
 	public fun <init> (FFFF)V
 	public final fun component1 ()F

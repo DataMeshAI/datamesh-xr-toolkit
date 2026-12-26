@@ -165,3 +165,36 @@ public data class Pose3(val position: Vec3 = Vec3.ZERO, val rotation: Quat = Qua
     /** The local +X axis in the parent frame. */
     public val right: Vec3 get() = rotation.rotate(Vec3.RIGHT)
 }
+
+/**
+ * A ray: a start point and a direction, in some frame (usually ActivitySpace). Used by far pointing (a hand ray) and
+ * placement (tap to place).
+ *
+ * @property origin where the ray starts.
+ * @property direction where it points; unit length when built with [of].
+ */
+public data class Ray3(val origin: Vec3, val direction: Vec3) {
+    /** The point [t] along the ray (metres when [direction] is unit length). */
+    public fun at(t: Float): Vec3 = origin + direction * t
+
+    /**
+     * The distance along the ray to the plane through [point] with normal [normal], or null when the ray runs parallel
+     * to the plane or the plane is behind the origin. Either side of the plane counts.
+     */
+    public fun intersectPlane(point: Vec3, normal: Vec3): Float? {
+        val denom = direction dot normal
+        if (kotlin.math.abs(denom) < 1e-6f) return null
+        val t = ((point - origin) dot normal) / denom
+        return t.takeIf { it >= 0f }
+    }
+
+    /** This ray expressed in the local frame of [pose] (for example a panel's), from the parent frame. */
+    public fun toLocal(pose: Pose3): Ray3 =
+        Ray3(pose.inverseTransformPoint(origin), pose.rotation.inverse().rotate(direction))
+
+    /** Construction helpers. */
+    public companion object {
+        /** A ray from [origin] along [direction], normalised. */
+        public fun of(origin: Vec3, direction: Vec3): Ray3 = Ray3(origin, direction.normalized())
+    }
+}

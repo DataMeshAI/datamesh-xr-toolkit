@@ -255,6 +255,17 @@ public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrTargetSize {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/ui/XrTargetSize;
+	public final fun getMinimum-D9Ej5fM ()F
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrTargetSizeKt {
+	public static final fun xrMinTargetSize-3ABfNKs (Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+	public static synthetic fun xrMinTargetSize-3ABfNKs$default (Landroidx/compose/ui/Modifier;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrWidgetsKt {
 	public static final fun XrPageDots (IILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrSlate (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V

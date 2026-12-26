@@ -32,6 +32,7 @@ preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for 
 | `XrPageDots(page, count)` | A page indicator |
 | `CommandDock(commands, cardWidth)` | The fixed dock presenter (Additive look) |
 | `Modifier.xrGlass(fill, shape, colors)` / `Modifier.glass(color)` | The luminous-edge surface |
+| `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
 
 The library ships no UI strings: every label comes from your commands and arguments. It ships no icons either; the
 sample uses Material Symbols.

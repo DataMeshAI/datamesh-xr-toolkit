@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.sample
 
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -13,8 +14,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,9 +24,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.theme.AdditiveColors
 
-/** The sample: a component gallery, a simulated-hand hand-menu demo and a voice-command demo. */
+/** One screen of the sample: a tab [label] and its [content]. */
+internal class SampleTab(@StringRes val label: Int, val content: @Composable (Modifier) -> Unit)
+
+/** The sample's screens, one line each, in tab order. */
+internal val SampleTabs: List<SampleTab> = listOf(
+    SampleTab(R.string.tab_gallery) { ComponentGallery(it) },
+    SampleTab(R.string.tab_hand_menu) { HandMenuDemo(it) },
+    SampleTab(R.string.tab_voice) { VoiceDemo(it) },
+)
+
+/** The sample: one tab per screen in [SampleTabs]. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,16 +46,12 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = Color.Black) {
                     var tab by rememberSaveable { mutableIntStateOf(0) }
                     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-                        TabRow(selectedTabIndex = tab) {
-                            listOf(R.string.tab_gallery, R.string.tab_hand_menu, R.string.tab_voice).forEachIndexed { i, label ->
-                                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label)) })
+                        ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
+                            SampleTabs.forEachIndexed { i, t ->
+                                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) })
                             }
                         }
-                        when (tab) {
-                            0 -> ComponentGallery(Modifier.fillMaxSize())
-                            1 -> HandMenuDemo(Modifier.fillMaxSize())
-                            else -> VoiceDemo(Modifier.fillMaxSize())
-                        }
+                        SampleTabs[tab.coerceIn(SampleTabs.indices)].content(Modifier.fillMaxSize())
                     }
                 }
             }

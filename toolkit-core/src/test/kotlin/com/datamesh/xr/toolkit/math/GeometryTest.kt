@@ -29,4 +29,19 @@ class GeometryTest {
         near(p, pose.inverseTransformPoint(pose.transformPoint(p)))
         near(p, pose.inverse().transformPoint(pose.transformPoint(p)))
     }
+
+    @Test fun rayHitsAPlaneInFrontAndMissesOneBehind() {
+        val ray = Ray3.of(Vec3(0f, 1.5f, 0f), Vec3(0f, 0f, -2f))
+        assertEquals(2f, ray.intersectPlane(Vec3(0f, 0f, -2f), Vec3(0f, 0f, 1f))!!, 1e-5f)
+        near(Vec3(0f, 1.5f, -2f), ray.at(2f))
+        assertEquals(null, ray.intersectPlane(Vec3(0f, 0f, 1f), Vec3(0f, 0f, 1f)))
+        assertEquals(null, ray.intersectPlane(Vec3(0f, 0f, -2f), Vec3(1f, 0f, 0f)))
+    }
+
+    @Test fun rayToLocalMatchesTheInversePose() {
+        val pose = Pose3(Vec3(0.5f, 1f, -2f), Quat.axisAngle(Vec3.UP, 0.7f))
+        val ray = Ray3.of(Vec3(0f, 1.2f, 0f), Vec3(0.3f, -0.1f, -1f))
+        val local = ray.toLocal(pose)
+        near(pose.inverseTransformPoint(ray.at(1.3f)), local.at(1.3f))
+    }
 }

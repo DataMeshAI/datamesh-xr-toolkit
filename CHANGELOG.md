@@ -6,6 +6,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-core**
+  - `Ray3`: a ray with plane intersection and conversion into a local frame.
+- **toolkit-ui**
+  - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
+
 ## [0.1.0] - unreleased
 
 First public version.
