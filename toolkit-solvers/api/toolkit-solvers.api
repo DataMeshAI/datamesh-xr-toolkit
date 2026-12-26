@@ -1,3 +1,93 @@
+public final class com/datamesh/xr/toolkit/anchors/AnchorState {
+	public fun <init> (Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;Lcom/datamesh/xr/toolkit/math/Pose3;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun copy (Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/anchors/AnchorState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/anchors/AnchorState;Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;Lcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/anchors/AnchorState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTracking ()Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/anchors/AnchorTracking : java/lang/Enum {
+	public static final field PAUSED Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public static final field STOPPED Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public static final field TRACKING Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+}
+
+public final class com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors : com/datamesh/xr/toolkit/anchors/WorldAnchors {
+	public static final field Companion Lcom/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors$Companion;
+	public static final field TAG Ljava/lang/String;
+	public fun <init> (Landroidx/xr/runtime/Session;Lkotlinx/coroutines/CoroutineScope;)V
+	public fun create (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;
+	public final fun enablePlaneTracking ()Z
+	public fun hitTest (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+}
+
+public final class com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/anchors/InMemoryWorldAnchors : com/datamesh/xr/toolkit/anchors/WorldAnchors {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Z)V
+	public synthetic fun <init> (Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getAvailable ()Z
+	public final fun getPlanes ()Ljava/util/List;
+	public fun hitTest (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+	public final fun move (Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;Lcom/datamesh/xr/toolkit/math/Pose3;)V
+	public final fun setAvailable (Z)V
+	public final fun setPlanes (Ljava/util/List;)V
+	public final fun setTracking (Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;)V
+}
+
+public final class com/datamesh/xr/toolkit/anchors/SimPlane {
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;F)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component3 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/anchors/SimPlane;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/anchors/SimPlane;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/anchors/SimPlane;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCentre ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getHalfExtentM ()F
+	public final fun getNormal ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/anchors/SurfaceHit {
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;F)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component3 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDistance ()F
+	public final fun getNormal ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getPoint ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/anchors/WorldAnchor {
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun release ()V
+}
+
+public abstract interface class com/datamesh/xr/toolkit/anchors/WorldAnchors {
+	public abstract fun create (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;
+	public abstract fun hitTest (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/ArPlacement {
 	public static final field BelowEyeDeg F
 	public static final field DistanceM F
@@ -121,6 +211,50 @@ public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Spot {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/FollowConfig {
+	public fun <init> ()V
+	public fun <init> (FFFFFFFFZ)V
+	public synthetic fun <init> (FFFFFFFFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()Z
+	public final fun copy (FFFFFFFFZ)Lcom/datamesh/xr/toolkit/solvers/FollowConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;FFFFFFFFZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/FollowConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBelowGazeDeg ()F
+	public final fun getDistanceM ()F
+	public final fun getHalfLifeMs ()F
+	public final fun getMaxDistanceM ()F
+	public final fun getMaxPitchDeg ()F
+	public final fun getMaxYawDeg ()F
+	public final fun getMinDistanceM ()F
+	public final fun getSettleM ()F
+	public final fun getYawOnly ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/FollowSolver {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCatchingUp ()Z
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/FollowConfig;
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun hold (Lcom/datamesh/xr/toolkit/math/Pose3;J)V
+	public final fun outOfBounds (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Z
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;)V
+	public final fun snap (Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun target (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/HandConstraintConfig {
 	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig$Companion;
 	public fun <init> ()V
@@ -149,6 +283,19 @@ public final class com/datamesh/xr/toolkit/solvers/HandConstraintSolver {
 	public static synthetic fun smooth$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;JJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun solve (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public static synthetic fun solve$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/NearMenuPlacement {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;Z)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFollow ()Lcom/datamesh/xr/toolkit/solvers/FollowSolver;
+	public final fun getPinned ()Z
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun moveTo (Lcom/datamesh/xr/toolkit/math/Pose3;J)V
+	public final fun setPinned (Z)V
+	public final fun togglePin ()Z
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/math/Pose3;
 }
 
 public final class com/datamesh/xr/toolkit/solvers/OffViewWatch {
@@ -215,6 +362,89 @@ public final class com/datamesh/xr/toolkit/solvers/PanelPoint {
 	public final fun getDepthM ()F
 	public final fun getXDp ()F
 	public final fun getYDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/TapToPlace {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun aim (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun cancel ()V
+	public final fun clear ()V
+	public final fun confirm (J)Z
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;
+	public final fun getLock ()Lcom/datamesh/xr/toolkit/solvers/WorldLock;
+	public final fun getPhase ()Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getSurface ()Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+	public final fun getTracking ()Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;)V
+	public final fun start ()V
+	public final fun update (J)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/TapToPlace$Companion {
+	public final fun previewPose (Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun previewPose$default (Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Companion;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/TapToPlace$Phase : java/lang/Enum {
+	public static final field IDLE Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+	public static final field PLACED Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+	public static final field PLACING Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/TapToPlaceConfig {
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultDistanceM ()F
+	public final fun getFloorMaxTiltDeg ()F
+	public final fun getMaxHitDistanceM ()F
+	public final fun getSurfaceOffsetM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/WorldLock {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;Lcom/datamesh/xr/toolkit/math/Pose3;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;Lcom/datamesh/xr/toolkit/math/Pose3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;
+	public final fun getLost ()Z
+	public final fun getLostSinceMs ()Ljava/lang/Long;
+	public final fun getOffset ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTracking ()Lcom/datamesh/xr/toolkit/anchors/AnchorTracking;
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;)V
+	public final fun setOffset (Lcom/datamesh/xr/toolkit/math/Pose3;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/anchors/AnchorState;J)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/WorldLockConfig {
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHalfLifeMs ()F
+	public final fun getSnapM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

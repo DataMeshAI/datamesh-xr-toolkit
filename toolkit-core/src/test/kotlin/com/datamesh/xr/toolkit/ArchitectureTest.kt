@@ -29,7 +29,7 @@ class ArchitectureTest {
     /** The toolkit packages each module owns. */
     private val packages = mapOf(
         "toolkit-core" to setOf("input", "math"),
-        "toolkit-solvers" to setOf("solvers"),
+        "toolkit-solvers" to setOf("solvers", "anchors"),
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
         "toolkit-sim" to setOf("sim"),

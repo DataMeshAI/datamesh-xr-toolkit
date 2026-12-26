@@ -29,6 +29,14 @@ Microsoft or the Mixed Reality Toolkit organization.
       buttons.
   toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/HandConstraintSolver.kt
       Ulnar safe-zone placement after MRTK3 HandConstraint / HandConstraintPalmUp.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/FollowSolver.kt
+      Lazy follow after MRTK3's Follow solver as near menus use it (stay inside
+      an angular view cone and a distance band, move back once outside).
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/NearMenuPlacement.kt
+      Pin and follow toggle after the MRTK3 near menu's pin behaviour.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/TapToPlace.kt
+      Placing phases and surface alignment (upright on floors, flat on walls,
+      a fixed distance when nothing is hit) after MRTK3 TapToPlace.
   toolkit-ui/src/main/kotlin/com/datamesh/xr/toolkit/ui/PressableButton.kt
       Proximity glow and press visuals after MRTK3 PressableButton.
   toolkit-ui/src/main/kotlin/com/datamesh/xr/toolkit/theme/Mrtk3StyleTheme.kt
