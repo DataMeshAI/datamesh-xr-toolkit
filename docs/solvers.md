@@ -11,6 +11,13 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `OrbiterSolver.attach(...)` | Places a child just outside an edge of a parent panel, like Jetpack XR's Orbiter |
 | `PanelFrame.toPanel / toWorld` | Converts between ActivitySpace and a panel's Compose frame (dp, top-left origin) |
 | `ArPlacement` | Converts between dp and degrees for head-anchored panels (0.868 mm per dp at 1 m) |
+| `FollowSolver(FollowConfig)` | Lazy head follow for content within reach: stays put inside a view cone and distance band, glides to its rest spot once it leaves either. `FollowConfig(distanceM = 0.45, minDistanceM = 0.3, maxDistanceM = 0.65, belowGazeDeg = 15, maxYawDeg = 30, maxPitchDeg = 25, halfLifeMs = 120)` |
+| `NearMenuPlacement` | A near menu that follows (`FollowSolver`) or is pinned; `togglePin()`, `moveTo(pose)` pins where dropped |
+| `TapToPlace(anchors)` | Idle, placing (preview where a `Ray3` meets a surface, or at a fixed distance), placed (anchored). `TapToPlaceConfig(defaultDistanceM = 1.5, maxHitDistanceM = 8, surfaceOffsetM = 0.01, floorMaxTiltDeg = 30)` |
+| `WorldLock(WorldLockConfig)` | Holds content at an anchor's pose; eases small corrections, snaps big ones, holds the last pose while tracking is lost. `WorldLockConfig(halfLifeMs = 80, snapM = 0.25)` |
+
+Anchors (`com.datamesh.xr.toolkit.anchors`, same module): the `WorldAnchors` interface with `InMemoryWorldAnchors`
+(tests, no XR session) and `ArCoreWorldAnchors` (ARCore for Jetpack XR). See [placement](placement.md).
 
 ```kotlin
 val pose = HandConstraintSolver.solve(palm, HandSide.LEFT, eye, menuWidthM = 0.11f, menuHeightM = 0.11f)

@@ -10,6 +10,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **toolkit-core**
   - `Ray3`: a ray with plane intersection and conversion into a local frame.
+- **toolkit-solvers**
+  - `FollowSolver` and `FollowConfig`: a lazy head follow (view cone, distance band, glide to a rest spot).
+  - `NearMenuPlacement`: a near menu that follows or is pinned in place.
+  - `TapToPlace` and `TapToPlaceConfig`: preview along a ray, confirm, anchored.
+  - `WorldLock` and `WorldLockConfig`: content held at an anchor's pose, the last pose kept while tracking is lost.
+  - Anchors (`com.datamesh.xr.toolkit.anchors`): `WorldAnchors`, `WorldAnchor`, `AnchorState`, `SurfaceHit`,
+    `InMemoryWorldAnchors` with `SimPlane`, and `ArCoreWorldAnchors` (ARCore for Jetpack XR anchors and hit tests).
 - **toolkit-ui**
   - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
   - Controls: `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList` / `XrListItem` and `XrProgress`
@@ -19,6 +26,10 @@ Before 1.0, minor versions may contain breaking API changes.
   - Voice commands for the controls from caller phrases: `toggleCommands`, `sliderCommands`, `listItemCommands`,
     `listScrollCommands`.
   - `XrPokeTargets` and `Modifier.xrPokeTarget()`: record controls' bounds to poke any panel.
+  - `NearMenu`: the pin glyph is a switch when `onPinnedChange` is set (new parameters with defaults; existing calls
+    compile unchanged).
+- **sample**
+  - A placement screen: near-menu follow and pin, tap to place and world lock in a top-down view, auto-playing.
 
 ## [0.1.0] - unreleased
 

@@ -36,6 +36,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_hand_menu) { HandMenuDemo(it) },
     SampleTab(R.string.tab_voice) { VoiceDemo(it) },
     SampleTab(R.string.tab_controls) { ControlsDemo(it) },
+    SampleTab(R.string.tab_placement) { PlacementDemo(it) },
 )
 
 /** The sample: one tab per screen in [SampleTabs]. */

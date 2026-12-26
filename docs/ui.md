@@ -25,7 +25,7 @@ preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for 
 |---|---|
 | `PressableButton(command, visual, modifier, size)` | `visual: PressVisual` comes from `PokeStateMachine` / `HandMenuEngine`. The system pointer (gaze and pinch, touch) also presses it |
 | `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn |
-| `NearMenu(commands, visuals)` | Hand-menu grid under a grab bar (grab and pin are on the roadmap) |
+| `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, 48 dp target, your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 | `XrSlate(title) { ... }` | A card with an optional title bar |
 | `XrTooltip(text, connectorDp)` | A label with an optional connector line |

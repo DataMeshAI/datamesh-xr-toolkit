@@ -6,6 +6,7 @@
     <string name="tab_hand_menu">Hand menu</string>
     <string name="tab_voice">Voice</string>
     <string name="tab_controls">Controls</string>
+    <string name="tab_placement">Placement</string>
 
     <!-- Command labels. Each label is also the phrase that runs the command by voice. -->
     <string name="cmd_confirm">Confirm</string>
@@ -107,4 +108,29 @@
         <item>Roof</item>
         <item>Car park</item>
     </string-array>
+
+    <!-- Placement demo -->
+    <string name="placement_intro">Seen from above: a simulated head and its view cone, a near menu that follows lazily (it moves only once it leaves the cone or the distance band) or stays pinned, and tap to place: a ray previews on the floor, the table or the wall, confirm anchors it and it stays put as the head moves. It plays by itself; any button takes over.</string>
+    <string name="placement_auto">Auto play</string>
+    <string name="placement_stop">Stop auto play</string>
+    <string name="placement_turn_left">Turn left</string>
+    <string name="placement_turn_right">Turn right</string>
+    <string name="placement_step_back">Step back</string>
+    <string name="placement_pin">Pin menu</string>
+    <string name="placement_unpin">Unpin menu</string>
+    <string name="placement_place">Place</string>
+    <string name="placement_aim_left">Aim left</string>
+    <string name="placement_aim_right">Aim right</string>
+    <string name="placement_confirm">Confirm</string>
+    <string name="placement_cancel">Cancel</string>
+    <string name="placement_lose_tracking">Lose tracking</string>
+    <string name="placement_pin_label">Pin menu</string>
+    <string name="placement_pinned">Pinned</string>
+    <string name="placement_following">Following</string>
+    <string name="placement_idle">nothing placed</string>
+    <string name="placement_placing">placing</string>
+    <string name="placement_anchored">anchored</string>
+    <string name="placement_lost">tracking lost, holding the last pose</string>
+    <string name="placement_status">Menu: %1$s · Content: %2$s</string>
+    <string name="placement_caption">simulated head, top-down</string>
 </resources>

@@ -253,7 +253,7 @@ public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
 
 public final class com/datamesh/xr/toolkit/ui/NearMenuKt {
 	public static final field GrabBarDp F
-	public static final fun NearMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NearMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/PressableButtonKt {
