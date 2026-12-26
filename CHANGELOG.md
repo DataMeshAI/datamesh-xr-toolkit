@@ -26,6 +26,13 @@ Before 1.0, minor versions may contain breaking API changes.
     near the menu). `HandMenuState.farRay` and `farHit` for drawing the ray.
 - **toolkit-ui**
   - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
+  - Controls: `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList` / `XrListItem` and `XrProgress`
+    (determinate and indeterminate). Each draws poke and far-pointer states, works with touch and the system pointer,
+    and sets TalkBack semantics with a 48 dp minimum target.
+  - `XrSliderMath`: a point on a slider's track to a value, with step snapping and clamping.
+  - Voice commands for the controls from caller phrases: `toggleCommands`, `sliderCommands`, `listItemCommands`,
+    `listScrollCommands`.
+  - `XrPokeTargets` and `Modifier.xrPokeTarget()`: record controls' bounds to poke any panel.
   - `NearMenu`: the pin glyph is a switch when `onPinnedChange` is set (new parameters with defaults; existing calls
     compile unchanged).
   - TalkBack semantics on `PressableButton`, `DockButton`, `CommandDock`, `HandMenu`, `XrDialog` (pane title,

@@ -35,6 +35,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_gallery) { ComponentGallery(it) },
     SampleTab(R.string.tab_hand_menu) { HandMenuDemo(it) },
     SampleTab(R.string.tab_voice) { VoiceDemo(it) },
+    SampleTab(R.string.tab_controls) { ControlsDemo(it) },
     SampleTab(R.string.tab_placement) { PlacementDemo(it) },
     SampleTab(R.string.tab_far_pinch) { FarPinchDemo(it) },
     SampleTab(R.string.tab_themes) { ThemesDemo(it) },
