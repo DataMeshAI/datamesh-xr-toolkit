@@ -6,6 +6,10 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
+First public version.
+
 ### Added
 
 - **toolkit-core**
@@ -84,11 +88,7 @@ Before 1.0, minor versions may contain breaking API changes.
     translucent plate behind captions with no plate under them; Passthrough captions reach WCAG AA over a mid-grey
     feed.
 
-## [0.1.0] - unreleased
-
-First public version.
-
-### Added
+### Added (foundation)
 
 - **toolkit-core**
   - Hand input: the `HandSource` interface, `ArCoreHandSource` (ARCore for Jetpack XR) and `NoHandSource`.
