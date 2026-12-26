@@ -6,6 +6,17 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **sample**
+  - Device mode on Android XR: a Simulated / Device switch above the tabs. In Device mode the Hand menu, Placement and
+    Far pinch screens run on the device's hands (`ArCoreHandSource`), head pose, planes and anchors
+    (`ArCoreWorldAnchors`), with the content in SceneCore panels. It is the default on devices with the Android XR
+    spatial API, asks for the hand-tracking, head-tracking and scene-understanding permissions only when entered, and
+    falls back to Simulated when hand tracking is denied or unavailable.
+  - A live readout on each Device screen (palm angle, open-hand distance, poke depth, pinch distance, ray, hit, plane
+    hit, anchor tracking), also logged once a second under `XrToolkitHands`. See "Testing on a device" in the README.
+
 ## [0.1.0] - 2026-12-26
 
 First public version.

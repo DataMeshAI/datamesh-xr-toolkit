@@ -145,6 +145,74 @@
     <string name="placement_status">Menu: %1$s · Content: %2$s</string>
     <string name="placement_caption">simulated head, top-down</string>
 
+    <!-- Simulated / Device mode -->
+    <string name="mode_simulated">Simulated</string>
+    <string name="mode_device">Device</string>
+    <string name="mode_simulated_only">Simulated: no Android XR runtime on this device.</string>
+    <string name="mode_simulated_chosen">Simulated hand and room.</string>
+    <string name="mode_fell_back">%1$s Switched to Simulated.</string>
+    <string name="device_status_no_session">No Android XR session.</string>
+    <string name="device_status_denied">Hand tracking permission denied.</string>
+    <string name="device_status_unsupported">Hand tracking is not available on this device.</string>
+    <string name="device_status_starting">Starting hand tracking…</string>
+    <string name="device_status_ok">Hand tracking OK.</string>
+    <string name="device_status_no_hands">Hand tracking on, no hands seen.</string>
+    <string name="device_head_missing">No head pose (head tracking: %1$s).</string>
+    <string name="device_readout">Live values (also in logcat, tag XrToolkitHands)</string>
+    <string name="device_recentre">Recentre</string>
+
+    <!-- Device-mode pages -->
+    <string name="device_far_intro">Real hands. Point at the panel about 1.5 m ahead with either hand: the ray starts at the index knuckle. Hover glows, a pinch presses, the release selects; dragging off cancels. The panel is a toolkit target: the system\'s own pinch is ignored on it, so a button fires once.</string>
+    <string name="device_hand_intro">Real hands. Turn one open palm toward your eyes: the hand menu appears beside it after about 0.3 s. Poke a button with the other hand\'s index finger. The menu is poked only (the system\'s pinch is ignored on it), so a button fires once.</string>
+    <string name="device_placement_intro">Real head pose and ARCore. The near menu follows lazily at arm\'s reach; pin it, walk away, and it stays. Tap to place: press Place, aim with the right hand\'s ray (or your gaze when no hand is seen) at the floor, a table or a wall, then pinch or press Confirm. The card is anchored: walk around and it should stay put.</string>
+    <string name="device_place">Place</string>
+    <string name="device_confirm">Confirm</string>
+    <string name="device_cancel">Cancel</string>
+    <string name="device_clear">Clear</string>
+    <string name="device_pin">Pin menu</string>
+    <string name="device_unpin">Unpin menu</string>
+    <string name="device_preview">Preview: pinch to confirm</string>
+    <string name="device_anchored">Anchored</string>
+    <string name="device_anchor_failed">No anchor: the runtime could not make one now. Try again once planes are tracked.</string>
+
+    <!-- Readout lines -->
+    <string name="ro_hands">Hands: left %1$s, right %2$s · head %3$s</string>
+    <string name="ro_tracked">tracked</string>
+    <string name="ro_untracked">not seen</string>
+    <string name="ro_yes">yes</string>
+    <string name="ro_no">no</string>
+    <string name="ro_palm">Palm %1$s: facing %2$s (shows under %3$.0f°, hides over %4$.0f°) · open %5$s (needs %6$.3f m)</string>
+    <string name="ro_left">L</string>
+    <string name="ro_right">R</string>
+    <string name="ro_none">–</string>
+    <string name="ro_menu">Hand menu: %1$s</string>
+    <string name="ro_menu_up">up beside the %1$s palm</string>
+    <string name="ro_menu_hidden">hidden</string>
+    <string name="ro_poke">Poke: tip %1$s from the face (glow within %2$.0f mm, press travel %3$.0f mm) · %4$s</string>
+    <string name="ro_pinch">Pinch %1$s: %2$s (starts under %3$.3f m, ends over %4$.3f m)%5$s</string>
+    <string name="ro_pinching">, pinching</string>
+    <string name="ro_ray">Ray %1$s: %2$s</string>
+    <string name="ro_ray_none">none (no hand, palm toward you or up, or no head pose)</string>
+    <string name="ro_hit">Hit: %1$s</string>
+    <string name="ro_hit_none">none</string>
+    <string name="ro_hit_button">button %1$d at %2$.2f m</string>
+    <string name="ro_hit_panel">panel at %1$.2f m</string>
+    <string name="ro_clicked">Last click: %1$s</string>
+    <string name="ro_near">Near menu: %1$s, %2$.2f m from the eye%3$s</string>
+    <string name="ro_catching_up">, catching up</string>
+    <string name="ro_aim">Aim: %1$s</string>
+    <string name="ro_aim_hand">right hand ray</string>
+    <string name="ro_aim_gaze">gaze (no hand ray)</string>
+    <string name="ro_planes">Planes: %1$s</string>
+    <string name="ro_surface">Surface: %1$s</string>
+    <string name="ro_surface_none">no plane hit, the preview floats %1$.1f m along the ray</string>
+    <string name="ro_surface_hit">%1$s at %2$.2f m, normal %3$s</string>
+    <string name="ro_floor">floor or table</string>
+    <string name="ro_wall">wall</string>
+    <string name="ro_anchor">Anchor: %1$s</string>
+    <string name="ro_anchor_tracking">%1$s, at %2$s</string>
+    <string name="ro_anchor_lost">%1$s for %2$.1f s, holding the last pose</string>
+
     <!-- Themes demo -->
     <string name="themes_on_black">On black</string>
     <string name="themes_on_grey">On grey</string>

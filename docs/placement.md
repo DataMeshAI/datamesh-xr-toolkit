@@ -121,6 +121,12 @@ hands-free recording, and any button takes over. `PlacementShotTest` renders it 
 Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
 pose's normal axis on planes, and how often anchors re-pose while the wearer walks.
 
+The sample's **Device** mode is made for this (see "Testing on a device" in the README). Its Placement screen runs
+`NearMenuPlacement` on the real head pose and `TapToPlace` on `ArCoreWorldAnchors`. It shows the near menu's state and
+distance, the aim (right-hand ray, or gaze when no hand is seen), the plane hit with its normal and whether it counts as
+a floor or a wall, and the anchor's tracking, including how long it has been lost. Without planes the preview floats
+`TapToPlaceConfig.defaultDistanceM` along the ray. If the runtime cannot make an anchor, the screen says so.
+
 The pin switch's touch target reaches 16 dp above the menu and 6 dp past its right edge, so it does not cover the
 buttons. In a spatial panel sized exactly to the menu, only the part inside the panel (about 42 x 32 dp) can be hit.
 Give the panel a little room above and to the right of the menu to keep the full target.

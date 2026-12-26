@@ -1,7 +1,8 @@
 // Copyright 2026 DataMesh Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-// Sample app: the component gallery, a hand-menu demo driven by the simulated hand, and a voice-command demo.
+// Sample app: the component gallery, the hand-menu, placement and far-pinch demos (simulated hand and room, or the
+// device's hands, head pose and anchors in Device mode on Android XR), and a voice-command demo.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -43,6 +44,9 @@ dependencies {
     implementation(libs.compose.material.icons.core)
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
+    // Device mode: the Jetpack XR session, SceneCore panels, ARCore hands, planes and anchors.
+    implementation(libs.xr.scenecore)
+    implementation(libs.xr.arcore)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

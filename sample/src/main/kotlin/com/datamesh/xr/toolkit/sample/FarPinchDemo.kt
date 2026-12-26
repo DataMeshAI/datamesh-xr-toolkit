@@ -82,8 +82,11 @@ import kotlin.math.roundToInt
 /** The hand menu's real scale (as in the hand-menu demo). */
 private const val FarMenuMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale
 
-/** A panel of three buttons 1.5 m ahead, a little right of and below the eye, facing the user, at a card's scale for that distance. */
-private object FarPanel {
+/**
+ * A panel of three buttons 1.5 m ahead, a little right of and below the eye, facing the user, at a card's scale for that
+ * distance. Shared with the Device-mode far-pinch page, which places it in front of the wearer.
+ */
+internal object FarPanel {
     const val DistanceM = 1.5f
     const val MetresPerDp = ArPlacement.MmPerDpAt1m / 1000f * DistanceM
     const val Pad = 12f
@@ -98,7 +101,10 @@ private object FarPanel {
     val rects: List<RectDp> = List(Count) { i -> val l = Pad + i * (Button + Gap); RectDp(l, Pad, l + Button, Pad + Button) }
     private val mapping = PanelMapping(WidthDp, HeightDp, MetresPerDp)
 
-    fun target(enabled: (Int) -> Boolean) = FarTarget(pose, mapping.buttons(rects, enabled), mapping.toLocal(RectDp(0f, 0f, WidthDp, HeightDp)))
+    fun target(enabled: (Int) -> Boolean) = target(pose, enabled)
+
+    /** The same panel at [at] (Device mode places it in front of the wearer). */
+    fun target(at: Pose3, enabled: (Int) -> Boolean) = FarTarget(at, mapping.buttons(rects, enabled), mapping.toLocal(RectDp(0f, 0f, WidthDp, HeightDp)))
 
     fun centre(i: Int): Vec3 = pose.transformPoint(mapping.toLocal(rects[i].centerX, rects[i].centerY))
 }
@@ -295,7 +301,7 @@ private fun FarViewport(
 
 /** The far panel: three pressable buttons on a glass backplate, at the rectangles the hit test uses. */
 @Composable
-private fun FarPanelContent(commands: List<XrCommand>, visuals: List<PressVisual>) {
+internal fun FarPanelContent(commands: List<XrCommand>, visuals: List<PressVisual>) {
     val theme = LocalXrTheme.current
     Box(Modifier.size(FarPanel.WidthDp.dp, FarPanel.HeightDp.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors)) {
         FarPanel.rects.forEachIndexed { i, r ->

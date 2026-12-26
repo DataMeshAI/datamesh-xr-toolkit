@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Device mode on Android XR, asked for only when Device mode is entered: hand joints, the head pose (palm up, the
+         hand ray, the near menu), and planes and anchors (tap to place). -->
+    <uses-permission android:name="android.permission.HAND_TRACKING" />
+    <uses-permission android:name="android.permission.HEAD_TRACKING" />
+    <uses-permission android:name="android.permission.SCENE_UNDERSTANDING_COARSE" />
 
     <!-- Lets SpeechRecognizer.isRecognitionAvailable see the device's recognition service (package visibility, API 30+). -->
     <queries>

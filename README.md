@@ -156,6 +156,51 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 
 The Placement and Far pinch screens play a loop on their own, so they can be recorded hands-free.
 
+On an Android XR device the sample also has a **Device** mode (the switch above the tabs): the Hand menu, Placement and
+Far pinch screens then run on the device's own hands, head pose, planes and anchors. See
+[Testing on a device](#testing-on-a-device).
+
+## Testing on a device
+
+The sample's Device mode exercises the toolkit on real input, so thresholds can be checked and tuned on the device you
+ship on. It needs an Android XR device with hand tracking.
+
+1. Install the sample next to your apps (`-r` replaces only the sample):
+   ```bash
+   ./gradlew :sample:assembleDebug
+   adb install -r sample/build/outputs/apk/debug/sample-debug.apk
+   adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 5   # 1 hand menu, 4 placement, 5 far pinch
+   ```
+2. Device mode is the default when the device has the Android XR spatial API. Entering it asks for the hand-tracking,
+   head-tracking and scene-understanding permissions (and only then). Add `--es mode simulated` to start in Simulated
+   mode instead.
+3. The line next to the switch says how hand tracking is doing: *Hand tracking OK*, *Hand tracking on, no hands seen*,
+   or a reason (permission denied, not available), in which case the sample switches back to Simulated.
+
+What each screen shows in Device mode:
+
+| Screen | What to do | Toolkit parts |
+|---|---|---|
+| Far pinch | Point at the three-button panel about 1.5 m ahead (**Recentre** puts it in front of you again), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
+| Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
+| Placement | Pin and unpin the near menu and walk away from it; **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors` |
+
+Every Device screen lists its live values on the main panel and on a small panel that follows your head: which hands
+are tracked, the palm-to-eye angle and the open-hand distance, the poke depth, the pinch distance, the ray, the hit,
+the plane hit and the anchor's tracking. The same lines go to logcat once a second:
+
+```bash
+adb logcat -s XrToolkitHands XrToolkitAnchors
+```
+
+Compare them with the thresholds printed next to each value (the config defaults) and tune the matching config class
+(`PalmUpConfig`, `PokeConfig`, `PinchConfig`, `HandRayConfig`, `FollowConfig`, `TapToPlaceConfig`, `WorldLockConfig`)
+in your app.
+
+The far panel and the hand menu are toolkit targets: the sample ignores the system's own pointer on them, so a button
+fires once, from the toolkit (see [far interaction](docs/far-interaction.md#one-activation-per-button)). The near menu
+uses the system's pointer as usual.
+
 ## Roadmap
 
 Feedback decides the order.
