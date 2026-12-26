@@ -10,8 +10,24 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **toolkit-core**
   - `Ray3`: a ray with plane intersection and conversion into a local frame.
+  - Far pointing: `HandRay` (a smoothed ray from the index knuckle through an estimated shoulder pivot, with
+    `HandRayConfig`) and `FarPointer` (ray plus pinch over any list of `FarTarget`s: hover, press, click on release,
+    drag-off cancel, debounce, nearest hit wins), giving the same `PokeResult` as poke. See docs/far-interaction.md.
+  - `PinchRecognizer` is now used by `FarPointer`.
+- **toolkit-solvers**
+  - `FollowSolver` and `FollowConfig`: a lazy head follow (view cone, distance band, glide to a rest spot).
+  - `NearMenuPlacement`: a near menu that follows or is pinned in place.
+  - `TapToPlace` and `TapToPlaceConfig`: preview along a ray, confirm, anchored.
+  - `WorldLock` and `WorldLockConfig`: content held at an anchor's pose, the last pose kept while tracking is lost.
+  - Anchors (`com.datamesh.xr.toolkit.anchors`): `WorldAnchors`, `WorldAnchor`, `AnchorState`, `SurfaceHit`,
+    `InMemoryWorldAnchors` with `SimPlane`, and `ArCoreWorldAnchors` (ARCore for Jetpack XR anchors and hit tests).
+- **toolkit-commands**
+  - `HandMenuEngine`: optional far select with the other hand's ray and pinch (`farSelect`, off by default; poke wins
+    near the menu). `HandMenuState.farRay` and `farHit` for drawing the ray.
 - **toolkit-ui**
   - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
+  - `NearMenu`: the pin glyph is a switch when `onPinnedChange` is set (new parameters with defaults; existing calls
+    compile unchanged).
   - TalkBack semantics on `PressableButton`, `DockButton`, `CommandDock`, `HandMenu`, `XrDialog` (pane title,
     heading), `XrSlate` (heading), `XrTooltip` and `XrPageDots` (new `stateDescription` parameter).
   - `PressableButton` and `DockButton` never draw below `XrTargetSize.Minimum`.
@@ -28,7 +44,16 @@ Before 1.0, minor versions may contain breaking API changes.
   - `VoiceCommands`: runs matched commands and marks them heard.
 - **toolkit-voice-vosk** (new module)
   - `VoskSpeechEngine`: Vosk offline recognition, with an optional grammar of command phrases (`voskGrammar`).
+- **toolkit-sim**
+  - Aim and pinch: `SimulatedHandSource.aimAt`, `aim`, `pinch` and `pinching`, the `AIMING` gesture,
+    `FingerCurls.pinch` with the `AIMING` and `PINCHING` shapes, and `SimHandConfig.aimAt`, `aimReachM`, `pinchMs`
+    and `ray`.
+  - Text commands `aim`, `pinch` and `release`, keys F (aim) and P (pinch), and a far ray in `SimHandOverlay`
+    (`projectToPanel` for a point).
 - **sample**
+  - A placement screen: near-menu follow and pin, tap to place and world lock in a top-down view, auto-playing.
+  - A far-pinch screen: a panel 1.5 m away and the hand menu, selected by the simulated hand's ray and pinch, in a
+    loop that plays on its own.
   - A Themes tab with every preset on black, grey or a stand-in room; the Voice tab uses toolkit-voice.
 
 ## [0.1.0] - unreleased

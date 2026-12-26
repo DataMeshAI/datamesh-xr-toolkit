@@ -1,7 +1,8 @@
 // Copyright 2026 The DataMesh XR Toolkit Authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Placement maths: hand constraint, head follow, panel-attached (orbiter) placement, panel coordinate frames.
+// Placement maths: hand constraint, head follow, near-menu follow and pin, tap to place, world anchors, panel-attached
+// (orbiter) placement, panel coordinate frames.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -15,6 +16,8 @@ android {
 
 dependencies {
     api(project(":toolkit-core"))
+    // ArCoreWorldAnchors converts between perception space and ActivitySpace.
+    implementation(libs.xr.scenecore)
 
     testImplementation(libs.junit)
     testImplementation(project(":toolkit-commands"))

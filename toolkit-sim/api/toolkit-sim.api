@@ -2,19 +2,21 @@ public final class com/datamesh/xr/toolkit/sim/FingerCurls {
 	public static final field $stable I
 	public static final field Companion Lcom/datamesh/xr/toolkit/sim/FingerCurls$Companion;
 	public fun <init> ()V
-	public fun <init> (FFFFF)V
-	public synthetic fun <init> (FFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFFFFF)V
+	public synthetic fun <init> (FFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()F
 	public final fun component4 ()F
 	public final fun component5 ()F
-	public final fun copy (FFFFF)Lcom/datamesh/xr/toolkit/sim/FingerCurls;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/FingerCurls;FFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/FingerCurls;
+	public final fun component6 ()F
+	public final fun copy (FFFFFF)Lcom/datamesh/xr/toolkit/sim/FingerCurls;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/FingerCurls;FFFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/FingerCurls;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIndex ()F
 	public final fun getLittle ()F
 	public final fun getMiddle ()F
+	public final fun getPinch ()F
 	public final fun getRing ()F
 	public final fun getThumb ()F
 	public fun hashCode ()I
@@ -23,13 +25,31 @@ public final class com/datamesh/xr/toolkit/sim/FingerCurls {
 }
 
 public final class com/datamesh/xr/toolkit/sim/FingerCurls$Companion {
+	public final fun getAIMING ()Lcom/datamesh/xr/toolkit/sim/FingerCurls;
 	public final fun getOPEN ()Lcom/datamesh/xr/toolkit/sim/FingerCurls;
+	public final fun getPINCHING ()Lcom/datamesh/xr/toolkit/sim/FingerCurls;
 	public final fun getPOINTING ()Lcom/datamesh/xr/toolkit/sim/FingerCurls;
 }
 
 public abstract interface class com/datamesh/xr/toolkit/sim/SimCommand {
 	public static final field Companion Lcom/datamesh/xr/toolkit/sim/SimCommand$Companion;
 	public abstract fun apply (Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource;)Z
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimCommand$Aim : com/datamesh/xr/toolkit/sim/SimCommand {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun apply (Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource;)Z
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/sim/SimCommand$Aim;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/SimCommand$Aim;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/SimCommand$Aim;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/datamesh/xr/toolkit/sim/SimCommand$Companion {
@@ -89,6 +109,21 @@ public final class com/datamesh/xr/toolkit/sim/SimCommand$PalmUp : com/datamesh/
 	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandSide;)Lcom/datamesh/xr/toolkit/sim/SimCommand$PalmUp;
 	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/SimCommand$PalmUp;Lcom/datamesh/xr/toolkit/input/HandSide;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/SimCommand$PalmUp;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimCommand$Pinch : com/datamesh/xr/toolkit/sim/SimCommand {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandSide;Z)V
+	public fun apply (Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource;)Z
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun component2 ()Z
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandSide;Z)Lcom/datamesh/xr/toolkit/sim/SimCommand$Pinch;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/SimCommand$Pinch;Lcom/datamesh/xr/toolkit/input/HandSide;ZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/SimCommand$Pinch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDown ()Z
 	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -160,23 +195,31 @@ public final class com/datamesh/xr/toolkit/sim/SimCommand$PokeButton : com/datam
 public final class com/datamesh/xr/toolkit/sim/SimHandConfig {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
-	public synthetic fun <init> (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FJLcom/datamesh/xr/toolkit/input/HandRayConfig;)V
+	public synthetic fun <init> (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FJLcom/datamesh/xr/toolkit/input/HandRayConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
+	public final fun component10 ()J
+	public final fun component11 ()Lcom/datamesh/xr/toolkit/input/HandRayConfig;
 	public final fun component2 ()J
 	public final fun component3 ()F
 	public final fun component4 ()F
 	public final fun component5 ()F
 	public final fun component6 ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun component7 ()Lcom/datamesh/xr/toolkit/math/Vec3;
-	public final fun copy (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/sim/SimHandConfig;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/SimHandConfig;JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/SimHandConfig;
+	public final fun component8 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component9 ()F
+	public final fun copy (JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FJLcom/datamesh/xr/toolkit/input/HandRayConfig;)Lcom/datamesh/xr/toolkit/sim/SimHandConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/sim/SimHandConfig;JJFFFLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FJLcom/datamesh/xr/toolkit/input/HandRayConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/sim/SimHandConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAimAt ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getAimReachM ()F
 	public final fun getAnimationMs ()J
 	public final fun getPalmAhead ()F
 	public final fun getPalmBelow ()F
 	public final fun getPalmSide ()F
+	public final fun getPinchMs ()J
 	public final fun getPointerAt ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getRay ()Lcom/datamesh/xr/toolkit/input/HandRayConfig;
 	public final fun getShoulder ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun getTickMs ()J
 	public fun hashCode ()I
@@ -191,7 +234,8 @@ public final class com/datamesh/xr/toolkit/sim/SimHandModel {
 }
 
 public final class com/datamesh/xr/toolkit/sim/SimHandOverlayKt {
-	public static final fun SimHandOverlay (Ljava/util/Map;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SimHandOverlay (Ljava/util/Map;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/Pair;Landroidx/compose/runtime/Composer;II)V
+	public static final fun projectToPanel (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Pose3;F)J
 	public static final fun projectToPanel (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;F)Ljava/util/Map;
 }
 
@@ -208,6 +252,9 @@ public final class com/datamesh/xr/toolkit/sim/SimulatedHandSource : com/datames
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lcom/datamesh/xr/toolkit/sim/SimHandConfig;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lcom/datamesh/xr/toolkit/sim/SimHandConfig;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun aim (Lcom/datamesh/xr/toolkit/input/HandSide;)V
+	public final fun aimAt (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;J)V
+	public static synthetic fun aimAt$default (Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;JILjava/lang/Object;)V
 	public final fun gesture (Lcom/datamesh/xr/toolkit/input/HandSide;)Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture;
 	public fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getFrames ()Lkotlinx/coroutines/flow/StateFlow;
@@ -216,6 +263,8 @@ public final class com/datamesh/xr/toolkit/sim/SimulatedHandSource : com/datames
 	public final fun nudge (Lcom/datamesh/xr/toolkit/input/HandSide;FFF)V
 	public final fun palmAway (Lcom/datamesh/xr/toolkit/input/HandSide;)V
 	public final fun palmUp (Lcom/datamesh/xr/toolkit/input/HandSide;)V
+	public final fun pinch (Lcom/datamesh/xr/toolkit/input/HandSide;Z)V
+	public final fun pinching (Lcom/datamesh/xr/toolkit/input/HandSide;)Z
 	public final fun pointer (Lcom/datamesh/xr/toolkit/input/HandSide;)V
 	public final fun pointerAt (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;)V
 	public final fun pokeTo (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;J)V
@@ -228,6 +277,7 @@ public final class com/datamesh/xr/toolkit/sim/SimulatedHandSource : com/datames
 }
 
 public final class com/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture : java/lang/Enum {
+	public static final field AIMING Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture;
 	public static final field HIDDEN Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture;
 	public static final field PALM_AWAY Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture;
 	public static final field PALM_UP Lcom/datamesh/xr/toolkit/sim/SimulatedHandSource$Gesture;

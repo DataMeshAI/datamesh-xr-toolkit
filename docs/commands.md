@@ -34,10 +34,19 @@ val engine = HandMenuEngine(
     poke = PokeConfig(),
     constraint = HandConstraintConfig.DEFAULT,
     smoothingHalfLifeMs = 60,
+    farSelect = null,          // FarPointerConfig() turns far select on; off by default
+    pokeWinsWithinM = 0.07f,
 )
 val state = engine.update(frame, buttonCount, enabled = { true }, metresPerDp = 0.000347f)
 // state.shown, state.side, state.pose (panel centre, +Z to the eye), state.widthDp/heightDp, state.visuals, state.clicked
+// with far select on: state.farRay, state.farHit
 ```
+
+**Far select** (optional): with `farSelect` set, the other hand's ray and pinch select menu buttons from a distance
+(hover glows, pinch presses, the release clicks). Poke wins: while that hand's index tip is over the menu and within
+`pokeWinsWithinM` of its face, far select is suspended. Far select is off by default, because a hand menu in an
+interactive `SpatialPanel` is already pinch-clickable through the system. Turning it on there would fire buttons
+twice. Turn it on only when the menu's panel does not get system input. See [far-interaction.md](far-interaction.md).
 
 `metresPerDp` is the menu's real scale. `HandMenuEngine.HandMenuScale` (0.4) times 0.868 mm per dp gives buttons of
 about 33 mm, close to MRTK3's hand menu.

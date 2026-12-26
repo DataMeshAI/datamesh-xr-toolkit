@@ -14,6 +14,8 @@ import com.datamesh.xr.toolkit.input.HandSide
  *  - J: right hand pointing at the default spot ahead; again: hide it.
  *  - Left / Right arrow: right index 1 cm left / right.   Up / Down arrow: 1 cm up / down.
  *  - I / K: 1 cm ahead (into a panel in front) / back.   U / O: 2 mm ahead / back (fine depth for a press).
+ *  - F: right hand aiming its far ray at the default spot ahead; again: hide it. The arrows then steer the ray.
+ *  - P: right hand pinch; again: release (aims first if the hand is not aiming).
  *  - 0: hide both hands.
  */
 public object SimKeyboard {
@@ -39,6 +41,9 @@ public object SimKeyboard {
             KeyEvent.KEYCODE_K -> source.nudge(r, 0f, 0f, STEP_M)
             KeyEvent.KEYCODE_U -> source.nudge(r, 0f, 0f, -FINE_STEP_M)
             KeyEvent.KEYCODE_O -> source.nudge(r, 0f, 0f, FINE_STEP_M)
+            KeyEvent.KEYCODE_F ->
+                if (source.gesture(r) == SimulatedHandSource.Gesture.AIMING) source.hide(r) else source.aim(r)
+            KeyEvent.KEYCODE_P -> source.pinch(r, !source.pinching(r))
             KeyEvent.KEYCODE_0 -> source.hideAll()
             else -> return false
         }

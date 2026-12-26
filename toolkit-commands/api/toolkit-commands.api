@@ -34,8 +34,8 @@ public final class com/datamesh/xr/toolkit/commands/HandMenuEngine {
 	public static final field Companion Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$Companion;
 	public static final field HandMenuScale F
 	public fun <init> ()V
-	public fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;J)V
-	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;JLcom/datamesh/xr/toolkit/input/FarPointerConfig;F)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;JLcom/datamesh/xr/toolkit/input/FarPointerConfig;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun reset ()V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;ILkotlin/jvm/functions/Function1;F)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
 }
@@ -45,8 +45,8 @@ public final class com/datamesh/xr/toolkit/commands/HandMenuEngine$Companion {
 
 public final class com/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState {
 	public fun <init> ()V
-	public fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;)V
-	public synthetic fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;)V
+	public synthetic fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/HandSide;
 	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Pose3;
@@ -54,10 +54,14 @@ public final class com/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState
 	public final fun component5 ()F
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/lang/Integer;
-	public final fun copy (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+	public final fun component8 ()Lcom/datamesh/xr/toolkit/math/Ray3;
+	public final fun component9 ()Lcom/datamesh/xr/toolkit/input/FarHit;
+	public final fun copy (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getClicked ()Ljava/lang/Integer;
+	public final fun getFarHit ()Lcom/datamesh/xr/toolkit/input/FarHit;
+	public final fun getFarRay ()Lcom/datamesh/xr/toolkit/math/Ray3;
 	public final fun getHeightDp ()F
 	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun getShown ()Z
