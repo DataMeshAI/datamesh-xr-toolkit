@@ -40,14 +40,17 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_themes) { ThemesDemo(it) },
 )
 
-/** The sample: one tab per screen in [SampleTabs]. */
+/**
+ * The sample: one tab per screen in [SampleTabs]. Start it on a given screen with the `tab` extra (its index), for
+ * example `adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 4` when recording.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = AdditiveColors.scheme) {
                 Surface(Modifier.fillMaxSize(), color = Color.Black) {
-                    var tab by rememberSaveable { mutableIntStateOf(0) }
+                    var tab by rememberSaveable { mutableIntStateOf(intent.getIntExtra("tab", 0).coerceIn(SampleTabs.indices)) }
                     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
                         ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
                             SampleTabs.forEachIndexed { i, t ->
