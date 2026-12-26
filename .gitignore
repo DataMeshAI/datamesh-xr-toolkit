@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+.DS_Store
+captures/
+# Signing material never goes into the repository.
+*.jks
+*.keystore
+*.p12
+*.gpg
+secring.*

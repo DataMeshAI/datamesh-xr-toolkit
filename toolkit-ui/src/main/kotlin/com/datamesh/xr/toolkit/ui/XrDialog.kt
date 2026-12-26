@@ -1,0 +1,49 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.theme.LocalXrTheme
+import com.datamesh.xr.toolkit.theme.XrType
+
+/**
+ * A dialog slate (the MRTK3 dialog pattern): [title], [body] and up to three [actions] in a row of wide buttons (icon
+ * beside label), [DialogWidthDp] wide. [visuals] pairs with [actions] by index, for poke; the buttons are also
+ * clickable with the system pointer.
+ */
+@Composable
+public fun XrDialog(
+    title: String,
+    body: String,
+    actions: List<XrCommand>,
+    modifier: Modifier = Modifier,
+    visuals: List<PressVisual> = emptyList(),
+) {
+    val theme = LocalXrTheme.current
+    Column(modifier.width(DialogWidthDp.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, style = XrType.Title, color = theme.colors.textHi, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(body, style = XrType.Body, color = theme.colors.text, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(theme.button.gap)) {
+            actions.take(3).forEachIndexed { i, a ->
+                ButtonFace(a, visuals.getOrElse(i) { PressVisual.IDLE }, Modifier.weight(1f).height(64.dp), vertical = false)
+            }
+        }
+    }
+}
+
+/** The dialog's width, dp. */
+public const val DialogWidthDp: Float = 400f

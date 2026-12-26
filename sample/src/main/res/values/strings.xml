@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XR Toolkit Sample</string>
+
+    <string name="tab_gallery">Gallery</string>
+    <string name="tab_hand_menu">Hand menu</string>
+    <string name="tab_voice">Voice</string>
+
+    <!-- Command labels. Each label is also the phrase that runs the command by voice. -->
+    <string name="cmd_confirm">Confirm</string>
+    <string name="cmd_next">Next</string>
+    <string name="cmd_edit">Edit</string>
+    <string name="cmd_search">Search</string>
+    <string name="cmd_long">Long label wraps</string>
+    <string name="cmd_contacts">Contacts</string>
+    <string name="cmd_settings">Settings</string>
+    <string name="cmd_back">Back</string>
+    <string name="cmd_end">End</string>
+    <string name="cmd_disabled">Disabled</string>
+    <string name="cmd_heard">Heard</string>
+    <string name="cmd_cancel">Cancel</string>
+    <string name="cmd_button">Button</string>
+
+    <!-- Gallery -->
+    <string name="gallery_press_phases">Press phases</string>
+    <string name="gallery_styles">Styles · disabled · heard</string>
+    <string name="gallery_hand_menu">Hand menu (4 / 8)</string>
+    <string name="gallery_near_menu">Near menu</string>
+    <string name="gallery_dialog">Dialog</string>
+    <string name="gallery_dock">Command dock</string>
+    <string name="gallery_slate">Slate · tooltip · page dots</string>
+    <string name="gallery_dialog_title">Dialog title</string>
+    <string name="gallery_dialog_body">Body text wraps over several lines at 17 sp and never shrinks.</string>
+    <string name="gallery_slate_title">Slate</string>
+    <string name="gallery_slate_body">Card content</string>
+    <string name="gallery_tooltip">Tooltip</string>
+    <string name="gallery_tooltip_plain">No connector</string>
+    <string name="phase_idle">idle</string>
+    <string name="phase_near_low">near .3</string>
+    <string name="phase_near_full">near 1</string>
+    <string name="phase_press_half">press .5</string>
+    <string name="phase_press_full">press 1</string>
+
+    <!-- Hand-menu demo -->
+    <string name="hand_intro">A simulated hand drives the real hand-menu engine (palm-up recognizer, hand constraint, poke). Raise the left palm, then poke a button with the right index finger. Keyboard: H palm up / away, J point, arrows and I / K / U / O move the finger, 0 hides both hands.</string>
+    <string name="hand_palm_up">Left palm up</string>
+    <string name="hand_palm_away">Palm away</string>
+    <string name="hand_point">Right hand point</string>
+    <string name="hand_poke">Poke %1$d</string>
+    <string name="hand_hide">Hide hands</string>
+    <string name="hand_clicked">Clicked: %1$s</string>
+    <string name="hand_none">Nothing clicked yet</string>
+    <string name="hand_caption">simulated hand</string>
+
+    <!-- Voice demo -->
+    <string name="voice_intro">Commands are defined once and shown by every presenter: the dock below, the hand menu and voice. Say a button\'s label, or type it if this device has no speech recognizer.</string>
+    <string name="voice_listen">Listen</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_unavailable">No speech recognizer on this device: type a command instead.</string>
+    <string name="voice_type_hint">Type a command label</string>
+    <string name="voice_run">Run</string>
+    <string name="voice_heard">Heard: \"%1$s\"</string>
+    <string name="voice_no_match">No command matches \"%1$s\"</string>
+    <string name="voice_ran">Ran: %1$s</string>
+</resources>

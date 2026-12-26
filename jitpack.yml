@@ -1,0 +1,6 @@
+# JitPack builds a tag with: ./gradlew publishToMavenLocal (JDK 17, the minimum for the Android Gradle Plugin 8).
+# Consumers: maven("https://jitpack.io") and com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>.
+jdk:
+  - openjdk17
+install:
+  - ./gradlew publishToMavenLocal --no-daemon --stacktrace

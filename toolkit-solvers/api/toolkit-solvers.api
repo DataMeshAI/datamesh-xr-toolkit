@@ -1,0 +1,221 @@
+public final class com/datamesh/xr/toolkit/solvers/ArPlacement {
+	public static final field BelowEyeDeg F
+	public static final field DistanceM F
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/ArPlacement;
+	public static final field MmPerDpAt1m F
+	public static final field NominalCardHeight F
+	public final fun barClearance (FF)F
+	public final fun cardCentre (FFFF)F
+	public static synthetic fun cardCentre$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FFFFILjava/lang/Object;)F
+	public final fun degreesBelow (FF)F
+	public static synthetic fun degreesBelow$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FFILjava/lang/Object;)F
+	public final fun dpBelow (FF)F
+	public static synthetic fun dpBelow$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FFILjava/lang/Object;)F
+	public final fun mmPerDp (F)F
+	public static synthetic fun mmPerDp$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FILjava/lang/Object;)F
+	public final fun panelOffset (FFFF)F
+	public static synthetic fun panelOffset$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FFFFILjava/lang/Object;)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement {
+	public static final field BandHighDeg F
+	public static final field BandLowDeg F
+	public static final field BelowEyeDeg F
+	public static final field CrouchM F
+	public static final field DistanceM F
+	public static final field FollowMoveM F
+	public static final field FollowYawDeg F
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/CardPlacement;
+	public static final field MaxDistanceM F
+	public static final field MinDistanceM F
+	public static final field OffViewPitchDeg F
+	public static final field OffViewYawDeg F
+	public static final field SnapMs J
+	public final fun clampDrag (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Spot;
+	public final fun clampToBand (FFF)F
+	public final fun deg (F)F
+	public final fun elevation (FFF)F
+	public final fun forward (FFFF)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun head (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FFFF)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Head;
+	public final fun heading (FF)F
+	public final fun offset (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Head;Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+	public final fun pitch (FFF)F
+	public final fun rad (F)F
+	public final fun restingEye (FLjava/lang/Float;)F
+	public final fun restingY (FFF)F
+	public static synthetic fun restingY$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement;FFFILjava/lang/Object;)F
+	public final fun standingEye (FLjava/lang/Float;)F
+	public final fun wrap (F)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Frame {
+	public fun <init> (FF)V
+	public final fun cardY (FFFF)F
+	public static synthetic fun cardY$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Frame;FFFFILjava/lang/Object;)F
+	public final fun distance (F)F
+	public final fun getBuiltInM ()F
+	public final fun getMetresPerDp ()F
+	public final fun yDp (FFFF)F
+	public static synthetic fun yDp$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Frame;FFFFILjava/lang/Object;)F
+	public final fun zDp (F)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Head {
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FF)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FF)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Head;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Head;Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Head;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEye ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun getHeading ()F
+	public final fun getPitch ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Offset {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOutOfView ()Z
+	public final fun getPitch ()F
+	public final fun getYaw ()F
+	public fun hashCode ()I
+	public final fun outOfView (FF)Z
+	public static synthetic fun outOfView$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;FFILjava/lang/Object;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Point {
+	public fun <init> (FFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public final fun getZ ()F
+	public fun hashCode ()I
+	public final fun minus (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun plus (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Spot {
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;F)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun component2 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;F)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Spot;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Spot;Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Spot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCentre ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Point;
+	public final fun getYaw ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/HandConstraintConfig {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (FFF)V
+	public synthetic fun <init> (FFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGapM ()F
+	public final fun getPalmHalfWidthM ()F
+	public final fun getRaiseM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/HandConstraintConfig$Companion {
+	public final fun getDEFAULT ()Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/HandConstraintSolver {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;
+	public final fun smooth (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;JJ)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun smooth$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;JJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun solve (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun solve$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/OffViewWatch {
+	public fun <init> ()V
+	public fun <init> (JJJZ)V
+	public synthetic fun <init> (JJJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCooldownMs ()J
+	public final fun getEpisode ()I
+	public final fun getSpoken ()Z
+	public final fun setCooldownMs (J)V
+	public final fun setSpoken (Z)V
+	public final fun update (JZ)Lcom/datamesh/xr/toolkit/solvers/OffViewWatch$Signal;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/OffViewWatch$Signal {
+	public fun <init> (ZZZ)V
+	public synthetic fun <init> (ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (ZZZ)Lcom/datamesh/xr/toolkit/solvers/OffViewWatch$Signal;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/OffViewWatch$Signal;ZZZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/OffViewWatch$Signal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArrow ()Z
+	public final fun getEarcon ()Z
+	public final fun getSpeak ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/OrbiterEdge : java/lang/Enum {
+	public static final field BOTTOM Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+	public static final field LEFT Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+	public static final field RIGHT Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+	public static final field TOP Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/OrbiterEdge;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/OrbiterSolver {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/OrbiterSolver;
+	public final fun attach (Lcom/datamesh/xr/toolkit/math/Pose3;FFFFFFLcom/datamesh/xr/toolkit/solvers/OrbiterEdge;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun attach$default (Lcom/datamesh/xr/toolkit/solvers/OrbiterSolver;Lcom/datamesh/xr/toolkit/math/Pose3;FFFFFFLcom/datamesh/xr/toolkit/solvers/OrbiterEdge;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun clearance (FF)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/PanelFrame {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/PanelFrame;
+	public final fun toPanel (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Pose3;FFF)Lcom/datamesh/xr/toolkit/solvers/PanelPoint;
+	public final fun toWorld (FFLcom/datamesh/xr/toolkit/math/Pose3;FFFF)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun toWorld (Lcom/datamesh/xr/toolkit/solvers/PanelPoint;Lcom/datamesh/xr/toolkit/math/Pose3;FFF)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public static synthetic fun toWorld$default (Lcom/datamesh/xr/toolkit/solvers/PanelFrame;FFLcom/datamesh/xr/toolkit/math/Pose3;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/PanelPoint {
+	public fun <init> (FFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Lcom/datamesh/xr/toolkit/solvers/PanelPoint;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/PanelPoint;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/PanelPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDepthM ()F
+	public final fun getXDp ()F
+	public final fun getYDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

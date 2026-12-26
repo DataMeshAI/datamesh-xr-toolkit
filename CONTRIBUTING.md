@@ -1,0 +1,80 @@
+# Contributing to DataMesh XR Toolkit
+
+Thanks for your interest! Bug reports, device test results, documentation fixes and code are all welcome.
+
+## Ground rules
+
+- **Scope.** The toolkit targets native Android XR apps (Kotlin, Jetpack Compose, Jetpack XR). Unity, Godot and
+  non-Android-XR devices are out of scope. Input the Android XR system already provides (for example ray and pinch on
+  2D panels) is not re-implemented.
+- **Be kind.** Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Security issues** go through [private reporting](SECURITY.md), never public issues.
+
+## Before you start
+
+For anything bigger than a small fix, open an issue first so we can agree on the approach. Maintainers look at new
+issues and pull requests on working days, and aim to give a first response within a few days.
+
+## Development
+
+Requirements: JDK 17 or newer, and the Android SDK (API 36). Then:
+
+```bash
+./gradlew testDebugUnitTest      # unit tests (pure Kotlin: recognizers, solvers, simulator) + gallery screenshots
+./gradlew lintDebug              # Android lint
+./gradlew apiCheck               # public API compatibility
+./gradlew :sample:assembleDebug  # the sample app
+```
+
+Gallery screenshots are rendered on the JVM by Robolectric into `sample/build/screenshots/`.
+
+### Public API
+
+The library modules use Kotlin's explicit API mode and the binary-compatibility validator.
+
+- Every public declaration needs an explicit visibility and KDoc. Keep implementation details `internal`.
+- If you change the public API on purpose, run `./gradlew apiDump` and commit the updated `api/*.api` files.
+  Reviewers read that diff.
+- Until 1.0 the API may change between minor versions. Breaking changes are listed in the [changelog](CHANGELOG.md).
+
+### Tuning values
+
+Thresholds for hand input (palm up, pinch, poke, hand constraint, smoothing) live in public config classes
+(`PalmUpConfig`, `PinchConfig`, `PokeConfig`, `HandConstraintConfig`, `SimHandConfig`). Changing a default changes
+behaviour for every app, so a PR that does so should say which device it was tested on and why.
+
+### Module rules
+
+The dependency graph is core ← solvers ← commands ← ui, plus sim on core. Library modules never depend on the
+sample. `ArchitectureTest` in toolkit-core enforces this.
+
+### Style
+
+Kotlin official code style, 120 columns. Every source file starts with the licence header:
+
+```kotlin
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+```
+
+If you port or adapt code from another project, keep its licence and attribution. Add the file to [NOTICE](NOTICE) and
+add a header line, for example `// Portions adapted from MRTK3 (MixedRealityToolkit-Unity), BSD-3-Clause. See NOTICE.`
+
+## Developer Certificate of Origin (DCO)
+
+Every commit must be signed off. Signing off certifies that you wrote the change, or otherwise have the right to submit
+it under the project's licence, as set out in the [Developer Certificate of Origin 1.1](https://developercertificate.org/).
+Add the sign-off with `git commit -s`, which appends:
+
+```
+Signed-off-by: Your Name <your.email@example.com>
+```
+
+The name and email must match the commit author. A GitHub noreply address is fine. To fix the last commit, run
+`git commit --amend -s`. For a branch, run `git rebase --signoff main`.
+
+## Pull requests
+
+- Keep PRs focused, and include tests for behaviour changes. The pure logic is meant to be unit-tested.
+- Update the docs and `CHANGELOG.md` (under "Unreleased") when users would notice the change.
+- CI must pass: unit tests, lint, API check and the sample build.

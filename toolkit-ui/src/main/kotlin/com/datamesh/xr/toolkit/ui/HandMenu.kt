@@ -1,0 +1,35 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.commands.HandMenuLayout
+import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.theme.LocalXrTheme
+
+/**
+ * The hand menu (the MRTK3 hand-menu pattern): a backplate exactly [HandMenuLayout.width] x [HandMenuLayout.height] dp
+ * with each of the first [HandMenuLayout.MaxButtons] [commands] as a [PressableButton] at its [HandMenuLayout.buttons]
+ * rectangle (absolute offsets: the very numbers the poke hit test uses). [visuals] pairs with [commands] by index;
+ * missing entries are idle. Whether the menu is up is the caller's business (see `HandMenuEngine`): this only draws it.
+ */
+@Composable
+public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modifier: Modifier = Modifier) {
+    val theme = LocalXrTheme.current
+    val shown = commands.take(HandMenuLayout.MaxButtons)
+    val n = shown.size
+    Box(modifier.size(HandMenuLayout.width(n).dp, HandMenuLayout.height(n).dp)
+        .xrGlass(theme.colors.backplate, theme.shapes.backplate, theme.colors)) {
+        HandMenuLayout.buttons(n).forEachIndexed { i, r ->
+            PressableButton(shown[i], visuals.getOrElse(i) { PressVisual.IDLE },
+                Modifier.offset(r.left.dp, r.top.dp), size = r.width.dp)
+        }
+    }
+}

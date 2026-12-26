@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Minimal code or steps. Simulator commands (SimCommand) are a great way to describe hand input.
+  - type: input
+    id: version
+    attributes:
+      label: Toolkit version or commit
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device / emulator and Android XR version
+      placeholder: "e.g. Android XR emulator API 34, or a headset model"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant logcat output (the hand source logs under the XrToolkitHands tag).
+      render: text

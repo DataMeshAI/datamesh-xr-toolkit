@@ -1,0 +1,449 @@
+public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh/xr/toolkit/input/HandSource {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/ArCoreHandSource$Companion;
+	public static final field TAG Ljava/lang/String;
+	public fun <init> (Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getFrames ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun start (Lkotlinx/coroutines/CoroutineScope;)V
+	public fun stop ()V
+}
+
+public final class com/datamesh/xr/toolkit/input/ArCoreHandSource$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/input/HandAvailability : java/lang/Enum {
+	public static final field NO_PERMISSION Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static final field OFF Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static final field RUNNING Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static final field STARTING Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static final field UNSUPPORTED Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/input/HandAvailability;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/input/HandAvailability;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandFrame {
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandSide;ZLjava/util/Map;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandSide;ZLjava/util/Map;)Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandSide;ZLjava/util/Map;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (Lcom/datamesh/xr/toolkit/input/HandJoint;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getJoints ()Ljava/util/Map;
+	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun getTracked ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandJoint : java/lang/Enum {
+	public static final field INDEX_DISTAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field INDEX_INTERMEDIATE Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field INDEX_METACARPAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field INDEX_PROXIMAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field INDEX_TIP Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field LITTLE_DISTAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field LITTLE_INTERMEDIATE Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field LITTLE_METACARPAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field LITTLE_PROXIMAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field LITTLE_TIP Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field MIDDLE_DISTAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field MIDDLE_INTERMEDIATE Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field MIDDLE_METACARPAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field MIDDLE_PROXIMAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field MIDDLE_TIP Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field PALM Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field RING_DISTAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field RING_INTERMEDIATE Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field RING_METACARPAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field RING_PROXIMAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field RING_TIP Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field THUMB_DISTAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field THUMB_METACARPAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field THUMB_PROXIMAL Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field THUMB_TIP Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static final field WRIST Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/input/HandJoint;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/input/HandJoint;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandSide : java/lang/Enum {
+	public static final field LEFT Lcom/datamesh/xr/toolkit/input/HandSide;
+	public static final field RIGHT Lcom/datamesh/xr/toolkit/input/HandSide;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/input/HandSide;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/input/HandSide;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/input/HandSource {
+	public abstract fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getFrames ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun start (Lkotlinx/coroutines/CoroutineScope;)V
+	public abstract fun stop ()V
+}
+
+public final class com/datamesh/xr/toolkit/input/HandsFrame {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/HandsFrame$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;J)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component4 ()J
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnyTracked ()Z
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getLeft ()Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public final fun getRight ()Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public final fun getTimeMs ()J
+	public final fun hand (Lcom/datamesh/xr/toolkit/input/HandSide;)Lcom/datamesh/xr/toolkit/input/HandFrame;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandsFrame$Companion {
+	public final fun getEMPTY ()Lcom/datamesh/xr/toolkit/input/HandsFrame;
+}
+
+public final class com/datamesh/xr/toolkit/input/HeadPose {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/input/HeadPose;
+	public final fun eye (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun forward (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getDEFAULT ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun toHead (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun toWorld (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public final class com/datamesh/xr/toolkit/input/NoHandSource : com/datamesh/xr/toolkit/input/HandSource {
+	public fun <init> ()V
+	public fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getFrames ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun start (Lkotlinx/coroutines/CoroutineScope;)V
+	public fun stop ()V
+}
+
+public final class com/datamesh/xr/toolkit/input/PalmUpConfig {
+	public fun <init> ()V
+	public fun <init> (FFFJJ)V
+	public synthetic fun <init> (FFFJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (FFFJJ)Lcom/datamesh/xr/toolkit/input/PalmUpConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;FFFJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PalmUpConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDwellMs ()J
+	public final fun getFacingAngleDeg ()F
+	public final fun getGraceMs ()J
+	public final fun getHideAngleDeg ()F
+	public final fun getOpenDistanceM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PalmUpRecognizer {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/PalmUpRecognizer$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getState ()Lcom/datamesh/xr/toolkit/input/PalmUpState;
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/input/PalmUpState;
+}
+
+public final class com/datamesh/xr/toolkit/input/PalmUpRecognizer$Companion {
+	public final fun palmFacingAngleDeg (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)F
+	public final fun palmNormal (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public final class com/datamesh/xr/toolkit/input/PalmUpState {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/PalmUpState$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;)V
+	public synthetic fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun copy (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/input/PalmUpState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PalmUpState;ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PalmUpState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPalm ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getShown ()Z
+	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PalmUpState$Companion {
+	public final fun getHIDDEN ()Lcom/datamesh/xr/toolkit/input/PalmUpState;
+}
+
+public final class com/datamesh/xr/toolkit/input/PanelMapping {
+	public fun <init> (FFF)V
+	public final fun buttons (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun buttons$default (Lcom/datamesh/xr/toolkit/input/PanelMapping;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Lcom/datamesh/xr/toolkit/input/PanelMapping;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PanelMapping;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PanelMapping;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()F
+	public final fun getMetresPerDp ()F
+	public final fun getWidthDp ()F
+	public fun hashCode ()I
+	public final fun toLocal (FF)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun toLocal (Lcom/datamesh/xr/toolkit/math/RectDp;)Lcom/datamesh/xr/toolkit/input/RectM;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PinchConfig {
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PinchConfig;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPinchM ()F
+	public final fun getReleaseM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PinchRecognizer {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/PinchRecognizer$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPinching ()Z
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;)Z
+}
+
+public final class com/datamesh/xr/toolkit/input/PinchRecognizer$Companion {
+	public final fun distance (Lcom/datamesh/xr/toolkit/input/HandFrame;)Ljava/lang/Float;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeButton {
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/RectM;Z)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/RectM;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/RectM;
+	public final fun component2 ()Z
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/RectM;Z)Lcom/datamesh/xr/toolkit/input/PokeButton;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PokeButton;Lcom/datamesh/xr/toolkit/input/RectM;ZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PokeButton;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getRect ()Lcom/datamesh/xr/toolkit/input/RectM;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeConfig {
+	public fun <init> ()V
+	public fun <init> (FFFFFJ)V
+	public synthetic fun <init> (FFFFFJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()J
+	public final fun copy (FFFFFJ)Lcom/datamesh/xr/toolkit/input/PokeConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PokeConfig;FFFFFJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PokeConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDebounceMs ()J
+	public final fun getNearDistanceM ()F
+	public final fun getPressThreshold ()F
+	public final fun getPressTravelM ()F
+	public final fun getReleaseThreshold ()F
+	public final fun getStartPushM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeResult {
+	public fun <init> (Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/util/List;Ljava/lang/Integer;)Lcom/datamesh/xr/toolkit/input/PokeResult;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PokeResult;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PokeResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClicked ()Ljava/lang/Integer;
+	public final fun getVisuals ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeStateMachine {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PokeConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PokeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Vec3;Ljava/util/List;J)Lcom/datamesh/xr/toolkit/input/PokeResult;
+}
+
+public final class com/datamesh/xr/toolkit/input/PressPhase : java/lang/Enum {
+	public static final field IDLE Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public static final field NEAR Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public static final field PRESSED Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/input/PressPhase;
+}
+
+public final class com/datamesh/xr/toolkit/input/PressVisual {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/PressVisual$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PressPhase;FF)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PressPhase;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/PressPhase;FF)Lcom/datamesh/xr/toolkit/input/PressVisual;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PressVisual;Lcom/datamesh/xr/toolkit/input/PressPhase;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PressVisual;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDepth ()F
+	public final fun getPhase ()Lcom/datamesh/xr/toolkit/input/PressPhase;
+	public final fun getProximity ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PressVisual$Companion {
+	public final fun getIDLE ()Lcom/datamesh/xr/toolkit/input/PressVisual;
+}
+
+public final class com/datamesh/xr/toolkit/input/RectM {
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun contains (FF)Z
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/input/RectM;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/RectM;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/RectM;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/math/Pose3 {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun compose (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForward ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getPosition ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getRight ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getRotation ()Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun getUp ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public final fun inverse ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun inverseTransformPoint (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun toString ()Ljava/lang/String;
+	public final fun transformPoint (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public final class com/datamesh/xr/toolkit/math/Quat {
+	public static final field Companion Lcom/datamesh/xr/toolkit/math/Quat$Companion;
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/math/Quat;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/math/Quat;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getW ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public final fun getZ ()F
+	public fun hashCode ()I
+	public final fun inverse ()Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun rotate (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun times (Lcom/datamesh/xr/toolkit/math/Quat;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/math/Quat$Companion {
+	public final fun axisAngle (Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun fromAxes (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun getIDENTITY ()Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun lookRotation (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public static synthetic fun lookRotation$default (Lcom/datamesh/xr/toolkit/math/Quat$Companion;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Quat;
+}
+
+public final class com/datamesh/xr/toolkit/math/RectDp {
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun contains (FF)Z
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/math/RectDp;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/math/RectDp;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/RectDp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getCenterX ()F
+	public final fun getCenterY ()F
+	public final fun getHeight ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/math/Vec3 {
+	public static final field Companion Lcom/datamesh/xr/toolkit/math/Vec3$Companion;
+	public fun <init> (FFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/math/Vec3;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun cross (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun distanceTo (Lcom/datamesh/xr/toolkit/math/Vec3;)F
+	public final fun dot (Lcom/datamesh/xr/toolkit/math/Vec3;)F
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLength ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public final fun getZ ()F
+	public fun hashCode ()I
+	public final fun minus (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun normalized ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun plus (Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun times (F)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun toString ()Ljava/lang/String;
+	public final fun unaryMinus ()Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public final class com/datamesh/xr/toolkit/math/Vec3$Companion {
+	public final fun getFORWARD ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getRIGHT ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getUP ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getZERO ()Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+

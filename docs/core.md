@@ -1,0 +1,50 @@
+# toolkit-core
+
+Hand input and the vector maths everything else builds on. Package `com.datamesh.xr.toolkit.input` and
+`com.datamesh.xr.toolkit.math`.
+
+## Frames and conventions
+
+- Poses are in **ActivitySpace**: metres, right-handed, +Y up, -Z ahead.
+- Joint axes follow OpenXR `XR_EXT_hand_tracking` (what ARCore for Jetpack XR reports). +Z points from the fingertip
+  back toward the wrist, and +Y points out of the back of the hand. So the palm normal is -Y of `HandJoint.PALM`.
+- `HandsFrame.timeMs` is a monotonic clock. Time-based recognizers (dwell, grace, debounce) run on it, so tests can
+  drive them with virtual time.
+
+## Hand sources
+
+| Type | Use |
+|---|---|
+| `HandSource` | The interface: `frames: StateFlow<HandsFrame>`, `availability: StateFlow<HandAvailability>`, `start(scope)`, `stop()` |
+| `ArCoreHandSource(session, hasPermission, tickMs = 16)` | On a device. It enables hand tracking in the session config (keeping your other settings), samples both hands and the head, and logs under `XrToolkitHands` |
+| `NoHandSource` | No hand tracking. It reports `UNSUPPORTED` once started |
+| `SimulatedHandSource` | In `toolkit-sim`, for the emulator and tests |
+
+Your app requests the hand-tracking permission (`android.permission.HAND_TRACKING`) and passes `hasPermission`.
+
+## Recognizers
+
+Every threshold is in a public config data class, so you can tune it on your device without forking.
+
+| Recognizer | Config (defaults) | Result |
+|---|---|---|
+| `PalmUpRecognizer` | `PalmUpConfig(facingAngleDeg = 45, hideAngleDeg = 60, openDistanceM = 0.07, dwellMs = 300, graceMs = 500)` | `PalmUpState(shown, side, palm)` |
+| `PinchRecognizer` (one per hand) | `PinchConfig(pinchM = 0.02, releaseM = 0.035)` | `Boolean` |
+| `PokeStateMachine` (one per panel) | `PokeConfig(nearDistanceM = 0.05, startPushM = 0, pressTravelM = 0.012, pressThreshold = 0.6, releaseThreshold = 0.3, debounceMs = 250)` | `PokeResult(visuals, clicked)` |
+
+`PokeStateMachine` works in a panel's local frame (origin at the centre, +Z out of the face). It presses from the front
+only, clicks on release, and cancels when the fingertip slides off or is lost. `PanelMapping` converts a Compose dp
+layout into that frame.
+
+```kotlin
+val poke = PokeStateMachine()
+val buttons = PanelMapping(widthDp, heightDp, metresPerDp).buttons(rects) { i -> enabled[i] }
+val result = poke.update(tip = panelPose.inverseTransformPoint(indexTip), buttons = buttons, timeMs = frame.timeMs)
+result.clicked?.let(::run)
+```
+
+## Maths
+
+`Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,
+`inverseTransformPoint`, `compose`, `inverse`) and `RectDp`. These are small and allocation-light, with no dependency
+on the XR libraries.

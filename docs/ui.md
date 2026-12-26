@@ -1,0 +1,37 @@
+# toolkit-ui
+
+Compose components and themes. Packages `com.datamesh.xr.toolkit.ui` and `com.datamesh.xr.toolkit.theme`.
+
+The components draw into ordinary Compose layouts: put them in a Jetpack XR `SpatialPanel` or `Orbiter`, or in a
+regular screen. They read the theme from `LocalXrTheme`.
+
+## Themes
+
+```kotlin
+XrThemeProvider(XrThemes.Additive) { /* components */ }
+```
+
+| Preset | For |
+|---|---|
+| `XrThemes.Additive` (default) | Optical see-through (additive) displays, where black is transparent: near-black fills, a 1.5 dp luminous edge, bright text, one pale accent |
+| `XrThemes.Mrtk3Style` | MRTK3's slate-and-button look, retuned to stay dark on additive displays. Its pressed face sinks |
+
+To make your own theme, build an `XrTheme(name, XrColors(...), XrShapes(...), XrButtonTokens(...))` or `copy()` a
+preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for Material components.
+
+## Components
+
+| Composable | Notes |
+|---|---|
+| `PressableButton(command, visual, modifier, size)` | `visual: PressVisual` comes from `PokeStateMachine` / `HandMenuEngine`. The system pointer (gaze and pinch, touch) also presses it |
+| `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn |
+| `NearMenu(commands, visuals)` | Hand-menu grid under a grab bar (grab and pin are on the roadmap) |
+| `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
+| `XrSlate(title) { ... }` | A card with an optional title bar |
+| `XrTooltip(text, connectorDp)` | A label with an optional connector line |
+| `XrPageDots(page, count)` | A page indicator |
+| `CommandDock(commands, cardWidth)` | The fixed dock presenter (Additive look) |
+| `Modifier.xrGlass(fill, shape, colors)` / `Modifier.glass(color)` | The luminous-edge surface |
+
+The library ships no UI strings: every label comes from your commands and arguments. It ships no icons either; the
+sample uses Material Symbols.

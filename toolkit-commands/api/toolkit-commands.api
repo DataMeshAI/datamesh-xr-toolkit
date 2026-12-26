@@ -1,0 +1,159 @@
+public final class com/datamesh/xr/toolkit/commands/CommandBar {
+	public static final field ButtonHeight F
+	public static final field CardWidth F
+	public static final field Gap F
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/commands/CommandBar;
+	public static final field LabelInset F
+	public static final field LabelLineHeight F
+	public static final field LabelSp F
+	public static final field Padding F
+	public static final field Slots I
+	public final fun buttonHeight (Ljava/util/List;F)F
+	public static synthetic fun buttonHeight$default (Lcom/datamesh/xr/toolkit/commands/CommandBar;Ljava/util/List;FILjava/lang/Object;)F
+	public final fun buttonWidth (F)F
+	public static synthetic fun buttonWidth$default (Lcom/datamesh/xr/toolkit/commands/CommandBar;FILjava/lang/Object;)F
+	public final fun em (Ljava/lang/String;)F
+	public final fun fitsOneLine (Ljava/lang/String;F)Z
+	public static synthetic fun fitsOneLine$default (Lcom/datamesh/xr/toolkit/commands/CommandBar;Ljava/lang/String;FILjava/lang/Object;)Z
+	public final fun labelLines (Ljava/util/List;F)I
+	public static synthetic fun labelLines$default (Lcom/datamesh/xr/toolkit/commands/CommandBar;Ljava/util/List;FILjava/lang/Object;)I
+	public final fun styles (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/commands/CommandStyle : java/lang/Enum {
+	public static final field DANGER Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public static final field FILLED Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public static final field TEXT Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public static final field TONAL Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+}
+
+public final class com/datamesh/xr/toolkit/commands/HandMenuEngine {
+	public static final field Companion Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$Companion;
+	public static final field HandMenuScale F
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;J)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;ILkotlin/jvm/functions/Function1;F)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+}
+
+public final class com/datamesh/xr/toolkit/commands/HandMenuEngine$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState {
+	public fun <init> ()V
+	public fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun copy (ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;ZLcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;FFLjava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClicked ()Ljava/lang/Integer;
+	public final fun getHeightDp ()F
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getShown ()Z
+	public final fun getSide ()Lcom/datamesh/xr/toolkit/input/HandSide;
+	public final fun getVisuals ()Ljava/util/List;
+	public final fun getWidthDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/commands/HandMenuLayout {
+	public static final field ButtonDp F
+	public static final field GapDp F
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/commands/HandMenuLayout;
+	public static final field MaxButtons I
+	public static final field PaddingDp F
+	public final fun buttons (I)Ljava/util/List;
+	public final fun columns (I)I
+	public final fun height (I)F
+	public final fun hit (IFF)Ljava/lang/Integer;
+	public final fun rows (I)I
+	public final fun width (I)F
+}
+
+public final class com/datamesh/xr/toolkit/commands/MenuMode : java/lang/Enum {
+	public static final field Companion Lcom/datamesh/xr/toolkit/commands/MenuMode$Companion;
+	public static final field FIXED Lcom/datamesh/xr/toolkit/commands/MenuMode;
+	public static final field HAND Lcom/datamesh/xr/toolkit/commands/MenuMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/commands/MenuMode;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/commands/MenuMode;
+}
+
+public final class com/datamesh/xr/toolkit/commands/MenuMode$Companion {
+	public final fun getDEFAULT ()Lcom/datamesh/xr/toolkit/commands/MenuMode;
+	public final fun of (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/commands/MenuMode;
+}
+
+public final class com/datamesh/xr/toolkit/commands/Presenter : java/lang/Enum {
+	public static final field DOCK Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public static final field HAND_MENU Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public static final field VOICE_ONLY Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/commands/Presenter;
+}
+
+public final class com/datamesh/xr/toolkit/commands/PresenterPolicy {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;
+	public static final field NoHandMs J
+	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJ)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+}
+
+public final class com/datamesh/xr/toolkit/commands/PresenterPolicy$Decision {
+	public fun <init> (Lcom/datamesh/xr/toolkit/commands/Presenter;Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/commands/Presenter;Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public final fun copy (Lcom/datamesh/xr/toolkit/commands/Presenter;Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;Lcom/datamesh/xr/toolkit/commands/Presenter;Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallback ()Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public final fun getPresenter ()Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback : java/lang/Enum {
+	public static final field NO_HAND Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public static final field NO_PERMISSION Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public static final field NO_TRACKING Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Fallback;
+}
+
+public final class com/datamesh/xr/toolkit/commands/XrCommand {
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZLkotlin/jvm/functions/Function0;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/commands/XrCommand;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getHeard ()Z
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getStyle ()Lcom/datamesh/xr/toolkit/commands/CommandStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

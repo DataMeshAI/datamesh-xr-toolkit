@@ -1,0 +1,104 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+// Portions adapted from MRTK3 (MixedRealityToolkit-Unity), BSD-3-Clause. See NOTICE.
+
+package com.datamesh.xr.toolkit.commands
+
+import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.input.PalmUpConfig
+import com.datamesh.xr.toolkit.input.PalmUpRecognizer
+import com.datamesh.xr.toolkit.input.PanelMapping
+import com.datamesh.xr.toolkit.input.PokeConfig
+import com.datamesh.xr.toolkit.input.PokeStateMachine
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.HandConstraintConfig
+import com.datamesh.xr.toolkit.solvers.HandConstraintSolver
+
+/**
+ * The hand menu's logic, pure so it is unit-tested: palm up ([PalmUpRecognizer]) shows the menu beside that palm
+ * ([HandConstraintSolver], smoothed), and the OTHER hand's index fingertip pokes its buttons ([PokeStateMachine]).
+ * Call [update] once per hand frame; draw the returned [HandMenuState] and run [HandMenuState.clicked].
+ *
+ * All thresholds are configurable, since they need tuning on the target device.
+ *
+ * @param palmUp palm-up thresholds.
+ * @param poke poke thresholds.
+ * @param constraint where the menu sits beside the palm.
+ * @param smoothingHalfLifeMs how quickly the menu follows the hand: after this long it has moved half of the way.
+ */
+public class HandMenuEngine(
+    palmUp: PalmUpConfig = PalmUpConfig(),
+    poke: PokeConfig = PokeConfig(),
+    private val constraint: HandConstraintConfig = HandConstraintConfig.DEFAULT,
+    private val smoothingHalfLifeMs: Long = 60L,
+) {
+    private val palm = PalmUpRecognizer(palmUp)
+    private val pokes = PokeStateMachine(poke)
+    private var pose: Pose3? = null
+    private var lastMs = 0L
+
+    /**
+     * What to draw after an [update].
+     *
+     * @property shown whether the menu is up.
+     * @property side the hand holding the menu.
+     * @property pose the menu panel's centre in ActivitySpace, +Z facing the eye.
+     * @property widthDp the panel's width ([HandMenuLayout.width]).
+     * @property heightDp the panel's height ([HandMenuLayout.height]).
+     * @property visuals each button's press visual, by index.
+     * @property clicked the index of the button clicked on this update, if any.
+     */
+    public data class HandMenuState(
+        val shown: Boolean = false,
+        val side: HandSide? = null,
+        val pose: Pose3? = null,
+        val widthDp: Float = 0f,
+        val heightDp: Float = 0f,
+        val visuals: List<PressVisual> = emptyList(),
+        val clicked: Int? = null,
+    )
+
+    /**
+     * Feeds one hand [frame] for a menu of [buttonCount] buttons ([enabled] asked by index), drawn at [metresPerDp].
+     *
+     * [metresPerDp] is the menu's real scale. The menu is laid out in dp ([HandMenuLayout]) but usually drawn smaller
+     * than a card's dp (a 96 dp button at a card's 0.87 mm/dp would be 83 mm beside a palm); see [HandMenuScale].
+     */
+    public fun update(frame: HandsFrame, buttonCount: Int, enabled: (Int) -> Boolean, metresPerDp: Float): HandMenuState {
+        val n = buttonCount.coerceAtMost(HandMenuLayout.MaxButtons)
+        val up = palm.update(frame)
+        val eye = frame.head?.position
+        val side = up.side
+        val palmPose = up.palm
+        if (!up.shown || side == null || palmPose == null || eye == null || n == 0) {
+            pose = null; pokes.reset()
+            return HandMenuState(visuals = List(n) { PressVisual.IDLE })
+        }
+        val w = HandMenuLayout.width(n); val h = HandMenuLayout.height(n)
+        val target = HandConstraintSolver.solve(palmPose, side, eye, w * metresPerDp, h * metresPerDp, constraint)
+        val dt = (frame.timeMs - lastMs).coerceIn(0, 200)
+        lastMs = frame.timeMs
+        val p = HandConstraintSolver.smooth(pose, target, dt, smoothingHalfLifeMs).also { pose = it }
+        val other = if (side == HandSide.LEFT) frame.right else frame.left
+        val tip: Vec3? = other?.takeIf { it.tracked }?.get(HandJoint.INDEX_TIP)?.position?.let { p.inverseTransformPoint(it) }
+        val buttons = PanelMapping(w, h, metresPerDp).buttons(HandMenuLayout.buttons(n), enabled)
+        val result = pokes.update(tip, buttons, frame.timeMs)
+        return HandMenuState(true, side, p, w, h, result.visuals, result.clicked)
+    }
+
+    /** Hides the menu and forgets any dwell or press in progress. */
+    public fun reset() { palm.reset(); pokes.reset(); pose = null }
+
+    /** Constants. */
+    public companion object {
+        /**
+         * A suggested hand-menu size relative to a card's dp: 0.4 makes a 96 dp button about 33 mm at 0.87 mm/dp,
+         * close to MRTK3's 32 mm hand-menu buttons. Tune on your device.
+         */
+        public const val HandMenuScale: Float = 0.4f
+    }
+}
