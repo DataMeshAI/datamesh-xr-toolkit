@@ -10,8 +10,9 @@ import org.junit.Test
 
 /**
  * Guards the module graph. Library modules never depend on the sample app, and their main-scope project dependencies
- * follow the layering core <- solvers <- commands <- ui, with sim on core only. Sources may only import toolkit
- * packages of the modules they depend on. Test-scope dependencies are not checked.
+ * follow the layering core <- solvers <- commands <- ui, with sim on core only, voice on commands (ui never
+ * depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules they depend
+ * on. Test-scope dependencies are not checked.
  */
 class ArchitectureTest {
     private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }
@@ -24,6 +25,8 @@ class ArchitectureTest {
         "toolkit-commands" to setOf("toolkit-core", "toolkit-solvers"),
         "toolkit-ui" to setOf("toolkit-commands"),
         "toolkit-sim" to setOf("toolkit-core"),
+        "toolkit-voice" to setOf("toolkit-commands"),
+        "toolkit-voice-vosk" to setOf("toolkit-voice"),
     )
 
     /** The toolkit packages each module owns. */
@@ -33,6 +36,9 @@ class ArchitectureTest {
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
         "toolkit-sim" to setOf("sim"),
+        "toolkit-voice" to setOf("voice"),
+        // Package voice.vosk: the check reads only the first segment after "toolkit.", so it counts as "voice".
+        "toolkit-voice-vosk" to emptySet(),
     )
 
     private fun buildFile(module: String) = File(root, "$module/build.gradle.kts")

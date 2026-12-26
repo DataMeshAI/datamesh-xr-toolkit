@@ -63,6 +63,8 @@ dependencies {
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
+| [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands` | commands |
+| [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, debug overlay (**debug builds only**) | core |
 
 ## Quick start: a hand menu
@@ -108,7 +110,9 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
-| `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the two presets |
+| `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
+| `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
+| Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric
 (`./gradlew :sample:testDebugUnitTest`). [The MRTK3-style preset on grey](docs/images/mrtk3-style-grey.png) shows how

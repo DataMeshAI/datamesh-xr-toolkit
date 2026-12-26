@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
@@ -30,10 +31,19 @@ import com.datamesh.xr.toolkit.theme.XrTheme
 /** Colours of a control in one state, derived from the theme's tokens like [com.datamesh.xr.toolkit.theme.buttonLook]. */
 internal data class ControlLook(val fill: Color, val edge: Color, val mark: Color, val content: Color)
 
-/** Off: the TONAL button's faint face with a visible (meta) outline. On: a dim accent fill, accent edge and mark. */
-internal fun XrTheme.controlLook(checked: Boolean): ControlLook =
-    if (checked) ControlLook(colors.accent.copy(alpha = 0.16f), colors.accent, colors.accent, colors.textHi)
-    else ControlLook(colors.edgeLow, colors.meta.copy(alpha = 0.7f), colors.meta, colors.text)
+/**
+ * Off: the TONAL face ([com.datamesh.xr.toolkit.theme.XrColors.tonalFill]) with a visible (meta) outline. On: a dim
+ * accent fill, accent edge and mark. Fills are drawn over `buttonBase` when that is not transparent, as buttons are.
+ */
+internal fun XrTheme.controlLook(checked: Boolean): ControlLook {
+    val base = colors.buttonBase
+    fun face(c: Color) = if (base.alpha == 0f) c else c.compositeOver(base)
+    return if (checked) ControlLook(face(colors.accent.copy(alpha = 0.16f)), colors.accent, colors.accent, colors.textHi)
+    else ControlLook(face(colors.tonalFill), colors.meta.copy(alpha = 0.7f), colors.meta, colors.text)
+}
+
+/** An outline [width] scaled by the theme's `button.edgeScale` (thicker in the high-contrast preset). */
+internal fun XrTheme.edge(width: Dp): Dp = width * button.edgeScale
 
 /** [visual], overridden by a touch or system-pointer press on [interaction]; IDLE when disabled. */
 @Composable

@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
  * @property hairline divider lines.
  * @property nearGlow the glow ring of a button a fingertip is near (MRTK3's "proximity light").
  * @property pressedFill the fill of a button being pressed.
+ * @property tonalFill the face of a TONAL button. Defaults to [edgeLow] (the Additive and MRTK3-style look); a theme
+ *   with a solid edge (High contrast) sets its own.
+ * @property buttonBase drawn under every button face, so a button stays readable where it floats without a backplate.
+ *   Transparent by default (additive displays); the Passthrough preset uses its plate colour.
  */
 @Immutable
 public data class XrColors(
@@ -47,6 +51,8 @@ public data class XrColors(
     val hairline: Color,
     val nearGlow: Color,
     val pressedFill: Color,
+    val tonalFill: Color = edgeLow,
+    val buttonBase: Color = Color.Transparent,
 )
 
 /**
@@ -56,6 +62,7 @@ public data class XrColors(
  * @property backplate menu backplates.
  * @property button button faces.
  * @property buttonRing the glow ring around a button.
+ * @property edgeWidth the width of a surface's luminous edge ([com.datamesh.xr.toolkit.ui.xrGlass]).
  */
 @Immutable
 public data class XrShapes(
@@ -63,6 +70,7 @@ public data class XrShapes(
     val backplate: RoundedCornerShape,
     val button: RoundedCornerShape,
     val buttonRing: RoundedCornerShape,
+    val edgeWidth: Dp = 1.5.dp,
 )
 
 /**
@@ -75,6 +83,7 @@ public data class XrShapes(
  * @property pressDepth how far the face visibly sinks when fully pressed (drawn as scale and shadow, not real depth).
  * @property ring room kept around a button for its glow ring.
  * @property disabledAlpha the opacity of a disabled button.
+ * @property edgeScale multiplies every button outline width (1 dp and 1.5 dp by default, see [buttonLook]).
  */
 @Immutable
 public data class XrButtonTokens(
@@ -85,6 +94,7 @@ public data class XrButtonTokens(
     val pressDepth: Dp,
     val ring: Dp,
     val disabledAlpha: Float,
+    val edgeScale: Float = 1f,
 )
 
 internal fun additiveTheme() = XrTheme(

@@ -15,6 +15,8 @@ Each control works with three kinds of input:
 
 ![Every control in every state, in the Additive and MRTK3-style presets](images/controls.png)
 
+The same states in the high-contrast and passthrough presets, over grey: [controls-high-contrast.png](images/controls-high-contrast.png).
+
 ## Components
 
 | Composable | Notes | TalkBack |
@@ -27,7 +29,7 @@ Each control works with three kinds of input:
 | `XrListItem(label, onClick, supporting, icon, selected, enabled, visual)` | One row, at least 56 dp tall; selected rows get an accent bar | Button role, selected state |
 | `XrProgress(progress, label, valueText)` | `progress` 0..1, or null for indeterminate. Not interactive, so it has no voice commands | Range info (or indeterminate); `valueText` as state |
 
-The looks derive from the theme's existing tokens (accent, edge, edgeLow, meta, nearGlow, pressedFill): dark fills,
+The looks derive from the theme's existing tokens (accent, tonalFill, buttonBase, meta, nearGlow, pressedFill, edgeScale): dark fills,
 luminous edges and small bright marks (a tick, a thumb, a short bar), so the controls fit any preset built from the
 same tokens. The library ships no strings: labels, value texts and phrases all come from your app.
 

@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -23,14 +24,21 @@ import com.datamesh.xr.toolkit.commands.CommandStyle
 public data class XrButtonLook(val fill: Color, val edge: Color, val edgeWidth: Float, val content: Color)
 
 /**
- * The look of a [style] button in this theme. TONAL uses [XrColors.edgeLow] as its face (white 6 % in the Additive
- * preset, a faint blue-grey lift in the MRTK3-style preset) and [XrColors.edge] as its outline.
+ * The look of a [style] button in this theme. TONAL uses [XrColors.tonalFill] as its face (by default
+ * [XrColors.edgeLow]: white 6 % in the Additive preset, a faint blue-grey lift in the MRTK3-style preset) and
+ * [XrColors.edge] as its outline. Outline widths are multiplied by [XrButtonTokens.edgeScale]. Every face is drawn
+ * over [XrColors.buttonBase] when that is not transparent.
  */
-public fun XrTheme.buttonLook(style: CommandStyle): XrButtonLook = when (style) {
-    CommandStyle.FILLED -> XrButtonLook(colors.accent.copy(alpha = 0.16f), colors.accent, 1.5f, colors.accent)
-    CommandStyle.TONAL -> XrButtonLook(colors.edgeLow, colors.edge, 1f, colors.text)
-    CommandStyle.TEXT -> XrButtonLook(Color.Transparent, colors.edge, 1f, colors.meta)
-    CommandStyle.DANGER -> XrButtonLook(colors.fail.copy(alpha = 0.12f), colors.fail, 1.5f, colors.fail)
+public fun XrTheme.buttonLook(style: CommandStyle): XrButtonLook {
+    val k = button.edgeScale
+    val base = colors.buttonBase
+    fun face(c: Color) = if (base.alpha == 0f) c else c.compositeOver(base)
+    return when (style) {
+        CommandStyle.FILLED -> XrButtonLook(face(colors.accent.copy(alpha = 0.16f)), colors.accent, 1.5f * k, colors.accent)
+        CommandStyle.TONAL -> XrButtonLook(face(colors.tonalFill), colors.edge, 1f * k, colors.text)
+        CommandStyle.TEXT -> XrButtonLook(face(Color.Transparent), colors.edge, 1f * k, colors.meta)
+        CommandStyle.DANGER -> XrButtonLook(face(colors.fail.copy(alpha = 0.12f)), colors.fail, 1.5f * k, colors.fail)
+    }
 }
 
 /** Text styles the components share. 14 sp is Android XR's minimum; labels wrap, they never shrink. */

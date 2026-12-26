@@ -35,6 +35,7 @@ android {
 
 dependencies {
     implementation(project(":toolkit-ui"))
+    implementation(project(":toolkit-voice"))
     // A sample may use the simulator in every build; in your app, prefer debugImplementation.
     implementation(project(":toolkit-sim"))
     implementation(platform(libs.compose.bom))

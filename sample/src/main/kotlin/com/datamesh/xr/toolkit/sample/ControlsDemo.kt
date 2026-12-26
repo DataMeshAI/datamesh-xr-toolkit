@@ -63,6 +63,7 @@ import com.datamesh.xr.toolkit.ui.listScrollCommands
 import com.datamesh.xr.toolkit.ui.sliderCommands
 import com.datamesh.xr.toolkit.ui.toggleCommands
 import com.datamesh.xr.toolkit.ui.xrPokeTarget
+import com.datamesh.xr.toolkit.voice.CommandMatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -87,6 +88,7 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val targets = remember { XrPokeTargets() }
+    val matcher = remember { CommandMatcher() }
     val rooms = stringArrayResource(R.array.ctl_rooms).toList()
 
     // Voice: every control's commands, phrases from resources. Labels must be unique across the list.
@@ -97,7 +99,7 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
             stringResource(R.string.phrase_volume_min), stringResource(R.string.phrase_volume_max)), volume, { volume = it }, 0f..VolumeMax, VolumeSteps) +
         listItemCommands(rooms, { room = it; scope.launch { listState.animateScrollToItem(it) } }) +
         listScrollCommands(XrListPhrases(stringResource(R.string.phrase_scroll_up), stringResource(R.string.phrase_scroll_down)), listState, scope)
-    val heardText = stringResource(R.string.voice_heard)
+    val ranText = stringResource(R.string.voice_ran)
     val noMatch = stringResource(R.string.voice_no_match)
 
     // A scripted fingertip pokes the Alerts toggle (Additive column): it approaches, pushes 12 mm in and comes back out.
@@ -124,8 +126,8 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
             OutlinedTextField(typed, { typed = it }, label = { Text(stringResource(R.string.ctl_type_hint)) }, singleLine = true,
                 modifier = Modifier.weight(1f))
             Button(onClick = {
-                val match = matchCommand(typed, commands)
-                status = if (match == null) noMatch.format(typed) else { match.onClick(); heardText.format(typed) }
+                val match = matcher.match(typed, commands)
+                status = if (match == null) noMatch.format(typed) else { match.onClick(); ranText.format(match.label) }
             }) { Text(stringResource(R.string.voice_run)) }
         }
         Button(onClick = { simulatePoke() }) { Text(stringResource(R.string.ctl_poke)) }

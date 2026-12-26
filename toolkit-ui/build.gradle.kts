@@ -13,7 +13,7 @@ plugins {
 android {
     namespace = "com.datamesh.xr.toolkit.ui"
     buildFeatures { compose = true }
-    // Robolectric semantics tests (TalkBack roles, states, ranges) need the merged test manifest and resources.
+    // Semantics tests run Compose on the JVM (Robolectric).
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 

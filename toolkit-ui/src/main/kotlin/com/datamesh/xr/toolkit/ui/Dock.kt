@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -53,11 +55,15 @@ public fun Modifier.glass(color: Color, shape: RoundedCornerShape = AdditiveShap
     background(color, shape).border(
         BorderStroke(1.5.dp, Brush.verticalGradient(0f to AdditiveColors.EdgeHighlight, 0.18f to AdditiveColors.Edge, 1f to AdditiveColors.EdgeLow)), shape)
 
-/** The dock behind the buttons: the card surface, radius 28 dp, 8 dp padding and gap, [width] wide. */
+/**
+ * The dock behind the buttons: the card surface, radius 28 dp, 8 dp padding and gap, [width] wide. TalkBack visits
+ * its buttons as one group.
+ */
 @Composable
 public fun Dock(width: Dp, content: @Composable RowScope.() -> Unit): Unit =
     Row(
-        Modifier.width(width).glass(AdditiveColors.Dock, AdditiveShapes.Dock).padding(CommandBar.Padding.dp),
+        Modifier.width(width).glass(AdditiveColors.Dock, AdditiveShapes.Dock).semantics { isTraversalGroup = true }
+            .padding(CommandBar.Padding.dp),
         horizontalArrangement = Arrangement.spacedBy(CommandBar.Gap.dp, Alignment.CenterHorizontally),
         content = content,
     )
@@ -74,7 +80,9 @@ public val DockLabel: TextStyle = TextStyle(
  * on an additive display and its dark text reads as a hole): the main action (FILLED) is an accent outline over a 16 %
  * accent tint with accent text; TONAL is a white 16 % hairline over a 6 % fill; TEXT is an outline only; DANGER is a
  * red outline. When [heard] (just said, or focused) it shows a 2 dp light inner outline and an accent glow ring.
- * Disabled at 38 %. The label (a voice command) is never cut: it wraps to a second line if it must.
+ * Disabled at 38 %. The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
+ * as a button named by [label] (disabled when not [enabled]); the button inside the glow ring is never smaller than
+ * [XrTargetSize.Minimum].
  */
 @Composable
 public fun DockButton(
@@ -90,7 +98,8 @@ public fun DockButton(
     val look = DockLook.of(style)
     val a = if (enabled) 1f else DockLook.DISABLED
     val ring = DockLook.RING.dp
-    Box(Modifier.width(width).height(height)
+    val min = XrTargetSize.Minimum + ring * 2
+    Box(Modifier.width(width.coerceAtLeast(min)).height(height.coerceAtLeast(min))
         .then(if (heard) Modifier.border(3.dp, AdditiveColors.Accent.copy(alpha = 0.35f), AdditiveShapes.ButtonRing) else Modifier)
         .padding(ring)) {
         Button(

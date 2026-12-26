@@ -20,6 +20,7 @@ import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PokeStateMachine
 import com.datamesh.xr.toolkit.math.RectDp
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.theme.XrThemes
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +43,10 @@ class ControlsShotTest {
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun everyControlInBothThemes() = shoot("controls.png") { ControlsGallery() }
+
+    @Test fun highContrastAndPassthrough() = shoot("controls-high-contrast.png") {
+        ControlsGallery(background = Color(0xFF6E6A64), themes = listOf(XrThemes.HighContrast, XrThemes.Passthrough))
+    }
 
     /** The whole demo screen (live controls, voice field, poke button) composes and draws; not used by the docs. */
     @Test fun liveDemo() = shoot("controls-demo.png") {

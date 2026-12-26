@@ -13,8 +13,8 @@ XrCommand(label = "Next", icon = Icons.Rounded.Refresh, style = CommandStyle.TON
 - `style` is one of `FILLED` (the main action; at most one per bar), `TONAL`, `TEXT` (close, back, more) or `DANGER`.
 - `heard` highlights the command after your speech recognizer matched it.
 
-The toolkit does not run a speech recognizer for you yet (a pluggable voice layer is on the roadmap). Match recognized
-text against the labels; the sample's `matchCommand` shows a simple approach.
+toolkit-voice matches recognised speech to these labels (`CommandMatcher`, with optional aliases) and runs the
+command; see [voice.md](voice.md).
 
 ## Presenters
 

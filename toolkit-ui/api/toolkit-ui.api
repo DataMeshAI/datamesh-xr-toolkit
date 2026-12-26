@@ -48,6 +48,11 @@ public final class com/datamesh/xr/toolkit/theme/AdditiveShapes {
 	public final fun getTile ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 }
 
+public final class com/datamesh/xr/toolkit/theme/ContrastKt {
+	public static final fun contrastRatio-ysEtTa8 (JJJ)F
+	public static synthetic fun contrastRatio-ysEtTa8$default (JJJILjava/lang/Object;)F
+}
+
 public final class com/datamesh/xr/toolkit/theme/XrButtonLook {
 	public static final field $stable I
 	public synthetic fun <init> (JJFJLkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -72,7 +77,8 @@ public final class com/datamesh/xr/toolkit/theme/XrButtonLookKt {
 
 public final class com/datamesh/xr/toolkit/theme/XrButtonTokens {
 	public static final field $stable I
-	public synthetic fun <init> (FFFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-D9Ej5fM ()F
 	public final fun component2-D9Ej5fM ()F
 	public final fun component3-D9Ej5fM ()F
@@ -80,10 +86,12 @@ public final class com/datamesh/xr/toolkit/theme/XrButtonTokens {
 	public final fun component5-D9Ej5fM ()F
 	public final fun component6-D9Ej5fM ()F
 	public final fun component7 ()F
-	public final fun copy-mEIuVVE (FFFFFFF)Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;
-	public static synthetic fun copy-mEIuVVE$default (Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;FFFFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;
+	public final fun component8 ()F
+	public final fun copy-OtYOUPc (FFFFFFFF)Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;
+	public static synthetic fun copy-OtYOUPc$default (Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;FFFFFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrButtonTokens;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDisabledAlpha ()F
+	public final fun getEdgeScale ()F
 	public final fun getGap-D9Ej5fM ()F
 	public final fun getIconSize-D9Ej5fM ()F
 	public final fun getPadding-D9Ej5fM ()F
@@ -96,7 +104,8 @@ public final class com/datamesh/xr/toolkit/theme/XrButtonTokens {
 
 public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public static final field $stable I
-	public synthetic fun <init> (JJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J
 	public final fun component10-0d7_KjU ()J
 	public final fun component11-0d7_KjU ()J
@@ -105,6 +114,8 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun component14-0d7_KjU ()J
 	public final fun component15-0d7_KjU ()J
 	public final fun component16-0d7_KjU ()J
+	public final fun component17-0d7_KjU ()J
+	public final fun component18-0d7_KjU ()J
 	public final fun component2-0d7_KjU ()J
 	public final fun component3-0d7_KjU ()J
 	public final fun component4-0d7_KjU ()J
@@ -113,11 +124,12 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun component7-0d7_KjU ()J
 	public final fun component8-0d7_KjU ()J
 	public final fun component9-0d7_KjU ()J
-	public final fun copy-Q_H9qLU (JJJJJJJJJJJJJJJJ)Lcom/datamesh/xr/toolkit/theme/XrColors;
-	public static synthetic fun copy-Q_H9qLU$default (Lcom/datamesh/xr/toolkit/theme/XrColors;JJJJJJJJJJJJJJJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrColors;
+	public final fun copy-58FyvDQ (JJJJJJJJJJJJJJJJJJ)Lcom/datamesh/xr/toolkit/theme/XrColors;
+	public static synthetic fun copy-58FyvDQ$default (Lcom/datamesh/xr/toolkit/theme/XrColors;JJJJJJJJJJJJJJJJJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrColors;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccent-0d7_KjU ()J
 	public final fun getBackplate-0d7_KjU ()J
+	public final fun getButtonBase-0d7_KjU ()J
 	public final fun getEdge-0d7_KjU ()J
 	public final fun getEdgeHigh-0d7_KjU ()J
 	public final fun getEdgeLow-0d7_KjU ()J
@@ -131,6 +143,7 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun getPressedFill-0d7_KjU ()J
 	public final fun getText-0d7_KjU ()J
 	public final fun getTextHi-0d7_KjU ()J
+	public final fun getTonalFill-0d7_KjU ()J
 	public final fun getWarn-0d7_KjU ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -138,17 +151,20 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 
 public final class com/datamesh/xr/toolkit/theme/XrShapes {
 	public static final field $stable I
-	public fun <init> (Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;)V
+	public synthetic fun <init> (Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;FLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public final fun component2 ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public final fun component3 ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public final fun component4 ()Landroidx/compose/foundation/shape/RoundedCornerShape;
-	public final fun copy (Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;)Lcom/datamesh/xr/toolkit/theme/XrShapes;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/theme/XrShapes;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrShapes;
+	public final fun component5-D9Ej5fM ()F
+	public final fun copy-M2VBTUQ (Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;F)Lcom/datamesh/xr/toolkit/theme/XrShapes;
+	public static synthetic fun copy-M2VBTUQ$default (Lcom/datamesh/xr/toolkit/theme/XrShapes;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;Landroidx/compose/foundation/shape/RoundedCornerShape;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrShapes;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBackplate ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public final fun getButton ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public final fun getButtonRing ()Landroidx/compose/foundation/shape/RoundedCornerShape;
+	public final fun getEdgeWidth-D9Ej5fM ()F
 	public final fun getPanel ()Landroidx/compose/foundation/shape/RoundedCornerShape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -174,6 +190,8 @@ public final class com/datamesh/xr/toolkit/theme/XrTheme {
 
 public final class com/datamesh/xr/toolkit/theme/XrThemeKt {
 	public static final fun getLocalXrTheme ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun withAccent-bw27NRU (Lcom/datamesh/xr/toolkit/theme/XrTheme;JLjava/lang/String;)Lcom/datamesh/xr/toolkit/theme/XrTheme;
+	public static synthetic fun withAccent-bw27NRU$default (Lcom/datamesh/xr/toolkit/theme/XrTheme;JLjava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrTheme;
 }
 
 public final class com/datamesh/xr/toolkit/theme/XrThemeProviderKt {
@@ -184,7 +202,10 @@ public final class com/datamesh/xr/toolkit/theme/XrThemes {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/theme/XrThemes;
 	public final fun getAdditive ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
+	public final fun getAll ()Ljava/util/List;
+	public final fun getHighContrast ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 	public final fun getMrtk3Style ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
+	public final fun getPassthrough ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 }
 
 public final class com/datamesh/xr/toolkit/theme/XrType {
@@ -244,7 +265,8 @@ public final class com/datamesh/xr/toolkit/ui/DockLook$Companion {
 }
 
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
-	public static final fun xrGlass-RPmYEkk (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;)Landroidx/compose/ui/Modifier;
+	public static final fun xrGlass-M0xzIa8 (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;F)Landroidx/compose/ui/Modifier;
+	public static synthetic fun xrGlass-M0xzIa8$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
@@ -377,7 +399,7 @@ public final class com/datamesh/xr/toolkit/ui/XrTogglesKt {
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrWidgetsKt {
-	public static final fun XrPageDots (IILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrPageDots (IILandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrSlate (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrTooltip-6a0pyJM (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 }

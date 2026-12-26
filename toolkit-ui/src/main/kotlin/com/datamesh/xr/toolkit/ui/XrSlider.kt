@@ -129,7 +129,7 @@ public fun XrSlider(
                     val h = 4.dp.toPx()
                     val x = inset + travel * fraction
                     // Track: the faint off face with an outline; the filled part a dim accent with an accent edge.
-                    drawRoundRect(colors.edgeLow, Offset(inset, cy - h / 2), Size(travel, h), CornerRadius(h / 2))
+                    drawRoundRect(colors.tonalFill, Offset(inset, cy - h / 2), Size(travel, h), CornerRadius(h / 2))
                     drawRoundRect(colors.meta.copy(alpha = 0.35f), Offset(inset, cy - h / 2), Size(travel, h), CornerRadius(h / 2), style = Stroke(1.dp.toPx()))
                     if (x > inset) drawRoundRect(look.mark.copy(alpha = 0.55f), Offset(inset, cy - h / 2), Size(x - inset, h), CornerRadius(h / 2))
                     if (steps in 1..40) for (i in 0..steps + 1) {

@@ -49,7 +49,7 @@ public fun XrList(
 ) {
     val theme = LocalXrTheme.current
     LazyColumn(
-        modifier.xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors)
+        modifier.xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors, theme.shapes.edgeWidth)
             .drawWithContent {
                 drawContent()
                 val info = state.layoutInfo

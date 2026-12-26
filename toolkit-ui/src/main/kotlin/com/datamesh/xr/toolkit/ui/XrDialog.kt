@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.XrCommand
@@ -22,7 +25,8 @@ import com.datamesh.xr.toolkit.theme.XrType
 /**
  * A dialog slate (the MRTK3 dialog pattern): [title], [body] and up to three [actions] in a row of wide buttons (icon
  * beside label), [DialogWidthDp] wide. [visuals] pairs with [actions] by index, for poke; the buttons are also
- * clickable with the system pointer.
+ * clickable with the system pointer. TalkBack announces it as a pane titled [title], reads [title] as a heading and
+ * each action as a button.
  */
 @Composable
 public fun XrDialog(
@@ -33,9 +37,11 @@ public fun XrDialog(
     visuals: List<PressVisual> = emptyList(),
 ) {
     val theme = LocalXrTheme.current
-    Column(modifier.width(DialogWidthDp.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(24.dp),
+    Column(modifier.width(DialogWidthDp.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors, theme.shapes.edgeWidth)
+        .semantics { paneTitle = title }.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = XrType.Title, color = theme.colors.textHi, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = XrType.Title, color = theme.colors.textHi, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() })
         Text(body, style = XrType.Body, color = theme.colors.text, maxLines = 6, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(theme.button.gap)) {
             actions.take(3).forEachIndexed { i, a ->

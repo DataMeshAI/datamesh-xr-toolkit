@@ -65,7 +65,7 @@ public fun XrProgress(
         }
         Box(Modifier.fillMaxWidth().height(6.dp).drawBehind {
             val r = CornerRadius(size.height / 2)
-            drawRoundRect(colors.edgeLow, cornerRadius = r)
+            drawRoundRect(colors.tonalFill, cornerRadius = r)
             drawRoundRect(colors.meta.copy(alpha = 0.35f), cornerRadius = r, style = Stroke(1.dp.toPx()))
             if (progress != null) {
                 val w = size.width * progress.coerceIn(0f, 1f)

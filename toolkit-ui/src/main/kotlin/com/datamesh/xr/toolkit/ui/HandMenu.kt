@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.HandMenuLayout
 import com.datamesh.xr.toolkit.commands.XrCommand
@@ -19,6 +21,7 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
  * with each of the first [HandMenuLayout.MaxButtons] [commands] as a [PressableButton] at its [HandMenuLayout.buttons]
  * rectangle (absolute offsets: the very numbers the poke hit test uses). [visuals] pairs with [commands] by index;
  * missing entries are idle. Whether the menu is up is the caller's business (see `HandMenuEngine`): this only draws it.
+ * TalkBack visits its buttons as one group, in layout order.
  */
 @Composable
 public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modifier: Modifier = Modifier) {
@@ -26,7 +29,8 @@ public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modif
     val shown = commands.take(HandMenuLayout.MaxButtons)
     val n = shown.size
     Box(modifier.size(HandMenuLayout.width(n).dp, HandMenuLayout.height(n).dp)
-        .xrGlass(theme.colors.backplate, theme.shapes.backplate, theme.colors)) {
+        .xrGlass(theme.colors.backplate, theme.shapes.backplate, theme.colors, theme.shapes.edgeWidth)
+        .semantics { isTraversalGroup = true }) {
         HandMenuLayout.buttons(n).forEachIndexed { i, r ->
             PressableButton(shown[i], visuals.getOrElse(i) { PressVisual.IDLE },
                 Modifier.offset(r.left.dp, r.top.dp), size = r.width.dp)

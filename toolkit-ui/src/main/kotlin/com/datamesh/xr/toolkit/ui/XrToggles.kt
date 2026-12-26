@@ -97,7 +97,7 @@ public fun XrToggleButton(
                     .graphicsLayer { scaleX = sink; scaleY = sink }
                     .clip(faceShape)
                     .drawWithContent {
-                        drawRect(if (checked) look.fill else colors.edgeLow)
+                        drawRect(look.fill)
                         if (glow > 0f && depth < 1f) drawRect(Brush.radialGradient(
                             listOf(colors.nearGlow.copy(alpha = 0.22f * glow * (1f - depth)), Color.Transparent),
                             center = center, radius = this.size.minDimension * 0.75f))
@@ -110,7 +110,7 @@ public fun XrToggleButton(
                         }
                         drawContent()
                     }
-                    .border(if (checked) 1.5.dp else 1.dp, glowEdge(if (checked) look.edge else colors.edge, colors.nearGlow, glow), faceShape)
+                    .border(theme.edge(if (checked) 1.5.dp else 1.dp), glowEdge(if (checked) look.edge else colors.edge, colors.nearGlow, glow), faceShape)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -153,7 +153,7 @@ public fun XrCheckbox(
                     }
                     drawContent()
                 }
-                .border(1.5.dp, glowEdge(look.edge, theme.colors.nearGlow, glow), shape),
+                .border(theme.edge(1.5.dp), glowEdge(look.edge, theme.colors.nearGlow, glow), shape),
         )
     }
 }
@@ -177,7 +177,7 @@ public fun XrSwitch(
     ToggleRow(label, checked, onCheckedChange, modifier, enabled, visual, Role.Switch, glyphFirst = false) { glow, depth ->
         Box(
             Modifier.width(44.dp).height(26.dp).background(look.fill, CircleShape)
-                .border(1.5.dp, glowEdge(look.edge, theme.colors.nearGlow, glow), CircleShape)
+                .border(theme.edge(1.5.dp), glowEdge(look.edge, theme.colors.nearGlow, glow), CircleShape)
                 .padding(4.dp),
             contentAlignment = Alignment.CenterStart,
         ) {

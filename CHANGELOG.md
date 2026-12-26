@@ -35,6 +35,22 @@ Before 1.0, minor versions may contain breaking API changes.
   - `XrPokeTargets` and `Modifier.xrPokeTarget()`: record controls' bounds to poke any panel.
   - `NearMenu`: the pin glyph is a switch when `onPinnedChange` is set (new parameters with defaults; existing calls
     compile unchanged).
+  - TalkBack semantics on `PressableButton`, `DockButton`, `CommandDock`, `HandMenu`, `XrDialog` (pane title,
+    heading), `XrSlate` (heading), `XrTooltip` and `XrPageDots` (new `stateDescription` parameter).
+  - `PressableButton` and `DockButton` never draw below `XrTargetSize.Minimum`.
+  - Theme presets `XrThemes.HighContrast` (WCAG AAA text) and `XrThemes.Passthrough` (video see-through), and
+    `XrThemes.all`.
+  - `XrTheme.withAccent(color)` and `contrastRatio(foreground, background, behind)` for custom themes.
+  - Token fields with defaults: `XrColors.tonalFill`, `XrColors.buttonBase`, `XrShapes.edgeWidth`,
+    `XrButtonTokens.edgeScale`; `Modifier.xrGlass` takes an `edgeWidth`.
+- **toolkit-voice** (new module)
+  - `SpeechEngine`, a pluggable recognizer interface (`SpeechState`, `SpeechResult`, `SpeechAlternative`).
+  - `SystemSpeechEngine`, the platform `SpeechRecognizer` behind that interface.
+  - `CommandMatcher`: exact, then contains (longest phrase), with aliases and locale-aware normalisation that works
+    for scripts written without spaces.
+  - `VoiceCommands`: runs matched commands and marks them heard.
+- **toolkit-voice-vosk** (new module)
+  - `VoskSpeechEngine`: Vosk offline recognition, with an optional grammar of command phrases (`voskGrammar`).
 - **toolkit-sim**
   - Aim and pinch: `SimulatedHandSource.aimAt`, `aim`, `pinch` and `pinching`, the `AIMING` gesture,
     `FingerCurls.pinch` with the `AIMING` and `PINCHING` shapes, and `SimHandConfig.aimAt`, `aimReachM`, `pinchMs`
@@ -45,6 +61,7 @@ Before 1.0, minor versions may contain breaking API changes.
   - A placement screen: near-menu follow and pin, tap to place and world lock in a top-down view, auto-playing.
   - A far-pinch screen: a panel 1.5 m away and the hand menu, selected by the simulated hand's ray and pinch, in a
     loop that plays on its own.
+  - A Themes tab with every preset on black, grey or a stand-in room; the Voice tab uses toolkit-voice.
 
 ## [0.1.0] - unreleased
 
