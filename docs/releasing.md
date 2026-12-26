@@ -6,7 +6,7 @@
 2. Make sure CI on `main` is green (unit tests, lint, API check, sample build, `publishToMavenLocal`).
 3. Tag without a `v` prefix, so the JitPack version reads naturally:
    ```bash
-   git tag -s 0.1.0 -m "DataMesh XR Toolkit 0.1.0"
+   git tag -a 0.1.0 -m "DataMesh XR Toolkit 0.1.0"
    git push origin 0.1.0
    ```
 4. Create a GitHub Release from the tag and paste the changelog section into it.

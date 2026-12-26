@@ -1,3 +1,6 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
 // Simulated hands for the emulator and tests. Add it as debugImplementation: it is not meant for release builds.
 plugins {
     alias(libs.plugins.android.library)

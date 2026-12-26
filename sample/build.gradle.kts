@@ -1,3 +1,6 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
 // Sample app: the component gallery, a hand-menu demo driven by the simulated hand, and a voice-command demo.
 plugins {
     alias(libs.plugins.android.application)

@@ -1,3 +1,6 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
 // Placement maths: hand constraint, head follow, panel-attached (orbiter) placement, panel coordinate frames.
 plugins {
     alias(libs.plugins.android.library)

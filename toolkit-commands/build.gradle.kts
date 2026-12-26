@@ -1,3 +1,6 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
 // Commands defined once and shown by a presenter (dock, hand menu, voice), the hand-menu engine and its layout.
 plugins {
     alias(libs.plugins.android.library)

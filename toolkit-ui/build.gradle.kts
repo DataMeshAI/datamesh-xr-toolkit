@@ -1,3 +1,6 @@
+// Copyright 2026 The DataMesh XR Toolkit Authors
+// SPDX-License-Identifier: Apache-2.0
+
 // Compose components (pressable button, hand menu, near menu, dialog, slate, dock) and the theme presets.
 plugins {
     alias(libs.plugins.android.library)
