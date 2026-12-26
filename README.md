@@ -134,7 +134,7 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 
 ## Sample app
 
-`./gradlew :sample:installDebug`. It runs on any phone or emulator:
+`./gradlew :sample:installDebug`. It runs on any phone or emulator (API 30+), not only on XR devices:
 
 - **Gallery**: every component in both presets and every press state.
 - **Hand menu**: the simulated hand driving the real engine, seen through a perspective view.

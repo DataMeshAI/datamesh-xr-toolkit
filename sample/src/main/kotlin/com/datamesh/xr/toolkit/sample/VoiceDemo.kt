@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -118,7 +119,8 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
             Button(onClick = { handle(typed) }) { Text(stringResource(R.string.voice_run)) }
         }
         status?.let { Text(it, style = XrType.Body, color = XrThemes.Additive.colors.textHi) }
-        CommandDock(commands.take(CommandBar.Slots), CommandBar.CardWidth.dp)
+        // The dock is as wide as a 560 dp card: let it scroll on narrow phone screens.
+        Row(Modifier.horizontalScroll(rememberScrollState())) { CommandDock(commands.take(CommandBar.Slots), CommandBar.CardWidth.dp) }
         XrThemeProvider(XrThemes.Mrtk3Style) { HandMenu(commands, emptyList()) }
     }
 }
