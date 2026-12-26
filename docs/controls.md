@@ -82,6 +82,13 @@ volume = XrSliderMath.valueAt(xDp, track.left + inset, track.right - inset, 0f..
 `XrSliderMath` works in any unit (dp or metres); `snap`, `fractionOf` and `stepBy` are there too. The slider's own touch
 handling uses the same functions, so touch, poke and voice agree.
 
+### One input path per control
+
+On a panel that receives the system's ray and pinch, a control is already clicked by the system. Drive a control from
+the toolkit's poke or far pointer only where the system does not reach it, or feed it `visual` for the glow while
+letting the system do the click. Never act on both a toolkit click and the system's click for the same control: the
+same rule as for buttons in [far interaction](far-interaction.md#one-activation-per-button).
+
 ## Sample
 
 The sample's **Controls** tab shows the controls live in both presets (touch works on a phone or emulator), a button
