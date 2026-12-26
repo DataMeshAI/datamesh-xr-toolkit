@@ -63,7 +63,7 @@ public fun Dock(width: Dp, content: @Composable RowScope.() -> Unit): Unit =
     )
 
 /** Every dock label: 14 sp semibold, 18 sp lines, centred, whether it takes one line or two. */
-internal val DockLabel = TextStyle(
+public val DockLabel: TextStyle = TextStyle(
     fontSize = CommandBar.LabelSp.sp, lineHeight = CommandBar.LabelLineHeight.sp, fontWeight = FontWeight.SemiBold,
     textAlign = TextAlign.Center,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
@@ -114,15 +114,25 @@ public fun DockButton(
     }
 }
 
-/** How each [CommandStyle] is drawn on the dock: fill, outline, text. */
-internal data class DockLook(val fill: Color, val edge: Color, val edgeWidth: Float, val content: Color) {
-    companion object {
-        const val DISABLED = 0.38f
+/**
+ * How each [CommandStyle] is drawn on the dock (always the Additive preset's colours).
+ *
+ * @property fill the face colour.
+ * @property edge the outline colour.
+ * @property edgeWidth the outline width, dp.
+ * @property content the icon and label colour.
+ */
+public data class DockLook(val fill: Color, val edge: Color, val edgeWidth: Float, val content: Color) {
+    /** Constants and the look per style. */
+    public companion object {
+        /** The opacity of a disabled dock button. */
+        public const val DISABLED: Float = 0.38f
 
-        /** Room kept around each button for the "heard" glow ring. */
-        const val RING = 3f
+        /** Room kept around each button for the "heard" glow ring, dp. */
+        public const val RING: Float = 3f
 
-        fun of(style: CommandStyle) = when (style) {
+        /** The look of a [style] button. */
+        public fun of(style: CommandStyle): DockLook = when (style) {
             CommandStyle.FILLED -> DockLook(AdditiveColors.Accent.copy(alpha = 0.16f), AdditiveColors.Accent, 1.5f, AdditiveColors.Accent)
             CommandStyle.TONAL -> DockLook(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f), 1f, AdditiveColors.Text)
             CommandStyle.TEXT -> DockLook(Color.Transparent, Color.White.copy(alpha = 0.16f), 1f, AdditiveColors.Meta)

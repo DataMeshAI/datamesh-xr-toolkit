@@ -203,8 +203,34 @@ public final class com/datamesh/xr/toolkit/ui/CommandDockKt {
 public final class com/datamesh/xr/toolkit/ui/DockKt {
 	public static final fun Dock-kHDZbjc (FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DockButton-nbWgWpA (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZFFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getDockLabel ()Landroidx/compose/ui/text/TextStyle;
 	public static final fun glass-bw27NRU (Landroidx/compose/ui/Modifier;JLandroidx/compose/foundation/shape/RoundedCornerShape;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun glass-bw27NRU$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/foundation/shape/RoundedCornerShape;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/datamesh/xr/toolkit/ui/DockLook {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/ui/DockLook$Companion;
+	public static final field DISABLED F
+	public static final field RING F
+	public synthetic fun <init> (JJFJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3 ()F
+	public final fun component4-0d7_KjU ()J
+	public final fun copy-JLJoQG0 (JJFJ)Lcom/datamesh/xr/toolkit/ui/DockLook;
+	public static synthetic fun copy-JLJoQG0$default (Lcom/datamesh/xr/toolkit/ui/DockLook;JJFJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/DockLook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent-0d7_KjU ()J
+	public final fun getEdge-0d7_KjU ()J
+	public final fun getEdgeWidth ()F
+	public final fun getFill-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/DockLook$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/commands/CommandStyle;)Lcom/datamesh/xr/toolkit/ui/DockLook;
 }
 
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
