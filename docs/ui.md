@@ -15,9 +15,13 @@ XrThemeProvider(XrThemes.Additive) { /* components */ }
 |---|---|
 | `XrThemes.Additive` (default) | Optical see-through (additive) displays, where black is transparent: near-black fills, a 1.5 dp luminous edge, bright text, one pale accent |
 | `XrThemes.Mrtk3Style` | MRTK3's slate-and-button look, retuned to stay dark on additive displays. Its pressed face sinks |
+| `XrThemes.HighContrast` | Opaque black plates, white text, solid white edges, thicker outlines: WCAG AAA text |
+| `XrThemes.Passthrough` | Video see-through displays: opaque-enough plates that stay readable over a bright camera feed |
 
-To make your own theme, build an `XrTheme(name, XrColors(...), XrShapes(...), XrButtonTokens(...))` or `copy()` a
-preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for Material components.
+To make your own theme, `copy()` a preset, use `withAccent(color)`, or build an `XrTheme(name, XrColors(...),
+XrShapes(...), XrButtonTokens(...))`; check it with `contrastRatio`. [themes.md](themes.md) has the recipe and the
+measured contrast of every preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for Material
+components.
 
 ## Components
 
@@ -29,10 +33,13 @@ preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for 
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 | `XrSlate(title) { ... }` | A card with an optional title bar |
 | `XrTooltip(text, connectorDp)` | A label with an optional connector line |
-| `XrPageDots(page, count)` | A page indicator |
+| `XrPageDots(page, count, stateDescription)` | A page indicator; `stateDescription` ("Page 2 of 5") is what TalkBack reads |
 | `CommandDock(commands, cardWidth)` | The fixed dock presenter (Additive look) |
-| `Modifier.xrGlass(fill, shape, colors)` / `Modifier.glass(color)` | The luminous-edge surface |
+| `Modifier.xrGlass(fill, shape, colors, edgeWidth)` / `Modifier.glass(color)` | The luminous-edge surface |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
+
+Every interactive component sets TalkBack semantics, and buttons never draw below the minimum target size: see
+[accessibility.md](accessibility.md).
 
 The library ships no UI strings: every label comes from your commands and arguments. It ships no icons either; the
 sample uses Material Symbols.

@@ -1,0 +1,17 @@
+public final class com/datamesh/xr/toolkit/voice/vosk/VoskSpeechEngine : com/datamesh/xr/toolkit/voice/SpeechEngine {
+	public fun <init> (Lorg/vosk/Model;Ljava/util/List;F)V
+	public synthetic fun <init> (Lorg/vosk/Model;Ljava/util/List;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun getError ()Lcom/datamesh/xr/toolkit/voice/SpeechError;
+	public final fun getGrammar ()Ljava/util/List;
+	public fun getResults ()Lkotlinx/coroutines/flow/Flow;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun setGrammar (Ljava/util/List;)V
+	public fun start ()V
+	public fun stop ()V
+}
+
+public final class com/datamesh/xr/toolkit/voice/vosk/VoskSpeechEngineKt {
+	public static final fun voskGrammar (Ljava/util/List;)Ljava/lang/String;
+}
+

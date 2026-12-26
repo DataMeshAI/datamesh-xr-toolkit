@@ -12,6 +12,24 @@ Before 1.0, minor versions may contain breaking API changes.
   - `Ray3`: a ray with plane intersection and conversion into a local frame.
 - **toolkit-ui**
   - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
+  - TalkBack semantics on `PressableButton`, `DockButton`, `CommandDock`, `HandMenu`, `XrDialog` (pane title,
+    heading), `XrSlate` (heading), `XrTooltip` and `XrPageDots` (new `stateDescription` parameter).
+  - `PressableButton` and `DockButton` never draw below `XrTargetSize.Minimum`.
+  - Theme presets `XrThemes.HighContrast` (WCAG AAA text) and `XrThemes.Passthrough` (video see-through), and
+    `XrThemes.all`.
+  - `XrTheme.withAccent(color)` and `contrastRatio(foreground, background, behind)` for custom themes.
+  - Token fields with defaults: `XrColors.tonalFill`, `XrColors.buttonBase`, `XrShapes.edgeWidth`,
+    `XrButtonTokens.edgeScale`; `Modifier.xrGlass` takes an `edgeWidth`.
+- **toolkit-voice** (new module)
+  - `SpeechEngine`, a pluggable recognizer interface (`SpeechState`, `SpeechResult`, `SpeechAlternative`).
+  - `SystemSpeechEngine`, the platform `SpeechRecognizer` behind that interface.
+  - `CommandMatcher`: exact, then contains (longest phrase), with aliases and locale-aware normalisation that works
+    for scripts written without spaces.
+  - `VoiceCommands`: runs matched commands and marks them heard.
+- **toolkit-voice-vosk** (new module)
+  - `VoskSpeechEngine`: Vosk offline recognition, with an optional grammar of command phrases (`voskGrammar`).
+- **sample**
+  - A Themes tab with every preset on black, grey or a stand-in room; the Voice tab uses toolkit-voice.
 
 ## [0.1.0] - unreleased
 

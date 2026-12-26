@@ -5,6 +5,7 @@
     <string name="tab_gallery">Gallery</string>
     <string name="tab_hand_menu">Hand menu</string>
     <string name="tab_voice">Voice</string>
+    <string name="tab_themes">Themes</string>
 
     <!-- Command labels. Each label is also the phrase that runs the command by voice. -->
     <string name="cmd_confirm">Confirm</string>
@@ -59,7 +60,11 @@
     <string name="voice_unavailable">No speech recognizer on this device: type a command instead.</string>
     <string name="voice_type_hint">Type a command label</string>
     <string name="voice_run">Run</string>
-    <string name="voice_heard">Heard: \"%1$s\"</string>
     <string name="voice_no_match">No command matches \"%1$s\"</string>
     <string name="voice_ran">Ran: %1$s</string>
+
+    <!-- Themes demo -->
+    <string name="themes_on_black">On black</string>
+    <string name="themes_on_grey">On grey</string>
+    <string name="themes_on_room">Over a room</string>
 </resources>

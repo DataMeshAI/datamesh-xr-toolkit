@@ -1,0 +1,49 @@
+# Accessibility
+
+Every interactive toolkit component works with TalkBack and keeps a minimum target size. The library ships no UI
+strings, so every word TalkBack reads comes from your labels and arguments.
+
+## Semantics
+
+| Component | TalkBack reads |
+|---|---|
+| `PressableButton`, dialog actions | A button named by the command's label; "disabled" when `enabled = false`. The icon is decorative |
+| `DockButton`, `CommandDock` | The same; the dock's buttons are one traversal group |
+| `HandMenu` | Its buttons as one traversal group, in layout order |
+| `XrDialog` | A pane titled with the dialog title (announced when it appears), the title as a heading, then body and actions |
+| `XrSlate` | The title as a heading, then the content |
+| `XrTooltip` | One item: its text. The connector is decorative |
+| `XrPageDots` | Nothing by default. Pass `stateDescription` in your language, for example `XrPageDots(1, 5, stateDescription = "Page 2 of 5")` |
+| `Modifier.xrGlass`, `Modifier.glass` | Nothing: surfaces are visual only |
+
+The toolkit's controls follow one convention, which your own components can copy:
+
+- Set a `Role` (Button, Checkbox, Switch, Tab...) and use the visible text as the label, or a `contentDescription`
+  when there is none. Prefer `clickable(role = ...)`, `toggleable` and `selectable`, which set role, state and the
+  disabled flag for you.
+- Use `stateDescription` for state the role does not imply, and `progressBarRangeInfo` for sliders and progress.
+- Mark disabled controls disabled (`enabled = false`), not just dimmed.
+- Give decorative icons `contentDescription = null`.
+
+## Target size
+
+`XrTargetSize.Minimum` is 48 dp, Android's accessibility minimum for touch targets. On a panel a metre or more away,
+gaze and pinch are less precise than touch, so treat it as a floor, not a target. `PressableButton` and `DockButton` never draw smaller,
+whatever size you pass; the toolkit's own sizes (96 dp hand-menu buttons, 64 dp dock rows) are well above it.
+For your own elements, `Modifier.xrMinTargetSize()` grows the hit area without changing larger content.
+
+## Labels are voice phrases
+
+A command's label is also what the user says (see [voice](voice.md)), so labels never shrink below 14 sp: they wrap
+to a second line instead. Keep them short and distinct.
+
+## High contrast
+
+`XrThemes.HighContrast` meets WCAG AAA (7:1) for all text on its own fills, with opaque plates and thicker edges.
+Offer it as a setting; see [themes](themes.md) for the measured ratios.
+
+## Testing
+
+`SemanticsTest` in toolkit-ui runs the components on the JVM (Robolectric and Compose UI test) and checks roles,
+labels, disabled state, headings, pane titles, state descriptions and target sizes. Add the same kind of test for
+your own screens.

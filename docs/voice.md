@@ -1,0 +1,111 @@
+# toolkit-voice
+
+A pluggable voice layer: a speech-engine interface, the platform recognizer behind it, and matching recognised text
+to the screen's commands. Package `com.datamesh.xr.toolkit.voice`. Depends on toolkit-commands; toolkit-ui does not
+depend on it, so apps without voice do not carry it.
+
+```kotlin
+implementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-voice:$xrToolkit")
+implementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-voice-vosk:$xrToolkit") // optional, offline
+```
+
+## Speech engines
+
+```kotlin
+interface SpeechEngine {
+    val state: StateFlow<SpeechState>    // IDLE, LISTENING, ERROR, UNAVAILABLE
+    val error: SpeechError?              // why, while ERROR
+    val results: Flow<SpeechResult>      // partial results, then a final one
+    fun start(); fun stop(); fun close()
+}
+```
+
+A `SpeechResult` has `alternatives` (most likely first, each with a `confidence` from 0 to 1 when the engine reports
+one) and `isFinal`. Hearing nothing is not an error: the engine goes back to `IDLE`.
+
+| Engine | Module | Notes |
+|---|---|---|
+| `SystemSpeechEngine(context, language, partialResults, maxResults)` | toolkit-voice | The platform `SpeechRecognizer`, one utterance per `start()`. Main thread only. Online or on-device depending on the device's recognition service |
+| `VoskSpeechEngine(model, grammar, sampleRate)` | toolkit-voice-vosk | [Vosk](https://alphacephei.com/vosk/) offline recognition. Keeps listening until `stop()`. Optional grammar of command phrases |
+| your own | | Implement `SpeechEngine` (a cloud service, a wake-word engine, a test fake) |
+
+### Permissions
+
+The engine never asks for permissions. Your app:
+
+1. declares `<uses-permission android:name="android.permission.RECORD_AUDIO" />`,
+2. requests it at runtime before calling `start()`,
+3. for `SystemSpeechEngine` on API 30 and later, declares the recognition service in `<queries>` so it is visible:
+
+```xml
+<queries>
+    <intent>
+        <action android:name="android.speech.RecognitionService" />
+    </intent>
+</queries>
+```
+
+Without the `<queries>` entry the engine reports `UNAVAILABLE` even on devices that have a recognizer.
+
+## Matching text to commands
+
+`CommandMatcher` finds the enabled `XrCommand` that recognised text names. A command's phrases are its label plus
+optional aliases; `XrCommand` itself is unchanged.
+
+```kotlin
+val matcher = CommandMatcher(
+    aliases = mapOf("Confirm" to listOf("ok", "yes"), "Back" to listOf("go back")),
+    locale = Locale.getDefault(),
+)
+matcher.match("go back please", commands)   // the "Back" command
+matcher.match(result, commands)             // tries each alternative, most likely first
+```
+
+1. **Exact**: the normalised text equals a phrase.
+2. **Contains**: the text contains a phrase. The longest phrase wins ("next page" beats "next"), then the earlier
+   command. In scripts written with spaces a phrase must sit on word boundaries ("next" is not found in "nextdoor");
+   in Chinese, Japanese, Thai and other scripts written without spaces, any substring counts.
+
+Normalisation applies Unicode NFKC (full-width letters become ASCII), lower-cases with the matcher's locale (pass a
+Turkish locale for dotted and dotless i), turns punctuation into spaces and collapses whitespace. Aliases can also be
+a function, `CommandMatcher(aliases = { cmd -> ... })`, for example to look up translated phrases.
+
+`matcher.phrases(commands)` lists every normalised phrase, for engines that take a fixed vocabulary.
+
+## Running commands: VoiceCommands
+
+Optional glue: final results run the command they name, and its label is "heard" for a moment so every presenter can
+highlight it.
+
+```kotlin
+val engine = remember { SystemSpeechEngine(context) }
+val voice = remember { VoiceCommands(engine, matcher, heardMs = 1_500) }
+DisposableEffect(engine) { onDispose { engine.close() } }
+val latest by rememberUpdatedState(commands)
+LaunchedEffect(voice) { voice.run(commands = { latest }, onUnmatched = { showHint(it.text) }) }
+val heard by voice.heard.collectAsState()   // recompose when the highlight changes
+
+CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on the matched command
+```
+
+`voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
+talk button, a wake word) stays with your app. The sample's Voice tab shows the whole flow.
+
+## Vosk (offline)
+
+toolkit-voice-vosk wraps Vosk's Android library (`com.alphacephei:vosk-android`, which brings JNA as an AAR). It adds
+Vosk's native libraries, about 9 MB per ABI, to apps that use it; use ABI splits or app bundles to ship one ABI per
+device. The toolkit bundles no model: download one from the Vosk site (the small models are 40 to 50 MB), unpack it to
+app storage, and load it off the main thread.
+
+```kotlin
+val model = withContext(Dispatchers.IO) { Model(modelDir.absolutePath) }
+val engine = VoskSpeechEngine(model, grammar = matcher.phrases(commands))
+```
+
+With a grammar, Vosk only recognises those phrases (plus `[unk]` for anything else), which is faster and much more
+accurate for commands. Every word must be in the model's vocabulary; for Chinese and Japanese models, check how the
+model segments words. Set `engine.grammar` again when the command list changes; it is read at each `start()`.
+
+Without the module, any engine plugs in the same way: implement `SpeechEngine`, emit `SpeechResult`s and set the
+state.

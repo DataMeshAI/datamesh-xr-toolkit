@@ -9,25 +9,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** The voice demo's matcher. The matching rules themselves are tested in toolkit-voice (CommandMatcherTest). */
 class MatchCommandTest {
-    private val commands = listOf(
-        XrCommand("Next", null, CommandStyle.TONAL) {},
-        XrCommand("Next page", null, CommandStyle.TONAL) {},
-        XrCommand("Settings", null, CommandStyle.TONAL, enabled = false) {},
-    )
+    private val commands = listOf("Confirm", "Next", "Back").map { XrCommand(it, null, CommandStyle.TONAL) {} } +
+        XrCommand("Settings", null, CommandStyle.TONAL, enabled = false) {}
 
-    @Test fun exactMatchWinsIgnoringCaseAndSpaces() {
-        assertEquals("Next page", matchCommand("  next   PAGE ", commands)?.label)
-        assertEquals("Next", matchCommand("next", commands)?.label)
+    @Test fun labelsMatch() {
+        assertEquals("Next", sampleMatcher.match("  NEXT ", commands)?.label)
+        assertEquals("Next", sampleMatcher.match("go to next", commands)?.label)
     }
 
-    @Test fun phraseContainingALabelMatches() {
-        assertEquals("Next", matchCommand("go to next", commands)?.label)
+    @Test fun aliasesMatch() {
+        assertEquals("Confirm", sampleMatcher.match("OK!", commands)?.label)
+        assertEquals("Back", sampleMatcher.match("please go back", commands)?.label)
     }
 
     @Test fun disabledAndUnknownDoNotMatch() {
-        assertNull(matchCommand("settings", commands))
-        assertNull(matchCommand("hello", commands))
-        assertNull(matchCommand("   ", commands))
+        assertNull(sampleMatcher.match("settings", commands))
+        assertNull(sampleMatcher.match("hello", commands))
     }
 }

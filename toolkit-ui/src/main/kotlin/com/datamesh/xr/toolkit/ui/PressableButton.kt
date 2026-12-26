@@ -54,6 +54,9 @@ import com.datamesh.xr.toolkit.theme.buttonLook
  * One [command] as a [size] x [size] pressable button. [visual] comes from the poke state machine; the button is also
  * clickable with the system pointer (gaze and pinch, touch), which presses it too. Disabled: the theme's alpha, no
  * glow, not clickable. [XrCommand.heard]: the accent ring and a light inner outline (as on the dock).
+ *
+ * Accessibility: TalkBack reads it as a button named by its label, and as disabled when the command is. [size] is
+ * never less than [XrTargetSize.Minimum].
  */
 @Composable
 public fun PressableButton(
@@ -61,11 +64,12 @@ public fun PressableButton(
     visual: PressVisual,
     modifier: Modifier = Modifier,
     size: Dp = LocalXrTheme.current.button.size,
-): Unit = ButtonFace(command, visual, modifier.size(size), vertical = true)
+): Unit = ButtonFace(command, visual, modifier.size(size.coerceAtLeast(XrTargetSize.Minimum)), vertical = true)
 
 /**
  * The shared face of [PressableButton] and the dialog's action buttons: [vertical] puts the icon above the label,
- * otherwise beside it. [modifier] sets the size.
+ * otherwise beside it. [modifier] sets the size. Semantics come from `clickable` (role Button, disabled state) merged
+ * with the label text; the icon is decorative.
  */
 @Composable
 internal fun ButtonFace(command: XrCommand, visual: PressVisual, modifier: Modifier, vertical: Boolean) {

@@ -12,12 +12,16 @@ xrRuntime = "1.0.0"
 binaryCompatibilityValidator = "0.18.1"
 mavenPublish = "0.35.0"
 dokka = "2.0.0"
+vosk = "0.3.47"
+json = "20231013"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -28,6 +32,8 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 xr-compose = { module = "androidx.xr.compose:compose", version.ref = "xrCompose" }
 xr-scenecore = { module = "androidx.xr.scenecore:scenecore", version.ref = "xrRuntime" }
 xr-arcore = { module = "androidx.xr.arcore:arcore", version.ref = "xrRuntime" }
+vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
+json = { module = "org.json:json", version.ref = "json" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

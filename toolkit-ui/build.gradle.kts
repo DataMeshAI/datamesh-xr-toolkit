@@ -13,6 +13,8 @@ plugins {
 android {
     namespace = "com.datamesh.xr.toolkit.ui"
     buildFeatures { compose = true }
+    // Semantics tests run Compose on the JVM (Robolectric).
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -23,4 +25,7 @@ dependencies {
     api(libs.compose.material3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.manifest)
 }
