@@ -1,7 +1,7 @@
 // Copyright 2026 The DataMesh XR Toolkit Authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Compose components (pressable button, hand menu, near menu, dialog, slate, dock) and the theme presets.
+// Compose components (pressable button, hand menu, near menu, dialog, slate, dock, controls) and the theme presets.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -13,6 +13,8 @@ plugins {
 android {
     namespace = "com.datamesh.xr.toolkit.ui"
     buildFeatures { compose = true }
+    // Robolectric semantics tests (TalkBack roles, states, ranges) need the merged test manifest and resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -23,4 +25,7 @@ dependencies {
     api(libs.compose.material3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.manifest)
 }

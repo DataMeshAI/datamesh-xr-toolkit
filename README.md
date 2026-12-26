@@ -107,6 +107,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrDialog` | Title, body and up to three actions |
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
+| `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
 | `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the two presets |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric

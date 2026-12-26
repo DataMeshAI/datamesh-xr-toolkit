@@ -33,6 +33,12 @@ preset. `AdditiveColors.scheme` is a matching Material 3 dark colour scheme for 
 | `CommandDock(commands, cardWidth)` | The fixed dock presenter (Additive look) |
 | `Modifier.xrGlass(fill, shape, colors)` / `Modifier.glass(color)` | The luminous-edge surface |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
+| `XrToggleButton`, `XrCheckbox`, `XrSwitch` | Two-state controls; see [controls](controls.md) |
+| `XrSlider` / `XrSliderMath` | A slider and the pure maths that turns a point on its track into a value |
+| `XrList`, `XrListItem` | A scrollable list on the panel surface and its rows |
+| `XrProgress(progress)` | Determinate or (null) indeterminate progress |
+| `toggleCommands`, `sliderCommands`, `listItemCommands`, `listScrollCommands` | The controls' voice commands as `XrCommand`s, from phrases you pass |
+| `XrPokeTargets`, `Modifier.xrPokeTarget(targets, key)` | Records controls' bounds so `PokeStateMachine` can poke any panel |
 
 The library ships no UI strings: every label comes from your commands and arguments. It ships no icons either; the
 sample uses Material Symbols.
