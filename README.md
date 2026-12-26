@@ -60,7 +60,7 @@ dependencies {
 | Module | What it contains | Depends on |
 |---|---|---|
 | [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, panel-attached placement, panel frames | core |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine`, hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands, keyboard and adb control, debug overlay (**debug builds only**) | core |
@@ -103,7 +103,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 |---|---|
 | `PressableButton` | Square button, icon above label; proximity glow, press depth, "heard" highlight, disabled state |
 | `HandMenu` | Up to 8 buttons beside the raised palm, laid out by `HandMenuLayout` (the poke hit test uses the same numbers) |
-| `NearMenu` | Floating menu with a grab bar |
+| `NearMenu` | Floating menu with a grab bar and a pin switch: follows the wearer lazily or stays pinned |
 | `XrDialog` | Title, body and up to three actions |
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
