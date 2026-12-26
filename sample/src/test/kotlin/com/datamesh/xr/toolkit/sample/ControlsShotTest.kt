@@ -9,7 +9,19 @@ import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.PanelMapping
+import com.datamesh.xr.toolkit.input.PokeStateMachine
+import com.datamesh.xr.toolkit.math.RectDp
+import com.datamesh.xr.toolkit.math.Vec3
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,16 +41,33 @@ import org.robolectric.annotation.GraphicsMode
 class ControlsShotTest {
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
-    @Test fun everyControlInBothThemes() {
+    @Test fun everyControlInBothThemes() = shoot("controls.png") { ControlsGallery() }
+
+    /** The whole demo screen (live controls, voice field, poke button) composes and draws; not used by the docs. */
+    @Test fun liveDemo() = shoot("controls-demo.png") {
+        Box(Modifier.size(1400.dp, 2200.dp).background(Color.Black)) { ControlsDemo() }
+    }
+
+    /** The scripted fingertip clicks the poked control exactly once. */
+    @Test fun simulatedPokeClicksOnce() {
+        val mapping = PanelMapping(0f, 0f, metresPerDp = 0.001f)
+        val rect = RectDp(10f, 10f, 106f, 106f)
+        val centre = mapping.toLocal(rect.centerX, rect.centerY)
+        val poke = PokeStateMachine()
+        val clicks = (0..60).count { f -> poke.update(Vec3(centre.x, centre.y, pokeDepthAt(f / 60f)), mapping.buttons(listOf(rect)), f * 20L).clicked == 0 }
+        assertEquals(1, clicks)
+    }
+
+    private fun shoot(name: String, content: @Composable () -> Unit) {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        activity.setContent { ControlsGallery() }
+        activity.setContent { content() }
         shadowOf(Looper.getMainLooper()).idle()
         val root: View = activity.findViewById(android.R.id.content)
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         val out = cropToContent(bmp)
         assertTrue("the controls rendered nothing", out.width > 600 && out.height > 600)
-        File(dir, "controls.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, name).outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** The gallery wraps its content; cut off the empty (transparent) rest of the window. */

@@ -110,9 +110,7 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
         val centre = mapping.toLocal(rect.centerX, rect.centerY)
         val frames = 60
         for (f in 0..frames) {
-            val t = f.toFloat() / frames
-            val z = if (t < 0.5f) 0.06f - 0.072f * (t / 0.5f) else -0.012f + 0.072f * ((t - 0.5f) / 0.5f)
-            val r = poke.update(Vec3(centre.x, centre.y, z), buttons, f * 20L)
+            val r = poke.update(Vec3(centre.x, centre.y, pokeDepthAt(f.toFloat() / frames)), buttons, f * 20L)
             alertsVisual = r.visuals[0]
             if (r.clicked != null) alerts = !alerts
             delay(20)
@@ -156,6 +154,10 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
         ControlsGallery()
     }
 }
+
+/** The scripted fingertip's distance in front of the face (m) at [t] 0..1: 60 mm out, 12 mm in, back out. */
+internal fun pokeDepthAt(t: Float): Float =
+    if (t < 0.5f) 0.06f - 0.072f * (t / 0.5f) else -0.012f + 0.072f * ((t - 0.5f) / 0.5f)
 
 /**
  * Every control in every state, in each of [themes] side by side: the source of `docs/images/controls.png`.

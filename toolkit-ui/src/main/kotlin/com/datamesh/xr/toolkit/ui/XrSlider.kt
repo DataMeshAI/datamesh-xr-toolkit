@@ -80,8 +80,10 @@ public fun XrSlider(
     val colors = theme.colors
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)
+    // Two flags: the tap detector's press is cancelled once the drag detector takes over.
+    var pressed by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
-    val v = controlVisual(visual, remember { MutableInteractionSource() }, enabled, dragging)
+    val v = controlVisual(visual, remember { MutableInteractionSource() }, enabled, pressed || dragging)
     val glow = glowOf(v)
     val fraction = XrSliderMath.fractionOf(value, valueRange)
     val look = theme.controlLook(checked = true)
@@ -107,7 +109,7 @@ public fun XrSlider(
                     if (!enabled) return@pointerInput
                     val inset = XrSliderDefaults.ThumbInset.toPx()
                     fun at(x: Float) = XrSliderMath.valueAt(x, inset, size.width - inset, valueRange, steps)
-                    detectTapGestures(onPress = { dragging = true; tryAwaitRelease(); dragging = false },
+                    detectTapGestures(onPress = { pressed = true; tryAwaitRelease(); pressed = false },
                         onTap = { change(at(it.x)); finished?.invoke() })
                 }
                 .pointerInput(enabled, valueRange, steps) {
