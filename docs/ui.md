@@ -29,18 +29,19 @@ components.
 |---|---|
 | `PressableButton(command, visual, modifier, size)` | `visual: PressVisual` comes from `PokeStateMachine` / `HandMenuEngine`. The system pointer (gaze and pinch, touch) also presses it |
 | `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn |
-| `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, 48 dp target, your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
+| `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, a 48 dp target in the top-right corner, inside the panel; the grab bar grows from `GrabBarDp` to `PinGrabBarDp` to make room; your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 | `XrSlate(title) { ... }` | A card with an optional title bar |
 | `XrTooltip(text, connectorDp)` | A label with an optional connector line |
 | `XrPageDots(page, count, stateDescription)` | A page indicator; `stateDescription` ("Page 2 of 5") is what TalkBack reads |
-| `CommandDock(commands, cardWidth)` | The fixed dock presenter (Additive look) |
+| `CommandDock(commands, cardWidth)` | The fixed dock presenter, in the current theme (the Additive look by default) |
 | `Modifier.xrGlass(fill, shape, colors, edgeWidth)` / `Modifier.glass(color)` | The luminous-edge surface |
+| `Modifier.xrScrim(colors)` | The theme's caption scrim behind text with no plate under it (Passthrough only; a no-op elsewhere), see [themes](themes.md) |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch` | Two-state controls; see [controls](controls.md) |
 | `XrSlider` / `XrSliderMath` | A slider and the pure maths that turns a point on its track into a value |
 | `XrList`, `XrListItem` | A scrollable list on the panel surface and its rows |
-| `XrProgress(progress)` | Determinate or (null) indeterminate progress |
+| `XrProgress(progress, label)` | Determinate or (null) indeterminate progress; `label` (required) names it for TalkBack |
 | `toggleCommands`, `sliderCommands`, `listItemCommands`, `listScrollCommands` | The controls' voice commands as `XrCommand`s, from phrases you pass |
 | `XrPokeTargets`, `Modifier.xrPokeTarget(targets, key)` | Records controls' bounds so `PokeStateMachine` can poke any panel |
 

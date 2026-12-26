@@ -41,10 +41,12 @@ import com.datamesh.xr.toolkit.commands.CommandBar
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.theme.AdditiveColors
 import com.datamesh.xr.toolkit.theme.AdditiveShapes
+import com.datamesh.xr.toolkit.theme.LocalXrTheme
+import com.datamesh.xr.toolkit.theme.buttonLook
 
 /*
- * The Additive preset's card surface and the fixed command dock. These always use the Additive preset's colours;
- * for a surface that follows the current theme use Modifier.xrGlass.
+ * The Additive preset's card surface (Modifier.glass, always the Additive colours) and the fixed command dock (Dock and
+ * DockButton, which follow LocalXrTheme). For a card surface that follows the current theme use Modifier.xrGlass.
  */
 
 /**
@@ -56,17 +58,21 @@ public fun Modifier.glass(color: Color, shape: RoundedCornerShape = AdditiveShap
         BorderStroke(1.5.dp, Brush.verticalGradient(0f to AdditiveColors.EdgeHighlight, 0.18f to AdditiveColors.Edge, 1f to AdditiveColors.EdgeLow)), shape)
 
 /**
- * The dock behind the buttons: the card surface, radius 28 dp, 8 dp padding and gap, [width] wide. TalkBack visits
- * its buttons as one group.
+ * The dock behind the buttons: the current theme's backplate ([LocalXrTheme]: its `backplate` colour and shape and its
+ * luminous edge; radius 28 dp in the Additive preset), 8 dp padding and gap, [width] wide. TalkBack visits its buttons
+ * as one group.
  */
 @Composable
-public fun Dock(width: Dp, content: @Composable RowScope.() -> Unit): Unit =
+public fun Dock(width: Dp, content: @Composable RowScope.() -> Unit) {
+    val theme = LocalXrTheme.current
     Row(
-        Modifier.width(width).glass(AdditiveColors.Dock, AdditiveShapes.Dock).semantics { isTraversalGroup = true }
+        Modifier.width(width).xrGlass(theme.colors.backplate, theme.shapes.backplate, theme.colors, theme.shapes.edgeWidth)
+            .semantics { isTraversalGroup = true }
             .padding(CommandBar.Padding.dp),
         horizontalArrangement = Arrangement.spacedBy(CommandBar.Gap.dp, Alignment.CenterHorizontally),
         content = content,
     )
+}
 
 /** Every dock label: 14 sp semibold, 18 sp lines, centred, whether it takes one line or two. */
 public val DockLabel: TextStyle = TextStyle(
@@ -76,11 +82,13 @@ public val DockLabel: TextStyle = TextStyle(
 )
 
 /**
- * One dock button, [width] x [height], radius 22 dp, [icon] (24 dp) above [label]. No light fill (a bright block glares
- * on an additive display and its dark text reads as a hole): the main action (FILLED) is an accent outline over a 16 %
- * accent tint with accent text; TONAL is a white 16 % hairline over a 6 % fill; TEXT is an outline only; DANGER is a
- * red outline. When [heard] (just said, or focused) it shows a 2 dp light inner outline and an accent glow ring.
- * Disabled at 38 %. The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
+ * One dock button, [width] x [height], [icon] (24 dp) above [label], drawn in the current theme ([LocalXrTheme]): the
+ * theme's button shape and [buttonLook] for [style]. In the Additive preset (the default) it is radius 22 dp with no
+ * light fill (a bright block glares on an additive display and its dark text reads as a hole): the main action (FILLED)
+ * is an accent outline over a 16 % accent tint with accent text; TONAL is a white 16 % hairline over a 6 % fill; TEXT is
+ * an outline only; DANGER is a red outline. When [heard] (just said, or focused) it shows a 2 dp inner outline in the
+ * theme's `textHi`, the theme's pressed fill and a glow ring in its `nearGlow`. Disabled at the theme's disabled opacity
+ * (38 % in the presets). The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
  * as a button named by [label] (disabled when not [enabled]); the button inside the glow ring is never smaller than
  * [XrTargetSize.Minimum].
  */
@@ -95,23 +103,25 @@ public fun DockButton(
     height: Dp,
     onClick: () -> Unit,
 ) {
-    val look = DockLook.of(style)
-    val a = if (enabled) 1f else DockLook.DISABLED
-    val ring = DockLook.RING.dp
+    val theme = LocalXrTheme.current
+    val colors = theme.colors
+    val look = theme.buttonLook(style)
+    val a = if (enabled) 1f else theme.button.disabledAlpha
+    val ring = theme.button.ring
     val min = XrTargetSize.Minimum + ring * 2
     Box(Modifier.width(width.coerceAtLeast(min)).height(height.coerceAtLeast(min))
-        .then(if (heard) Modifier.border(3.dp, AdditiveColors.Accent.copy(alpha = 0.35f), AdditiveShapes.ButtonRing) else Modifier)
+        .then(if (heard) Modifier.border(ring, colors.nearGlow, theme.shapes.buttonRing) else Modifier)
         .padding(ring)) {
         Button(
             onClick = onClick,
             enabled = enabled,
-            shape = AdditiveShapes.Button,
+            shape = theme.shapes.button,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (heard) AdditiveColors.Accent.copy(alpha = 0.26f) else look.fill, contentColor = look.content,
+                containerColor = if (heard) colors.pressedFill else look.fill, contentColor = look.content,
                 disabledContainerColor = look.fill.copy(alpha = look.fill.alpha * a), disabledContentColor = look.content.copy(alpha = a),
             ),
-            border = if (heard) BorderStroke(2.dp, AdditiveColors.TextHi) else BorderStroke(look.edgeWidth.dp, look.edge.copy(alpha = look.edge.alpha * a)),
-            contentPadding = PaddingValues(horizontal = (CommandBar.LabelInset - DockLook.RING).coerceAtLeast(0f).dp, vertical = 0.dp),
+            border = if (heard) BorderStroke(2.dp, colors.textHi) else BorderStroke(look.edgeWidth.dp, look.edge.copy(alpha = look.edge.alpha * a)),
+            contentPadding = PaddingValues(horizontal = (CommandBar.LabelInset.dp - ring).coerceAtLeast(0.dp), vertical = 0.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -124,7 +134,9 @@ public fun DockButton(
 }
 
 /**
- * How each [CommandStyle] is drawn on the dock (always the Additive preset's colours).
+ * The Additive preset's dock look for each [CommandStyle], the same as `XrThemes.Additive.buttonLook(style)`.
+ * [DockButton] now follows the current theme through [buttonLook]; this stays for code that draws its own dock in the
+ * Additive colours.
  *
  * @property fill the face colour.
  * @property edge the outline colour.

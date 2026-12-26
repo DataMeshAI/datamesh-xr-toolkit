@@ -4,6 +4,15 @@
 package com.datamesh.xr.toolkit.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import com.datamesh.xr.toolkit.commands.HandMenuLayout
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +30,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.PressVisual
@@ -102,6 +113,33 @@ class SemanticsTest {
         rule.setContent { XrTooltip("Valve A", connectorDp = 20.dp) }
         val node = rule.onNodeWithText("Valve A").fetchSemanticsNode()
         assertEquals(listOf("Valve A"), node.config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+    }
+
+    @Test fun nearMenuPinTargetStaysInsideThePanelAndOffTheButtons() {
+        val labels = listOf("One", "Two", "Three", "Four")
+        rule.setContent {
+            Box(Modifier.padding(16.dp)) {
+                NearMenu(labels.map { cmd(it) }, emptyList(), Modifier.testTag("menu"), pinned = false, onPinnedChange = {},
+                    pinLabel = "Pin menu", pinnedState = "Pinned", followingState = "Following")
+            }
+        }
+        val panel = rule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
+        val pin = rule.onNode(role(Role.Switch)).assertContentDescriptionEquals("Pin menu").getUnclippedBoundsInRoot()
+        assertTrue("pin target narrower than the minimum: $pin", pin.width >= XrTargetSize.Minimum)
+        assertTrue("pin target shorter than the minimum: $pin", pin.height >= XrTargetSize.Minimum)
+        assertTrue("pin target $pin leaves the panel $panel",
+            pin.left >= panel.left && pin.top >= panel.top && pin.right <= panel.right && pin.bottom <= panel.bottom)
+        for (l in labels) {
+            val b = rule.onNodeWithText(l).getUnclippedBoundsInRoot()
+            val overlaps = pin.left < b.right && b.left < pin.right && pin.top < b.bottom && b.top < pin.bottom
+            assertFalse("pin target $pin overlaps button $l at $b", overlaps)
+        }
+    }
+
+    @Test fun decorativeNearMenuKeepsItsShortGrabBar() {
+        rule.setContent { Box { NearMenu(listOf(cmd("One")), emptyList(), Modifier.testTag("menu")) } }
+        rule.onNodeWithTag("menu").assertHeightIsEqualTo((HandMenuLayout.height(1) + GrabBarDp).dp)
+        assertEquals(XrTargetSize.Minimum.value, PinGrabBarDp + HandMenuLayout.PaddingDp)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String, n: Int) =

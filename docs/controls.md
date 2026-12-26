@@ -21,17 +21,20 @@ The same states in the high-contrast and passthrough presets, over grey: [contro
 
 | Composable | Notes | TalkBack |
 |---|---|---|
-| `XrToggleButton(label, checked, onCheckedChange, icon, enabled, visual, size)` | The pressable button's square face that stays lit while checked | Checkbox role, checked state |
-| `XrCheckbox(label, checked, onCheckedChange, enabled, visual)` | A 22 dp box beside the label; the whole row toggles | Checkbox role |
-| `XrSwitch(label, checked, onCheckedChange, enabled, visual)` | Label, then a 44 x 26 dp track; give it a width to push the track right | Switch role |
+| `XrToggleButton(label, checked, onCheckedChange, icon, enabled, visual, size)` | The pressable button's square face that stays lit while checked | Switch role, on or off |
+| `XrCheckbox(label, checked, onCheckedChange, enabled, visual)` | A 22 dp box beside the label; the whole row toggles | Checkbox role, checked or not |
+| `XrSwitch(label, checked, onCheckedChange, enabled, visual)` | Label, then a 44 x 26 dp track; give it a width to push the track right | Switch role, on or off |
 | `XrSlider(label, value, onValueChange, valueRange, steps, enabled, valueText, visual, onValueChangeFinished, trackModifier)` | Label and value text above a 48 dp track. `steps` is the number of stops between the ends (0: continuous), as in Compose | Range info, `setProgress`; `valueText` as state |
 | `XrList(state) { items(...) { XrListItem(...) } }` | A `LazyColumn` on the panel surface with a scroll indicator; give it a height | Scrolls with the usual gestures |
 | `XrListItem(label, onClick, supporting, icon, selected, enabled, visual)` | One row, at least 56 dp tall; selected rows get an accent bar | Button role, selected state |
-| `XrProgress(progress, label, valueText)` | `progress` 0..1, or null for indeterminate. Not interactive, so it has no voice commands | Range info (or indeterminate); `valueText` as state |
+| `XrProgress(progress, label, modifier, valueText, showLabel)` | `progress` 0..1, or null for indeterminate. `label` is required; `showLabel = false` hides it for a compact bar. Not interactive, so it has no voice commands | Named by `label` in either case; range info (or indeterminate); `valueText` as state |
 
 The looks derive from the theme's existing tokens (accent, tonalFill, buttonBase, meta, nearGlow, pressedFill, edgeScale): dark fills,
 luminous edges and small bright marks (a tick, a thumb, a short bar), so the controls fit any preset built from the
 same tokens. The library ships no strings: labels, value texts and phrases all come from your app.
+
+Roles follow one rule: an on/off control (toggle button, switch) is a switch, and only the checkbox is a checkbox. A
+tri-state checkbox is not offered yet (see the roadmap in the README).
 
 ## Voice
 

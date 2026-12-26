@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -33,16 +34,24 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 
 /**
- * A progress bar: optional [label] and [valueText] above a thin track. [progress] 0..1 fills it (a dim accent bar,
+ * A progress bar: [label] and an optional [valueText] above a thin track. [progress] 0..1 fills it (a dim accent bar,
  * not a bright one); null shows an indeterminate segment sliding along. Not interactive, so it has no voice commands.
  * TalkBack: a progress bar named [label]; [valueText] is read as its state, otherwise the percentage.
+ *
+ * @param progress 0..1, or null for indeterminate.
+ * @param label what is progressing, for example "Download". Required: it is the bar's accessible name even when
+ *   [showLabel] is false. Pass localised text (the library ships no UI strings).
+ * @param modifier the bar's modifier.
+ * @param valueText the value as text, for example "40 %", shown on the right and read as the state.
+ * @param showLabel false hides [label] (a compact bar); TalkBack still reads it as the content description.
  */
 @Composable
 public fun XrProgress(
     progress: Float?,
+    label: String,
     modifier: Modifier = Modifier,
-    label: String? = null,
     valueText: String? = null,
+    showLabel: Boolean = true,
 ) {
     val theme = LocalXrTheme.current
     val colors = theme.colors
@@ -53,13 +62,16 @@ public fun XrProgress(
     } else 0f
     Column(
         modifier.widthIn(min = 120.dp)
-            .semantics(mergeDescendants = true) { valueText?.let { stateDescription = it } }
+            .semantics(mergeDescendants = true) {
+                if (!showLabel) contentDescription = label
+                valueText?.let { stateDescription = it }
+            }
             .then(if (progress == null) Modifier.progressSemantics() else Modifier.progressSemantics(progress.coerceIn(0f, 1f))),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (label != null || valueText != null) {
+        if (showLabel || valueText != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(label.orEmpty(), style = XrType.Body, color = colors.text, modifier = Modifier.weight(1f, fill = false))
+                Text(if (showLabel) label else "", style = XrType.Body, color = colors.text, modifier = Modifier.weight(1f, fill = false))
                 valueText?.let { Text(it, style = XrType.Meta, color = colors.meta) }
             }
         }

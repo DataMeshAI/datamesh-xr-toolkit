@@ -41,6 +41,7 @@ import com.datamesh.xr.toolkit.ui.XrDialog
 import com.datamesh.xr.toolkit.ui.XrPageDots
 import com.datamesh.xr.toolkit.ui.XrSlate
 import com.datamesh.xr.toolkit.ui.XrTooltip
+import com.datamesh.xr.toolkit.ui.xrScrim
 
 /**
  * Every toolkit component in each of [themes] side by side, with every press phase: the sample's first screen and the
@@ -64,7 +65,7 @@ private fun GalleryColumn() {
     val theme = LocalXrTheme.current
     val menu = sampleCommands()
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text(theme.name, style = XrType.Title, color = theme.colors.textHi)
+        Text(theme.name, Modifier.xrScrim(theme.colors), style = XrType.Title, color = theme.colors.textHi)
 
         Caption(stringResource(R.string.gallery_press_phases))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -72,7 +73,7 @@ private fun GalleryColumn() {
             phaseSamples().forEach { (name, v) ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PressableButton(c, v)
-                    Text(name, style = XrType.Meta, color = theme.colors.faint)
+                    Text(name, Modifier.xrScrim(theme.colors), style = XrType.Meta, color = theme.colors.meta)
                 }
             }
         }
@@ -119,7 +120,10 @@ private fun GalleryColumn() {
 }
 
 @Composable
-private fun Caption(text: String) = Text(text, style = XrType.Meta, color = LocalXrTheme.current.colors.meta)
+private fun Caption(text: String) = LocalXrTheme.current.colors.let { c ->
+    // Captions sit straight on the backdrop: the theme's scrim keeps them readable over a camera feed (Passthrough).
+    Text(text, Modifier.xrScrim(c), style = XrType.Meta, color = c.meta)
+}
 
 @Composable
 private fun phaseSamples() = listOf(

@@ -51,6 +51,9 @@ import com.datamesh.xr.toolkit.theme.XrType
  * Two-state controls. Each is one Compose `toggleable` (so touch, the system pointer and TalkBack work, and TalkBack
  * reads the checked state from the role) and draws a PressVisual from poke or a far pointer with the pressable
  * button's glow. The whole control (glyph AND label) is the target, at least XrTargetSize.Minimum tall.
+ *
+ * Roles: an on/off control (XrToggleButton, XrSwitch, the near menu's pin) is Role.Switch; a choice that is ticked
+ * (XrCheckbox) is Role.Checkbox. There is no tri-state checkbox.
  */
 
 private val RowCorner = CornerSize(12.dp)
@@ -58,7 +61,7 @@ private val RowCorner = CornerSize(12.dp)
 /**
  * A toggle button: a [size] x [size] pressable button, [icon] above [label], that stays lit while [checked] (accent
  * edge, dim accent face, a short accent bar at the bottom). [visual] comes from the poke state machine or a far
- * pointer; touch and the system pointer press it too. TalkBack: a checkbox role named [label].
+ * pointer; touch and the system pointer press it too. TalkBack: a switch named [label] (it turns something on or off).
  */
 @Composable
 public fun XrToggleButton(
@@ -83,7 +86,7 @@ public fun XrToggleButton(
     Box(
         modifier.xrMinTargetSize()
             .graphicsLayer { alpha = if (enabled) 1f else theme.button.disabledAlpha }
-            .toggleable(checked, interaction, indication = null, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+            .toggleable(checked, interaction, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         contentAlignment = Alignment.Center,
     ) {
         Box(

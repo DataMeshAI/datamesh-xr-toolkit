@@ -31,6 +31,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -71,7 +73,7 @@ class ControlSemanticsTest {
     @Test fun toggleButtonTogglesAndKeepsTheMinimumSize() {
         var checked by mutableStateOf(false)
         rule.setContent { XrToggleButton("Lights", checked, { checked = it }, size = 32.dp) }
-        rule.onNodeWithText("Lights").assert(hasRole(Role.Checkbox))
+        rule.onNodeWithText("Lights").assert(hasRole(Role.Switch))
             .assertWidthIsAtLeast(XrTargetSize.Minimum).assertHeightIsAtLeast(XrTargetSize.Minimum)
             .performClick().assertIsOn()
     }
@@ -116,6 +118,26 @@ class ControlSemanticsTest {
         }
         rule.onNodeWithText("Upload").assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f)))
         rule.onNodeWithText("Sync").assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assert(hasStateDescription("Waiting"))
+    }
+
+    @Test fun compactProgressIsStillNamed() {
+        rule.setContent { XrProgress(0.4f, "Download", Modifier.width(120.dp), showLabel = false) }
+        rule.onNodeWithContentDescription("Download").assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.4f, 0f..1f)))
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Download")).assertCountEquals(0)
+    }
+
+    /** On/off controls are switches; only the checkbox is a checkbox. */
+    @Test fun rolesAreConsistent() {
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                XrToggleButton("Lights", false, {})
+                XrSwitch("Auto save", false, {})
+                XrCheckbox("Captions", false, {})
+            }
+        }
+        assertEquals(2, rule.onAllNodes(hasRole(Role.Switch)).fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodes(hasRole(Role.Checkbox)).fetchSemanticsNodes().size)
+        rule.onNodeWithText("Captions").assert(hasRole(Role.Checkbox))
     }
 
     @Test fun listItemsAreSelectableButtonsAndScrollByVoice() {

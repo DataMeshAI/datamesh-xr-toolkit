@@ -23,8 +23,25 @@ XrThemeProvider(XrThemes.HighContrast) { HandMenu(commands, visuals) }
 |---|---|
 | ![High contrast](images/theme-high-contrast.png) | ![Passthrough](images/theme-passthrough.png) |
 
-(The gallery's captions are drawn straight onto the backdrop, so some are hard to read over the bright window: in an
-app, text sits on a plate.)
+The gallery's captions are drawn straight onto the backdrop. In the Passthrough preset they sit on the caption scrim
+(`Modifier.xrScrim`, below), which keeps them readable over most of the room; over the bright window they are still
+weaker than text on a plate.
+
+### Captions over the camera feed
+
+Secondary text with no plate under it (a caption, a hint, a label beside a floating control) has nothing between it and
+the camera feed. No text tone fixes that over a mid-grey wall: even white on `#808080` is only 3.9:1. `XrColors.scrim`
+is a translucent plate drawn behind such text by `Modifier.xrScrim(colors)`. It reaches a few dp past the text, does
+not change the layout, and draws nothing when the scrim is transparent, so apply it in shared code without checking
+the theme:
+
+```kotlin
+val c = LocalXrTheme.current.colors
+Text(hint, Modifier.xrScrim(c), style = XrType.Meta, color = c.meta)
+```
+
+Passthrough's scrim is its plate colour at 72 % (the plate itself is 94 %), so the room still shows around the text.
+The other presets leave it transparent: on an additive display black is transparent anyway.
 
 Why a separate passthrough preset: the Additive preset's fills are 78 % near-black, which an additive display shows
 as nearly transparent. On a passthrough display the same fill is a real dark plate, but a translucent one: a bright
@@ -49,11 +66,23 @@ AAA 7:1.
 
 Text columns are on the panel; button columns are the label on its face (on the backplate; for Passthrough the
 lower of on the backplate and floating alone). High contrast is AAA over black, grey and white, as its plates and
-faces are opaque; Passthrough is AA or better over any feed. `CommandDock` / `Dock` / `DockButton` are the exception:
-they always draw the Additive look (a fixed dock that existing apps rely on) and do not follow the theme. Additive and MRTK3-style are meant to be seen over black; over a white wall they drop to about 4.9:1 for
+faces are opaque; Passthrough is AA or better over any feed. `CommandDock` / `Dock` / `DockButton` follow the theme
+too (backplate, button looks and shapes); under the default Additive preset they look exactly as before. Additive and MRTK3-style are meant to be seen over black; over a white wall they drop to about 4.9:1 for
 `meta`, which is why they are not offered for passthrough. Disabled controls (38 % or 50 % opacity) are exempt in
 WCAG and are not measured. On an additive display the real contrast also depends on the room's brightness, which no
 number here captures: judge on the device.
+
+Passthrough captions on the caption scrim (no plate under them), as `ThemeContrastTest` measures them. AA is enforced
+over a grey and a black feed; the white row is for reference.
+
+| Passthrough caption on the scrim, behind | textHi | text | meta | accent | pass | warn | fail |
+|---|---|---|---|---|---|---|---|
+| Grey feed | 10.0 | 8.2 | 5.5 | 6.5 | 6.3 | 6.8 | 5.0 |
+| Black feed | 16.0 | 13.0 | 8.7 | 10.4 | 10.0 | 10.8 | 8.0 |
+| White feed (reference) | 5.8 | 4.7 | 3.2 | 3.8 | 3.6 | 3.9 | 2.9 |
+
+Over a white wall a subtle scrim is not enough for secondary text: put anything longer than a short caption on a
+plate (`XrSlate`, `Modifier.xrGlass`). `faint` is for idle indicators (page dots, idle segments), not text.
 
 ## Your own theme
 
@@ -67,7 +96,8 @@ val calm = XrThemes.Additive.copy(colors = XrThemes.Additive.colors.copy(panel =
 
 A full theme: build `XrTheme(name, XrColors(...), XrShapes(...), XrButtonTokens(...))`. The newer token fields have
 defaults: `XrColors.tonalFill` (the TONAL face, defaults to `edgeLow`), `XrColors.buttonBase` (a plate under every
-face, transparent by default), `XrShapes.edgeWidth` (1.5 dp) and `XrButtonTokens.edgeScale` (1). Note that
+face, transparent by default), `XrColors.scrim` (behind captions with no plate, transparent by default),
+`XrShapes.edgeWidth` (1.5 dp) and `XrButtonTokens.edgeScale` (1). Note that
 `colors.copy(edgeLow = ...)` does not move `tonalFill` along; set both if you want them to match.
 
 Checks before shipping a theme:

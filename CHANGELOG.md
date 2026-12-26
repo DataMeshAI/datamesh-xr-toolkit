@@ -63,6 +63,26 @@ Before 1.0, minor versions may contain breaking API changes.
     loop that plays on its own.
   - A Themes tab with every preset on black, grey or a stand-in room; the Voice tab uses toolkit-voice.
   - `PinchToPlaceTest`: the simulated hand's ray and pinch driving tap to place end to end.
+  - Captions and state names sit on the theme's caption scrim; `DockThemeShotTest` renders the dock in every preset.
+
+### Changed
+
+- The copyright holder is DataMesh Inc. (file headers and NOTICE).
+- **toolkit-ui**
+  - **Breaking:** `XrProgress` takes a required `label` (its accessible name) as the second parameter, before
+    `modifier`: `XrProgress(progress, label, modifier, valueText, showLabel)`. `showLabel = false` hides the text for a
+    compact bar; TalkBack still reads the label. Calls that passed `modifier` positionally need updating.
+  - `CommandDock`, `Dock` and `DockButton` follow the current `XrTheme` (backplate, button looks, shapes, glow, disabled
+    opacity) instead of always drawing the Additive look. Under the default Additive preset they are pixel-identical
+    to before. `DockLook` stays as the Additive look.
+  - `XrToggleButton` is announced as a switch (`Role.Switch`), like `XrSwitch` and the near menu's pin; only
+    `XrCheckbox` uses `Role.Checkbox`. See docs/accessibility.md.
+  - `NearMenu`: with `onPinnedChange` set, the pin's 48 dp touch target sits in the panel's top-right corner, inside
+    the panel and above the buttons; the grab bar grows to the new `PinGrabBarDp` (36 dp) to make room. A decorative
+    pin keeps `GrabBarDp` (20 dp).
+  - Passthrough preset: new token `XrColors.scrim` (transparent by default) and `Modifier.xrScrim(colors)`, a subtle
+    translucent plate behind captions with no plate under them; Passthrough captions reach WCAG AA over a mid-grey
+    feed.
 
 ## [0.1.0] - unreleased
 

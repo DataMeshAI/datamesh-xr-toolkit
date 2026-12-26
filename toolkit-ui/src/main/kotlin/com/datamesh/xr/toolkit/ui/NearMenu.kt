@@ -32,12 +32,13 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
 
 /**
  * A floating near menu (the MRTK3 near-menu pattern): the hand menu's grid of [PressableButton]s under a grab bar with
- * a pin glyph. The grid uses [HandMenuLayout]'s rectangles, shifted down by [GrabBarDp]. [visuals] pairs with
- * [commands] by index.
+ * a pin glyph. The grid uses [HandMenuLayout]'s rectangles, shifted down by the grab bar: [GrabBarDp], or
+ * [PinGrabBarDp] when the pin is a switch. [visuals] pairs with [commands] by index.
  *
  * With [onPinnedChange] set, the pin glyph is a switch: a ring while the menu follows the wearer, a filled disc while
- * it is [pinned]. Its touch target is at least [XrTargetSize.Minimum] (the glyph stays small) and reaches above the
- * panel, not over the buttons. TalkBack reads [pinLabel] with [pinnedState] or [followingState]; pass localised text
+ * it is [pinned]. Its touch target is an [XrTargetSize.Minimum] square in the panel's top-right corner (the glyph
+ * stays small inside it): the grab bar grows to [PinGrabBarDp] so the target stays inside the panel and above the
+ * buttons. TalkBack reads [pinLabel] with [pinnedState] or [followingState]; pass localised text
  * (the library ships no UI strings). Placing the menu is up to the caller: drive it with
  * `com.datamesh.xr.toolkit.solvers.NearMenuPlacement` and feed its `pinned` back here. Without [onPinnedChange] the
  * glyph is decorative, as before.
@@ -66,9 +67,10 @@ public fun NearMenu(
     val shown = commands.take(HandMenuLayout.MaxButtons)
     val n = shown.size
     val w = HandMenuLayout.width(n)
-    Box(modifier.size(w.dp, (HandMenuLayout.height(n) + GrabBarDp).dp)
+    val bar = if (onPinnedChange != null) PinGrabBarDp else GrabBarDp
+    Box(modifier.size(w.dp, (HandMenuLayout.height(n) + bar).dp)
         .xrGlass(theme.colors.backplate, theme.shapes.backplate, theme.colors)) {
-        Row(Modifier.fillMaxWidth().height(GrabBarDp.dp).padding(horizontal = HandMenuLayout.PaddingDp.dp),
+        Row(Modifier.fillMaxWidth().height(bar.dp).padding(horizontal = HandMenuLayout.PaddingDp.dp),
             verticalAlignment = Alignment.Bottom) {
             Spacer(Modifier.size(PinGlyphDp.dp))
             Spacer(Modifier.weight(1f))
@@ -78,15 +80,14 @@ public fun NearMenu(
         }
         HandMenuLayout.buttons(n).forEachIndexed { i, r ->
             PressableButton(shown[i], visuals.getOrElse(i) { PressVisual.IDLE },
-                Modifier.offset(r.left.dp, (r.top + GrabBarDp).dp), size = r.width.dp)
+                Modifier.offset(r.left.dp, (r.top + bar).dp), size = r.width.dp)
         }
         if (onPinnedChange != null) {
-            // The switch's touch target: a 48 dp square centred on the glyph horizontally, its bottom edge at the top of
-            // the button grid, so it grows upward past the panel's edge instead of over the buttons.
+            // The switch's touch target: a 48 dp square in the top-right corner. The glyph sits inside it, and its bottom
+            // edge is the top of the button grid (PinGrabBarDp + padding = 48 dp), so it covers neither the panel's
+            // outside nor a button.
             val target = XrTargetSize.Minimum.value
-            val glyphCentreX = w - HandMenuLayout.PaddingDp - PinGlyphDp / 2
-            val bottom = GrabBarDp + HandMenuLayout.PaddingDp
-            Box(Modifier.offset((glyphCentreX - target / 2).dp, (bottom - target).dp).xrMinTargetSize()
+            Box(Modifier.offset((w - target).dp, 0.dp).xrMinTargetSize()
                 .toggleable(value = pinned, role = Role.Switch, onValueChange = onPinnedChange)
                 .semantics {
                     contentDescription = pinLabel
@@ -106,7 +107,13 @@ private fun PinGlyph(pinned: Boolean) {
     }
 }
 
-/** The height of the near menu's grab bar above the grid, dp. */
+/** The height of the near menu's grab bar above the grid, dp, when the pin glyph is decorative. */
 public const val GrabBarDp: Float = 20f
+
+/**
+ * The height of the near menu's grab bar when the pin is a switch, dp: tall enough that, with the grid's top padding,
+ * the pin's 48 dp touch target fits inside the panel above the buttons.
+ */
+public const val PinGrabBarDp: Float = 36f
 
 private const val PinGlyphDp = 12f

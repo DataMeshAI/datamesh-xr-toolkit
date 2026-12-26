@@ -63,6 +63,7 @@ import com.datamesh.xr.toolkit.ui.listScrollCommands
 import com.datamesh.xr.toolkit.ui.sliderCommands
 import com.datamesh.xr.toolkit.ui.toggleCommands
 import com.datamesh.xr.toolkit.ui.xrPokeTarget
+import com.datamesh.xr.toolkit.ui.xrScrim
 import com.datamesh.xr.toolkit.voice.CommandMatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,7 +138,7 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
             listOf(XrThemes.Additive, XrThemes.Mrtk3Style).forEachIndexed { i, theme ->
                 XrThemeProvider(theme) {
                     Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(theme.name, style = XrType.Title, color = theme.colors.textHi)
+                        Text(theme.name, Modifier.xrScrim(theme.colors), style = XrType.Title, color = theme.colors.textHi)
                         Caption(stringResource(R.string.ctl_live))
                         XrToggleButton(stringResource(R.string.ctl_alerts), alerts, { alerts = it },
                             if (i == 0) Modifier.xrPokeTarget(targets, "alerts") else Modifier,
@@ -146,7 +147,7 @@ fun ControlsDemo(modifier: Modifier = Modifier) {
                         XrSwitch(stringResource(R.string.ctl_auto_save), autoSave, { autoSave = it }, Modifier.width(320.dp))
                         XrSlider(stringResource(R.string.ctl_volume), volume, { volume = it }, Modifier.width(320.dp),
                             valueRange = 0f..VolumeMax, steps = VolumeSteps, valueText = volume.toInt().toString())
-                        XrProgress(volume / VolumeMax, Modifier.width(320.dp), stringResource(R.string.ctl_download),
+                        XrProgress(volume / VolumeMax, stringResource(R.string.ctl_download), Modifier.width(320.dp),
                             stringResource(R.string.ctl_percent, (volume * 10).toInt()))
                         RoomList(rooms, room, { room = it }, listState.takeIf { i == 0 } ?: rememberLazyListState())
                     }
@@ -186,7 +187,7 @@ private fun StatesColumn() {
     val autoSave = stringResource(R.string.ctl_auto_save)
     val volume = stringResource(R.string.ctl_volume)
     Column(Modifier.width(600.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(theme.name, style = XrType.Title, color = theme.colors.textHi)
+        Text(theme.name, Modifier.xrScrim(theme.colors), style = XrType.Title, color = theme.colors.textHi)
         Caption(stringResource(R.string.ctl_states))
 
         Caption(stringResource(R.string.ctl_toggle_buttons))
@@ -241,10 +242,11 @@ private fun StatesColumn() {
 
         Caption(stringResource(R.string.ctl_progress))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            XrProgress(0f, Modifier.width(120.dp))
-            XrProgress(0.4f, Modifier.width(120.dp))
-            XrProgress(1f, Modifier.width(120.dp))
-            XrProgress(null, Modifier.width(120.dp))
+            val download = stringResource(R.string.ctl_download)
+            XrProgress(0f, download, Modifier.width(120.dp), showLabel = false)
+            XrProgress(0.4f, download, Modifier.width(120.dp), showLabel = false)
+            XrProgress(1f, download, Modifier.width(120.dp), showLabel = false)
+            XrProgress(null, stringResource(R.string.ctl_sync), Modifier.width(120.dp), showLabel = false)
         }
     }
 }
@@ -257,4 +259,7 @@ private fun RoomList(rooms: List<String>, selected: Int, onSelect: (Int) -> Unit
 }
 
 @Composable
-private fun Caption(text: String) = Text(text, style = XrType.Meta, color = LocalXrTheme.current.colors.meta)
+private fun Caption(text: String) = LocalXrTheme.current.colors.let { c ->
+    // Captions sit straight on the backdrop: the theme's scrim keeps them readable over a camera feed (Passthrough).
+    Text(text, Modifier.xrScrim(c), style = XrType.Meta, color = c.meta)
+}

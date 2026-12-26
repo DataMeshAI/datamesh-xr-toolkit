@@ -172,6 +172,7 @@ is verified with unit tests and the simulator; thresholds still need tuning on d
 - Eye tracking, once Android XR exposes it.
 - Controllers.
 - 3D callout lines from a card to a point on a physical object.
+- A tri-state (mixed) checkbox, for a parent option over a group of checkboxes.
 
 ## Contributing
 

@@ -9,6 +9,9 @@ strings, so every word TalkBack reads comes from your labels and arguments.
 |---|---|
 | `PressableButton`, dialog actions | A button named by the command's label; "disabled" when `enabled = false`. The icon is decorative |
 | `DockButton`, `CommandDock` | The same; the dock's buttons are one traversal group |
+| `XrToggleButton`, `XrSwitch`, the `NearMenu` pin | A switch named by its label, on or off |
+| `XrCheckbox` | A checkbox named by its label, checked or not |
+| `XrProgress` | A progress bar named by its required `label` (also when `showLabel = false`); `valueText`, or the percentage, as its state |
 | `HandMenu` | Its buttons as one traversal group, in layout order |
 | `XrDialog` | A pane titled with the dialog title (announced when it appears), the title as a heading, then body and actions |
 | `XrSlate` | The title as a heading, then the content |
@@ -21,7 +24,11 @@ The toolkit's controls follow one convention, which your own components can copy
 - Set a `Role` (Button, Checkbox, Switch, Tab...) and use the visible text as the label, or a `contentDescription`
   when there is none. Prefer `clickable(role = ...)`, `toggleable` and `selectable`, which set role, state and the
   disabled flag for you.
+- Pick the role by what the control does: `Role.Switch` for anything that turns something on or off (toggle buttons,
+  switches, the near menu's pin), `Role.Checkbox` only for a checkbox (a choice that is ticked, usually in a list of
+  options). There is no tri-state (mixed) checkbox yet.
 - Use `stateDescription` for state the role does not imply, and `progressBarRangeInfo` for sliders and progress.
+- Give every non-interactive indicator a name too: `XrProgress` takes a required `label`.
 - Mark disabled controls disabled (`enabled = false`), not just dimmed.
 - Give decorative icons `contentDescription = null`.
 
@@ -40,8 +47,8 @@ to a second line instead. Keep them short and distinct.
 ## High contrast
 
 `XrThemes.HighContrast` meets WCAG AAA (7:1) for all text on its own fills, with opaque plates and thicker edges.
-Offer it as a setting; see [themes](themes.md) for the measured ratios. The fixed command dock (`CommandDock`) always
-uses the Additive look and does not follow the theme.
+Offer it as a setting; see [themes](themes.md) for the measured ratios. The fixed command dock (`CommandDock`,
+`DockButton`) follows the theme like every other component.
 
 ## Testing
 

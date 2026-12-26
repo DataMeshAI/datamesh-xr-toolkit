@@ -12,7 +12,8 @@ import com.datamesh.xr.toolkit.commands.XrCommand
 /**
  * The dock presenter: [commands] as the fixed command bar. Every button is the same size, a fifth of [cardWidth] wide
  * and two label lines tall if any label wraps ([CommandBar]). Place it yourself (for example in an Orbiter under the
- * card) and wrap it in your Material theme.
+ * card) and wrap it in your Material theme. It draws in the current [com.datamesh.xr.toolkit.theme.XrTheme]
+ * ([com.datamesh.xr.toolkit.theme.LocalXrTheme]; the Additive preset by default).
  */
 @Composable
 public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp) {

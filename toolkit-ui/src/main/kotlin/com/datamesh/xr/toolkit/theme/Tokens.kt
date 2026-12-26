@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.dp
  *   with a solid edge (High contrast) sets its own.
  * @property buttonBase drawn under every button face, so a button stays readable where it floats without a backplate.
  *   Transparent by default (additive displays); the Passthrough preset uses its plate colour.
+ * @property scrim drawn behind secondary text that sits straight over what is behind the panels (a caption or a hint
+ *   with no plate under it) by [com.datamesh.xr.toolkit.ui.xrScrim]. Transparent by default (on an additive display
+ *   black is transparent anyway); the Passthrough preset uses a translucent plate, so captions over a camera feed
+ *   reach 4.5:1 over mid-grey.
  */
 @Immutable
 public data class XrColors(
@@ -53,6 +57,7 @@ public data class XrColors(
     val pressedFill: Color,
     val tonalFill: Color = edgeLow,
     val buttonBase: Color = Color.Transparent,
+    val scrim: Color = Color.Transparent,
 )
 
 /**

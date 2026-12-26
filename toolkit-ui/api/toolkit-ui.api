@@ -104,8 +104,8 @@ public final class com/datamesh/xr/toolkit/theme/XrButtonTokens {
 
 public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public static final field $stable I
-	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J
 	public final fun component10-0d7_KjU ()J
 	public final fun component11-0d7_KjU ()J
@@ -116,6 +116,7 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun component16-0d7_KjU ()J
 	public final fun component17-0d7_KjU ()J
 	public final fun component18-0d7_KjU ()J
+	public final fun component19-0d7_KjU ()J
 	public final fun component2-0d7_KjU ()J
 	public final fun component3-0d7_KjU ()J
 	public final fun component4-0d7_KjU ()J
@@ -124,8 +125,8 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun component7-0d7_KjU ()J
 	public final fun component8-0d7_KjU ()J
 	public final fun component9-0d7_KjU ()J
-	public final fun copy-58FyvDQ (JJJJJJJJJJJJJJJJJJ)Lcom/datamesh/xr/toolkit/theme/XrColors;
-	public static synthetic fun copy-58FyvDQ$default (Lcom/datamesh/xr/toolkit/theme/XrColors;JJJJJJJJJJJJJJJJJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrColors;
+	public final fun copy-USMLqHw (JJJJJJJJJJJJJJJJJJJ)Lcom/datamesh/xr/toolkit/theme/XrColors;
+	public static synthetic fun copy-USMLqHw$default (Lcom/datamesh/xr/toolkit/theme/XrColors;JJJJJJJJJJJJJJJJJJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrColors;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccent-0d7_KjU ()J
 	public final fun getBackplate-0d7_KjU ()J
@@ -141,6 +142,7 @@ public final class com/datamesh/xr/toolkit/theme/XrColors {
 	public final fun getPanel-0d7_KjU ()J
 	public final fun getPass-0d7_KjU ()J
 	public final fun getPressedFill-0d7_KjU ()J
+	public final fun getScrim-0d7_KjU ()J
 	public final fun getText-0d7_KjU ()J
 	public final fun getTextHi-0d7_KjU ()J
 	public final fun getTonalFill-0d7_KjU ()J
@@ -267,6 +269,8 @@ public final class com/datamesh/xr/toolkit/ui/DockLook$Companion {
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
 	public static final fun xrGlass-M0xzIa8 (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;F)Landroidx/compose/ui/Modifier;
 	public static synthetic fun xrGlass-M0xzIa8$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun xrScrim-4j6BHR0 (Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/theme/XrColors;FF)Landroidx/compose/ui/Modifier;
+	public static synthetic fun xrScrim-4j6BHR0$default (Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/theme/XrColors;FFILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
@@ -275,6 +279,7 @@ public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
 
 public final class com/datamesh/xr/toolkit/ui/NearMenuKt {
 	public static final field GrabBarDp F
+	public static final field PinGrabBarDp F
 	public static final fun NearMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -318,7 +323,7 @@ public final class com/datamesh/xr/toolkit/ui/XrPokeTargetsKt {
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrProgressKt {
-	public static final fun XrProgress (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrProgress (Ljava/lang/Float;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrSliderDefaults {
