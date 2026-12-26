@@ -31,6 +31,8 @@ Every threshold is in a public config data class, so you can tune it on your dev
 | `PalmUpRecognizer` | `PalmUpConfig(facingAngleDeg = 45, hideAngleDeg = 60, openDistanceM = 0.07, dwellMs = 300, graceMs = 500)` | `PalmUpState(shown, side, palm)` |
 | `PinchRecognizer` (one per hand) | `PinchConfig(pinchM = 0.02, releaseM = 0.035)` | `Boolean` |
 | `PokeStateMachine` (one per panel) | `PokeConfig(nearDistanceM = 0.05, startPushM = 0, pressTravelM = 0.012, pressThreshold = 0.6, releaseThreshold = 0.3, debounceMs = 250)` | `PokeResult(visuals, clicked)` |
+| `HandRay` (one per hand) | `HandRayConfig(pivot* = MRTK3's dynamic shoulder pivot, palmTowardHeadMax = 0.5, palmUpMax = 0.8, smoothingHalfLifeMs = 10)` | `Ray3?` from the index knuckle |
+| `FarPointer` (one per hand) | `FarPointerConfig(maxDistanceM = 10, debounceMs = 250, ray, pinch)` | `FarPointerResult(targets: List<PokeResult>, ray, hit, pinching)` |
 
 `PokeStateMachine` works in a panel's local frame (origin at the centre, +Z out of the face). It presses from the front
 only, clicks on release, and cancels when the fingertip slides off or is lost. `PanelMapping` converts a Compose dp
@@ -43,8 +45,21 @@ val result = poke.update(tip = panelPose.inverseTransformPoint(indexTip), button
 result.clicked?.let(::run)
 ```
 
+## Far pointing
+
+`HandRay` and `FarPointer` select the toolkit's own targets (`FarTarget(pose, buttons, bounds)`) with a hand ray and
+a pinch. Hover gives NEAR, a pinch PRESSED, and the release clicks. The result is the same `PokeResult` that poke
+gives, so components need no change. Panels shown by the system already get the system's ray and pinch, so do not
+register those. See [far-interaction.md](far-interaction.md) for the boundary and the full semantics.
+
+```kotlin
+val pointer = FarPointer()
+val result = pointer.update(frame.right, frame.head, listOf(FarTarget(panelPose, buttons, bounds)), frame.timeMs)
+result.clicked?.let { (target, button) -> run(target, button) }
+```
+
 ## Maths
 
 `Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,
-`inverseTransformPoint`, `compose`, `inverse`) and `RectDp`. These are small and allocation-light, with no dependency
+`inverseTransformPoint`, `compose`, `inverse`), `Ray3` and `RectDp`. These are small and allocation-light, with no dependency
 on the XR libraries.

@@ -10,6 +10,22 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **toolkit-core**
   - `Ray3`: a ray with plane intersection and conversion into a local frame.
+  - Far pointing: `HandRay` (a smoothed ray from the index knuckle through an estimated shoulder pivot, with
+    `HandRayConfig`) and `FarPointer` (ray plus pinch over any list of `FarTarget`s: hover, press, click on release,
+    drag-off cancel, debounce, nearest hit wins), giving the same `PokeResult` as poke. See docs/far-interaction.md.
+  - `PinchRecognizer` is now used by `FarPointer`.
+- **toolkit-commands**
+  - `HandMenuEngine`: optional far select with the other hand's ray and pinch (`farSelect`, off by default; poke wins
+    near the menu). `HandMenuState.farRay` and `farHit` for drawing the ray.
+- **toolkit-sim**
+  - Aim and pinch: `SimulatedHandSource.aimAt`, `aim`, `pinch` and `pinching`, the `AIMING` gesture,
+    `FingerCurls.pinch` with the `AIMING` and `PINCHING` shapes, and `SimHandConfig.aimAt`, `aimReachM`, `pinchMs`
+    and `ray`.
+  - Text commands `aim`, `pinch` and `release`, keys F (aim) and P (pinch), and a far ray in `SimHandOverlay`
+    (`projectToPanel` for a point).
+- **sample**
+  - A far-pinch screen: a panel 1.5 m away and the hand menu, selected by the simulated hand's ray and pinch, in a
+    loop that plays on its own.
 - **toolkit-ui**
   - `XrTargetSize.Minimum` (48 dp) and `Modifier.xrMinTargetSize()`, the minimum size for interactive targets.
 

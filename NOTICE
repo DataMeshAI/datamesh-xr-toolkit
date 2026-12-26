@@ -19,6 +19,10 @@ Microsoft or the Mixed Reality Toolkit organization.
       angle, flat-hand requirement).
   toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PinchRecognizer.kt
       Distance-based pinch with separate start and release thresholds.
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/HandRay.kt
+      Hand ray from the index knuckle away from a dynamic shoulder pivot, its
+      pivot constants, half-life smoothing and palm-facing visibility limits,
+      after MRTK3 HandRay.
   toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PokeStateMachine.kt
       Poke press semantics and default thresholds after MRTK3 PressableButton.
   toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/Press.kt

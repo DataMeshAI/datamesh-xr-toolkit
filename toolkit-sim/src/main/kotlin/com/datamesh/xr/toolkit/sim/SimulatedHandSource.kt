@@ -6,6 +6,8 @@ package com.datamesh.xr.toolkit.sim
 import com.datamesh.xr.toolkit.input.HandAvailability
 import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandRay
+import com.datamesh.xr.toolkit.input.HandRayConfig
 import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HandSource
 import com.datamesh.xr.toolkit.input.HandsFrame
@@ -33,6 +35,11 @@ import kotlinx.coroutines.launch
  * @property palmSide how far to its own side (left hand to the left).
  * @property pointerAt where [SimulatedHandSource.pointer] puts the index tip (right hand; mirrored for the left).
  * @property shoulder the point a pointing hand aims from (right hand; mirrored for the left), so it looks like an arm.
+ * @property aimAt where [SimulatedHandSource.aim] points the ray (head frame, right hand; mirrored for the left).
+ * @property aimReachM how far from [HandRay]'s shoulder pivot an aiming hand's knuckle is, metres (at most half of
+ *   the way to the aimed point, so the hand stays out of poke range of near targets).
+ * @property pinchMs how long the thumb takes to close or open for [SimulatedHandSource.pinch].
+ * @property ray the hand-ray estimate [SimulatedHandSource.aimAt] solves against; use the same one as your far pointer.
  */
 public data class SimHandConfig(
     val animationMs: Long = 250L,
@@ -42,6 +49,10 @@ public data class SimHandConfig(
     val palmSide: Float = 0.10f,
     val pointerAt: Vec3 = Vec3(0.05f, -0.12f, -0.30f),
     val shoulder: Vec3 = Vec3(0.18f, -0.35f, 0.05f),
+    val aimAt: Vec3 = Vec3(0.1f, -0.15f, -1.5f),
+    val aimReachM: Float = 0.40f,
+    val pinchMs: Long = 100L,
+    val ray: HandRayConfig = HandRayConfig(),
 )
 
 /**
@@ -78,6 +89,9 @@ public class SimulatedHandSource(
 
         /** Index straight, the rest curled. */
         POINTING,
+
+        /** Aiming a far ray ([HandRay] passes through the aimed point), pinching or not. */
+        AIMING,
     }
 
     private class Key(val pose: SimPose, val durationMs: Long)
@@ -192,6 +206,34 @@ public class SimulatedHandSource(
             moveThrough(listOf(Key(a, durationMs * 4 / 10), Key(b, durationMs * 3 / 10), Key(a, durationMs * 3 / 10)), now)
         }
 
+    /** [side]'s hand aiming its ray at [SimHandConfig.aimAt] (head frame), keeping its pinch. */
+    public fun aim(side: HandSide): Unit = aimAt(side, head().transformPoint(mirror(side, config.aimAt)))
+
+    /**
+     * [side]'s hand aiming so that its [HandRay] (with [SimHandConfig.ray]) passes through [worldPoint] (ActivitySpace),
+     * moving over [durationMs]. The hand keeps its pinch state; the ray is exact once the move ends and the head stays put.
+     */
+    public fun aimAt(side: HandSide, worldPoint: Vec3, durationMs: Long = config.animationMs): Unit = control(side, Gesture.AIMING) { now ->
+        val pinched = if (shown && gesture == Gesture.AIMING) target(now)?.curls?.pinch ?: 0f else 0f
+        moveTo(aimingPose(side, worldPoint, pinched), durationMs, now)
+    }
+
+    /**
+     * [side]'s thumb closing on the index tip ([down] true: a pinch) or opening, over [SimHandConfig.pinchMs]. A hand
+     * that is not aiming first aims at [SimHandConfig.aimAt].
+     */
+    public fun pinch(side: HandSide, down: Boolean): Unit = control(side, Gesture.AIMING) { now ->
+        val base = if (shown && gesture == Gesture.AIMING) target(now)
+        else aimingPose(side, head().transformPoint(mirror(side, config.aimAt)), 0f)
+        moveTo(base!!.copy(curls = if (down) FingerCurls.PINCHING else FingerCurls.AIMING), config.pinchMs, now)
+    }
+
+    /** Whether [side]'s hand is pinching or heading for a pinch. */
+    public fun pinching(side: HandSide): Boolean = synchronized(lock) {
+        val h = hand(side)
+        h.shown && h.gesture == Gesture.AIMING && (h.target(clock())?.curls?.pinch ?: 0f) > 0.5f
+    }
+
     /** Moves [side]'s hand by ([dx], [dy], [dz]) metres in the head frame (keyboard control); shows it pointing if hidden. */
     public fun nudge(side: HandSide, dx: Float, dy: Float, dz: Float): Unit = synchronized(lock) {
         val h = hand(side); val now = clock()
@@ -233,6 +275,28 @@ public class SimulatedHandSource(
         val r = rotation ?: Quat.lookRotation((tip - mirror(side, config.shoulder)).normalized(), Vec3.UP)
         val localTip = SimHandModel.local(side, FingerCurls.POINTING).getValue(HandJoint.INDEX_TIP).position
         return SimPose(Pose3(tip - r.rotate(localTip), r), FingerCurls.POINTING)
+    }
+
+    /**
+     * An aiming hand (head frame) whose knuckle lies on the line from [HandRay]'s pivot to [worldPoint]. The pivot
+     * depends on where the knuckle is, so iterate to the fixed point.
+     */
+    private fun aimingPose(side: HandSide, worldPoint: Vec3, pinch: Float): SimPose {
+        val head = head()
+        val knuckleInPalm = SimHandModel.local(side, FingerCurls.AIMING).getValue(HandJoint.INDEX_PROXIMAL).position
+        var knuckle = head.transformPoint(mirror(side, Vec3(0.15f, -0.25f, -0.45f)))
+        var dir = Vec3.FORWARD
+        repeat(12) {
+            val pivot = HandRay.pivot(knuckle, head, side, config.ray)
+            val toPoint = worldPoint - pivot
+            dir = toPoint.normalized().takeIf { it != Vec3.ZERO } ?: head.forward
+            knuckle = pivot + dir * minOf(config.aimReachM, toPoint.length * 0.5f)
+        }
+        // Fingers along the ray, back of the hand up (palm down): the palm never faces the eye, so the ray shows.
+        val headDir = head.rotation.inverse().rotate(dir)
+        val r = Quat.lookRotation(headDir, Vec3.UP)
+        val k = head.inverseTransformPoint(knuckle)
+        return SimPose(Pose3(k - r.rotate(knuckleInPalm), r), FingerCurls.AIMING.copy(pinch = pinch))
     }
 
     private fun emitLocked() {

@@ -15,6 +15,9 @@ import com.datamesh.xr.toolkit.math.Vec3
  *     pointer:<side>               (pointing at the default spot ahead)
  *     point:<side>:x,y,z           poke:<side>:x,y,z:<ms>
  *     nudge:<side>:dx,dy,dz        poke_button:<side>:<index>[:<ms>]
+ *     aim:<side>                   (aiming the ray at the default spot ahead)
+ *     aim:<side>:x,y,z             (aiming the ray at a point)
+ *     pinch:<side>                 release:<side>
  *
  * [PokeButton] needs your app (it knows where button <index> of the shown menu is): [apply] leaves it to the caller.
  */
@@ -82,6 +85,22 @@ public sealed interface SimCommand {
      */
     public data class PokeButton(val side: HandSide, val index: Int, val durationMs: Long? = null) : SimCommand
 
+    /**
+     * `aim:<side>` or `aim:<side>:x,y,z`: [side]'s hand aiming its ray at [at], or at the default spot ahead when null.
+     *
+     * @property side the hand.
+     * @property at the aimed point, ActivitySpace metres, or null for the default.
+     */
+    public data class Aim(val side: HandSide, val at: Vec3? = null) : SimCommand
+
+    /**
+     * `pinch:<side>` ([down] true) or `release:<side>` ([down] false): [side]'s thumb closing on or leaving the index tip.
+     *
+     * @property side the hand.
+     * @property down true to pinch, false to release.
+     */
+    public data class Pinch(val side: HandSide, val down: Boolean) : SimCommand
+
     /** Runs this command on [source]; false for [PokeButton], which your app must resolve. */
     public fun apply(source: SimulatedHandSource): Boolean {
         when (this) {
@@ -93,6 +112,8 @@ public sealed interface SimCommand {
             is Poke -> source.pokeTo(side, at, durationMs)
             is Nudge -> source.nudge(side, delta.x, delta.y, delta.z)
             is PokeButton -> return false
+            is Aim -> if (at == null) source.aim(side) else source.aimAt(side, at)
+            is Pinch -> source.pinch(side, down)
         }
         return true
     }
@@ -119,6 +140,10 @@ public sealed interface SimCommand {
                     val ms = parts[3].toLongOrNull()?.takeIf { it >= 0 } ?: return null
                     Poke(side, at, ms)
                 }
+                name == "aim" && parts.size == 2 -> Aim(side)
+                name == "aim" && parts.size == 3 -> vec(2)?.let { Aim(side, it) }
+                name == "pinch" && parts.size == 2 -> Pinch(side, true)
+                name == "release" && parts.size == 2 -> Pinch(side, false)
                 name == "nudge" && parts.size == 3 -> vec(2)?.let { Nudge(side, it) }
                 name == "poke_button" && (parts.size == 3 || parts.size == 4) -> {
                     val index = parts[2].toIntOrNull()?.takeIf { it >= 0 } ?: return null

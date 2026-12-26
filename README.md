@@ -59,11 +59,11 @@ dependencies {
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), vector maths | Jetpack XR ARCore |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), vector maths | Jetpack XR ARCore |
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, panel-attached placement, panel frames | core |
-| [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine`, hand-menu and dock layout | core, solvers |
+| [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
-| [`toolkit-sim`](docs/sim.md) | Simulated hands, keyboard and adb control, debug overlay (**debug builds only**) | core |
+| [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, debug overlay (**debug builds only**) | core |
 
 ## Quick start: a hand menu
 
@@ -102,7 +102,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | Component | Description |
 |---|---|
 | `PressableButton` | Square button, icon above label; proximity glow, press depth, "heard" highlight, disabled state |
-| `HandMenu` | Up to 8 buttons beside the raised palm, laid out by `HandMenuLayout` (the poke hit test uses the same numbers) |
+| `HandMenu` | Up to 8 buttons beside the raised palm, laid out by `HandMenuLayout` (the poke and far-select hit tests use the same numbers) |
 | `NearMenu` | Floating menu with a grab bar |
 | `XrDialog` | Title, body and up to three actions |
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |

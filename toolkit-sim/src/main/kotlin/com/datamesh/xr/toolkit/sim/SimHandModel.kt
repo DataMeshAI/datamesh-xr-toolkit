@@ -17,12 +17,20 @@ import com.datamesh.xr.toolkit.math.Vec3
  * @property middle the middle finger's curl.
  * @property ring the ring finger's curl.
  * @property little the little finger's curl.
+ * @property pinch 0..1, how far the thumb has moved from its curl pose to touch the index tip (1 = touching: a pinch).
  */
-public data class FingerCurls(val thumb: Float = 0f, val index: Float = 0f, val middle: Float = 0f, val ring: Float = 0f, val little: Float = 0f) {
+public data class FingerCurls(
+    val thumb: Float = 0f,
+    val index: Float = 0f,
+    val middle: Float = 0f,
+    val ring: Float = 0f,
+    val little: Float = 0f,
+    val pinch: Float = 0f,
+) {
     /** The curls a fraction [t] of the way from these to [o]. */
     public fun lerp(o: FingerCurls, t: Float): FingerCurls = FingerCurls(
         thumb + (o.thumb - thumb) * t, index + (o.index - index) * t, middle + (o.middle - middle) * t,
-        ring + (o.ring - ring) * t, little + (o.little - little) * t,
+        ring + (o.ring - ring) * t, little + (o.little - little) * t, pinch + (o.pinch - pinch) * t,
     )
 
     /** Common hand shapes. */
@@ -32,6 +40,12 @@ public data class FingerCurls(val thumb: Float = 0f, val index: Float = 0f, val 
 
         /** Index straight, the rest curled: pointing or poking. */
         public val POINTING: FingerCurls = FingerCurls(thumb = 1f, index = 0f, middle = 1f, ring = 1f, little = 1f)
+
+        /** Aiming a far ray, ready to pinch: thumb open, index slightly bent, the rest curled. */
+        public val AIMING: FingerCurls = FingerCurls(thumb = 0f, index = 0.35f, middle = 0.7f, ring = 0.8f, little = 0.85f)
+
+        /** [AIMING] with the thumb tip on the index tip: a pinch. */
+        public val PINCHING: FingerCurls = AIMING.copy(pinch = 1f)
     }
 }
 
@@ -74,14 +88,7 @@ public object SimHandModel {
         out[HandJoint.PALM] = Pose3()
         out[HandJoint.WRIST] = Pose3(Vec3(0f, 0f, 0.035f))
 
-        val t = curls.thumb.coerceIn(0f, 1f)
-        val thumb = thumbOpen.indices.map { i -> thumbOpen[i] + (thumbTucked[i] - thumbOpen[i]) * t }
-        val thumbJoints = listOf(HandJoint.THUMB_METACARPAL, HandJoint.THUMB_PROXIMAL, HandJoint.THUMB_DISTAL, HandJoint.THUMB_TIP)
-        thumbJoints.forEachIndexed { i, j ->
-            val bone = if (i < 3) thumb[i + 1] - thumb[i] else thumb[3] - thumb[2]
-            put(j, thumb[i], bone, thumbUp)
-        }
-
+        var indexTip: Vec3? = null
         val curl = listOf(curls.index, curls.middle, curls.ring, curls.little)
         val names = listOf(
             listOf(HandJoint.INDEX_METACARPAL, HandJoint.INDEX_PROXIMAL, HandJoint.INDEX_INTERMEDIATE, HandJoint.INDEX_DISTAL, HandJoint.INDEX_TIP),
@@ -102,8 +109,23 @@ public object SimHandModel {
                 val bone = turn.rotate(dir)
                 put(names[f][k + 1], at, bone, turn.rotate(Vec3.UP))
                 at += bone * finger.lengths[k]
-                if (k == 2) put(names[f][4], at, bone, turn.rotate(Vec3.UP))
+                if (k == 2) { put(names[f][4], at, bone, turn.rotate(Vec3.UP)); if (f == 0) indexTip = at }
             }
+        }
+        val t = curls.thumb.coerceIn(0f, 1f)
+        var thumb = thumbOpen.indices.map { i -> thumbOpen[i] + (thumbTucked[i] - thumbOpen[i]) * t }
+        val pinch = curls.pinch.coerceIn(0f, 1f)
+        if (pinch > 0f) {
+            // Pinch: the thumb's chain bends from its base to the index tip, bowing out to the thumb side.
+            val tip = indexTip!!; val base = thumb[0]
+            val bow = Vec3(-0.015f, -0.01f, 0f)
+            val shape = listOf(base, base + (tip - base) * 0.4f + bow, base + (tip - base) * 0.75f + bow * 0.6f, tip)
+            thumb = thumb.indices.map { i -> thumb[i] + (shape[i] - thumb[i]) * pinch }
+        }
+        val thumbJoints = listOf(HandJoint.THUMB_METACARPAL, HandJoint.THUMB_PROXIMAL, HandJoint.THUMB_DISTAL, HandJoint.THUMB_TIP)
+        thumbJoints.forEachIndexed { i, j ->
+            val bone = if (i < 3) thumb[i + 1] - thumb[i] else thumb[3] - thumb[2]
+            put(j, thumb[i], bone, thumbUp)
         }
         return out
     }
