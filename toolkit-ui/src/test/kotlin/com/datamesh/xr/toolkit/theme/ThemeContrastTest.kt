@@ -43,7 +43,11 @@ class ThemeContrastTest {
         r.forEach { (n, v) -> assertTrue("${t.name} $n over $label is %.2f, needs %.1f".format(v, min), v >= min) }
     }
 
-    @Test fun highContrastIsAaa() = check(XrThemes.HighContrast, black, "black", 7f)
+    @Test fun highContrastIsAaaOverAnything() {
+        check(XrThemes.HighContrast, black, "black", 7f)
+        check(XrThemes.HighContrast, grey, "grey", 7f)
+        check(XrThemes.HighContrast, white, "white", 7f)
+    }
 
     /** For reference only (docs/themes.md): the additive presets are meant to be seen over black. */
     @Test fun printAdditivePresets() {

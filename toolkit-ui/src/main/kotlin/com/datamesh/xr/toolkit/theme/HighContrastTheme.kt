@@ -26,6 +26,8 @@ internal fun highContrastTheme() = XrTheme(
         nearGlow = HighContrastPalette.Accent,
         pressedFill = Color.Black.copy(alpha = 0.6f),
         tonalFill = HighContrastPalette.Face,
+        // Faces are opaque even where a button floats without a backplate (over a bright room on passthrough).
+        buttonBase = Color.Black,
     ),
     shapes = XrShapes(RoundedCornerShape(24.dp), RoundedCornerShape(24.dp), RoundedCornerShape(18.dp), RoundedCornerShape(21.dp),
         edgeWidth = 2.5.dp),

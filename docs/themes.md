@@ -13,7 +13,7 @@ XrThemeProvider(XrThemes.HighContrast) { HandMenu(commands, visuals) }
 |---|---|---|---|
 | `XrThemes.Additive` (default) | Optical see-through | Near-black translucent fills, 1.5 dp luminous edge, bright text, one pale accent | Additive displays, where black is transparent and light is the ink |
 | `XrThemes.Mrtk3Style` | Optical see-through | MRTK3's slate-and-button look, kept dark so it does not fog; the pressed face sinks | Apps that want the MRTK3 look |
-| `XrThemes.HighContrast` | Any | Opaque black plates, white text, solid white 2.5 dp edge, button outlines twice as thick, bright cyan accent | Low vision, very bright surroundings, or a user setting |
+| `XrThemes.HighContrast` | Any | Opaque black plates and button faces, white text, solid white 2.5 dp edge, button outlines twice as thick, bright cyan accent | Low vision, very bright surroundings, or a user setting |
 | `XrThemes.Passthrough` | Video see-through | Dark blue-grey plates at 94 %, hairline edges, every button on its own plate | Passthrough headsets, where black is black and a camera feed is behind the panels |
 
 `XrThemes.all` lists them. The sample's Themes tab shows each preset on black, on grey and over a stand-in room;
@@ -40,7 +40,7 @@ AAA 7:1.
 
 | Preset, behind | textHi | text | meta | accent | fail | FILLED | TONAL | TEXT | DANGER |
 |---|---|---|---|---|---|---|---|---|---|
-| High contrast, black | 21.0 | 18.8 | 14.9 | 14.1 | 8.4 | 10.8 | 14.7 | 14.9 | 7.4 |
+| High contrast, any background | 21.0 | 18.8 | 14.9 | 14.1 | 8.4 | 10.8 | 14.7 | 14.9 | 7.4 |
 | Passthrough, white feed | 12.3 | 10.0 | 6.7 | 8.0 | 6.2 | 5.5 | 7.3 | 6.7 | 4.9 |
 | Passthrough, grey feed | 13.5 | 11.0 | 7.4 | 8.8 | 6.8 | 6.1 | 8.0 | 7.4 | 5.5 |
 | Passthrough, black feed | 14.9 | 12.1 | 8.1 | 9.7 | 7.4 | 6.6 | 8.7 | 7.9 | 5.9 |
@@ -48,8 +48,9 @@ AAA 7:1.
 | MRTK3-style, black | 17.2 | 14.0 | 9.4 | 10.0 | 6.9 | 7.6 | 11.3 | 9.4 | 6.0 |
 
 Text columns are on the panel; button columns are the label on its face (on the backplate; for Passthrough the
-lower of on the backplate and floating alone). High contrast is AAA everywhere; Passthrough is AA or better over any
-feed. Additive and MRTK3-style are meant to be seen over black; over a white wall they drop to about 4.9:1 for
+lower of on the backplate and floating alone). High contrast is AAA over black, grey and white, as its plates and
+faces are opaque; Passthrough is AA or better over any feed. `CommandDock` / `Dock` / `DockButton` are the exception:
+they always draw the Additive look (a fixed dock that existing apps rely on) and do not follow the theme. Additive and MRTK3-style are meant to be seen over black; over a white wall they drop to about 4.9:1 for
 `meta`, which is why they are not offered for passthrough. Disabled controls (38 % or 50 % opacity) are exempt in
 WCAG and are not measured. On an additive display the real contrast also depends on the room's brightness, which no
 number here captures: judge on the device.

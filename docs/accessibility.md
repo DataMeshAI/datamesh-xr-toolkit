@@ -40,7 +40,8 @@ to a second line instead. Keep them short and distinct.
 ## High contrast
 
 `XrThemes.HighContrast` meets WCAG AAA (7:1) for all text on its own fills, with opaque plates and thicker edges.
-Offer it as a setting; see [themes](themes.md) for the measured ratios.
+Offer it as a setting; see [themes](themes.md) for the measured ratios. The fixed command dock (`CommandDock`) always
+uses the Additive look and does not follow the theme.
 
 ## Testing
 

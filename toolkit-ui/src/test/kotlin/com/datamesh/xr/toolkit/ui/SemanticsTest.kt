@@ -70,7 +70,7 @@ class SemanticsTest {
             }
         }
         rule.onNodeWithText("Back").assert(role(Role.Button)).assertIsNotEnabled()
-        rule.onNode(role(Role.Button)).assertWidthIsAtLeast(XrTargetSize.Minimum - (2 * 3).dp)
+        rule.onNode(role(Role.Button)).assertWidthIsAtLeast(XrTargetSize.Minimum).assertHeightIsAtLeast(XrTargetSize.Minimum)
     }
 
     @Test fun commandDockAndHandMenuExposeEveryCommand() {

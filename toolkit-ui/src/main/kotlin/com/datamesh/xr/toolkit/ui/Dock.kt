@@ -81,7 +81,7 @@ public val DockLabel: TextStyle = TextStyle(
  * accent tint with accent text; TONAL is a white 16 % hairline over a 6 % fill; TEXT is an outline only; DANGER is a
  * red outline. When [heard] (just said, or focused) it shows a 2 dp light inner outline and an accent glow ring.
  * Disabled at 38 %. The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
- * as a button named by [label] (disabled when not [enabled]); [width] and [height] are never less than
+ * as a button named by [label] (disabled when not [enabled]); the button inside the glow ring is never smaller than
  * [XrTargetSize.Minimum].
  */
 @Composable
@@ -98,7 +98,8 @@ public fun DockButton(
     val look = DockLook.of(style)
     val a = if (enabled) 1f else DockLook.DISABLED
     val ring = DockLook.RING.dp
-    Box(Modifier.width(width.coerceAtLeast(XrTargetSize.Minimum)).height(height.coerceAtLeast(XrTargetSize.Minimum))
+    val min = XrTargetSize.Minimum + ring * 2
+    Box(Modifier.width(width.coerceAtLeast(min)).height(height.coerceAtLeast(min))
         .then(if (heard) Modifier.border(3.dp, AdditiveColors.Accent.copy(alpha = 0.35f), AdditiveShapes.ButtonRing) else Modifier)
         .padding(ring)) {
         Button(
