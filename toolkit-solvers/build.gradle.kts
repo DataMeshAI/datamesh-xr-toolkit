@@ -1,4 +1,4 @@
-// Copyright 2026 The DataMesh XR Toolkit Authors
+// Copyright 2026 DataMesh Inc.
 // SPDX-License-Identifier: Apache-2.0
 
 // Placement maths: hand constraint, head follow, near-menu follow and pin, tap to place, world anchors, panel-attached

@@ -1,4 +1,4 @@
-// Copyright 2026 The DataMesh XR Toolkit Authors
+// Copyright 2026 DataMesh Inc.
 // SPDX-License-Identifier: Apache-2.0
 // Portions adapted from MRTK3 (MixedRealityToolkit-Unity), BSD-3-Clause. See NOTICE.
 

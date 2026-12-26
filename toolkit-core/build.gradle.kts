@@ -1,4 +1,4 @@
-// Copyright 2026 The DataMesh XR Toolkit Authors
+// Copyright 2026 DataMesh Inc.
 // SPDX-License-Identifier: Apache-2.0
 
 // Hand input (sources, recognizers, poke) and the small vector maths everything else builds on.
