@@ -15,7 +15,7 @@ public data class PinchConfig(val pinchM: Float = 0.02f, val releaseM: Float = 0
 
 /**
  * Thumb-to-index pinch for one hand, with hysteresis. Use one instance per hand. An untracked or missing hand ends the
- * pinch. Not yet wired into a component (far pinch is on the roadmap).
+ * pinch. [FarPointer] uses it to select with a hand ray.
  *
  * Follows MRTK3's distance-based pinch with separate start and release thresholds.
  *

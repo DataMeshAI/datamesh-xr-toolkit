@@ -37,6 +37,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_voice) { VoiceDemo(it) },
     SampleTab(R.string.tab_controls) { ControlsDemo(it) },
     SampleTab(R.string.tab_placement) { PlacementDemo(it) },
+    SampleTab(R.string.tab_far_pinch) { FarPinchDemo(it) },
 )
 
 /** The sample: one tab per screen in [SampleTabs]. */
