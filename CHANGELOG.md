@@ -13,6 +13,8 @@ Before 1.0, minor versions may contain breaking API changes.
     time from frame timestamps), `DiagnosticsProbe` with `AndroidDiagnosticsProbe` (Java and native heap, thermal
     status with a `PowerManager` listener), `rememberXrDiagnostics()` (collects with `withFrameNanos`) and the
     toggleable, theme-aware `XrDiagnosticsPanel` with caller-supplied `XrDiagnosticsLabels`. See docs/diagnostics.md.
+- **sample**
+  - A Diagnostics switch next to Simulated / Device draws the diagnostics panel over every tab.
 
 ### Changed
 

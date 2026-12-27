@@ -41,4 +41,5 @@ its state description is `labels.expanded` or `labels.collapsed`. It meets the 4
 
 ## In the sample
 
-The **Replay** tab has a **Diagnostics** switch that shows the panel over the replay.
+The **Diagnostics** switch next to Simulated / Device draws the panel in the top-right corner of every tab
+(`SampleDiagnosticsOverlay`); tap the panel to collapse it to the frame rate.
