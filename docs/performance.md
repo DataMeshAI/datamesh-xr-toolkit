@@ -120,5 +120,31 @@ The JVM numbers guard against regressions. For absolute numbers on ART:
 
 - Frame times: the sample's diagnostics overlay ([diagnostics](diagnostics.md)) and
   `adb shell dumpsys gfxinfo <package> framestats`.
-- Allocation counts and times of the pure hot paths: Jetpack Microbenchmark on a device. These do not run in pull
-  request CI; run them by hand before a release.
+- Allocation counts and times of the pure hot paths: the Jetpack Microbenchmark module `benchmark/`. It is not
+  published and the normal build does not include it (CI never builds it); run it by hand before a release:
+
+  ```bash
+  ./gradlew -Pbenchmark=true :benchmark:assembleDebugAndroidTest
+  adb install -r -t benchmark/build/outputs/apk/androidTest/debug/benchmark-debug-androidTest.apk
+  adb shell am instrument -w com.datamesh.xr.toolkit.benchmark.test/androidx.benchmark.junit4.AndroidBenchmarkRunner
+  ```
+
+  The module passes `androidx.benchmark.suppressErrors=EMULATOR,DEBUGGABLE`, so it also runs on an emulator and as a
+  debuggable build; numbers from either are only good for comparing two runs on the same machine.
+
+Microbenchmark on the Android XR emulator (API 34, debuggable build; one iteration is one frame of the recording):
+
+| Benchmark | Time/frame | Allocations/frame |
+|---|---:|---:|
+| `PinchRecognizer.update` | 95 ns | 2 |
+| `PokeStateMachine.update` | 244 ns | 6 |
+| `PalmUpRecognizer.update` | 656 ns | 23 |
+| `FarPointer.update` | 2,748 ns | 90 |
+| `HandMenuEngine.update` | 3,816 ns | 101 |
+
+The allocation counts on ART match the JVM bytes: `PinchRecognizer` makes the same two objects (a `Vec3` and a boxed
+`Float`).
+
+Frame timing needs a device. On the Android XR emulator, Jetpack Macrobenchmark's `FrameTimingMetric` finds no frame
+timeline slices for the sample in Full Space ("Observed no expect/actual slices in trace"), and `dumpsys gfxinfo`
+counts only a few frames in five seconds, so neither gives usable numbers there.

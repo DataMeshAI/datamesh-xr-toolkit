@@ -26,3 +26,5 @@ include(":toolkit-sim")
 include(":toolkit-voice")
 include(":toolkit-voice-vosk")
 include(":sample")
+// Microbenchmarks on a device or emulator (docs/performance.md): only with -Pbenchmark=true, never in CI.
+if (providers.gradleProperty("benchmark").orNull == "true") include(":benchmark")
