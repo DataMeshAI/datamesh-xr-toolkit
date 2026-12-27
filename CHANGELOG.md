@@ -8,6 +8,31 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **toolkit-core**: `InteractorKind.FOCUS`, for keyboard, D-pad and touchpad focus. Source-level note: a `when` over
+  `InteractorKind` that lists every constant (with no `else`) needs one more branch.
+- **toolkit-ui**
+  - Material 3 interop: `XrTheme.toColorScheme()` (any theme as a dark `ColorScheme`: accent to `primary`, `textHi` to
+    `onSurface`, `meta` to `onSurfaceVariant`, `fail` to `error`, `edge` to `outlineVariant`, the panel made opaque),
+    `XrThemes.fromColorScheme(scheme, base, name)` (the other way; panel, shapes, pass and warn from `base`; a light
+    scheme gives only its accent and a readable error) and `XrMaterialTheme(theme) { }`, which provides both
+    `LocalXrTheme` and `MaterialTheme`. `AdditiveColors.scheme` is now `XrThemes.Additive.toColorScheme()`, with the
+    same colours as before.
+  - `XrThemes.DisplayGlasses`: a preset for display glasses (sources and dates in its KDoc and docs/themes.md, no new
+    dependency): opaque `#262626` surfaces on transparent black, no outline, a light blue accent, green and
+    red status colours, AA on its surfaces. `XrThemes.all` now lists five presets.
+  - Keyboard, D-pad and touchpad focus has a look. `PressableButton` (and the hand menu, near menu, dialog and app bar
+    buttons), `DockButton`, `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrListItem` and `XrToggleCollection` (and the
+    near menu's pin switch) read focus from their interaction source and draw the hovered look with a full accent
+    outline; `DockButton` draws its heard look with the ring in the accent. `CommandDock` moves focus with left and
+    right, skipping disabled buttons; Enter or the D-pad centre clicks once. Focus shows only with real key focus, never
+    from touch, and nothing requests focus on its own, so with nothing focused every component looks as before (all
+    existing shots are pixel-identical). `Modifier.xrFocusState { state -> }` reports focus as an `InteractionState`
+    hovered by `FOCUS`; the `InteractionState` forms of `PressableButton`, `DockButton` and `CommandDock` draw it as
+    focus. `XrCommand.heard` is no longer meant for focus.
+- **Sample**: the Themes tab offers the Display-glasses preset and a "Beside Material" view (Material `Button`,
+  `OutlinedButton` and `Card` next to a `PressableButton`, themed by `XrMaterialTheme`). New shots
+  `theme-display-glasses.png`, `theme-material.png` and `dock-display-glasses.png`, and `focus-<preset>.png` (a
+  focused button in each preset); the existing shots are unchanged.
 - **Docs**
   - `AGENTS.md`: build, test, API and commit rules for AI coding assistants working on the repository.
   - `skills/datamesh-xr-toolkit/`: a skill in the open agent skills format for app developers' assistants: when to

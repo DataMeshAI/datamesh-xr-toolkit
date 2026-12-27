@@ -21,6 +21,12 @@ public enum class InteractorKind {
 
     /** A touch or click on a flat screen, or the system's own pointer on a system panel. */
     TOUCH,
+
+    /**
+     * Keyboard, D-pad or touchpad focus: the control has input focus and Enter, the D-pad centre or a touchpad tap
+     * activates it. It hovers the control while it is focused.
+     */
+    FOCUS,
 }
 
 /**

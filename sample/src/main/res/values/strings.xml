@@ -226,6 +226,9 @@
     <string name="themes_on_black">On black</string>
     <string name="themes_on_grey">On grey</string>
     <string name="themes_on_room">Over a room</string>
+    <string name="themes_beside_material">Beside Material</string>
+    <string name="themes_material_card_title">Material card</string>
+    <string name="themes_material_card_body">Themed from the same XrTheme with XrMaterialTheme.</string>
     <!-- Manipulation demo -->
     <string name="manip_intro">Simulated hands hold a cube at arm\'s reach: a pinch at the cube grabs it, and it moves and turns with the hand. The app bar\'s Adjust shows the bounds handles: drag a corner to scale, an edge to turn. Two hands move, turn and scale it between them.</string>
     <string name="manip_auto">Auto-play</string>

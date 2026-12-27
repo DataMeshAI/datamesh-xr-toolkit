@@ -54,7 +54,8 @@ import com.datamesh.xr.toolkit.theme.buttonLook
 /**
  * One [command] as a [size] x [size] pressable button. [visual] comes from the poke state machine; the button is also
  * clickable with the system pointer (gaze and pinch, touch), which presses it too. Disabled: the theme's alpha, no
- * glow, not clickable. [XrCommand.heard]: the accent ring and a light inner outline (as on the dock).
+ * glow, not clickable. [XrCommand.heard]: the accent ring and a light inner outline (as on the dock). With keyboard,
+ * D-pad or touchpad focus it shows the hovered look and a full accent outline; Enter or the D-pad centre clicks it.
  *
  * Accessibility: TalkBack reads it as a button named by its label, and as disabled when the command is. [size] is
  * never less than [XrTargetSize.Minimum].
@@ -70,7 +71,9 @@ public fun PressableButton(
 /**
  * [PressableButton] driven by an [InteractionState]: [state] is drawn as [InteractionState.toPressVisual]. A disabled
  * [state] disables the button, and [InteractionState.heard] shows the heard ring, as [XrCommand.enabled] and
- * [XrCommand.heard] do (either one is enough).
+ * [XrCommand.heard] do (either one is enough). A state hovered by
+ * [com.datamesh.xr.toolkit.interaction.InteractorKind.FOCUS] (see [xrFocusState]) shows the focus outline, as the
+ * button's own focus does.
  */
 @Composable
 public fun PressableButton(
@@ -78,24 +81,27 @@ public fun PressableButton(
     state: InteractionState,
     modifier: Modifier = Modifier,
     size: Dp = LocalXrTheme.current.button.size,
-): Unit = PressableButton(command.withState(state), state.toPressVisual(), modifier, size)
+): Unit = ButtonFace(command.withState(state), state.toPressVisual(), modifier.size(size.coerceAtLeast(XrTargetSize.Minimum)),
+    vertical = true, focusedState = state.focused())
 
 /**
  * The shared face of [PressableButton] and the dialog's action buttons: [vertical] puts the icon above the label,
  * otherwise beside it. [modifier] sets the size. Semantics come from `clickable` (role Button, disabled state) merged
- * with the label text; the icon is decorative.
+ * with the label text; the icon is decorative. Input focus (its own, or [focusedState]) draws the hovered look and the
+ * focus outline.
  */
 @Composable
-internal fun ButtonFace(command: XrCommand, visual: PressVisual, modifier: Modifier, vertical: Boolean) {
+internal fun ButtonFace(command: XrCommand, visual: PressVisual, modifier: Modifier, vertical: Boolean, focusedState: Boolean = false) {
     val theme = LocalXrTheme.current
     val colors = theme.colors
     val look = theme.buttonLook(command.style)
     val interaction = remember { MutableInteractionSource() }
     val touched by interaction.collectIsPressedAsState()
+    val focused = focusedOf(interaction, command.enabled, focusedState)
     val v = when {
         !command.enabled -> PressVisual.IDLE
         touched -> PressVisual(PressPhase.PRESSED, 1f, 1f)
-        else -> visual
+        else -> visual.withFocus(focused)
     }
     val proximity = if (v.phase == PressPhase.IDLE) 0f else v.proximity.coerceIn(0f, 1f).let { if (v.phase == PressPhase.PRESSED) 1f else it }
     val depth = if (v.phase == PressPhase.PRESSED) v.depth.coerceIn(0f, 1f) else 0f
@@ -119,6 +125,7 @@ internal fun ButtonFace(command: XrCommand, visual: PressVisual, modifier: Modif
                 }
             }
             .then(if (command.heard) Modifier.border(ring, colors.accent.copy(alpha = 0.35f), ringShape) else Modifier)
+            .focusRing(focused, colors.accent, ring, ringShape.topStart)
             .padding(ring),
     ) {
         val sink = if (theme.button.pressDepth > 0.dp) 1f - depth * (theme.button.pressDepth / theme.button.size) * 1f else 1f

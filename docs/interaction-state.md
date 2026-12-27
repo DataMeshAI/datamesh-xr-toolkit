@@ -7,7 +7,7 @@ touch. Package `com.datamesh.xr.toolkit.interaction` (toolkit-core). It is plain
 
 | Type | What it is |
 |---|---|
-| `InteractorKind` | `POKE`, `FAR_RAY`, `GAZE_DWELL`, `VOICE`, `TOUCH` |
+| `InteractorKind` | `POKE`, `FAR_RAY`, `GAZE_DWELL`, `VOICE`, `TOUCH`, `FOCUS` (keyboard, D-pad or touchpad focus) |
 | `Interactor(kind, side = null)` | One input, for example `Interactor(FAR_RAY, HandSide.RIGHT)`. `side` is null when it does not apply |
 | `InteractionState` | What a control draws and who interacts with it (below) |
 | `InteractionRegistry<K>` | Merges what several sources report about an app's own controls, by key |
@@ -29,6 +29,10 @@ Derived: `hovered`, `selected`, `heard` (a `VOICE` interactor in `selectedBy`), 
 
 `a.merge(b)` (or `InteractionState.merge(list)`) combines the contributions of several sources: the union of the
 interactor sets, any of the flags, and the larger `selectedness` and `proximity`.
+
+`Modifier.xrFocusState { state -> }` (toolkit-ui) reports an element's input focus as a state hovered by `FOCUS`
+(proximity 1), or `IDLE` when it loses focus; put it before the `clickable` or `focusable` it watches. The toolkit's
+own buttons and controls show focus without it (see [accessibility](accessibility.md#keyboard-d-pad-and-touchpad)).
 
 Clicks are events, not state. Read them from `PokeResult.clicked`, `FarPointerResult.clicked` or your own callbacks.
 

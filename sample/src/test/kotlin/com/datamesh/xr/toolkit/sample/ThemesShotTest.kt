@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import com.datamesh.xr.toolkit.theme.XrTheme
 import com.datamesh.xr.toolkit.theme.XrThemes
@@ -23,8 +24,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * One gallery image per theme preset (Robolectric native graphics, no emulator): `theme-<name>.png` in the
- * `screenshots.dir` directory. Passthrough is shown over a stand-in room, the others on black. Like
- * [GalleryShotTest], it checks that something rendered; it does not compare with golden images.
+ * `screenshots.dir` directory, plus `theme-material.png` with Material 3 components beside the toolkit's. Passthrough
+ * is shown over a stand-in room, the others on black. Like [GalleryShotTest], it checks that something rendered; it
+ * does not compare with golden images.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -37,6 +39,12 @@ class ThemesShotTest {
     @Test fun mrtk3Style() = shoot(XrThemes.Mrtk3Style, backdrop = 0)
     @Test fun highContrast() = shoot(XrThemes.HighContrast, backdrop = 0)
     @Test fun passthrough() = shoot(XrThemes.Passthrough, backdrop = 2)
+    @Test fun displayGlasses() = shoot(XrThemes.DisplayGlasses, backdrop = 0)
+
+    /** `theme-material.png`: Material 3 components beside a PressableButton, one row per preset. */
+    @Test fun besideMaterial() = render("theme-material.png") {
+        Column { XrThemes.all.forEach { t -> MaterialSideBySide(t, backdrop = if (t == XrThemes.Passthrough) 2 else 0) } }
+    }
 
     private fun shoot(theme: XrTheme, backdrop: Int) = render("theme-${theme.name}.png") { ThemeOnBackdrop(theme, backdrop) }
 

@@ -4,7 +4,6 @@
 package com.datamesh.xr.toolkit.theme
 
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -101,24 +100,9 @@ public object AdditiveColors {
     /** A hairline divider. */
     public val Hairline: Color = Color.White.copy(alpha = 0.10f)
 
-    /** A Material 3 dark colour scheme mapped onto these colours, for Material components inside XR panels. */
-    public val scheme: ColorScheme = darkColorScheme(
-        primary = Primary, onPrimary = OnPrimary, primaryContainer = PrimaryContainer, onPrimaryContainer = OnPrimaryContainer,
-        inversePrimary = Color(0xFF0061A4),
-        secondary = Color(0xFFBBC7DB), onSecondary = Color(0xFF253140),
-        secondaryContainer = SecondaryContainer, onSecondaryContainer = OnSecondaryContainer,
-        tertiary = Color(0xFFD6BEE4), onTertiary = Color(0xFF3B2948),
-        tertiaryContainer = Color(0xFF523F5F), onTertiaryContainer = Color(0xFFF2DAFF),
-        background = Color(0xFF0A0D11), onBackground = OnSurface,
-        surface = Color(0xFF0A0D11), onSurface = OnSurface,
-        surfaceVariant = OutlineVariant, onSurfaceVariant = OnSurfaceVariant,
-        surfaceTint = Primary,
-        inverseSurface = OnSurface, inverseOnSurface = Color(0xFF2E3135),
-        error = Fail, onError = Color(0xFF690005), errorContainer = Color(0xFF93000A), onErrorContainer = OnDangerContainer,
-        outline = Outline, outlineVariant = OutlineVariant, scrim = Color.Black,
-        surfaceBright = Color(0xFF37393E), surfaceDim = Color(0xFF111418),
-        surfaceContainerLowest = Color(0xFF0C0E11), surfaceContainerLow = Color(0xFF191C20),
-        surfaceContainer = SurfaceContainer, surfaceContainerHigh = SurfaceContainerHigh,
-        surfaceContainerHighest = Color(0xFF32353A),
-    )
+    /**
+     * A Material 3 dark colour scheme mapped onto these colours, for Material components inside XR panels: the
+     * Additive preset's [toColorScheme] (`XrThemes.Additive.toColorScheme()`).
+     */
+    public val scheme: ColorScheme by lazy { XrThemes.Additive.toColorScheme() }
 }

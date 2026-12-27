@@ -182,7 +182,10 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay ([diagnostics](docs/diagnostics.md)) |
 | `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
 | `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
+| `XrThemes.DisplayGlasses` | A display-glasses preset: opaque dark surfaces on transparent black, no outline; see [themes](docs/themes.md) |
+| `XrMaterialTheme`, `toColorScheme`, `XrThemes.fromColorScheme` | One theme for Material 3 and toolkit components, and conversion both ways ([themes](docs/themes.md#material-3-and-display-glasses)) |
 | Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
+| `Modifier.xrFocusState` | Keyboard, D-pad and touchpad focus as an `InteractionState`; the toolkit's buttons and controls show focus with an accent outline ([accessibility](docs/accessibility.md#keyboard-d-pad-and-touchpad)) |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric
 (`./gradlew :sample:testDebugUnitTest`). [The MRTK3-style preset on grey](docs/images/mrtk3-style-grey.png) shows how
@@ -223,7 +226,8 @@ Tabs, with the index that `--ei tab N` takes:
   voice phrases.
 - **4 Placement**: a near menu that follows and can be pinned, tap to place on simulated surfaces, world-locked content.
 - **5 Far pinch**: a simulated hand's ray and pinch selecting buttons on a far panel and on the hand menu.
-- **6 Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
+- **6 Themes**: the Additive, MRTK3-style, High-contrast, Passthrough and Display-glasses presets, and Material 3
+  components beside the toolkit's.
 - **7 Manipulation**: simulated hands grab, move and turn a cube, drag its bounds handles from the app bar's Adjust,
   and scale it with two hands ([manipulation](docs/manipulation.md)).
 - **8 Replay**: a bundled text recording (palm up, then a poke) read from the sample's assets and replayed on loop by a

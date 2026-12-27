@@ -39,6 +39,25 @@ gaze and pinch are less precise than touch, so treat it as a floor, not a target
 whatever size you pass; the toolkit's own sizes (96 dp hand-menu buttons, 64 dp dock rows) are well above it.
 For your own elements, `Modifier.xrMinTargetSize()` grows the hit area without changing larger content.
 
+## Keyboard, D-pad and touchpad
+
+The toolkit's buttons and controls are Compose clickables, so a keyboard, D-pad or touchpad focuses them and Enter or
+the D-pad centre clicks them, once per press. Focus draws the hovered look plus a full accent outline in the glow
+ring: `PressableButton` (also in the hand menu, near menu, dialog and app bar), `DockButton` and `CommandDock` (the
+heard look, its ring in the accent), `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrListItem`, `XrToggleCollection`
+and the near menu's pin switch. In `CommandDock` left and right move between the enabled buttons; disabled ones are skipped.
+
+The outline appears only with real focus. Compose lets a clickable take focus only outside touch mode, so touch never
+shows it, and no component asks for focus on its own: with nothing focused everything draws exactly as before. On a
+device the first key press leaves touch mode and focuses the first control; a touch or mouse click does not move
+focus. `XrSlider` does not take focus yet; the hand coach's dismiss target and the diagnostics panel's header take
+focus with the default Material indication, without the outline.
+
+To drive your own controls, or to feed an `InteractionRegistry`, use `Modifier.xrFocusState` (a state hovered by
+`InteractorKind.FOCUS`); the `InteractionState` forms of `PressableButton` and `DockButton` draw that state as focus.
+`FocusTest` in toolkit-ui moves focus with key input and checks clicks and looks; the sample's `FocusShotTest`
+renders `focus-<preset>.png`.
+
 ## Labels are voice phrases
 
 A command's label is also what the user says (see [voice](voice.md)), so labels never shrink below 14 sp: they wrap

@@ -6,6 +6,7 @@ package com.datamesh.xr.toolkit.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -87,9 +89,10 @@ public val DockLabel: TextStyle = TextStyle(
  * theme's button shape and [buttonLook] for [style]. In the Additive preset (the default) it is radius 22 dp with no
  * light fill (a bright block glares on an additive display and its dark text reads as a hole): the main action (FILLED)
  * is an accent outline over a 16 % accent tint with accent text; TONAL is a white 16 % hairline over a 6 % fill; TEXT is
- * an outline only; DANGER is a red outline. When [heard] (just said, or focused) it shows a 2 dp inner outline in the
- * theme's `textHi`, the theme's pressed fill and a glow ring in its `nearGlow`. Disabled at the theme's disabled opacity
- * (38 % in the presets). The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
+ * an outline only; DANGER is a red outline. When [heard] (just said) it shows a 2 dp inner outline in the theme's
+ * `textHi`, the theme's pressed fill and a glow ring in its `nearGlow`. With keyboard, D-pad or touchpad focus it shows
+ * the same heard look with the ring in the full accent; Enter or the D-pad centre clicks it. Disabled at the theme's
+ * disabled opacity (38 % in the presets). The label (a voice command) is never cut: it wraps to a second line if it must. TalkBack reads it
  * as a button named by [label] (disabled when not [enabled]); the button inside the glow ring is never smaller than
  * [XrTargetSize.Minimum].
  */
@@ -103,6 +106,20 @@ public fun DockButton(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
+): Unit = DockButtonFace(label, icon, style, enabled, heard, width, height, onClick, focusedState = false)
+
+/** [DockButton]'s drawing; [focusedState] (a FOCUS state from the caller) draws as the button's own focus. */
+@Composable
+internal fun DockButtonFace(
+    label: String,
+    icon: ImageVector?,
+    style: CommandStyle,
+    enabled: Boolean,
+    heard: Boolean,
+    width: Dp,
+    height: Dp,
+    onClick: () -> Unit,
+    focusedState: Boolean,
 ) {
     val theme = LocalXrTheme.current
     val colors = theme.colors
@@ -110,18 +127,22 @@ public fun DockButton(
     val a = if (enabled) 1f else theme.button.disabledAlpha
     val ring = theme.button.ring
     val min = XrTargetSize.Minimum + ring * 2
+    val interaction = remember { MutableInteractionSource() }
+    val focused = focusedOf(interaction, enabled, focusedState)
+    val lit = heard || focused
     Box(Modifier.width(width.coerceAtLeast(min)).height(height.coerceAtLeast(min))
-        .then(if (heard) Modifier.border(ring, colors.nearGlow, theme.shapes.buttonRing) else Modifier)
+        .then(if (lit) Modifier.border(ring, if (focused) colors.accent else colors.nearGlow, theme.shapes.buttonRing) else Modifier)
         .padding(ring)) {
         Button(
             onClick = onClick,
             enabled = enabled,
+            interactionSource = interaction,
             shape = theme.shapes.button,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (heard) colors.pressedFill else look.fill, contentColor = look.content,
+                containerColor = if (lit) colors.pressedFill else look.fill, contentColor = look.content,
                 disabledContainerColor = look.fill.copy(alpha = look.fill.alpha * a), disabledContentColor = look.content.copy(alpha = a),
             ),
-            border = if (heard) BorderStroke(2.dp, colors.textHi) else BorderStroke(look.edgeWidth.dp, look.edge.copy(alpha = look.edge.alpha * a)),
+            border = if (lit) BorderStroke(2.dp, colors.textHi) else BorderStroke(look.edgeWidth.dp, look.edge.copy(alpha = look.edge.alpha * a)),
             contentPadding = PaddingValues(horizontal = (CommandBar.LabelInset.dp - ring).coerceAtLeast(0.dp), vertical = 0.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -136,7 +157,9 @@ public fun DockButton(
 
 /**
  * [DockButton] driven by an [InteractionState]: disabled when [state] is, and drawn heard (the inner outline, pressed
- * fill and glow ring) while [state] is heard or hovered, since the heard look also marks focus.
+ * fill and glow ring) while [state] is heard or hovered. Hovered by
+ * [com.datamesh.xr.toolkit.interaction.InteractorKind.FOCUS] (see [xrFocusState]) it draws as the button's own focus,
+ * the ring in the accent. The button's own input focus shows without a state.
  */
 @Composable
 public fun DockButton(
@@ -147,8 +170,8 @@ public fun DockButton(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
-): Unit = DockButton(label, icon, style, enabled = !state.disabled, heard = state.heard || state.hovered, width = width,
-    height = height, onClick = onClick)
+): Unit = DockButtonFace(label, icon, style, enabled = !state.disabled, heard = state.heard || state.hovered, width = width,
+    height = height, onClick = onClick, focusedState = state.focused())
 
 /**
  * The Additive preset's dock look for each [CommandStyle], the same as `XrThemes.Additive.buttonLook(style)`.

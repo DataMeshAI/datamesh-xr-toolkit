@@ -102,7 +102,8 @@ public fun XrListItem(
     val theme = LocalXrTheme.current
     val colors = theme.colors
     val interaction = remember { MutableInteractionSource() }
-    val v = controlVisual(visual, interaction, enabled)
+    val focused = focusedOf(interaction, enabled)
+    val v = controlVisual(visual, interaction, enabled, focused = focused)
     val glow = glowOf(v)
     val depth = depthOf(v)
     val look = theme.controlLook(selected)
@@ -111,6 +112,7 @@ public fun XrListItem(
             .graphicsLayer { alpha = if (enabled) 1f else theme.button.disabledAlpha }
             .selectable(selected, interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .proximityGlow(glow, colors.nearGlow, theme.button.ring, ItemCorner)
+            .focusRing(focused, colors.accent, theme.button.ring, ItemCorner)
             .drawWithContent {
                 val r = CornerRadius(12.dp.toPx())
                 if (selected) drawRoundRect(look.fill, cornerRadius = r)

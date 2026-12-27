@@ -9,8 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /*
- * Theming: the tokens the toolkit's components read through LocalXrTheme. Four presets ship: Additive (optical
- * see-through displays), MRTK3-style, High contrast and Passthrough (video see-through). Build your own by
+ * Theming: the tokens the toolkit's components read through LocalXrTheme. Five presets ship: Additive (optical
+ * see-through displays), MRTK3-style, High contrast, Passthrough (video see-through) and Display glasses. Build your own by
  * constructing an XrTheme, by copying a preset with different colors, shapes or button tokens, or with withAccent.
  */
 
@@ -56,8 +56,22 @@ public object XrThemes {
      */
     public val Passthrough: XrTheme by lazy { passthroughTheme() }
 
+    /**
+     * Display glasses: a style close to Google's Jetpack Compose Glimmer, not its official tokens. A black (that is,
+     * transparent) background, opaque dark grey surfaces (#262626) with no outline, a light blue accent (#9BBFFF), a
+     * green positive (#7AD48F) and a red negative (#F57082) colour; focus and the current item show in the accent.
+     *
+     * Sources, as of 2026-12-27: the colour table in Google's public Glimmer skill for display glasses
+     * (github.com/android/skills, `xr/display-glasses-with-jetpack-compose-glimmer`, last changed 2026-12-24), which
+     * these values follow. Glimmer's own `Colors` defaults in androidx (changed 2026-12-08, released in 1.0.0-alpha24)
+     * differ: primary #79ACFE, positive #58FFA5, negative #FF8981, surface #303030. Glimmer is in alpha and its
+     * defaults still change, so check this preset against each release. Text and status colours reach WCAG AA (4.5:1)
+     * on the surface (ThemeContrastTest).
+     */
+    public val DisplayGlasses: XrTheme by lazy { displayGlassesTheme() }
+
     /** Every preset, in the order above. */
-    public val all: List<XrTheme> get() = listOf(Additive, Mrtk3Style, HighContrast, Passthrough)
+    public val all: List<XrTheme> get() = listOf(Additive, Mrtk3Style, HighContrast, Passthrough, DisplayGlasses)
 }
 
 /**

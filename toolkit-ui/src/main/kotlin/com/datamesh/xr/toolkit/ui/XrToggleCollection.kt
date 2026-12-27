@@ -118,13 +118,15 @@ private fun ToggleItem(
     val colors = theme.colors
     val look = theme.controlLook(on)
     val interaction = remember { MutableInteractionSource() }
-    val v = controlVisual(state.toPressVisual(), interaction, enabled)
+    val focused = focusedOf(interaction, enabled, state.focused())
+    val v = controlVisual(state.toPressVisual(), interaction, enabled, focused = focused)
     val glow = glowOf(v)
     val depth = depthOf(v)
     val base = modifier.xrMinTargetSize()
         .graphicsLayer { alpha = if (enabled) 1f else theme.button.disabledAlpha }
         .selectable(on, interaction, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         .proximityGlow(glow, colors.nearGlow, theme.button.ring, SegmentCorner)
+        .focusRing(focused, colors.accent, theme.button.ring, SegmentCorner)
     when (layout) {
         XrToggleLayout.SEGMENTED -> {
             val shape = RoundedCornerShape(SegmentCorner)

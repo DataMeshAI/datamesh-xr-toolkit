@@ -14,7 +14,9 @@ import com.datamesh.xr.toolkit.interaction.InteractionState
  * The dock presenter: [commands] as the fixed command bar. Every button is the same size, a fifth of [cardWidth] wide
  * and two label lines tall if any label wraps ([CommandBar]). Place it yourself (for example in an Orbiter under the
  * card) and wrap it in your Material theme. It draws in the current [com.datamesh.xr.toolkit.theme.XrTheme]
- * ([com.datamesh.xr.toolkit.theme.LocalXrTheme]; the Additive preset by default).
+ * ([com.datamesh.xr.toolkit.theme.LocalXrTheme]; the Additive preset by default). With a keyboard, D-pad or touchpad,
+ * left and right move focus between the enabled buttons (disabled ones are skipped) and Enter or the D-pad centre
+ * clicks the focused one; nothing is focused until such an input asks for it.
  */
 @Composable
 public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp): Unit = CommandDock(commands, cardWidth) { InteractionState.IDLE }
@@ -32,8 +34,8 @@ public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp, state: (index: 
     Dock(cardWidth) {
         commands.forEachIndexed { i, c ->
             val s = state(i)
-            DockButton(c.label, c.icon, c.style, c.enabled && !s.disabled, c.heard || s.heard || s.hovered, width = width, height = height,
-                onClick = c.onClick)
+            DockButtonFace(c.label, c.icon, c.style, c.enabled && !s.disabled, c.heard || s.heard || s.hovered, width = width,
+                height = height, onClick = c.onClick, focusedState = s.focused())
         }
     }
 }
