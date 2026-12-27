@@ -172,6 +172,9 @@ The same `commands` list can feed `CommandDock(commands, cardWidth)` under a car
 recognized phrase against `XrCommand.label`. `PresenterPolicy.decide(...)` picks the dock or the hand menu and falls
 back to the dock when hand tracking is unavailable. The [sample app](sample/) shows all three.
 
+Step by step, each with a check that it works: the [tutorials](docs/tutorials/README.md) (a hand menu, voice
+commands, content on a wall, simulated hands and replay; and for Godot, a button row and replay).
+
 ## Components
 
 | Component | Description |

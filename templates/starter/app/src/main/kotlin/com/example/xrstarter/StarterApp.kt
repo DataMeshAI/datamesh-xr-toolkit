@@ -43,6 +43,7 @@ fun StarterApp() {
     val commands = appCommands(onRun = { status = ranFormat.format(it) })
     val latest by rememberUpdatedState(commands)
 
+    // tutorial:k2-voice begin
     // Voice: a final result that names a command runs it and marks it heard for a moment.
     val speech = remember { SystemSpeechEngine(context) }
     val voice = remember { VoiceCommands(speech, CommandMatcher()) }
@@ -53,7 +54,9 @@ fun StarterApp() {
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) speech.start()
     }
+    // tutorial:k2-voice end
 
+    // tutorial:k1-engine begin
     // Hand menu: the engine recognizes a raised palm, places the menu beside it and runs the poke.
     val engine = remember { HandMenuEngine() }
     var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
@@ -73,7 +76,9 @@ fun StarterApp() {
             hands.stop()
         }
     }
+    // tutorial:k1-engine end
 
+    // tutorial:k2-screen begin
     StarterTheme {
         MainScreen(
             commands = voice.mark(commands),
@@ -91,4 +96,5 @@ fun StarterApp() {
             },
         )
     }
+    // tutorial:k2-screen end
 }
