@@ -9,10 +9,11 @@ https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity
 -------------------------------------------------------------------------------
 
 The design of this toolkit is inspired by MRTK3. The following files contain
-logic or values adapted from MRTK3 and re-implemented in Kotlin. MRTK3 is
-licensed under the BSD 3-Clause License reproduced below. "MRTK" is a trademark of
-Microsoft Corporation; this project is not affiliated with or endorsed by
-Microsoft or the Mixed Reality Toolkit organization.
+logic or values adapted from MRTK3 and re-implemented in Kotlin (and, for the
+Godot plugin, in C#). MRTK3 is licensed under the BSD 3-Clause License
+reproduced below. "MRTK" is a trademark of Microsoft Corporation; this project
+is not affiliated with or endorsed by Microsoft or the Mixed Reality Toolkit
+organization.
 
   toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PalmUpRecognizer.kt
       Palm-up detection after MRTK3 HandConstraintPalmUp (palm-normal-to-camera
@@ -46,6 +47,18 @@ Microsoft or the Mixed Reality Toolkit organization.
   toolkit-ui/src/main/kotlin/com/datamesh/xr/toolkit/theme/Mrtk3StyleTheme.kt
       Colours and proportions after the MRTK3 UX theme, retuned for additive
       displays.
+  godot/addons/datamesh_xr_toolkit/Core/Input/PinchRecognizer.cs
+      Distance-based pinch with separate start and release thresholds (the
+      Kotlin PinchRecognizer re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/PokeStateMachine.cs
+      Poke press semantics and default thresholds after MRTK3 PressableButton
+      (the Kotlin PokeStateMachine re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/Press.cs
+      Button press states (idle, near, pressed) after MRTK3 PressableButton
+      (re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Themes/XrTheme.cs
+      The MRTK3-style preset's colours after the MRTK3 UX theme, retuned for
+      additive displays (the Kotlin preset's values in C#).
 
 Other files mention MRTK3 only to name an equivalent concept (for example
 "hand menu", "near menu", "slate", "dialog", "follow solver", "input

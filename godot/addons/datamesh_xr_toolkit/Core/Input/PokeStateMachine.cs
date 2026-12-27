@@ -81,7 +81,7 @@ public sealed class PokeStateMachine
     public PokeStateMachine(PokeConfig? config = null) => this.config = config ?? new PokeConfig();
 
     /// <summary>Whether a button is latched PRESSED after the latest update.</summary>
-    public bool Latched => latched;
+    internal bool Latched => latched;
 
     /// <summary>Feeds the fingertip <paramref name="tip"/> (panel-local metres, or null), the panel's buttons and the time.</summary>
     public PokeResult Update(Vec3? tip, IReadOnlyList<PokeButton> buttons, long timeMs)
