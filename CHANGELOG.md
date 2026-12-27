@@ -13,6 +13,23 @@ Before 1.0, minor versions may contain breaking API changes.
     pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
     are unchanged.
 
+### Added
+
+- **toolkit-commands**
+  - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
+    Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
+  - `PresenterPolicy.decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs)`: an
+    overload that returns `FOCUS_LIST` when `focusOnly`, and otherwise exactly what the original returns. The original
+    signature is unchanged.
+- **toolkit-ui**
+  - `XrFocusList(commands, modifier, initialFocus)`: the focus-list presenter. It takes focus when it appears (in touch
+    mode too) on `initialFocus`, D-pad up and down move between the enabled commands, Enter or the D-pad centre runs the
+    focused one once per press; the focused command uses the 0.4 focus look. A slot overload
+    `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` draws the items with your own
+    component, such as a Glimmer `Button`.
+- **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
+  `focus-list-<preset>.png` and `focus-list-demo.png`.
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose
