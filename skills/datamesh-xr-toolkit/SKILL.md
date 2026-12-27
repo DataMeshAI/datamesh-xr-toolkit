@@ -1,0 +1,122 @@
+---
+name: datamesh-xr-toolkit
+description: Guidelines for building native Android XR apps (Kotlin, Jetpack Compose, Jetpack XR) with DataMesh XR
+  Toolkit. Covers commands defined once and shown as a dock, a palm-up hand menu and voice phrases; fingertip poke and
+  far pinch on toolkit targets; placement and solvers; themes for additive and passthrough displays; and the hand
+  simulator, recording replay and Robolectric screenshots that verify a change without a headset. Use when an Android
+  XR app depends on com.datamesh.xr, or needs a hand menu, pressable buttons, voice-first commands or simulated-hand
+  tests. Don't use for display glasses projected from a phone (use Jetpack Compose Glimmer), for standard spatialised
+  Material components (use Material Design for XR), or for Unity apps.
+license: Apache-2.0
+metadata:
+  author: DataMesh
+  keywords:
+  - DataMesh XR Toolkit
+  - Android XR
+  - Jetpack XR
+  - hand menu
+  - poke
+  - far pinch
+  - voice commands
+  - XrCommand
+  - SimulatedHandSource
+  - additive display
+---
+
+# DataMesh XR Toolkit
+
+A small Kotlin library (`com.datamesh.xr:<module>`) that adds what the Android XR platform lacks: palm-up hand menus,
+fingertip poke, far pinch on targets the app hit-tests itself, voice-first commands, solvers, themes for see-through
+displays, and a hand simulator. Every public symbol has KDoc and each module has one docs page; read the page (see
+[references/docs.md](references/docs.md)) before guessing at behaviour.
+
+## When to use what
+
+| Need | Use |
+|---|---|
+| Ray and pinch on ordinary Compose UI in a 2D or spatial panel | The system: it already clicks `clickable`s. Add nothing |
+| Navigation bars, rails, dialogs and toolbars spatialised as orbiters and panels on a headset | [Material Design for XR](https://developer.android.com/jetpack/androidx/releases/xr-compose-material3) |
+| A UI for display glasses projected from a phone (touchpad and voice input) | [Jetpack Compose Glimmer](https://developer.android.com/jetpack/androidx/releases/xr-glimmer), not this toolkit's components |
+| A hand menu on the palm, poke buttons, far pinch on SceneCore entities or your own targets | This toolkit (`toolkit-commands`, `toolkit-ui`, `toolkit-core`) |
+| One command list shown as a dock, a hand menu and voice phrases | This toolkit (`XrCommand`, `toolkit-voice`) |
+| Follow, pin, tap to place, constant view size, object manipulation | This toolkit's solvers; anchors and rendering stay with Jetpack XR ([placement](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/placement.md#jetpack-xr-or-the-toolkit)) |
+| Testing hand input with no headset | `toolkit-sim` (debug builds only) and `RecordedHandSource` |
+
+## Setup
+
+```kotlin
+// app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
+dependencies {
+    implementation("com.datamesh.xr:toolkit-ui:<version>")      // brings commands, solvers and core
+    implementation("com.datamesh.xr:toolkit-voice:<version>")   // optional: speech to commands
+    debugImplementation("com.datamesh.xr:toolkit-sim:<version>") // simulated hands: never in release builds
+}
+```
+
+For a new app, start from the [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter):
+it has a theme, commands, a dock, a hand menu, voice, debug-only simulated hands with an adb receiver, and a
+screenshot test.
+
+## Hard rules
+
+1. **One activation per button.** Never give a `FarPointer` (or `HandMenuEngine(farSelect = ...)`) a target that
+   already gets system input, such as Compose buttons on an interactive `SpatialPanel`: one pinch would click twice.
+   Far select on the hand menu stays off (the default) unless its panel gets no system input. To stop the ray at a
+   system panel, give `FarPointer` a `FarTarget(pose, emptyList(), bounds)` with no buttons.
+   ([one activation per button](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/far-interaction.md#one-activation-per-button))
+2. **Define each command once, as an `XrCommand`.** The same list feeds `CommandDock`, `HandMenu` and
+   `VoiceCommands`. The label is the voice phrase, so labels are unique among the commands shown together. Do not
+   build a separate button row or a separate phrase table.
+3. **No light fills on additive displays.** On optical see-through displays black is transparent and light is the
+   ink: keep plates near-black with luminous edges and bright text. Use the theme's tokens
+   (`LocalXrTheme.current.colors`) or a preset (`XrThemes.Additive`, `XrThemes.HighContrast`), never hard-coded white
+   or pastel surfaces. On passthrough headsets use `XrThemes.Passthrough`.
+   ([themes](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/themes.md))
+4. **No full-screen backgrounds.** Do not cover the whole view with an opaque or black layer (or a camera preview):
+   it hides the room on passthrough and is pointless on additive displays. Put content on small cards (`XrSlate`)
+   and panels sized to it.
+5. **No precision claims.** Hand tracking, solvers and anchors place things approximately. Do not present an overlay
+   as a measuring or alignment tool, and do not write accuracy figures in UI text or docs.
+6. **Simulated hands stay out of release builds.** `toolkit-sim` is `debugImplementation`; code that uses it lives in
+   `src/debug`, with a release counterpart (for example `NoHandSource`).
+7. **Tune, don't assume.** Default thresholds (`PalmUpConfig`, `PokeConfig`, `PinchConfig`, `HandRayConfig`, ...) are
+   starting points. Change them in your app, after checking on the device you ship on.
+
+## The usual wiring
+
+```kotlin
+val commands = listOf(
+    XrCommand("Confirm", Icons.Rounded.Check, CommandStyle.FILLED) { confirm() },
+    XrCommand("Back", Icons.Rounded.Close, CommandStyle.TEXT) { back() },
+)
+val engine = remember { HandMenuEngine() }
+var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
+LaunchedEffect(hands) {                       // hands: ArCoreHandSource on a device, SimulatedHandSource in debug
+    hands.start(this)
+    hands.frames.collect { f ->
+        menu = engine.update(f, commands.size, { commands[it].enabled }, metresPerDp)
+        menu.clicked?.let { commands[it].onClick() }
+    }
+}
+XrThemeProvider(XrThemes.Additive) {
+    CommandDock(voice.mark(commands), CommandBar.CardWidth.dp)
+    if (menu.shown) HandMenu(commands, menu.visuals)   // on a headset: in a spatial panel at menu.pose
+}
+```
+
+`PresenterPolicy.decide(...)` chooses the dock or the hand menu and falls back to the dock without hand tracking.
+Voice: `VoiceCommands(SystemSpeechEngine(context), CommandMatcher())`, then `voice.run(commands = { latest })`; the
+app asks for `RECORD_AUDIO` itself. Details and the device-side session code: [references/docs.md](references/docs.md).
+
+## Verify every change
+
+Do not ask a person to put on a headset to check a change you can check yourself. In order:
+
+1. **Unit tests** of the logic with `SimulatedHandSource` on a virtual clock (`clock = { now }`), or a
+   `RecordedHandSource` stepped with `tick()`.
+2. **Robolectric screenshots** of the composables (`@GraphicsMode(NATIVE)`), opened and looked at.
+3. **The emulator** with the debug build: drive the simulated hands with adb text commands (`SimCommand` grammar),
+   replay a recording, take a screenshot.
+4. **A device** only for what needs real hands: thresholds, system gestures, comfort.
+
+Commands, file layouts and the emulator steps: [references/verification.md](references/verification.md).

@@ -63,6 +63,12 @@ Kotlin official code style, 120 columns. Every source file starts with the licen
 If you port or adapt code from another project, keep its licence and attribution. Add the file to [NOTICE](NOTICE) and
 add a header line, for example `// Portions adapted from MRTK3 (MixedRealityToolkit-Unity), BSD-3-Clause. See NOTICE.`
 
+### AI coding assistants
+
+[AGENTS.md](AGENTS.md) condenses these rules for AI coding assistants working on the repository. App developers'
+assistants use the skill in [skills/datamesh-xr-toolkit](skills/datamesh-xr-toolkit/SKILL.md). Check links with
+`python3 scripts/check-links.py` after editing Markdown.
+
 ## Developer Certificate of Origin (DCO)
 
 Every commit must be signed off. Signing off certifies that you wrote the change, or otherwise have the right to submit

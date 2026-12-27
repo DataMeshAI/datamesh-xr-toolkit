@@ -8,6 +8,20 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **Docs**
+  - `AGENTS.md`: build, test, API and commit rules for AI coding assistants working on the repository.
+  - `skills/datamesh-xr-toolkit/`: a skill in the open agent skills format for app developers' assistants: when to
+    use the toolkit and when Material Design for XR, Jetpack Compose Glimmer or the system's input, the hard rules
+    (one activation per button, commands defined once, no light fills on additive displays, no full-screen
+    backgrounds, no precision claims) and the verification loop without a headset. Its references link to the docs
+    instead of copying them.
+- **Starter template**: `templates/starter/`, a standalone Gradle project for a new Android XR app on the toolkit's
+  Maven Central modules: a theme, commands defined once in a dock, a hand menu and voice, simulated hands with an adb
+  receiver in debug builds only, a Robolectric screenshot test and its own `AGENTS.md`. `scripts/new-app.sh <package>
+  <AppName>` renames it. The toolkit version is pinned once (`xrToolkitVersion`); CI builds the template against
+  the modules it has just published to the local Maven repository (`-PuseMavenLocal=true`).
+- **Build**: `scripts/check-links.py` checks the relative links and anchors in the Markdown files (and links to this
+  repository's files on GitHub) without network access; CI runs it first.
 - **Godot plugin**
   - `DataMesh.Xr.Core`, the plugin's pure C# core (no Godot references, `float` maths, caller-supplied millisecond
     time), with the same type names and semantics as the Kotlin libraries: `Vec3`, `Quat`, `Pose3`, `Ray3`;
