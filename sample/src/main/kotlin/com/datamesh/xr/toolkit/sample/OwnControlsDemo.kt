@@ -57,6 +57,7 @@ import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.PressableButton
 import com.datamesh.xr.toolkit.ui.xrMinTargetSize
+import com.datamesh.xr.toolkit.voice.heardContribution
 import kotlinx.coroutines.delay
 
 /** The demo's controls: three lamps the app draws itself and one toolkit button. */
@@ -122,8 +123,9 @@ internal class OwnControlsScript {
         val farStates = far.toInteractionStates(ray)
         registry.report(ray, mapOf(OwnControls.Hall to farStates[0][0], OwnControls.Porch to farStates[1][0]))
 
-        // "All off" heard from 4.8 s; it runs when the voice selection ends at 5.4 s.
-        if (t in 4_800 until 5_400) registry.report(voice, mapOf(OwnControls.AllOff to InteractionState(selectedBy = setOf(voice))))
+        // "All off" heard from 4.8 s; it runs when the voice selection ends at 5.4 s. heardContribution is the mapping
+        // VoiceCommands.reportHeardTo applies to a real VoiceCommands.heard: the heard command's control, selected by VOICE.
+        if (t in 4_800 until 5_400) registry.report(voice, heardContribution(OwnControls.AllOff) { it })
         else if (registry.state(OwnControls.AllOff).heard) { registry.clear(voice); allOff() }
     }
 

@@ -55,6 +55,8 @@ import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.PressableButton
+import com.datamesh.xr.toolkit.ui.audio.InteractionSoundEffect
+import com.datamesh.xr.toolkit.ui.audio.rememberXrSoundPlayer
 import com.datamesh.xr.toolkit.ui.coach.HandCoachConfig
 import com.datamesh.xr.toolkit.ui.coach.HandCoachGesture
 import com.datamesh.xr.toolkit.ui.coach.HandCoachPolicy
@@ -132,6 +134,7 @@ private const val FeedbackLoopMs = 14_000L
  *    naming its voice command.
  *  - [XrHeardChip] confirms a spoken command: the script hands a phrase to [VoiceCommands], which runs it and marks it
  *    heard.
+ *  - [InteractionSoundEffect] plays the synthesised hover, press and release sounds of each button's state.
  *
  * @param autoPlay start with the auto-play loop running.
  */
@@ -208,6 +211,8 @@ private fun FeedbackViewport(
     val heardFormat = stringResource(R.string.feedback_heard)
     // The poke result as interaction states: the right index fingertip hovers and presses.
     val states = poke.toInteractionStates(Interactor(InteractorKind.POKE, HandSide.RIGHT))
+    val player = rememberXrSoundPlayer()
+    commands.indices.forEach { i -> InteractionSoundEffect(states.getOrElse(i) { InteractionState.IDLE }, player) }
     BoxWithConstraints(modifier.background(Color.Black)) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current

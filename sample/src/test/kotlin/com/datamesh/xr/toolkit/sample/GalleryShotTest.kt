@@ -54,8 +54,9 @@ class GalleryShotTest {
         activity.setContent { content() }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()
-        // Let time-based logic (the simulated hand's animation, the palm-up dwell) run. The simulator's ticker waits
-        // with coroutine delay(), which runs on real time, while its clock reads Robolectric's virtual uptime: advance both.
+        // Let time-based logic (the simulated hand's animation, the palm-up dwell) run. The simulator's ticker waits on
+        // the main looper (startSimHands) and its clock reads the looper's virtual uptime, so idling the looper drives
+        // both; the short sleep only keeps other real-time work (Compose's) from falling behind.
         var t = 0L
         while (t < settleMs) { Thread.sleep(33); looper.idleFor(Duration.ofMillis(33)); t += 33 }
         val root: View = activity.findViewById(android.R.id.content)

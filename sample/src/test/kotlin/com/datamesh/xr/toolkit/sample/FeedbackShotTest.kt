@@ -48,7 +48,8 @@ class FeedbackShotTest {
         activity.setContent { Box(Modifier.size(720.dp, 900.dp).background(Color.Black)) { FeedbackDemo() } }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()
-        // The simulator's ticker waits on real time while its clock reads Robolectric's virtual uptime: advance both.
+        // The simulator's ticker waits on the main looper (startSimHands) and its clock reads the looper's virtual
+        // uptime, so idling the looper drives both; the short sleep only keeps other real-time work from falling behind.
         var t = 0L
         fun runTo(ms: Long) { while (t < ms) { Thread.sleep(33); looper.idleFor(Duration.ofMillis(33)); t += 33 } }
         val root: View = activity.findViewById(android.R.id.content)
