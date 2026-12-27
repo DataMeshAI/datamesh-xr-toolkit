@@ -16,7 +16,8 @@ namespace DataMesh.Xr.Nodes;
 /// buttons of every <see cref="XrButtonGroup"/> from a distance with a pinch, using the core's
 /// <see cref="FarPointer"/>. The ray hovers a button; a pinch that starts on it presses it; releasing the pinch on it
 /// clicks it once. The nearest hit wins, and a group's <see cref="XrButtonGroup.Bounds"/>, a panel with
-/// <see cref="XrPanel.BlocksFarRay"/> or a shown <see cref="XrHandMenu"/> stops the ray, so targets behind them are not
+/// <see cref="XrPanel.BlocksFarRay"/>, a shown <see cref="XrHandMenu"/> or an object with an
+/// <see cref="XrObjectManipulator"/> stops the ray, so targets behind them are not
 /// reached. Near input wins: while the hand's fingertip or pinch point is over a panel and within
 /// <see cref="NearWinsWithinM"/> of its face, the ray is off and poke or pinch-at-button acts instead.
 /// </summary>
@@ -125,7 +126,14 @@ public partial class XrFarPointer : Node3D
         Draw(r, pressing);
     }
 
-    private void CollectTargets()
+    private void CollectTargets() => CollectTargets(targets, owners, Result?.Ray, null);
+
+    /// <summary>
+    /// Every far target in the tree: visible button groups first (in <paramref name="owners"/>), then blocking panels,
+    /// shown hand menus and, where <paramref name="ray"/> enters them, manipulated objects other than
+    /// <paramref name="exclude"/> (with a null owner).
+    /// </summary>
+    internal static void CollectTargets(List<FarTarget> targets, List<XrButtonGroup?> owners, Ray3? ray, XrObjectManipulator? exclude)
     {
         targets.Clear();
         owners.Clear();
@@ -149,6 +157,14 @@ public partial class XrFarPointer : Node3D
         {
             if (m.BlockingBounds is not RectM bounds) continue;
             targets.Add(new FarTarget(m.GlobalTransform.ToXr(), NoButtons, bounds));
+            owners.Add(null);
+        }
+        if (ray is not Ray3 r) return;
+        // Manipulated objects stop the ray too (tested on the last known ray: a box is no flat target).
+        foreach (XrObjectManipulator o in XrObjectManipulator.All)
+        {
+            if (o == exclude || o.FarBlocker(r) is not FarTarget face) continue;
+            targets.Add(face);
             owners.Add(null);
         }
     }
