@@ -6,6 +6,12 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+A shared interaction state for every control, hand recording and replay, head-gaze dwell, new solvers, object
+manipulation, a toggle collection and flick scrolling, hand coaching, voice hints, audio and spoken feedback, and a
+diagnostics overlay. All API changes are additions: apps upgrade by changing the version.
+
 ### Added
 
 - **toolkit-core**
@@ -223,6 +229,7 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.1...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/releases/tag/0.1.0
