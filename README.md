@@ -35,29 +35,21 @@ This toolkit fills that layer, with three priorities:
 
 ## Install
 
-0.1 is distributed through [JitPack](https://jitpack.io). Add the repository:
-
-```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        maven("https://jitpack.io")
-    }
-}
-```
-
-Then add the modules you need (the coordinates are `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>`):
+The toolkit is published to [Maven Central](https://central.sonatype.com/namespace/com.datamesh.xr) as
+`com.datamesh.xr:<module>:<version>`. Make sure `mavenCentral()` is in your repositories (it is by default in new
+Android projects), then add the modules you need:
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.1.0"
-    implementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
-    debugImplementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-sim:$xrToolkit") // simulated hands, debug only
+    val xrToolkit = "0.1.1"
+    implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
+    debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
 ```
+
+Every release is also available from [JitPack](https://jitpack.io) as
+`com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>` (add `maven("https://jitpack.io")` to your repositories).
 
 | Module | What it contains | Depends on |
 |---|---|---|

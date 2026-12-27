@@ -5,8 +5,8 @@ to the screen's commands. Package `com.datamesh.xr.toolkit.voice`. Depends on to
 depend on it, so apps without voice do not carry it.
 
 ```kotlin
-implementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-voice:$xrToolkit")
-implementation("com.github.DataMeshAI.datamesh-xr-toolkit:toolkit-voice-vosk:$xrToolkit") // optional, offline
+implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")
+implementation("com.datamesh.xr:toolkit-voice-vosk:$xrToolkit") // optional, offline
 ```
 
 ## Speech engines
