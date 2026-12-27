@@ -6,6 +6,22 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Godot plugin**
+  - `DataMesh.Xr.Core`, the plugin's pure C# core (no Godot references, `float` maths, caller-supplied millisecond
+    time), with the same type names and semantics as the Kotlin libraries: `Vec3`, `Quat`, `Pose3`, `Ray3`;
+    `HandSide`, `HandJoint`, `HandFrame`, `HandsFrame`; the recording format (`HandRecordingFormat`,
+    `HandRecording`, `RecordedHandSource`), which reads and writes the same text as Kotlin; `PinchRecognizer` with an
+    optional `AdaptivePinchRelease`; `PokeStateMachine`; `PinchDragStick`, `TrackingGrace`, `PokeOrPinchButtons`;
+    `InteractionState`, `Interactor`, `HoldToConfirm`; `XrCommand`; the theme presets as colour values
+    (`XrThemes.ForBlendMode` picks Additive or Passthrough).
+  - The pinch-drag stick, pinch-at-button presses with aim memory, hold to confirm and the tracking-loss grace are
+    generic interactions extracted from an internal DataMesh Godot app.
+  - A conformance runner (`dotnet test godot/dotnet/DataMesh.Xr.Core.Tests`) replays every case in `conformance/`
+    and compares each frame with the Kotlin results; cases for subjects the plugin does not implement are skipped.
+  - CI: a `godot-core` job runs the core tests and the conformance cases.
+
 ### Changed
 
 - **Sample**
