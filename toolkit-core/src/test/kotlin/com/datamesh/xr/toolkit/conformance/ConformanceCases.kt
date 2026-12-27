@@ -58,10 +58,13 @@ internal class ScriptedHand(
     val shape: HandShape? = null,
     val lost: List<LongRange> = emptyList(),
     val noiseMm: Float = 0f,
-    seed: Long = 1,
+    private val seed: Long = 1,
     val rotationAt: ((Long) -> Quat)? = null,
 ) {
-    private val random = Random(seed)
+    private var random = Random(seed)
+
+    /** Starts the noise over, so every pass over the frames gives the same recording. */
+    fun restart() { random = Random(seed) }
 
     fun frame(t: Long): HandFrame {
         if (lost.any { t in it }) return HandFrame(side, false, emptyMap())
@@ -104,6 +107,7 @@ internal class RecordingSpec(
     val head: Pose3? = null,
 ) {
     fun frames(): List<HandsFrame> {
+        hands.forEach { it.restart() }
         val times = mutableListOf(0L)
         val random = irregularSeed?.let { Random(it) }
         var k = 0
