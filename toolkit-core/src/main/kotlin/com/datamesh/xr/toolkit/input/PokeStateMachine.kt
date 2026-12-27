@@ -112,19 +112,25 @@ public class PokeStateMachine(private val config: PokeConfig = PokeConfig()) {
     private var armed = false
     private var latched = false
     private var lastClickMs: Long? = null
+    // The all-idle result for the current buttons: immutable, so one instance serves every idle frame.
+    private var idleResult = PokeResult(emptyList())
 
     /** Feeds the fingertip [tip] (panel-local metres, or null), the panel's [buttons] and the time [timeMs]. */
     public fun update(tip: Vec3?, buttons: List<PokeButton>, timeMs: Long): PokeResult {
-        if (buttons != this.buttons) { this.buttons = buttons; cancel() }
-        val idle = List(buttons.size) { PressVisual.IDLE }
-        if (tip == null) { cancel(); return PokeResult(idle) }
-        val hit = buttons.indexOfFirst { it.rect.contains(tip.x, tip.y) }.takeIf { it >= 0 }
+        if (buttons != this.buttons) {
+            this.buttons = buttons; cancel()
+            if (idleResult.visuals.size != buttons.size) idleResult = PokeResult(List(buttons.size) { PressVisual.IDLE })
+        }
+        val idle = idleResult.visuals
+        if (tip == null) { cancel(); return idleResult }
+        var hit: Int? = null
+        for (i in buttons.indices) if (buttons[i].rect.contains(tip.x, tip.y)) { hit = i; break }
         if (hit != active) { cancel(); active = hit }
-        if (hit == null || !buttons[hit].enabled) { armed = false; return PokeResult(idle) }
+        if (hit == null || !buttons[hit].enabled) { armed = false; return idleResult }
 
         val z = tip.z
         if (z > config.startPushM) armed = true
-        if (!armed) return PokeResult(idle)
+        if (!armed) return idleResult
         val depth = ((config.startPushM - z) / config.pressTravelM).coerceIn(0f, 1f)
         var clicked: Int? = null
         if (!latched && depth >= config.pressThreshold && !debouncing(timeMs)) latched = true

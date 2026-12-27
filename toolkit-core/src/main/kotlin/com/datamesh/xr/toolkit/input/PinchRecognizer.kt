@@ -45,12 +45,16 @@ public class PinchRecognizer(private val config: PinchConfig = PinchConfig()) {
         private set
 
     /** Feeds [hand]'s latest frame and returns the pinch state after it. */
-    public fun update(hand: HandFrame?): Boolean = step(distance(hand), config, adaptive)
+    public fun update(hand: HandFrame?): Boolean = step(gap(hand), config, adaptive)
 
     /** Feeds the pinch gap [d] (null: not tracked) with the given thresholds. Lets owners whose config changes reuse one recognizer. */
-    internal fun step(d: Float?, config: PinchConfig, adaptive: AdaptivePinchRelease?): Boolean {
+    internal fun step(d: Float?, config: PinchConfig, adaptive: AdaptivePinchRelease?): Boolean =
+        step(d ?: Float.NaN, config, adaptive)
+
+    /** [step] with the gap unboxed: NaN means not tracked. */
+    internal fun step(d: Float, config: PinchConfig, adaptive: AdaptivePinchRelease?): Boolean {
         pinching = when {
-            d == null -> false
+            d.isNaN() -> false
             pinching -> { closest = minOf(closest, d); d <= releaseLimit(config, adaptive) }
             else -> (d < config.pinchM).also { if (it) closest = d }
         }
@@ -68,10 +72,13 @@ public class PinchRecognizer(private val config: PinchConfig = PinchConfig()) {
     /** Pinch geometry helpers. */
     public companion object {
         /** Thumb tip to index tip in metres, or null when the hand is not tracked. */
-        public fun distance(hand: HandFrame?): Float? {
-            if (hand == null || !hand.tracked) return null
-            val thumb = hand[HandJoint.THUMB_TIP] ?: return null
-            val index = hand[HandJoint.INDEX_TIP] ?: return null
+        public fun distance(hand: HandFrame?): Float? = gap(hand).takeUnless { it.isNaN() }
+
+        /** [distance] without boxing: NaN when the hand is not tracked. */
+        internal fun gap(hand: HandFrame?): Float {
+            if (hand == null || !hand.tracked) return Float.NaN
+            val thumb = hand[HandJoint.THUMB_TIP] ?: return Float.NaN
+            val index = hand[HandJoint.INDEX_TIP] ?: return Float.NaN
             return thumb.position.distanceTo(index.position)
         }
     }

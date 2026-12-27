@@ -137,7 +137,7 @@ public class ObjectManipulator(
 
     private enum class Mode { NEAR, FAR, HANDLE }
 
-    private class Hand(config: ObjectManipulatorConfig) {
+    private class Hand(val side: HandSide, config: ObjectManipulatorConfig) {
         val pinch = PinchRecognizer(config.pinch)
         val rayFinder = HandRay(config.ray)
         var wasPinching = false
@@ -152,17 +152,18 @@ public class ObjectManipulator(
         var distance = 0f
     }
 
-    private var hands: Map<HandSide, Hand> = newHands()
+    // An array, left then right: per-frame loops over it allocate nothing.
+    private var hands: Array<Hand> = newHands()
     private var handConfig = config
     private var start = transform
     private var head: Pose3 = Pose3(Vec3(0f, 1.6f, 0f))
     private var wasActive = false
 
-    private fun newHands() = mapOf(HandSide.LEFT to Hand(config), HandSide.RIGHT to Hand(config))
+    private fun newHands() = arrayOf(Hand(HandSide.LEFT, config), Hand(HandSide.RIGHT, config))
 
     /** Lets go of everything (for example when the object is removed or hidden). */
     public fun release() {
-        hands.values.forEach { it.mode = null }
+        for (h in hands) h.mode = null
         bounds?.end()
         wasActive = false
     }
@@ -174,8 +175,8 @@ public class ObjectManipulator(
         val c = config.constraints
         var changed = false
         // 1. Read each hand; let go on release or loss of tracking.
-        for ((side, h) in hands) {
-            val hf = frame.hand(side)
+        for (h in hands) {
+            val hf = frame.hand(h.side)
             h.ray = h.rayFinder.update(hf, frame.head, frame.timeMs)
             h.ray?.let { h.lastRay = it }
             val pinching = h.pinch.update(hf)
@@ -190,11 +191,11 @@ public class ObjectManipulator(
         }
         // 2. New grabs: a pinch that starts at a handle, at the object, or with the ray on the object.
         val box = box
-        for (h in hands.values) {
+        for (h in hands) {
             val grip = h.grip
             if (!h.justPinched || h.mode != null || grip == null) continue
-            if (hands.values.any { it.mode == Mode.HANDLE }) continue // a handle drag is exclusive
-            val b = bounds?.takeIf { it.visible && hands.values.none { o -> o.mode != null } }
+            if (hands.any { it.mode == Mode.HANDLE }) continue // a handle drag is exclusive
+            val b = bounds?.takeIf { it.visible && hands.none { o -> o.mode != null } }
             val nearHandle = b?.hitTest(box, grip.position, c)
             val farHandle = if (nearHandle == null) h.ray?.let { b?.hitTest(box, it, c) } else null
             when {
@@ -211,19 +212,20 @@ public class ObjectManipulator(
         // 3. Whenever the set of holding hands changes, continue from where the object is.
         if (changed) restart()
         // 4. Move the object.
-        val holding = hands.values.filter { it.mode != null }
+        val holding = hands.count { it.mode != null }
+        val handle = hands.firstOrNull { it.mode == Mode.HANDLE }
         current = when {
-            holding.any { it.mode == Mode.HANDLE } -> {
-                val h = holding.first { it.mode == Mode.HANDLE }
+            handle != null -> {
+                val h = handle
                 val point = if (h.startRay != null) (h.ray ?: h.lastRay)?.at(h.startDistance) else h.grip?.position
                 point?.let { bounds?.drag(it, c) } ?: current
             }
-            holding.size >= 2 -> {
-                val (a, b) = holding
+            holding >= 2 -> {
+                val a = hands[0]; val b = hands[1]
                 ManipulationMath.twoHands(a.startGrip.position, b.startGrip.position, a.grip!!.position, b.grip!!.position, start, c)
             }
-            holding.size == 1 -> {
-                val h = holding[0]
+            holding == 1 -> {
+                val h = hands.first { it.mode != null }
                 if (h.mode == Mode.NEAR) ManipulationMath.oneHandNear(h.startGrip, h.grip!!, start, c) else {
                     val r = h.ray; val sr = h.startRay
                     if (r == null || sr == null) current // the ray is hidden for a moment: hold still
@@ -237,10 +239,10 @@ public class ObjectManipulator(
             else -> current
         }
         val constraints = transformConstraints
-        if (holding.isNotEmpty() && constraints.isNotEmpty()) {
+        if (holding > 0 && constraints.isNotEmpty()) {
             current = ManipulationMath.applyConstraints(current, constraints, ConstraintContext(head, holdingPhase()))
         }
-        val active = holding.isNotEmpty()
+        val active = holding > 0
         val started = active && !wasActive
         val ended = !active && wasActive
         wasActive = active
@@ -251,7 +253,7 @@ public class ObjectManipulator(
     private fun restart() {
         start = current
         val box = box
-        for (h in hands.values) {
+        for (h in hands) {
             if (h.mode == null || h.mode == Mode.HANDLE) continue
             h.startGrip = h.grip ?: h.startGrip
             if (h.mode == Mode.FAR) {
@@ -276,7 +278,7 @@ public class ObjectManipulator(
     private fun holdingPhase(): ManipulationPhase {
         var count = 0
         var near = false
-        for (h in hands.values) {
+        for (h in hands) {
             when (h.mode) {
                 Mode.HANDLE -> return ManipulationPhase.HANDLE
                 Mode.NEAR -> { count++; near = true }
@@ -296,31 +298,41 @@ public class ObjectManipulator(
         val box = box
         val c = config.constraints
         val b = bounds?.takeIf { it.visible }
-        val grabbing = HashSet<HandSide>(2)
-        val hovered = HashSet<HandSide>(2)
-        val rays = HashMap<HandSide, Ray3>(2)
-        val hits = HashMap<HandSide, Vec3>(2)
+        // The sides as flags (bit 0 left, bit 1 right), turned into shared constant sets below; the maps only when needed.
+        var grabbing = 0
+        var hovered = 0
+        var rays: HashMap<HandSide, Ray3>? = null
+        var hits: HashMap<HandSide, Vec3>? = null
         var hoveredHandle: BoundsHandle? = null
-        for ((side, h) in hands) {
+        for (h in hands) {
+            val side = h.side
+            val bit = if (side == HandSide.LEFT) 1 else 2
             val ray = h.ray
-            ray?.let { rays[side] = it }
-            when (h.mode) {
-                Mode.HANDLE -> { grabbing += side; if (h.startRay != null && ray != null) hits[side] = ray.at(h.startDistance) }
-                Mode.FAR -> { grabbing += side; if (ray != null) hits[side] = ray.at(h.distance) }
-                Mode.NEAR -> grabbing += side
+            if (ray != null) (rays ?: HashMap<HandSide, Ray3>(2).also { rays = it })[side] = ray
+            val hit: Vec3? = when (h.mode) {
+                Mode.HANDLE -> { grabbing = grabbing or bit; if (h.startRay != null && ray != null) ray.at(h.startDistance) else null }
+                Mode.FAR -> { grabbing = grabbing or bit; ray?.at(h.distance) }
+                Mode.NEAR -> { grabbing = grabbing or bit; null }
                 null -> {
                     val grip = h.grip
                     val nearHandle = if (grip != null) b?.hitTest(box, grip.position, c) else null
                     val farHandle = if (nearHandle == null && ray != null) b?.hitTest(box, ray, c) else null
                     if (hoveredHandle == null) hoveredHandle = nearHandle ?: farHandle?.first
                     val t = if (ray != null) farHandle?.second ?: box.intersect(ray) else null
-                    if (t != null) hits[side] = ray!!.at(t)
                     val near = grip != null && box.distanceTo(grip.position) <= config.nearHoverM
-                    if (near || t != null || nearHandle != null) hovered += side
+                    if (near || t != null || nearHandle != null) hovered = hovered or bit
+                    if (t != null) ray!!.at(t) else null
                 }
             }
+            if (hit != null) (hits ?: HashMap<HandSide, Vec3>(2).also { hits = it })[side] = hit
         }
         val phase = holdingPhase()
-        return ManipulationState(phase, current, box, grabbing, hovered, rays, hits, b?.active, hoveredHandle, started, ended)
+        return ManipulationState(phase, current, box, SIDES[grabbing], SIDES[hovered], rays ?: emptyMap(), hits ?: emptyMap(),
+            b?.active, hoveredHandle, started, ended)
+    }
+
+    private companion object {
+        /** The sets of hands by flags (bit 0 left, bit 1 right): shared, so a frame needs no new set. */
+        val SIDES: Array<Set<HandSide>> = arrayOf(emptySet(), setOf(HandSide.LEFT), setOf(HandSide.RIGHT), setOf(HandSide.LEFT, HandSide.RIGHT))
     }
 }

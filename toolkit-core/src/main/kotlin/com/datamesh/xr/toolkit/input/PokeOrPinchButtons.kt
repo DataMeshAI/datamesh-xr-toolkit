@@ -6,6 +6,7 @@ package com.datamesh.xr.toolkit.input
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Tuning for the pinch half of [PokeOrPinchButtons]. The defaults are starting points; tune them on your device.
@@ -89,11 +90,13 @@ public class PokeOrPinchButtons(poke: PokeConfig = PokeConfig(), private val nea
             }
             poke = pokes.update(if (pinching || pinchPressed != null) null else tip, buttons, timeMs)
         }
-        pokePressed = poke.visuals.any { it.phase == PressPhase.PRESSED }
+        var pokeAt: Int? = null
+        for (i in poke.visuals.indices) if (poke.visuals[i].phase == PressPhase.PRESSED) { pokeAt = i; break }
+        pokePressed = pokeAt != null
         val held = pinchPressed
         val visuals = if (held == null) poke.visuals
         else poke.visuals.toMutableList().also { it[held] = PressVisual(PressPhase.PRESSED, 1f, 0f) }
-        val pressed = held ?: poke.visuals.indexOfFirst { it.phase == PressPhase.PRESSED }.takeIf { it >= 0 }
+        val pressed = held ?: pokeAt
         return PokeOrPinchResult(visuals, poke.clicked ?: clicked, pressed, aimed)
     }
 
@@ -105,17 +108,25 @@ public class PokeOrPinchButtons(poke: PokeConfig = PokeConfig(), private val nea
         val m = nearPinch.aimMarginM
         var best: Int? = null
         var bestD = Float.MAX_VALUE
-        buttons.forEachIndexed { i, b ->
-            if (!b.enabled) return@forEachIndexed
+        for (i in buttons.indices) {
+            val b = buttons[i]
+            if (!b.enabled) continue
             val r = b.rect
-            val centre = Vec3((r.left + r.right) / 2f, (r.bottom + r.top) / 2f, 0f)
-            for (p in arrayOf(tip, point)) {
+            val cx = (r.left + r.right) / 2f; val cy = (r.bottom + r.top) / 2f
+            for (k in 0..1) {
+                val p = if (k == 0) tip else point
                 val inside = p.x in r.left - m..r.right + m && p.y in r.bottom - m..r.top + m && abs(p.z) <= nearPinch.aimDepthM
                 if (!inside) continue
-                val d = p.distanceTo(centre)
+                val d = distance(p, cx, cy)
                 if (d < bestD) { bestD = d; best = i }
             }
         }
         return best
+    }
+
+    /** [p] to the point (cx, cy, 0): `p.distanceTo(Vec3(cx, cy, 0f))` without the temporary vector. */
+    private fun distance(p: Vec3, cx: Float, cy: Float): Float {
+        val dx = p.x - cx; val dy = p.y - cy; val dz = p.z - 0f
+        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 }

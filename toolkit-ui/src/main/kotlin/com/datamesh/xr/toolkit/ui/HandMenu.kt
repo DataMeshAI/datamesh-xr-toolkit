@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +38,18 @@ public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modif
                 Modifier.offset(r.left.dp, r.top.dp), size = r.width.dp)
         }
     }
+}
+
+/**
+ * [HandMenu] with its visuals read from [visuals] when it draws. A `List` is not a stable type for Compose, so the
+ * list form recomposes whenever it is handed a new list, even an equal one, and `HandMenuEngine` returns a new list on
+ * every frame. Keep the visuals in a state instead (for example `remember { mutableStateOf(emptyList<PressVisual>()) }`,
+ * set from each engine update): setting an equal list is no change, so the menu skips when its caller recomposes and
+ * redraws only when the visuals really change.
+ */
+@Composable
+public fun HandMenu(commands: List<XrCommand>, visuals: State<List<PressVisual>>, modifier: Modifier = Modifier) {
+    HandMenu(commands, visuals.value, modifier)
 }
 
 /**

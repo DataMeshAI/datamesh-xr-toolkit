@@ -59,8 +59,11 @@ public class InteractionRegistry<K : Any> {
      * reporting) with [contributions], by control key. Report an empty map, or call [clear], when the source sees
      * nothing.
      */
-    public fun report(source: Any, contributions: Map<K, InteractionState>): Unit = change {
-        if (contributions.isEmpty()) reports.remove(source) else reports[source] = contributions.toMap()
+    public fun report(source: Any, contributions: Map<K, InteractionState>): Unit = synchronized(lock) {
+        // The same contributions as last time: nothing to merge, nothing new in [states].
+        val previous = reports[source]
+        if (if (contributions.isEmpty()) previous == null else previous == contributions) return
+        change { if (contributions.isEmpty()) reports.remove(source) else reports[source] = contributions.toMap() }
     }
 
     /** Drops every contribution of [source], for example when it stops or loses tracking. */

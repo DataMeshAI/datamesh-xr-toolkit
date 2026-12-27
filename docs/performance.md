@@ -51,50 +51,81 @@ private var pinching = false
 
 ## Baseline
 
-Measured on the JVM (JDK 21, escape analysis off) over the recordings named; bytes per frame are exact for that JVM
-(compressed references: a `Vec3` is 24 B, a boxed `Float` 16 B). ART object sizes are similar but not the same, so
-read the bytes as relative. The time column is only an order of magnitude: the JVM runs without escape analysis here,
-and a headset's CPU is slower.
+Measured on the JVM (JDK 21, escape analysis off) over the recordings named. "Before" is the 0.4.0 code, "now" the
+current code. Bytes per frame are exact for that JVM (compressed references: a `Vec3` is 24 B, a boxed `Float` 16 B);
+ART object sizes are similar but not the same, so read the bytes as relative. A fraction of a byte comes from a result
+cached once per subject. The time columns are an order of magnitude only (single runs; differences of a few tens of
+nanoseconds are noise): the JVM runs without escape analysis here, and a headset's CPU is slower.
 
-| Path | Workload | Bytes/frame | Time/frame | Budget |
-|---|---|---:|---:|---:|
-| `PinchRecognizer.update` | pinch-basic | 40 | 16 ns | 44 |
-| `PinchRecognizer.update`, no hand | no hands | 0 | 11 ns | 0 |
-| `TrackingGrace.update` | stick-lost-500 | 16.6 | 14 ns | 19 |
-| `HoldToConfirm.update` | pinch-hold | 24.5 | 34 ns | 27 |
-| `DwellTimer.update` | 2 s on a key, 1 s off | 47.5 | 29 ns | 53 |
-| `PalmUpRecognizer.update` | palm-up | 630 | 303 ns | 693 |
-| `PalmUpRecognizer.update`, no hand | no hands | 208 | 86 ns | 229 |
-| `PokeStateMachine.update` | poke-button | 177 | 142 ns | 195 |
-| `PokeStateMachine.update`, no hand | no hands | 80 | 71 ns | 89 |
-| `PokeOrPinchButtons.update`, poke | poke-button | 1,011 | 398 ns | 1,112 |
-| `PokeOrPinchButtons.update`, pinch | near-pinch-button | 1,009 | 465 ns | 1,110 |
-| `PokeOrPinchButtons.update`, no hand | no hands | 177 | 506 ns | 195 |
-| `PinchDragStick.update` | stick-drag-right | 342 | 130 ns | 377 |
-| `PinchDragStick.update`, no hand | no hands | 32 | 13 ns | 36 |
-| `HandRay.update` | far-pointer | 1,082 | 344 ns | 1,191 |
-| `HandRay.update`, no hand | no hands | 0 | 6 ns | 0 |
-| `FarPointer.update` | far-pointer | 2,211 | 891 ns | 2,432 |
-| `FarPointer.update`, no hand | no hands | 256 | 148 ns | 282 |
-| `HeadGazeDwell.update` | head on a far panel | 1,327 | 423 ns | 1,460 |
-| `InteractionRegistry.report`, unchanged contributions, 3 controls | the same map every frame | 1,169 | 337 ns | 1,286 |
-| `FollowSolver.update` | head turning 60 degrees and back | 755 | 247 ns | 831 |
-| `NearMenuPlacement.update` | the same | 755 | 250 ns | 831 |
-| `HandConstraintSolver.solve` | palm-up | 368 | 101 ns | 405 |
-| `ObjectManipulator.update`, near grab | stick-drag-right | 1,210 | 416 ns | 1,332 |
-| `ObjectManipulator.update`, far grab | far-pointer | 2,703 | 1,099 ns | 2,974 |
-| `ObjectManipulator.update`, no hand | no hands | 585 | 184 ns | 643 |
-| `HandMenuEngine.update` | the sample's hand-menu-poke | 2,478 | 688 ns | 2,727 |
-| `HandMenuEngine.update`, no hand | no hands | 328 | 460 ns | 361 |
-| `HandRecording.frameAt` (replay) | stick-drag-right | 0 | 76 ns | none |
-| `HandShapeModel.joints` (one simulated hand) | an aiming hand | 22,816 | 4,428 ns | none |
+| Path | Workload | Bytes/frame before | Bytes/frame now | Time/frame before | Time/frame now | Budget |
+|---|---|---:|---:|---:|---:|---:|
+| `PinchRecognizer.update` | pinch-basic | 40 | 0 | 14 ns | 14 ns | 0 |
+| `PinchRecognizer.update`, no hand | no hands | 0 | 0 | 9 ns | 8 ns | 0 |
+| `TrackingGrace.update` | stick-lost-500 | 16.6 | 0 | 14 ns | 10 ns | 0 |
+| `HoldToConfirm.update` | pinch-hold | 24.5 | 17.7 | 16 ns | 38 ns | 20 |
+| `DwellTimer.update` | 2 s on a key, 1 s off | 47.5 | 17.9 | 23 ns | 20 ns | 20 |
+| `PalmUpRecognizer.update` | palm-up | 630 | 112 | 305 ns | 92 ns | 123 |
+| `PalmUpRecognizer.update`, no hand | no hands | 208 | 0.1 | 86 ns | 57 ns | 0 |
+| `PokeStateMachine.update` | poke-button | 177 | 98.2 | 107 ns | 91 ns | 109 |
+| `PokeStateMachine.update`, no hand | no hands | 80.4 | 1.2 | 36 ns | 14 ns | 2 |
+| `PokeOrPinchButtons.update`, poke | poke-button | 1,011 | 227 | 387 ns | 111 ns | 250 |
+| `PokeOrPinchButtons.update`, pinch | near-pinch-button | 1,009 | 226 | 551 ns | 206 ns | 249 |
+| `PokeOrPinchButtons.update`, no hand | no hands | 177 | 33.6 | 96 ns | 105 ns | 37 |
+| `PinchDragStick.update` | stick-drag-right | 342 | 154 | 150 ns | 120 ns | 170 |
+| `PinchDragStick.update`, no hand | no hands | 32 | 0 | 15 ns | 9 ns | 0 |
+| `HandRay.update` | far-pointer | 1,082 | 378 | 271 ns | 138 ns | 416 |
+| `HandRay.update`, no hand | no hands | 0 | 0 | 8 ns | 4 ns | 0 |
+| `FarPointer.update` | far-pointer | 2,211 | 907 | 982 ns | 303 ns | 998 |
+| `FarPointer.update`, no hand | no hands | 256 | 34.5 | 161 ns | 48 ns | 39 |
+| `HeadGazeDwell.update` | head on a far panel | 1,327 | 595 | 397 ns | 192 ns | 655 |
+| `InteractionRegistry.report`, unchanged contributions, 3 controls | the same map every frame | 1,169 | 37.5 | 328 ns | 68 ns | 42 |
+| `FollowSolver.update` | head turning 60 degrees and back | 755 | 561 | 280 ns | 221 ns | 618 |
+| `NearMenuPlacement.update` | the same | 755 | 561 | 256 ns | 227 ns | 618 |
+| `HandConstraintSolver.solve` | palm-up | 368 | 368 | 108 ns | 107 ns | 405 |
+| `SolverChain.update` (follow, fixed distance, face user) | head turning 60 degrees and back | new | 647 | new | 183 ns | 712 |
+| `ManipulationMath.applyConstraints` (move axes, rotation axes, fixed distance, face user) | stick-drag-right | new | 720 | new | 197 ns | 792 |
+| `ObjectManipulator.update`, near grab | stick-drag-right | 1,210 | 397 | 480 ns | 229 ns | 437 |
+| `ObjectManipulator.update`, far grab | far-pointer | 2,703 | 1,101 | 1,083 ns | 1,207 ns | 1,211 |
+| `ObjectManipulator.update`, no hand | no hands | 584 | 152 | 197 ns | 54 ns | 168 |
+| `HandMenuEngine.update` | the sample's hand-menu-poke | 2,478 | 1,746 | 740 ns | 496 ns | 1,922 |
+| `HandMenuEngine.update`, no hand | no hands | 328 | 1.3 | 169 ns | 73 ns | 2 |
+| `HandRecording.frameAt` (replay) | stick-drag-right | 0 | 0 | 66 ns | 67 ns | none |
+| `HandShapeModel.joints` (one simulated hand) | an aiming hand | 22,816 | 14,416 | 4,428 ns | 2,823 ns | none |
 
 `ArCoreHandSource` cannot run on the JVM. It builds a new `HandFrame` with a 26-joint map for each tracked hand on each
 frame, like `HandShapeModel.joints` above, which is why hand sources have no budget.
 
-Where the bytes go, for the two `Boolean` recognizers: `PinchRecognizer` makes one temporary `Vec3` in `distanceTo`
-and boxes the distance as a `Float?` (24 + 16 B). `TrackingGrace` boxes its last tracked time as a `Long?` (16 B on
-most frames; small values are cached).
+What changed, without any change to the public API or to results (the conformance fixtures and the sample's
+screenshots are unchanged, and a unit test checks that the written-out maths gives the same bits):
+
+- `Vec3.distanceTo`, `Quat.rotate`, `Pose3.transformPoint` and `Pose3.inverseTransformPoint` compute with scalars and
+  allocate only their result. Most of the drop on every path comes from here.
+- No boxed numbers per frame: `PinchRecognizer` passed its distance as a `Float?`, `TrackingGrace`, `DwellTimer`,
+  `PinchDragStick` and `FollowSolver` kept their last time as a `Long?`.
+- Results that do not change are shared immutable instances: the idle `PokeResult`, `StickState`, `HoldState`,
+  `DwellTimer.State` and the hidden `HandMenuState`; `FarPointer` and `HeadGazeDwell` keep their idle results while
+  the targets' buttons stay the same.
+- Index loops instead of `filter`, `any` and iterators on the per-frame paths (`PalmUpRecognizer`,
+  `PokeOrPinchButtons`, `ObjectManipulator`); `ObjectManipulator` returns shared constant sets of hands.
+- `InteractionRegistry.report` with the same contributions as last time does nothing (it rebuilt every control's
+  merged state, then emitted nothing because the result was equal).
+
+## Godot plugin (C#)
+
+The plugin's core library has the same guard: `AllocationTest` in `godot/dotnet/DataMesh.Xr.Core.Tests` replays the
+conformance recordings and counts the bytes the test thread allocates per frame with
+`GC.GetAllocatedBytesForCurrentThread()`. The maths types there are structs, so more paths reach 0.
+
+| Path | Bytes/frame | Ceiling |
+|---|---:|---:|
+| `PinchRecognizer`, `TrackingGrace`, `HoldToConfirm`, `PalmUpRecognizer`, `HandRay`, `PinchDragStick`, `FollowSolver`, `SolverChain`, `HandConstraintSolver` | 0 | 0 |
+| `PokeStateMachine` | 96 | 106 |
+| `PokeOrPinchButtons` | 352 | 388 |
+| `FarPointer` | 216 | 238 |
+| `HandMenuEngine` | 296 | 326 |
+
+The `HandMenuEngine` figure is an average over the sample's hand-menu recording: frames with the menu hidden allocate
+nothing, because the hidden state is cached.
 
 ## Recompositions
 
@@ -107,12 +138,20 @@ its inputs.
 | `HandMenu(commands, visuals)`, the same list instances | 120 | 0 |
 | `HandMenu(commands, visuals)`, a new but equal `visuals` list each frame | 120 | 120 |
 | `HandMenu(commands, visuals)`, 12 changes of one button's visual | 120 | 12 |
+| `HandMenu(commands, visuals: State<List<PressVisual>>)`, the state set to a new but equal list each frame | 120 | 0 |
+| `HandMenu(commands, visuals: State<List<PressVisual>>)`, 12 changes of one button's visual | 120 | 12 |
 | `CommandDock(commands, cardWidth, state)`, the same inputs | 120 | 0 |
 | `CommandDock(commands, cardWidth, state)`, 12 changes of the hovered button | 120 | 12 |
 
 A `List` parameter is not a stable type, so Compose compares it by identity: `HandMenu` recomposes whenever it gets a
 new list, even an equal one, and `HandMenuEngine` returns a new `HandMenuState` (with a new `visuals` list) on every
-frame.
+frame. Keep the visuals in a state and pass that instead; setting an equal list is no change:
+
+```kotlin
+val visuals = remember { mutableStateOf(emptyList<PressVisual>()) }
+// In the frame loop: visuals.value = engine.update(frame, commands.size, enabled, metresPerDp).visuals
+HandMenu(commands, visuals)
+```
 
 ## On a device
 
@@ -132,18 +171,19 @@ The JVM numbers guard against regressions. For absolute numbers on ART:
   The module passes `androidx.benchmark.suppressErrors=EMULATOR,DEBUGGABLE`, so it also runs on an emulator and as a
   debuggable build; numbers from either are only good for comparing two runs on the same machine.
 
-Microbenchmark on the Android XR emulator (API 34, debuggable build; one iteration is one frame of the recording):
+Microbenchmark on the Android XR emulator (API 34, debuggable build; one iteration is one frame of the recording),
+the 0.4.0 code and now:
 
-| Benchmark | Time/frame | Allocations/frame |
-|---|---:|---:|
-| `PinchRecognizer.update` | 95 ns | 2 |
-| `PokeStateMachine.update` | 244 ns | 6 |
-| `PalmUpRecognizer.update` | 656 ns | 23 |
-| `FarPointer.update` | 2,748 ns | 90 |
-| `HandMenuEngine.update` | 3,816 ns | 101 |
+| Benchmark | Time/frame before | Time/frame now | Allocations/frame before | Allocations/frame now |
+|---|---:|---:|---:|---:|
+| `PinchRecognizer.update` | 95 ns | 55 ns | 2 | 0 |
+| `PokeStateMachine.update` | 244 ns | 156 ns | 6 | 3 |
+| `PalmUpRecognizer.update` | 656 ns | 307 ns | 23 | 4 |
+| `FarPointer.update` | 2,748 ns | 1,034 ns | 90 | 36 |
+| `HandMenuEngine.update` | 3,816 ns | 3,220 ns | 101 | 75 |
 
-The allocation counts on ART match the JVM bytes: `PinchRecognizer` makes the same two objects (a `Vec3` and a boxed
-`Float`).
+The allocation counts on ART follow the JVM bytes: before, `PinchRecognizer` made the same two objects (a `Vec3` and
+a boxed `Float`).
 
 Frame timing needs a device. On the Android XR emulator, Jetpack Macrobenchmark's `FrameTimingMetric` finds no frame
 timeline slices for the sample in Full Space ("Observed no expect/actual slices in trace"), and `dumpsys gfxinfo`

@@ -28,7 +28,7 @@ components.
 | Composable | Notes |
 |---|---|
 | `PressableButton(command, visual, modifier, size)` | `visual: PressVisual` comes from `PokeStateMachine` / `HandMenuEngine`. The system pointer (gaze and pinch, touch) also presses it |
-| `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn |
+| `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn. Given a new list on every frame (equal or not), it recomposes on every frame; `HandMenu(commands, visuals: State<List<PressVisual>>)` with a `mutableStateOf` set from each engine update recomposes only when the visuals change ([performance](performance.md#recompositions)) |
 | `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, a 48 dp target in the top-right corner, inside the panel; the grab bar grows from `GrabBarDp` to `PinGrabBarDp` to make room; your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 

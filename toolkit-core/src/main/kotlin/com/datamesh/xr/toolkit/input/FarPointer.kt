@@ -91,7 +91,7 @@ public data class FarPointerResult(
 public class FarPointer(private val config: FarPointerConfig = FarPointerConfig()) {
     private val handRay = HandRay(config.ray)
     private val pinch = PinchRecognizer(config.pinch)
-    private var layout: List<List<PokeButton>> = emptyList()
+    private val layout = TargetLayout()
     // Starts true so a pinch already held at the first update (or after reset) must be released before it can press.
     private var wasPinching = true
     private var pressed: Pair<Int, Int>? = null
@@ -106,9 +106,8 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
 
     /** Feeds a [ray] (ActivitySpace, unit direction, or null for none), whether the hand is [pinching], the [targets] and the time. */
     public fun update(ray: Ray3?, pinching: Boolean, targets: List<FarTarget>, timeMs: Long): FarPointerResult {
-        val buttons = targets.map { it.buttons }
-        if (buttons != layout) { layout = buttons; pressed = null }
-        val idle = targets.map { t -> PokeResult(List(t.buttons.size) { PressVisual.IDLE }) }
+        if (layout.update(targets)) pressed = null
+        val idle = layout.idle
         if (ray == null) { pressed = null; wasPinching = pinching; return FarPointerResult(idle, pinching = pinching) }
 
         val hit = hitTest(ray, targets, config.maxDistanceM)
@@ -162,5 +161,29 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
             }
             return best
         }
+    }
+}
+
+/**
+ * The button lists of a frame's targets, kept between updates so that an unchanged layout costs no new lists, and the
+ * all-idle results for it (immutable, so they are shared by every update until the layout changes).
+ */
+internal class TargetLayout {
+    private var buttons: List<List<PokeButton>> = emptyList()
+
+    /** One idle [PokeResult] per target. */
+    var idle: List<PokeResult> = emptyList()
+        private set
+
+    /** Takes [targets]' button lists; true when they differ from the previous update's (compared by value). */
+    fun update(targets: List<FarTarget>): Boolean {
+        if (targets.size == buttons.size) {
+            var same = true
+            for (i in targets.indices) if (targets[i].buttons != buttons[i]) { same = false; break }
+            if (same) return false
+        }
+        buttons = targets.map { it.buttons }
+        idle = targets.map { t -> PokeResult(List(t.buttons.size) { PressVisual.IDLE }) }
+        return true
     }
 }

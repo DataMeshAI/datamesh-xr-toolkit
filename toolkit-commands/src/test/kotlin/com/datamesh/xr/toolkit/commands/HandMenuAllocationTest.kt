@@ -19,8 +19,8 @@ class HandMenuAllocationTest {
     @Test fun handMenuEngine() {
         // The sample's bundled recording: palm up, then a poke clicks the second button.
         val frames = Recordings.sample("hand-menu-poke")
-        assertAtMost("HandMenuEngine.update", perFrame(frames, { HandMenuEngine() }) { e, f -> sink = e.update(f, 8, enabled, metresPerDp) }, 2727.0)
+        assertAtMost("HandMenuEngine.update", perFrame(frames, { HandMenuEngine() }) { e, f -> sink = e.update(f, 8, enabled, metresPerDp) }, 1922.0)
         val noHands = List(90) { HandsFrame(timeMs = it * 33L) }
-        assertAtMost("HandMenuEngine.update, no hand", perFrame(noHands, { HandMenuEngine() }) { e, f -> sink = e.update(f, 8, enabled, metresPerDp) }, 361.0)
+        assertAtMost("HandMenuEngine.update, no hand", perFrame(noHands, { HandMenuEngine() }) { e, f -> sink = e.update(f, 8, enabled, metresPerDp) }, 2.0)
     }
 }

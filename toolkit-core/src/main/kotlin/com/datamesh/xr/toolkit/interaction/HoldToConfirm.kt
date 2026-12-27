@@ -47,7 +47,7 @@ public class HoldToConfirm(public var config: HoldConfig = HoldConfig()) {
 
     /** Feeds whether the control is [pressed] at [timeMs] and returns the hold state. */
     public fun update(pressed: Boolean, timeMs: Long): HoldState {
-        if (!pressed) { startMs = null; done = false; return HoldState(0f, false) }
+        if (!pressed) { startMs = null; done = false; return RELEASED }
         val start = startMs ?: timeMs.also { startMs = it }
         val elapsed = timeMs - start
         val holdMs = config.holdMs
@@ -63,4 +63,9 @@ public class HoldToConfirm(public var config: HoldConfig = HoldConfig()) {
 
     /** Cancels a hold in progress; the next pressed update starts a new one. */
     public fun reset() { startMs = null; done = false }
+
+    private companion object {
+        /** The result while not pressed (immutable, so one instance serves every frame). */
+        val RELEASED = HoldState(0f, false)
+    }
 }
