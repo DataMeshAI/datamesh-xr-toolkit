@@ -20,8 +20,8 @@ follow the head pose you pass in.
 | `hide(side)` / `hideAll()` | Untracked |
 
 `SimHandConfig` holds the placements and timings. The model (`SimHandModel`) is a plausible 26-joint adult hand with
-per-finger curls (`FingerCurls`). `FingerCurls.pinch` bends the thumb onto the index tip. `FingerCurls.AIMING` and
-`FingerCurls.PINCHING` are the far-pointing hand shapes. The aiming hand keeps its knuckle at most `aimReachM` from
+per-finger curls (`FingerCurls`); it delegates to `HandShapeModel` in toolkit-core, which the hand coach also draws.
+`FingerCurls.pinch` bends the thumb onto the index tip. `FingerCurls.AIMING` and `FingerCurls.PINCHING` are the far-pointing hand shapes. The aiming hand keeps its knuckle at most `aimReachM` from
 the ray's shoulder pivot, and at most halfway to the aimed point, so it stays out of poke range of near targets.
 
 ## Keyboard

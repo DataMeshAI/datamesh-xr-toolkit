@@ -44,6 +44,8 @@ components.
 | `XrProgress(progress, label)` | Determinate or (null) indeterminate progress; `label` (required) names it for TalkBack |
 | `toggleCommands`, `sliderCommands`, `listItemCommands`, `listScrollCommands` | The controls' voice commands as `XrCommand`s, from phrases you pass |
 | `XrPokeTargets`, `Modifier.xrPokeTarget(targets, key)` | Records controls' bounds so `PokeStateMachine` can poke any panel |
+| `XrHandCoach`, `HandCoachPolicy` | An animated hand showing a gesture to new users, and when to show it; see [hand coach](hand-coach.md) |
+| `XrSayIt`, `XrSayItHint`, `XrHeardChip` | The voice phrase above a hovered control, and a chip confirming a heard command; see [voice feedback](voice-feedback.md) |
 
 Every interactive component sets TalkBack semantics, and buttons never draw below the minimum target size: see
 [accessibility.md](accessibility.md).

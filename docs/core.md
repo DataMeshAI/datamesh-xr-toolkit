@@ -58,6 +58,13 @@ val result = pointer.update(frame.right, frame.head, listOf(FarTarget(panelPose,
 result.clicked?.let { (target, button) -> run(target, button) }
 ```
 
+## Hand shapes
+
+`HandShape` holds per-finger curls (0 straight, 1 a fist) and a pinch amount, with `OPEN`, `POINTING`, `AIMING` and
+`PINCHING` presets. `HandShapeModel.joints(side, palm, shape)` turns a shape and a PALM pose into the 26 joints of a
+plausible adult hand (OpenXR axes; the left hand mirrors the right). It is pure Kotlin. The simulator's hands and the
+hand coach ([hand-coach.md](hand-coach.md)) both use it.
+
 ## Maths
 
 `Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,
