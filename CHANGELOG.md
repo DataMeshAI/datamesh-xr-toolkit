@@ -6,6 +6,17 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Documentation**: the agent skill has a project setup reference (repositories, plugins, the compileSdk 37.1
+  syntax, test options and known-good versions from the starter template), states the current toolkit version and
+  where to find newer ones, and gives complete wiring and test examples (imports, the hand menu's scale, starting and
+  stopping the hands on the main thread, and a unit test that pokes a hand menu button).
+- **Build**: `scripts/check-skill.py` checks that the agent skill (SKILL.md and its references) names only public
+  API: every type, member and `com.datamesh.xr` import must be in the `api/` dumps (or the Godot plugin's C#
+  sources), every module named must exist, and the stated toolkit version must equal `VERSION_NAME`. CI runs it, with
+  its self-test, next to the link and snippet checks.
+
 ## [0.5.0] - 2026-12-27
 
 Performance guards and fewer allocations per frame, manipulation constraints and solver chaining, input modality
