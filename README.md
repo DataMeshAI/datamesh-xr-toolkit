@@ -32,7 +32,8 @@ library that both people and AI assistants can understand, extend and verify.
 ### Lightweight because there is no engine
 
 The toolkit doesn't depend on Unity, Godot or any other game engine. It's Kotlin, Jetpack Compose and Jetpack XR, so
-an app built with it is an ordinary Android app.
+an app built with it is an ordinary Android app. (For apps that are built in Godot, a separate
+[Godot plugin](#godot-plugin) re-implements the same interactions in C#.)
 
 - **Everything is text.** There are no editor-only scenes, prefabs, `.meta` files or binary assets. Every change is a
   readable diff that can be reviewed, merged and generated like any other code.
@@ -85,7 +86,9 @@ an app built with it is an ordinary Android app.
 
 ### Scope
 
-- Android XR only (Jetpack XR 1.0, `minSdk` 30). No Unity, Godot or other platforms.
+- Android XR native: Kotlin, Jetpack Compose and Jetpack XR 1.0, `minSdk` 30. Plus a [Godot plugin](#godot-plugin)
+  (C#, Godot 4.8 .NET, OpenXR hand tracking) with the same interaction semantics, kept in step by shared
+  [conformance fixtures](conformance/). No Unity.
 - Apps need `compileSdk` 37.1 (Compose 1.12 and later require it), the Android Gradle Plugin 9.1 or later, and Kotlin
   2.2 or later.
 - Input and placement the system already provides, such as ray and pinch on 2D panels, or dragging a panel onto a
@@ -126,6 +129,16 @@ Every release is also available from [JitPack](https://jitpack.io) as
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
+
+## Godot plugin
+
+[`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
+hand tracking (Android XR, Meta Quest, Pico): pinch, a pinch-drag stick, poke-or-pinch buttons with hold to confirm,
+tracking-loss grace, Additive and Passthrough themes chosen from the display's blend mode, panel and text helpers
+(right-to-left text, a CJK font fallback), a hint bar, synthesised cues, and simulated hands and replay that drive
+Godot's own `XRHandTracker`. Its pure C# core has the same type names and semantics as the Kotlin libraries, and both
+replay the same [conformance fixtures](conformance/) frame by frame. It is released separately (tags `godot-<version>`);
+see [Godot](docs/godot.md) for what is verified headless and what still needs a device.
 
 ## Quick start: a hand menu
 
@@ -299,7 +312,18 @@ uses the system's pointer as usual.
 
 Feedback decides the order.
 
-**New in 0.3** (see the [changelog](CHANGELOG.md)): a clear split with Jetpack XR, so the toolkit adds only what the
+**New in 0.4** (see the [changelog](CHANGELOG.md)): alignment with Google's XR libraries, and a Godot plugin.
+
+- Theme interop with Material 3 (`XrTheme.toColorScheme()`, `XrThemes.fromColorScheme`, `XrMaterialTheme`) and an
+  `XrThemes.DisplayGlasses` preset in a style close to Jetpack Compose Glimmer.
+- Keyboard, D-pad and touchpad focus is visible on buttons, the dock and controls (`InteractorKind.FOCUS`).
+- A pinch-drag stick, tracking-loss grace, poke-or-pinch buttons and hold to confirm.
+- A [versioned spec](docs/spec/) for the recording format and default thresholds, and [conformance fixtures](conformance/)
+  shared with the Godot plugin.
+- A [starter template](templates/starter/), `AGENTS.md` for contributors' AI coding assistants and a
+  [skill](skills/datamesh-xr-toolkit/SKILL.md) for app developers' assistants.
+
+**New in 0.3**: a clear split with Jetpack XR, so the toolkit adds only what the
 platform lacks.
 
 - Placement: tap to place decides where; the content is rendered on Jetpack XR's anchor (`ArCoreWorldAnchors.anchorSpace`).
@@ -317,6 +341,10 @@ Everything is verified with unit tests and the simulator; thresholds still need 
 
 **Next**
 
+- Input modality tracking with AXRIF-aligned names (which input the user is using right now), and arbitration so one
+  hand drives one engine at a time.
+- A focus-list presenter for commands on non-spatial screens (D-pad and touchpad).
+- Godot plugin 0.2, on demand: the palm-up hand menu, solvers, far pointing and voice.
 - Tune the default thresholds on devices (palm up, poke, pinch, dwell, follow) and publish the values.
 - An ARCore for Jetpack XR eye-tracking adapter for `EyeGazeSource` (`Eye`, permission-gated), after checking it on a
   device with eye tracking.
