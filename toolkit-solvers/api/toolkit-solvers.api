@@ -449,3 +449,252 @@ public final class com/datamesh/xr/toolkit/solvers/WorldLockConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/manipulation/AppBarPlacement {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/manipulation/AppBarPlacement;
+	public final fun pose (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun pose$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/AppBarPlacement;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControl {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun begin (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
+	public final fun drag (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun drag$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun end ()V
+	public final fun getActive ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;
+	public final fun getVisible ()Z
+	public final fun handles (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Ljava/util/List;
+	public static synthetic fun handles$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Ljava/util/List;
+	public final fun hitTest (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lkotlin/Pair;
+	public final fun hitTest (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public static synthetic fun hitTest$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lkotlin/Pair;
+	public static synthetic fun hitTest$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;)V
+	public final fun setVisible (Z)V
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControl$Companion {
+	public final fun handles (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Ljava/util/List;
+	public final fun rotateDrag (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun scaleDrag (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)F
+	public static synthetic fun scaleDrag$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl$Companion;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig {
+	public fun <init> ()V
+	public fun <init> (FFZZ)V
+	public synthetic fun <init> (FFZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (FFZZ)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;FFZZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFarRadiusM ()F
+	public final fun getNearRadiusM ()F
+	public final fun getRotateHandles ()Z
+	public final fun getScaleHandles ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle {
+	public fun <init> (ILcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component4 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun copy (ILcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ILcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxis ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getIndex ()I
+	public final fun getKind ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+	public final fun getPosition ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind : java/lang/Enum {
+	public static final field ROTATE Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+	public static final field SCALE Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulationKt {
+	public static final fun applyManipulation (Landroidx/xr/scenecore/Entity;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
+	public static final fun manipulationTransform (Landroidx/xr/scenecore/Entity;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints {
+	public fun <init> ()V
+	public fun <init> (ZZZZFF)V
+	public synthetic fun <init> (ZZZZFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun copy (ZZZZFF)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ZZZZFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowMove ()Z
+	public final fun getAllowRotate ()Z
+	public final fun getAllowScale ()Z
+	public final fun getKeepUpright ()Z
+	public final fun getMaxScale ()F
+	public final fun getMinScale ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath;
+	public final fun clampScale (FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)F
+	public final fun constrain (Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun farDistance (FLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FF)F
+	public final fun fromTo (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Quat;
+	public final fun grip (Lcom/datamesh/xr/toolkit/input/HandFrame;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun oneHandFar (Lcom/datamesh/xr/toolkit/math/Ray3;FLcom/datamesh/xr/toolkit/math/Ray3;FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun oneHandFar$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath;Lcom/datamesh/xr/toolkit/math/Ray3;FLcom/datamesh/xr/toolkit/math/Ray3;FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun oneHandNear (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun oneHandNear$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun pinchPoint (Lcom/datamesh/xr/toolkit/input/HandFrame;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun twoHands (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun twoHands$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun yawOnly (Lcom/datamesh/xr/toolkit/math/Quat;)Lcom/datamesh/xr/toolkit/math/Quat;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase : java/lang/Enum {
+	public static final field FAR Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static final field HANDLE Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static final field IDLE Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static final field NEAR Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static final field TWO_HANDED Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationState {
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZ)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public final fun component4 ()Ljava/util/Set;
+	public final fun component5 ()Ljava/util/Set;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun component8 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun component9 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun copy (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZ)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public final fun getEnded ()Z
+	public final fun getGrabbing ()Ljava/util/Set;
+	public final fun getHandle ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun getHovered ()Ljava/util/Set;
+	public final fun getHoveredHandle ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun getPhase ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public final fun getRayHits ()Ljava/util/Map;
+	public final fun getRays ()Ljava/util/Map;
+	public final fun getStarted ()Z
+	public final fun getTransform ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;F)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;F)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Pose3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getScale ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulator {
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBounds ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;
+	public final fun getBox ()Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
+	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getTransform ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun release ()V
+	public final fun setBounds (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;)V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
+	public final fun setHalfExtents (Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun setTransform (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;FFZFFLcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/HandRayConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;FFZFFLcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/HandRayConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()Z
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public final fun component8 ()Lcom/datamesh/xr/toolkit/input/HandRayConfig;
+	public final fun copy (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;FFZFFLcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/HandRayConfig;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;FFZFFLcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/HandRayConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConstraints ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;
+	public final fun getFarDistanceGain ()F
+	public final fun getFarGrab ()Z
+	public final fun getMinFarDistanceM ()F
+	public final fun getNearGrabM ()F
+	public final fun getNearHoverM ()F
+	public final fun getPinch ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public final fun getRay ()Lcom/datamesh/xr/toolkit/input/HandRayConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun contains (Lcom/datamesh/xr/toolkit/math/Vec3;)Z
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public final fun cornerLocal (I)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun distanceTo (Lcom/datamesh/xr/toolkit/math/Vec3;)F
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCentre ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getCorners ()Ljava/util/List;
+	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public fun hashCode ()I
+	public final fun intersect (Lcom/datamesh/xr/toolkit/math/Ray3;)Ljava/lang/Float;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+}
+

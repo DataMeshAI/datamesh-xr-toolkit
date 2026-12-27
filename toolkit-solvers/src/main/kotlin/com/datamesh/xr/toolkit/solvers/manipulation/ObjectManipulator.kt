@@ -99,11 +99,11 @@ public data class ManipulationState(
  *
  * @param transform the object's transform to start from (see [ObjectManipulator.transform]).
  * @param halfExtents the object's unscaled half size along its local axes, metres (see [ObjectManipulator.halfExtents]).
- * @param config the thresholds and constraints.
  */
 public class ObjectManipulator(
     transform: ManipulationTransform,
     halfExtents: Vec3,
+    /** The thresholds and constraints; changing the pinch or ray tuning lets go of the object. */
     public var config: ObjectManipulatorConfig = ObjectManipulatorConfig(),
 ) {
     private var current: ManipulationTransform = transform

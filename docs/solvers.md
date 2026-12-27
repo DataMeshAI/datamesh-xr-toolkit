@@ -19,6 +19,10 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 Anchors (`com.datamesh.xr.toolkit.anchors`, same module): the `WorldAnchors` interface with `InMemoryWorldAnchors`
 (tests, no XR session) and `ArCoreWorldAnchors` (ARCore for Jetpack XR). See [placement](placement.md).
 
+Object manipulation (`com.datamesh.xr.toolkit.solvers.manipulation`, same module): `ObjectManipulator` (near and far
+grab, two-handed move, turn and scale), `BoundsControl` (scale and rotate handles), `ManipulationConstraints`,
+`AppBarPlacement` and a SceneCore adapter (`Entity.applyManipulation`). See [manipulation](manipulation.md).
+
 ```kotlin
 val pose = HandConstraintSolver.solve(palm, HandSide.LEFT, eye, menuWidthM = 0.11f, menuHeightM = 0.11f)
 smoothed = HandConstraintSolver.smooth(smoothed, pose, dtMs = 16)

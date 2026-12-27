@@ -6,6 +6,21 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-solvers**
+  - Object manipulation (`solvers.manipulation`): `ObjectManipulator` and `ObjectManipulatorConfig` (near grab by a
+    pinch at the object, far grab along the hand ray with push and pull, two-handed move, turn and scale, handle
+    drags), the pure `ManipulationMath`, `ManipulationConstraints` (move, rotate, scale, keep upright, scale limits),
+    `BoundsControl` (corner scale and edge rotate handles, point and ray hit tests), `OrientedBox`,
+    `AppBarPlacement`, and a SceneCore adapter `Entity.applyManipulation` / `Entity.manipulationTransform`. See
+    docs/manipulation.md.
+- **toolkit-ui**
+  - `XrAppBar` and `XrAppBarLayout`: an object's app bar (Adjust / Done, optional Remove; caller labels).
+- **sample**
+  - A Manipulation tab that plays a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale),
+    and a Device-mode page holding a card on the device's hands.
+
 ### Changed
 
 - The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).

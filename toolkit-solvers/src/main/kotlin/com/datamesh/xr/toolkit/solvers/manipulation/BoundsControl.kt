@@ -53,7 +53,7 @@ public data class BoundsControlConfig(
  *
  * Pure state; [ObjectManipulator] drives it from hands when its `bounds` is set and [visible].
  *
- * @param config the handle sizes and which handles are offered.
+ * @property config the handle sizes and which handles are offered.
  */
 public class BoundsControl(public var config: BoundsControlConfig = BoundsControlConfig()) {
     /** Whether the handles are shown and can be grabbed (an app bar's Adjust turns this on). */
