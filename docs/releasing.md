@@ -7,7 +7,10 @@ The workflow needs four repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_
 from central.sonatype.com for the verified `com.datamesh` namespace), and `SIGNING_KEY` and `SIGNING_PASSWORD`
 (the ASCII-armoured private signing key and its passphrase; the public key is on keyserver.ubuntu.com).
 
-1. Update `VERSION_NAME` in `gradle.properties` and the `CHANGELOG.md` section.
+1. Update `VERSION_NAME` in `gradle.properties` and the `CHANGELOG.md` section. Set `xrToolkitVersion` in
+   `templates/starter/gradle.properties` to the same version, so the starter template pins the release (CI builds the
+   template against the local build whatever it pins; apps copied from the tag use the pinned version from Maven
+   Central).
 2. Make sure CI on `main` is green (unit tests, lint, API check, sample build, `publishToMavenLocal`).
 3. Tag without a `v` prefix, so the JitPack version reads naturally:
    ```bash
