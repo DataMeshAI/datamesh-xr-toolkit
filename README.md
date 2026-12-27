@@ -4,26 +4,77 @@ Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpa
 and gesture recognizers (palm up, poke, far pinch), placement (follow, pin, world anchors, tap to place), a hand menu,
 pressable buttons, controls, near menus, dialogs, a pluggable voice layer and themes, plus a hand simulator so all of
 it can be developed and tested without a headset. The design is inspired by
-[MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity).
+[MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
+engine, all plain Kotlin, testable from the command line.
 
 > **Status: 0.1 (pre-release).** The API may change between 0.x versions. Default thresholds are starting points:
 > tune them on your device.
 
 ![Component gallery: the Additive and MRTK3-style presets side by side](docs/images/gallery.png)
 
-## Why
+## Why this exists
 
-Jetpack XR provides the low-level pieces (panels, 3D entities, hand joints, anchors) but not interaction components.
-This toolkit fills that layer, with three priorities:
+**Inspired by MRTK3, rebuilt for the AI-assisted development era.**
 
-1. **Voice first.** Define a command once (`XrCommand`) and it is available as a dock button, a hand-menu button and a
-   voice phrase (its label). Hiding a presenter never silences a command.
-2. **Presets for optical see-through displays.** On additive displays black is transparent and light is the ink. The
-   **Additive** preset (near-black fills, luminous edges, bright text, one pale accent) works there out of the box.
-   An **MRTK3-style** preset is included, retuned so it does not fog.
-3. **Testable, with a simulator.** Recognizers and solvers are pure Kotlin with unit tests. `SimulatedHandSource`
-   produces palm-up, pointing and poke gestures that the Android XR emulator cannot, driven from code, the keyboard
-   or adb.
+MRTK gave mixed-reality developers a shared vocabulary for interaction: hand menus, near menus, pressable buttons and
+solvers. More and more XR code is now written together with AI coding assistants. They work best on top of a
+**stable, well-specified interaction layer**, not when every app reinvents hand menus and button feedback from
+scratch. DataMesh XR Toolkit brings MRTK3's proven interaction patterns to native Android XR as a small, plain Kotlin
+library that both people and AI assistants can understand, extend and verify.
+
+### Lightweight because there is no engine
+
+The toolkit doesn't depend on Unity, Godot or any other game engine. It's Kotlin, Jetpack Compose and Jetpack XR, so
+an app built with it is an ordinary Android app.
+
+- **Everything is text.** There are no editor-only scenes, prefabs, `.meta` files or binary assets. Every change is a
+  readable diff that can be reviewed, merged and generated like any other code.
+- **The whole library fits in context.** The libraries are a few thousand lines of Kotlin, with KDoc on every public
+  symbol and one docs page per module. An assistant can read the relevant source instead of guessing at a large
+  engine's behaviour.
+- **A command-line loop.** Building, testing and running all go through Gradle and adb. No editor or GUI session is
+  needed, so the same loop works on a laptop, in CI and in an automated agent.
+- **A small app on the device.** There is no engine runtime to ship, which helps APK size, startup time, battery and
+  heat on glasses-class hardware.
+- **Native Android, directly.** Camera, ML Kit, speech recognition, WebRTC/video calls, notifications and the rest of
+  the Android SDK are called directly, with no bridge between an engine and the platform.
+
+### Verifiable without a headset
+
+- **Pure logic with unit tests.** Gesture recognizers (palm up, poke, pinch) and solvers (follow, hand constraint,
+  tap to place, world lock) are pure functions covered by unit tests, and the thresholds live in public config
+  objects.
+- **A hand simulator.** `SimulatedHandSource` produces palm-up, poke, aim and pinch gestures that the Android XR
+  emulator cannot. You drive it from code, the keyboard or adb text commands, so a change can be checked
+  end-to-end, including by an automated agent, before anyone puts on a headset.
+- **Headless screenshots.** Robolectric screenshot tests render the components on CI, so a visual regression shows
+  up in review.
+- **A live readout on a device.** The sample's Device mode shows the tuning values (palm angle, poke depth, pinch
+  distance, ray, anchor state), so tuning on real hardware is quick.
+
+### A stable surface to build on
+
+- **Explicit API mode and binary-compatibility checks.** The public API is declared on purpose and checked in CI, so
+  a breaking change can't slip in unnoticed.
+- **One way to do each thing.** A command is defined once (`XrCommand`) and appears as a dock button, a hand-menu
+  button and a voice phrase. There is less code to write or generate, and fewer ways for the buttons and the voice
+  commands to drift apart.
+- **Built on the platform.** It sits on Google's Jetpack XR (Compose for XR, SceneCore, ARCore for Jetpack XR) and
+  adds only what the platform lacks.
+
+### For the field: voice first, made for see-through displays
+
+- **Voice first.** Every command can be spoken, so the toolkit works when your hands hold tools or wear gloves.
+  Hiding a presenter never silences a command.
+- **Presets for optical see-through displays.** On additive displays black is transparent and light is the ink. The
+  **Additive** preset (near-black fills, luminous edges, bright text, one pale accent) works there out of the box;
+  **MRTK3-style** (retuned so it does not fog), **High contrast** and **Passthrough** presets are included.
+- **Accessible by default.** TalkBack semantics and a 48 dp minimum target size are built into every component.
+
+### Open and easy to adopt
+
+- Apache-2.0, with no engine licence or seat fees.
+- Published on Maven Central (`com.datamesh.xr`), so one line in Gradle adds it.
 
 ### Scope
 
