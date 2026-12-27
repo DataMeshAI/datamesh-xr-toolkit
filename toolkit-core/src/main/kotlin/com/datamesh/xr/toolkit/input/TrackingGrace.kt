@@ -16,15 +16,17 @@ package com.datamesh.xr.toolkit.input
  * @property graceMs how long a lost hand still counts as tracked, milliseconds.
  */
 public class TrackingGrace(public var graceMs: Long = 300) {
-    private var lastTrackedMs: Long? = null
+    // A primitive and a flag, not a Long?: a boxed time would allocate on every tracked frame.
+    private var lastTrackedMs = 0L
+    private var seen = false
 
     /** Feeds whether the hand is [tracked] at [timeMs]; true while it is tracked or lost for at most [graceMs]. */
     public fun update(tracked: Boolean, timeMs: Long): Boolean {
-        if (tracked) { lastTrackedMs = timeMs; return true }
-        val last = lastTrackedMs ?: return false
-        return timeMs - last <= graceMs
+        if (tracked) { lastTrackedMs = timeMs; seen = true; return true }
+        if (!seen) return false
+        return timeMs - lastTrackedMs <= graceMs
     }
 
     /** Forgets the last tracked time: the next untracked update reports false. */
-    public fun reset() { lastTrackedMs = null }
+    public fun reset() { seen = false }
 }

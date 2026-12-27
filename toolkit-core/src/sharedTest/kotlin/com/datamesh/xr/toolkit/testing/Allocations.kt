@@ -81,13 +81,19 @@ internal object Allocations {
     }
 
     /**
-     * Fails when [m] allocates more than [maxBytesPerFrame] per frame. Prints the measurement either way, so the test
-     * report shows the numbers behind docs/performance.md.
+     * Below this average, bytes are one-off allocations (a lazy initialisation, the JIT) spread over the measured
+     * frames, not per-frame objects: the smallest object is 16 bytes. A budget of 0 tolerates them.
+     */
+    const val ONE_OFF_BYTES_PER_FRAME: Double = 1.0
+
+    /**
+     * Fails when [m] allocates more than [maxBytesPerFrame] per frame (plus [ONE_OFF_BYTES_PER_FRAME]). Prints the
+     * measurement either way, so the test report shows the numbers behind docs/performance.md.
      */
     fun assertAtMost(path: String, m: Measurement, maxBytesPerFrame: Double) {
         require(maxBytesPerFrame >= 0.0) { "a budget is not negative" }
         println("ALLOC $path: $m (budget $maxBytesPerFrame B/frame)")
-        if (m.bytesPerFrame > maxBytesPerFrame) {
+        if (m.bytesPerFrame > maxBytesPerFrame + ONE_OFF_BYTES_PER_FRAME) {
             throw AssertionError("$path allocates ${"%.1f".format(Locale.ROOT, m.bytesPerFrame)} B/frame, budget $maxBytesPerFrame (see docs/performance.md)")
         }
     }

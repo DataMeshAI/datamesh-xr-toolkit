@@ -28,8 +28,8 @@ class SolverAllocationTest {
     private var sink: Any? = null
 
     @Test fun followSolver() {
-        assertAtMost("FollowSolver.update", perFrame(heads, { FollowSolver() }) { s, (t, h) -> sink = s.update(h, t) }, 831.0)
-        assertAtMost("NearMenuPlacement.update", perFrame(heads, { NearMenuPlacement() }) { s, (t, h) -> sink = s.update(h, t) }, 831.0)
+        assertAtMost("FollowSolver.update", perFrame(heads, { FollowSolver() }) { s, (t, h) -> sink = s.update(h, t) }, 618.0)
+        assertAtMost("NearMenuPlacement.update", perFrame(heads, { NearMenuPlacement() }) { s, (t, h) -> sink = s.update(h, t) }, 618.0)
     }
 
     @Test fun handConstraintSolver() {
@@ -45,11 +45,11 @@ class SolverAllocationTest {
         val pinchPoint = (first[HandJoint.THUMB_TIP]!!.position + first[HandJoint.INDEX_TIP]!!.position) * 0.5f
         val near = { ObjectManipulator(ManipulationTransform(Pose3(pinchPoint)), Vec3(0.03f, 0.03f, 0.03f)) }
         require(near().run { drag.map { f -> update(f).phase } }.contains(ManipulationPhase.NEAR)) { "the workload never grabs" }
-        assertAtMost("ObjectManipulator.update, near grab", perFrame(drag, near) { m, f -> sink = m.update(f) }, 1332.0)
+        assertAtMost("ObjectManipulator.update, near grab", perFrame(drag, near) { m, f -> sink = m.update(f) }, 437.0)
         // Far: the far-pointer recording's hand ray, the object on its panel.
         val far = { ObjectManipulator(ManipulationTransform(Pose3(Vec3(0.1958f, 1.2614f, -1.5291f))), Vec3(0.1f, 0.1f, 0.02f)) }
         require(far().run { Recordings.frames("far-pointer").map { f -> update(f).phase } }.contains(ManipulationPhase.FAR)) { "the workload never grabs" }
-        assertAtMost("ObjectManipulator.update, far grab", perFrame(Recordings.frames("far-pointer"), far) { m, f -> sink = m.update(f) }, 2974.0)
-        assertAtMost("ObjectManipulator.update, no hand", perFrame(noHands, near) { m, f -> sink = m.update(f) }, 643.0)
+        assertAtMost("ObjectManipulator.update, far grab", perFrame(Recordings.frames("far-pointer"), far) { m, f -> sink = m.update(f) }, 1211.0)
+        assertAtMost("ObjectManipulator.update, no hand", perFrame(noHands, near) { m, f -> sink = m.update(f) }, 168.0)
     }
 }

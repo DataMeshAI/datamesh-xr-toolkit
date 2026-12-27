@@ -56,46 +56,46 @@ class AllocationBudgetTest {
     private var sink: Any? = null
     private var flag = false
 
-    // ---- Recognizers returning Boolean: 0 B/frame (with a hand: the measured ceiling until the scalar fixes land) ----
+    // ---- Recognizers returning Boolean: 0 B/frame ----
 
     @Test fun pinchRecognizer() {
         val frames = Recordings.frames("pinch-basic")
-        assertAtMost("PinchRecognizer.update", perFrame(frames, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 44.0)
+        assertAtMost("PinchRecognizer.update", perFrame(frames, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 0.0)
         assertAtMost("PinchRecognizer.update, no hand", perFrame(noHands, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 0.0)
     }
 
     @Test fun trackingGrace() {
         val frames = Recordings.frames("stick-lost-500")
-        assertAtMost("TrackingGrace.update", perFrame(frames, { TrackingGrace() }) { g, f -> flag = g.update(f.right?.tracked == true, f.timeMs) }, 19.0)
+        assertAtMost("TrackingGrace.update", perFrame(frames, { TrackingGrace() }) { g, f -> flag = g.update(f.right?.tracked == true, f.timeMs) }, 0.0)
     }
 
     // ---- Paths returning an object: measured + 10 % ----
 
     @Test fun palmUp() {
-        assertAtMost("PalmUpRecognizer.update", perFrame(Recordings.frames("palm-up"), { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 693.0)
-        assertAtMost("PalmUpRecognizer.update, no hand", perFrame(noHands, { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 229.0)
+        assertAtMost("PalmUpRecognizer.update", perFrame(Recordings.frames("palm-up"), { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 123.0)
+        assertAtMost("PalmUpRecognizer.update, no hand", perFrame(noHands, { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 0.0)
     }
 
     @Test fun poke() {
         val inputs = Recordings.frames("poke-button").map { f ->
             f.timeMs to f.right?.takeIf { it.tracked }?.get(HandJoint.INDEX_TIP)?.position?.let { panel.inverseTransformPoint(it) }
         }
-        assertAtMost("PokeStateMachine.update", perFrame(inputs, { PokeStateMachine() }) { p, (t, tip) -> sink = p.update(tip, buttons, t) }, 195.0)
-        assertAtMost("PokeStateMachine.update, no hand", perFrame(noHands, { PokeStateMachine() }) { p, f -> sink = p.update(null, buttons, f.timeMs) }, 89.0)
+        assertAtMost("PokeStateMachine.update", perFrame(inputs, { PokeStateMachine() }) { p, (t, tip) -> sink = p.update(tip, buttons, t) }, 109.0)
+        assertAtMost("PokeStateMachine.update, no hand", perFrame(noHands, { PokeStateMachine() }) { p, f -> sink = p.update(null, buttons, f.timeMs) }, 2.0)
     }
 
     @Test fun pokeOrPinch() {
         val step = { b: PokeOrPinchButtons, f: HandsFrame -> sink = b.update(f.right, panel, buttons, f.timeMs) }
-        assertAtMost("PokeOrPinchButtons.update, poke", perFrame(Recordings.frames("poke-button"), { PokeOrPinchButtons() }, step = step), 1112.0)
-        assertAtMost("PokeOrPinchButtons.update, pinch", perFrame(Recordings.frames("near-pinch-button"), { PokeOrPinchButtons() }, step = step), 1110.0)
-        assertAtMost("PokeOrPinchButtons.update, no hand", perFrame(noHands, { PokeOrPinchButtons() }, step = step), 195.0)
+        assertAtMost("PokeOrPinchButtons.update, poke", perFrame(Recordings.frames("poke-button"), { PokeOrPinchButtons() }, step = step), 250.0)
+        assertAtMost("PokeOrPinchButtons.update, pinch", perFrame(Recordings.frames("near-pinch-button"), { PokeOrPinchButtons() }, step = step), 249.0)
+        assertAtMost("PokeOrPinchButtons.update, no hand", perFrame(noHands, { PokeOrPinchButtons() }, step = step), 37.0)
     }
 
     @Test fun pinchDragStick() {
         val frame = Pose3()
         val step = { s: PinchDragStick, f: HandsFrame -> sink = s.update(f.right, f.timeMs, frame) }
-        assertAtMost("PinchDragStick.update", perFrame(Recordings.frames("stick-drag-right"), { PinchDragStick() }, step = step), 377.0)
-        assertAtMost("PinchDragStick.update, no hand", perFrame(noHands, { PinchDragStick() }, step = step), 36.0)
+        assertAtMost("PinchDragStick.update", perFrame(Recordings.frames("stick-drag-right"), { PinchDragStick() }, step = step), 170.0)
+        assertAtMost("PinchDragStick.update, no hand", perFrame(noHands, { PinchDragStick() }, step = step), 0.0)
     }
 
     @Test fun holdToConfirm() {
@@ -103,39 +103,39 @@ class AllocationBudgetTest {
             val pinch = PinchRecognizer()
             frames.map { f -> f.timeMs to pinch.update(f.right) }
         }
-        assertAtMost("HoldToConfirm.update", perFrame(inputs, { HoldToConfirm() }) { h, (t, pressed) -> sink = h.update(pressed, t) }, 27.0)
+        assertAtMost("HoldToConfirm.update", perFrame(inputs, { HoldToConfirm() }) { h, (t, pressed) -> sink = h.update(pressed, t) }, 20.0)
     }
 
     @Test fun dwellTimer() {
         // Two seconds on one key, one second on nothing.
         val key = "button"
         val inputs = List(90) { k -> (k * 33L) to (if (k < 60) key else null) }
-        assertAtMost("DwellTimer.update", perFrame(inputs, { DwellTimer() }) { d, (t, on) -> sink = d.update(on, t) }, 53.0)
+        assertAtMost("DwellTimer.update", perFrame(inputs, { DwellTimer() }) { d, (t, on) -> sink = d.update(on, t) }, 20.0)
     }
 
     @Test fun farPointer() {
         val step = { p: FarPointer, f: HandsFrame -> sink = p.update(f.right, f.head, farTargets, f.timeMs) }
-        assertAtMost("FarPointer.update", perFrame(Recordings.frames("far-pointer"), { FarPointer() }, step = step), 2432.0)
-        assertAtMost("FarPointer.update, no hand", perFrame(noHands, { FarPointer() }, step = step), 282.0)
+        assertAtMost("FarPointer.update", perFrame(Recordings.frames("far-pointer"), { FarPointer() }, step = step), 998.0)
+        assertAtMost("FarPointer.update, no hand", perFrame(noHands, { FarPointer() }, step = step), 39.0)
     }
 
     @Test fun handRay() {
         val step = { r: HandRay, f: HandsFrame -> sink = r.update(f.right, f.head, f.timeMs) }
-        assertAtMost("HandRay.update", perFrame(Recordings.frames("far-pointer"), { HandRay() }, step = step), 1191.0)
+        assertAtMost("HandRay.update", perFrame(Recordings.frames("far-pointer"), { HandRay() }, step = step), 416.0)
         assertAtMost("HandRay.update, no hand", perFrame(noHands, { HandRay() }, step = step), 0.0)
     }
 
     @Test fun headGazeDwell() {
         val head = Pose3(Vec3(0f, 1.6f, 0f))
         val heads = List(90) { k -> k * 33L to Pose3(head.position, Quat.lookRotation(farPanel.position - head.position)) }
-        assertAtMost("HeadGazeDwell.update", perFrame(heads, { HeadGazeDwell() }) { d, (t, h) -> sink = d.update(h, farTargets, t) }, 1460.0)
+        assertAtMost("HeadGazeDwell.update", perFrame(heads, { HeadGazeDwell() }) { d, (t, h) -> sink = d.update(h, farTargets, t) }, 655.0)
     }
 
     @Test fun interactionRegistry() {
         val poke = Interactor(InteractorKind.POKE, HandSide.RIGHT)
         val same = mapOf("a" to InteractionState(hoveredBy = setOf(poke), proximity = 0.5f))
         val registry = { InteractionRegistry<String>().apply { register("a"); register("b"); register("c") } }
-        assertAtMost("InteractionRegistry.report, unchanged", perFrame(noHands, registry) { r, _ -> r.report(poke, same) }, 1286.0)
+        assertAtMost("InteractionRegistry.report, unchanged", perFrame(noHands, registry) { r, _ -> r.report(poke, same) }, 42.0)
     }
 
     // ---- Hand sources: recorded in the baseline only (the API returns a new HandFrame per hand per frame) ----

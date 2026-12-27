@@ -44,7 +44,11 @@ public data class Vec3(val x: Float, val y: Float, val z: Float) {
     public fun normalized(): Vec3 = length.let { if (it < 1e-6f) ZERO else this * (1f / it) }
 
     /** The distance from this point to [o]. */
-    public fun distanceTo(o: Vec3): Float = (this - o).length
+    public fun distanceTo(o: Vec3): Float {
+        // Written out (no temporary vector); the same arithmetic as (this - o).length.
+        val dx = x - o.x; val dy = y - o.y; val dz = z - o.z
+        return sqrt(dx * dx + dy * dy + dz * dz)
+    }
 
     /** Common constants. */
     public companion object {
@@ -83,12 +87,7 @@ public data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
     public fun inverse(): Quat = Quat(-x, -y, -z, w)
 
     /** [v] turned by this rotation. */
-    public fun rotate(v: Vec3): Vec3 {
-        // v' = v + w t + q × t with t = 2 (q × v).
-        val q = Vec3(x, y, z)
-        val t = (q cross v) * 2f
-        return v + t * w + (q cross t)
-    }
+    public fun rotate(v: Vec3): Vec3 = rotate(x, y, z, w, v.x, v.y, v.z, -0f, -0f, -0f)
 
     /** Constants and constructors. */
     public companion object {
@@ -138,6 +137,27 @@ public data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
 }
 
 /**
+ * (vx, vy, vz) turned by the quaternion (qx, qy, qz, qw), plus (ox, oy, oz): `v' = v + w t + q × t` with
+ * `t = 2 (q × v)`, written out so that it allocates only the result. The operations are those of the vector form, in
+ * the same order, so the results are the same to the bit. Pass -0 for no offset: -0 + a is a for every a.
+ */
+@Suppress("NOTHING_TO_INLINE")
+private inline fun rotate(
+    qx: Float, qy: Float, qz: Float, qw: Float, vx: Float, vy: Float, vz: Float, ox: Float, oy: Float, oz: Float,
+): Vec3 {
+    val tx = (qy * vz - qz * vy) * 2f
+    val ty = (qz * vx - qx * vz) * 2f
+    val tz = (qx * vy - qy * vx) * 2f
+    val rx = vx + tx * qw + (qy * tz - qz * ty)
+    val ry = vy + ty * qw + (qz * tx - qx * tz)
+    val rz = vz + tz * qw + (qx * ty - qy * tx)
+    return Vec3(ox + rx, oy + ry, oz + rz)
+}
+
+/** [v] turned by the inverse of [this] rotation: `inverse().rotate(v)` without the temporary quaternion, same result. */
+internal fun Quat.inverseRotate(v: Vec3): Vec3 = rotate(-x, -y, -z, w, v.x, v.y, v.z, -0f, -0f, -0f)
+
+/**
  * A position and a rotation: the pose of a hand joint, the head or a panel in some parent frame.
  *
  * @property position where the local origin is, in the parent frame.
@@ -145,10 +165,13 @@ public data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
  */
 public data class Pose3(val position: Vec3 = Vec3.ZERO, val rotation: Quat = Quat.IDENTITY) {
     /** A point given in this pose's local frame, expressed in the parent frame. */
-    public fun transformPoint(local: Vec3): Vec3 = position + rotation.rotate(local)
+    public fun transformPoint(local: Vec3): Vec3 =
+        rotate(rotation.x, rotation.y, rotation.z, rotation.w, local.x, local.y, local.z, position.x, position.y, position.z)
 
     /** A point of the parent frame, expressed in this pose's local frame. */
-    public fun inverseTransformPoint(p: Vec3): Vec3 = rotation.inverse().rotate(p - position)
+    public fun inverseTransformPoint(p: Vec3): Vec3 = rotate(
+        -rotation.x, -rotation.y, -rotation.z, rotation.w, p.x - position.x, p.y - position.y, p.z - position.z, -0f, -0f, -0f,
+    )
 
     /** [child] (given in this pose's frame) expressed in the parent frame. */
     public fun compose(child: Pose3): Pose3 = Pose3(transformPoint(child.position), rotation * child.rotation)

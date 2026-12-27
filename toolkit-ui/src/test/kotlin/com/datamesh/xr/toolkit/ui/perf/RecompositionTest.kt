@@ -120,8 +120,26 @@ class RecompositionTest {
 
     @Test fun handMenuWithANewEqualVisualsListRecomposesEveryFrame() {
         // A hand-menu engine returns a new HandMenuState, and so a new (equal) visuals list, on every frame. A List is
-        // not a stable type, so the composable compares it by identity and recomposes: on every frame.
+        // not a stable type, so the composable compares it by identity and recomposes: on every frame. The State
+        // overload below avoids that.
         assertEquals(120, count { f -> ran(f); HandMenu(commands, List(4) { PressVisual.IDLE }) })
+    }
+
+    @Test fun handMenuWithAStateOfVisualsDoesNotRecomposeForEqualLists() {
+        // As an app driven by a hand-menu engine: each frame sets the state to the engine's new (equal) visuals list.
+        val visuals = mutableStateOf(idle)
+        assertEquals(0, count(change = { visuals.value = List(4) { PressVisual.IDLE } }) { f -> ran(f); HandMenu(commands, visuals) })
+    }
+
+    @Test fun handMenuWithAStateOfVisualsRecomposesOncePerChange() {
+        val visuals = mutableStateOf(idle)
+        val phases = listOf(PressPhase.NEAR, PressPhase.PRESSED, PressPhase.NEAR, PressPhase.IDLE)
+        var phase = PressPhase.IDLE
+        val n = count(change = { k ->
+            if (k % 10 == 0) phase = phases[(k / 10) % 4]
+            visuals.value = idle.toMutableList().also { it[1] = PressVisual(phase, 1f, 0.5f) }
+        }) { f -> ran(f); HandMenu(commands, visuals) }
+        assertEquals(12, n)
     }
 
     @Test fun handMenuRecomposesAtMostOncePerChange() {

@@ -65,7 +65,8 @@ public class FollowSolver(public var config: FollowConfig = FollowConfig()) {
     public var catchingUp: Boolean = false
         private set
 
-    private var lastMs: Long? = null
+    // Not a Long?: a boxed time would allocate on every update. Before the first update or snap, pose is null.
+    private var lastMs = 0L
 
     /** The rest spot for [head]: where the content goes when it catches up. */
     public fun target(head: Pose3): Pose3 {
@@ -113,7 +114,7 @@ public class FollowSolver(public var config: FollowConfig = FollowConfig()) {
     /** Advances to [nowMs] with the head at [head]; returns the content's pose. The first call snaps. */
     public fun update(head: Pose3, nowMs: Long): Pose3 {
         val current = pose ?: return snap(head, nowMs)
-        val dt = (nowMs - (lastMs ?: nowMs)).coerceAtLeast(0L)
+        val dt = (nowMs - lastMs).coerceAtLeast(0L)
         lastMs = nowMs
         if (!catchingUp && outOfBounds(head, current.position)) catchingUp = true
         if (!catchingUp) return facing(current.position, head.position).also { pose = it }

@@ -5,6 +5,7 @@ package com.datamesh.xr.toolkit.input
 
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.math.inverseRotate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -81,7 +82,8 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
     private var lastGap = 0f
     private var opening = 0f
     private var frozenMs = 0L
-    private var lastT: Long? = null
+    private var lastT = 0L
+    private var hasLastT = false
 
     /** The smoothed opening speed of the fingers after the latest update, metres per second (for tests). */
     internal val openingSpeed: Float get() = opening
@@ -92,16 +94,15 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
      */
     public fun update(hand: HandFrame?, timeMs: Long, frame: Pose3 = Pose3()): StickState {
         val c = config
-        val d = PinchRecognizer.distance(hand)
+        val d = PinchRecognizer.gap(hand)
         val thumb = hand?.get(HandJoint.THUMB_TIP)?.position
         val index = hand?.get(HandJoint.INDEX_TIP)?.position
-        if (d == null || thumb == null || index == null) {
-            val last = lastT
-            if (active && last != null && timeMs - last > c.lostGraceMs) release()
-            return StickState(active, anchor, if (active) drag else Vec3.ZERO, Vec3.ZERO)
+        if (d.isNaN() || thumb == null || index == null) {
+            if (active && hasLastT && timeMs - lastT > c.lostGraceMs) release()
+            return if (active) StickState(true, anchor, drag, Vec3.ZERO) else INACTIVE
         }
-        val dt = lastT?.let { timeMs - it } ?: 0L
-        lastT = timeMs
+        val dt = if (hasLastT) timeMs - lastT else 0L
+        lastT = timeMs; hasLastT = true
         val wasPinching = pinch.pinching
         val pinching = pinch.step(d, c.pinch, c.adaptive)
         val point = (thumb + index) * 0.5f
@@ -121,8 +122,8 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
             }
         }
         val a = anchor
-        if (!active || a == null) return StickState(false, null, Vec3.ZERO, Vec3.ZERO)
-        val local = frame.rotation.inverse().rotate(drag)
+        if (!active || a == null) return INACTIVE
+        val local = frame.rotation.inverseRotate(drag)
         val axes = Vec3(
             shape(local.x, maxOf(c.deadZoneM, c.crossConeX * abs(local.y)), c.travelM),
             shape(local.y, maxOf(c.deadZoneM, c.crossConeY * abs(local.x)), c.travelM),
@@ -140,6 +141,9 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
     }
 
     internal companion object {
+        /** The result while no stick is active (immutable, so one instance serves every frame). */
+        private val INACTIVE = StickState(false, null, Vec3.ZERO, Vec3.ZERO)
+
         /** The fraction an exponential low-pass at [hz] moves in [dtMs]. */
         fun blend(hz: Float, dtMs: Long): Float = 1f - exp(-2f * PI.toFloat() * hz * dtMs / 1000f)
 

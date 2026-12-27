@@ -92,8 +92,12 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
             shownSide = null; lastPalm = null; candidate = null
         }
         // Not shown: dwell on one qualifying hand, preferring the one already dwelling.
-        val order = listOfNotNull(candidate) + HandSide.entries.filter { it != candidate }
-        val next = order.firstOrNull { it in sides && palmIfUp(frame.hand(it), head, config.facingAngleDeg) != null }
+        val previous = candidate
+        var next: HandSide? = previous?.takeIf { qualifies(it, frame, head) }
+        if (next == null) {
+            val all = HandSide.entries
+            for (i in all.indices) if (all[i] != previous && qualifies(all[i], frame, head)) { next = all[i]; break }
+        }
         if (next != candidate) { candidate = next; candidateSinceMs = t }
         if (next != null && t - candidateSinceMs >= config.dwellMs) {
             shownSide = next; lastGoodMs = t; lastPalm = frame.hand(next)?.get(HandJoint.PALM)
@@ -103,6 +107,9 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
 
     /** Forgets everything (hidden, no dwell in progress). */
     public fun reset() { shownSide = null; lastPalm = null; candidate = null }
+
+    private fun qualifies(side: HandSide, frame: HandsFrame, head: Pose3?): Boolean =
+        side in sides && palmIfUp(frame.hand(side), head, config.facingAngleDeg) != null
 
     private fun palmIfUp(hand: HandFrame?, head: Pose3?, maxAngleDeg: Float): Pose3? {
         if (hand == null || !hand.tracked || head == null) return null
@@ -119,9 +126,13 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
     }
 
     private fun fingersOpen(hand: HandFrame, palm: Vec3): Boolean {
-        val tips = listOf(HandJoint.INDEX_TIP, HandJoint.MIDDLE_TIP, HandJoint.RING_TIP).mapNotNull { hand[it] }
-        if (tips.size < 3) return false
-        return tips.sumOf { it.position.distanceTo(palm).toDouble() } / tips.size > config.openDistanceM
+        val index = hand[HandJoint.INDEX_TIP] ?: return false
+        val middle = hand[HandJoint.MIDDLE_TIP] ?: return false
+        val ring = hand[HandJoint.RING_TIP] ?: return false
+        // The mean tip distance, summed in the same order as before.
+        val sum = 0.0 + index.position.distanceTo(palm).toDouble() + middle.position.distanceTo(palm).toDouble() +
+            ring.position.distanceTo(palm).toDouble()
+        return sum / 3 > config.openDistanceM
     }
 
     /** Palm geometry helpers. */

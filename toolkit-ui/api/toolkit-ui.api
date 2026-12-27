@@ -333,6 +333,7 @@ public final class com/datamesh/xr/toolkit/ui/GlassKt {
 }
 
 public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
+	public static final fun HandMenu (Ljava/util/List;Landroidx/compose/runtime/State;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun HandMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun HandMenu (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }

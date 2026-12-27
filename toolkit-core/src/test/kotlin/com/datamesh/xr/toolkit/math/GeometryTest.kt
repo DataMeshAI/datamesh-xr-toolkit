@@ -44,4 +44,28 @@ class GeometryTest {
         val local = ray.toLocal(pose)
         near(pose.inverseTransformPoint(ray.at(1.3f)), local.at(1.3f))
     }
+
+    /** The written-out (allocation-free) forms give the same bits as the vector forms they replaced. */
+    @Test fun scalarFormsMatchTheVectorFormsToTheBit() {
+        val random = java.util.Random(7)
+        fun f() = (random.nextFloat() - 0.5f) * 4f
+        fun bits(v: Vec3) = listOf(v.x.toRawBits(), v.y.toRawBits(), v.z.toRawBits())
+        fun vectorRotate(q: Quat, v: Vec3): Vec3 {
+            val u = Vec3(q.x, q.y, q.z)
+            val t = (u cross v) * 2f
+            return v + t * q.w + (u cross t)
+        }
+        repeat(10_000) {
+            val a = Vec3(f(), f(), f()); val b = Vec3(f(), f(), f())
+            val q = Quat.axisAngle(Vec3(f(), f(), f()), f())
+            val pose = Pose3(Vec3(f(), f(), f()), q)
+            assertEquals((a - b).length.toRawBits(), a.distanceTo(b).toRawBits())
+            assertEquals(bits(vectorRotate(q, a)), bits(q.rotate(a)))
+            assertEquals(bits(pose.position + vectorRotate(q, a)), bits(pose.transformPoint(a)))
+            assertEquals(bits(vectorRotate(q.inverse(), a - pose.position)), bits(pose.inverseTransformPoint(a)))
+            assertEquals(bits(vectorRotate(q.inverse(), a)), bits(q.inverseRotate(a)))
+        }
+        // Zero components keep their sign.
+        assertEquals(bits(vectorRotate(Quat.IDENTITY, Vec3(-0f, 0f, -0f))), bits(Quat.IDENTITY.rotate(Vec3(-0f, 0f, -0f))))
+    }
 }

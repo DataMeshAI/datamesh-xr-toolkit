@@ -110,9 +110,11 @@ public class HandRay(private val config: HandRayConfig = HandRayConfig()) {
          */
         public fun palmBlocks(hand: HandFrame, head: Pose3, config: HandRayConfig = HandRayConfig()): Boolean {
             val palm = hand[HandJoint.PALM] ?: return false
-            val normal = -palm.up // the palm faces -Y of the PALM joint (see Hands.kt)
-            if (config.palmTowardHeadMax >= 0f && (normal dot -head.forward) > config.palmTowardHeadMax) return true
-            if (config.palmUpMax >= 0f && (normal dot Vec3.UP) > config.palmUpMax) return true
+            // The palm faces -Y of the PALM joint (see Hands.kt): normal = -up. Written without the negated temporaries:
+            // (-up) . (-forward) is up . forward, and (-up) . UP is -up.y.
+            val up = palm.up
+            if (config.palmTowardHeadMax >= 0f && (up dot head.forward) > config.palmTowardHeadMax) return true
+            if (config.palmUpMax >= 0f && -up.y > config.palmUpMax) return true
             return false
         }
 

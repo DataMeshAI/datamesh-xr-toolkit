@@ -10,6 +10,16 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
   and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
+- **toolkit-ui**: `HandMenu(commands, visuals: State<List<PressVisual>>)`: the hand menu skips recomposition until the
+  visuals change. The list form recomposes on every new list, and `HandMenuEngine` returns a new one on every frame.
+
+### Changed
+
+- **toolkit-core**, **toolkit-solvers**, **toolkit-commands**: fewer allocations per frame, with the same results (the
+  conformance fixtures and screenshots are unchanged). `PinchRecognizer` and `TrackingGrace` allocate nothing per
+  frame; `PalmUpRecognizer`, `PinchDragStick` and `HandMenuEngine` nothing while no hand is tracked; most other paths
+  about half or less. `InteractionRegistry.report` with unchanged contributions no longer rebuilds the merged states.
+  Before-and-after numbers are in [performance](docs/performance.md#baseline).
 
 ## [0.4.0] - 2026-12-27
 

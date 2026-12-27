@@ -76,6 +76,8 @@ public class HandMenuEngine(
         get() = palm.pinchSuppressM
         set(value) { palm.pinchSuppressM = value }
     private var lastMs = 0L
+    // The hidden result for the last button count: immutable, so one instance serves every hidden frame.
+    private var hidden = HandMenuState()
 
     /**
      * What to draw after an [update].
@@ -116,7 +118,8 @@ public class HandMenuEngine(
         val palmPose = up.palm
         if (!up.shown || side == null || palmPose == null || eye == null || n == 0) {
             pose = null; pokes.reset(); far?.reset()
-            return HandMenuState(visuals = List(n) { PressVisual.IDLE })
+            if (hidden.visuals.size != n) hidden = HandMenuState(visuals = List(n) { PressVisual.IDLE })
+            return hidden
         }
         val w = HandMenuLayout.width(n); val h = HandMenuLayout.height(n)
         val target = HandConstraintSolver.solve(palmPose, side, eye, w * metresPerDp, h * metresPerDp, constraint)

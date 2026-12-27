@@ -56,20 +56,22 @@ public class DwellTimer(private val config: DwellConfig = DwellConfig()) {
 
     private var key: Any? = null
     private var accumulatedMs = 0L
-    private var lastMs: Long? = null
+    // A primitive and a flag, not a Long?: a boxed time would allocate on every update.
+    private var lastMs = 0L
+    private var hasLastMs = false
     private var offSinceMs: Long? = null
     private var done = false
     private var lastFireMs: Long? = null
 
     /** Feeds what the look is on now ([on], or null for nothing) at [timeMs]. */
     public fun update(on: Any?, timeMs: Long): State {
-        val dt = lastMs?.let { (timeMs - it).coerceAtLeast(0L) } ?: 0L
-        lastMs = timeMs
+        val dt = if (hasLastMs) (timeMs - lastMs).coerceAtLeast(0L) else 0L
+        lastMs = timeMs; hasLastMs = true
         if (on == null) {
             val since = offSinceMs ?: timeMs.also { offSinceMs = it }
             if (key != null && timeMs - since < config.graceMs) return State(key, progress())
             clear()
-            return State()
+            return NOTHING
         }
         // Back from a look away within the grace: the time away does not count.
         val returning = offSinceMs != null
@@ -94,7 +96,7 @@ public class DwellTimer(private val config: DwellConfig = DwellConfig()) {
     /** Drops the dwell in progress (the cool-down still runs). */
     public fun reset() {
         clear()
-        lastMs = null
+        hasLastMs = false
         offSinceMs = null
     }
 
@@ -108,6 +110,11 @@ public class DwellTimer(private val config: DwellConfig = DwellConfig()) {
 
     private fun progress(): Float =
         if (done) 1f else if (config.dwellMs <= 0L) 0f else (accumulatedMs.toFloat() / config.dwellMs).coerceIn(0f, 1f)
+
+    private companion object {
+        /** The result with nothing looked at (immutable, so one instance serves every frame). */
+        val NOTHING = State()
+    }
 }
 
 /**
@@ -141,7 +148,7 @@ public data class DwellResult(
  */
 public class HeadGazeDwell(private val config: DwellConfig = DwellConfig()) {
     private val timer = DwellTimer(config)
-    private var layout: List<List<PokeButton>> = emptyList()
+    private val layout = TargetLayout()
     private var current: Pair<Int, Int>? = null
 
     /** Feeds the [head] pose (ActivitySpace, or null when unknown), the [targets] and the time. */
@@ -150,9 +157,8 @@ public class HeadGazeDwell(private val config: DwellConfig = DwellConfig()) {
 
     /** Feeds a gaze [ray] (unit direction, or null), the [targets] and the time. */
     public fun update(ray: Ray3?, targets: List<FarTarget>, timeMs: Long): DwellResult {
-        val buttons = targets.map { it.buttons }
-        if (buttons != layout) { layout = buttons; timer.reset(); current = null }
-        val idle = targets.map { t -> PokeResult(List(t.buttons.size) { PressVisual.IDLE }) }
+        if (layout.update(targets)) { timer.reset(); current = null }
+        val idle = layout.idle
         val hit = ray?.let { FarPointer.hitTest(it, targets, config.maxDistanceM) }
         var on = hit?.button?.takeIf { targets[hit.target].buttons[it].enabled }?.let { hit.target to it }
         // Sticky: the button already dwelt on keeps the look while the ray is within the hit radius of its edge.
