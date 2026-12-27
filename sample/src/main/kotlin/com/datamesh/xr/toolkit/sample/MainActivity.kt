@@ -61,6 +61,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_replay) { ReplayDemo(it) },
     SampleTab(R.string.tab_solvers, device = { m, d -> DeviceSolvers(d, m) }) { SolversDemo(it) },
     SampleTab(R.string.tab_own_controls) { OwnControlsDemo(it) },
+    SampleTab(R.string.tab_lists) { ListsDemo(it) },
 )
 
 /**

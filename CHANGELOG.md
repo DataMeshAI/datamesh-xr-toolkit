@@ -57,6 +57,14 @@ Before 1.0, minor versions may contain breaking API changes.
 - **sample**
   - An **Own controls** tab (appended): app-drawn controls and a toolkit button fed by one `InteractionRegistry`, with a
     scripted fingertip, hand ray and spoken command. The Controls and Gallery screens now use the state overloads.
+- **toolkit-ui**
+  - `XrToggleCollection` (segmented or radio, single selection, optional none) with `XrToggleLayout` and the pure
+    `XrToggleSelection`; it takes one `InteractionState` per item. TalkBack: a selectable group of radio buttons.
+  - Flick scrolling: the pure `FlickScroller` / `FlickConfig` (release velocity, exponential decay, overscroll) and
+    `rememberXrFlick` / `XrFlickState` / `Modifier.xrFlickOverscroll`, driving a list's `LazyListState` from poke or
+    far-pinch drags. See docs/controls.md.
+- **sample**
+  - A Lists tab that plays a loop: a simulated ray selecting segments, and a simulated drag flicking a list.
 
 ### Changed
 

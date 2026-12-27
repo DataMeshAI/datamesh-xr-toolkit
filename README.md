@@ -156,6 +156,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
 | `XrAppBar` | An object's app bar under its bounds: Adjust / Done shows the bounds handles, optional Remove ([manipulation](docs/manipulation.md)) |
+| `XrToggleCollection`, `rememberXrFlick` | One choice from several (segmented or radio) and flick scrolling of lists by poke or far pinch ([controls](docs/controls.md)) |
 | `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
 | `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
 | Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
