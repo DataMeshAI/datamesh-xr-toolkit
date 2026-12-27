@@ -766,6 +766,7 @@ public final class com/datamesh/xr/toolkit/interaction/Interactor {
 
 public final class com/datamesh/xr/toolkit/interaction/InteractorKind : java/lang/Enum {
 	public static final field FAR_RAY Lcom/datamesh/xr/toolkit/interaction/InteractorKind;
+	public static final field FOCUS Lcom/datamesh/xr/toolkit/interaction/InteractorKind;
 	public static final field GAZE_DWELL Lcom/datamesh/xr/toolkit/interaction/InteractorKind;
 	public static final field POKE Lcom/datamesh/xr/toolkit/interaction/InteractorKind;
 	public static final field TOUCH Lcom/datamesh/xr/toolkit/interaction/InteractorKind;

@@ -45,14 +45,23 @@ internal fun XrTheme.controlLook(checked: Boolean): ControlLook {
 /** An outline [width] scaled by the theme's `button.edgeScale` (thicker in the high-contrast preset). */
 internal fun XrTheme.edge(width: Dp): Dp = width * button.edgeScale
 
-/** [visual], overridden by a touch or system-pointer press on [interaction]; IDLE when disabled. */
+/**
+ * [visual], overridden by a touch or system-pointer press on [interaction]; IDLE when disabled; fully hovered when
+ * [focused] (see [focusedOf]) and otherwise idle.
+ */
 @Composable
-internal fun controlVisual(visual: PressVisual, interaction: MutableInteractionSource, enabled: Boolean, dragging: Boolean = false): PressVisual {
+internal fun controlVisual(
+    visual: PressVisual,
+    interaction: MutableInteractionSource,
+    enabled: Boolean,
+    dragging: Boolean = false,
+    focused: Boolean = false,
+): PressVisual {
     val touched by interaction.collectIsPressedAsState()
     return when {
         !enabled -> PressVisual.IDLE
         touched || dragging -> PressVisual(PressPhase.PRESSED, 1f, 1f)
-        else -> visual
+        else -> visual.withFocus(focused)
     }
 }
 

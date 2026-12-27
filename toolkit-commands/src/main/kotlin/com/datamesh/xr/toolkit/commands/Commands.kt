@@ -35,7 +35,9 @@ public enum class CommandStyle {
  * @property icon an optional icon, drawn above or beside the label.
  * @property style how the button is drawn.
  * @property enabled whether the command can be run.
- * @property heard whether the speech recognizer just heard it (or it has focus): drawn highlighted for a moment.
+ * @property heard whether the speech recognizer just heard it: drawn highlighted for a moment. Keyboard, D-pad and
+ *   touchpad focus does not need it: the toolkit's buttons show their own focus (an `InteractionState` hovered by
+ *   `InteractorKind.FOCUS`), so apps need not set this for focus.
  * @property onClick runs the command.
  */
 public data class XrCommand(

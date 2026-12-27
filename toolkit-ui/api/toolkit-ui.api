@@ -321,6 +321,10 @@ public final class com/datamesh/xr/toolkit/ui/FlickScroller {
 	public final fun stop ()V
 }
 
+public final class com/datamesh/xr/toolkit/ui/FocusKt {
+	public static final fun xrFocusState (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
+}
+
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
 	public static final fun xrGlass-M0xzIa8 (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;F)Landroidx/compose/ui/Modifier;
 	public static synthetic fun xrGlass-M0xzIa8$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;

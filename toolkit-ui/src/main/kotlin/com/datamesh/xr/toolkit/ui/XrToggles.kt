@@ -79,7 +79,8 @@ public fun XrToggleButton(
     val colors = theme.colors
     val look = theme.controlLook(checked)
     val interaction = remember { MutableInteractionSource() }
-    val v = controlVisual(visual, interaction, enabled)
+    val focused = focusedOf(interaction, enabled)
+    val v = controlVisual(visual, interaction, enabled, focused = focused)
     val glow = glowOf(v)
     val depth = depthOf(v)
     val faceShape = theme.shapes.button
@@ -93,6 +94,7 @@ public fun XrToggleButton(
         Box(
             Modifier.size(size)
                 .proximityGlow(glow, colors.nearGlow, theme.button.ring, theme.shapes.buttonRing.topStart)
+                .focusRing(focused, colors.accent, theme.button.ring, theme.shapes.buttonRing.topStart)
                 .padding(theme.button.ring),
         ) {
             val sink = 1f - depth * (theme.button.pressDepth / theme.button.size)
@@ -246,13 +248,15 @@ private fun ToggleRow(
 ) {
     val theme = LocalXrTheme.current
     val interaction = remember { MutableInteractionSource() }
-    val v = controlVisual(visual, interaction, enabled)
+    val focused = focusedOf(interaction, enabled)
+    val v = controlVisual(visual, interaction, enabled, focused = focused)
     val glow = glowOf(v)
     Row(
         modifier.xrMinTargetSize()
             .graphicsLayer { alpha = if (enabled) 1f else theme.button.disabledAlpha }
             .toggleable(checked, interaction, indication = null, enabled = enabled, role = role, onValueChange = onCheckedChange)
             .proximityGlow(glow, theme.colors.nearGlow, theme.button.ring, RowCorner)
+            .focusRing(focused, theme.colors.accent, theme.button.ring, RowCorner)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (glyphFirst) Arrangement.spacedBy(12.dp) else Arrangement.SpaceBetween,
