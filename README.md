@@ -123,7 +123,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 | Module | What it contains | Depends on |
 |---|---|---|
 | [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), a [pinch-drag stick, tracking grace and poke-or-pinch buttons](docs/core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`, `HoldToConfirm`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles, constraints) | core |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, solver chain, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles, constraints) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
@@ -246,7 +246,8 @@ Tabs, with the index that `--ei tab N` takes:
 - **8 Replay**: a bundled text recording (palm up, then a poke) read from the sample's assets and replayed on loop by a
   `RecordedHandSource` through the hand menu; adb commands record and replay your own takes
   ([recording](docs/recording.md)).
-- **9 Solvers**: constant view size, the directional arrow, surface magnetism and a dwell ring on simulated heads.
+- **9 Solvers**: constant view size, the directional arrow, surface magnetism and a dwell ring on simulated heads,
+  and a Chained view (follow, snap to a wall, face the user).
 - **10 Own controls**: controls the app draws itself, fed by an `InteractionRegistry` from a fingertip, a hand ray and
   a spoken command; say or type a control's name and `VoiceCommands.reportHeardTo` lights its heard state.
 - **11 Lists**: a toggle collection selected by a simulated ray, and a list flicked by a simulated drag.

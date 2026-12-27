@@ -16,6 +16,12 @@ Before 1.0, minor versions may contain breaking API changes.
     `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
     `ManipulationMath.applyConstraints` for running a list yourself. See
     [manipulation](docs/manipulation.md#constraints).
+  - Solver chaining: `SolverChain(steps, halfLifeMs = 80)` runs `PoseStep`s in order on a `SolverFrame(head, nowMs)`
+    and smooths once at the end. Built-in steps (`PoseSteps`): `followTarget(config)`, `fixedDistance(distanceM)`,
+    `faceUser(yawOnly)` and `surface(anchors, config)`; `a then b` composes two steps. The existing solvers are
+    unchanged. See [solvers](docs/solvers.md#solver-chain).
+- **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
+  `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
 
 ## [0.4.0] - 2026-12-27
 
