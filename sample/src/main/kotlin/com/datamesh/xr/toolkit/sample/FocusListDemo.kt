@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
@@ -39,14 +41,17 @@ import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.XrFocusList
+import com.datamesh.xr.toolkit.ui.XrFocusRow
 import com.datamesh.xr.toolkit.ui.xrGlass
 
 /** The length of the self-playing key script, milliseconds. */
-private const val FocusLoopMs = 8_000L
+private const val FocusLoopMs = 14_000L
 
 /**
- * The scripted keys: (ms into the loop, key code). From the first command: down, down, confirm (runs the third), down
- * (skips the disabled fourth), then up three times back to the first.
+ * The scripted keys: (ms into the loop, key code). From the list's first command: down, down, confirm (runs the third),
+ * down (skips the disabled fourth), then up three times back to the first; up again (past the list's start: the screen
+ * moves focus to the row above, on its first command), right, right, confirm (runs the row's third), right (past the
+ * row's end: nothing beyond, so focus stays), and down (back to the list, on the command it kept).
  */
 private val FocusScript = listOf(
     1_000L to KeyEvent.KEYCODE_DPAD_DOWN,
@@ -56,12 +61,20 @@ private val FocusScript = listOf(
     5_000L to KeyEvent.KEYCODE_DPAD_UP,
     6_000L to KeyEvent.KEYCODE_DPAD_UP,
     7_000L to KeyEvent.KEYCODE_DPAD_UP,
+    8_000L to KeyEvent.KEYCODE_DPAD_UP,
+    9_000L to KeyEvent.KEYCODE_DPAD_RIGHT,
+    10_000L to KeyEvent.KEYCODE_DPAD_RIGHT,
+    11_000L to KeyEvent.KEYCODE_DPAD_CENTER,
+    12_000L to KeyEvent.KEYCODE_DPAD_RIGHT,
+    13_000L to KeyEvent.KEYCODE_DPAD_DOWN,
 )
 
 /**
  * The focus-list presenter ([XrFocusList]) as a monocular display would use it: [PresenterPolicy.decide] with
  * `focusOnly` picks it, and a scripted D-pad moves focus and runs a command, as real keys would (the script sends key
- * events to the window). Stop the script to drive it with a keyboard, D-pad or touchpad.
+ * events to the window). Above it, a row of step commands ([XrFocusRow] with `requestFocus = false`, so the list keeps
+ * the first focus): up from the list's first command moves to it. Stop the script to drive it with a keyboard, D-pad
+ * or touchpad.
  *
  * @param onRun called with the label of each command that runs (the screenshot test counts them).
  */
@@ -78,6 +91,11 @@ fun FocusListDemo(modifier: Modifier = Modifier, onRun: (String) -> Unit = {}) {
         c(stringResource(R.string.cmd_edit), Icons.Rounded.Edit, CommandStyle.TONAL),
         c(stringResource(R.string.cmd_disabled), Icons.Rounded.Warning, CommandStyle.TONAL, enabled = false),
         c(stringResource(R.string.cmd_back), Icons.Rounded.Close, CommandStyle.TEXT),
+    )
+    val stepCommands = listOf(
+        c(stringResource(R.string.focus_row_previous), Icons.AutoMirrored.Rounded.KeyboardArrowLeft, CommandStyle.TONAL),
+        c(stringResource(R.string.focus_row_repeat), Icons.Rounded.Refresh, CommandStyle.TONAL),
+        c(stringResource(R.string.focus_row_next), Icons.AutoMirrored.Rounded.KeyboardArrowRight, CommandStyle.TONAL),
     )
     val presenter = PresenterPolicy.decide(MenuMode.DEFAULT, HandAvailability.UNSUPPORTED, handSeen = false, sinceModeMs = 0L,
         dockRequested = false, focusOnly = true).presenter
@@ -112,6 +130,9 @@ fun FocusListDemo(modifier: Modifier = Modifier, onRun: (String) -> Unit = {}) {
         Text(ran?.let { stringResource(R.string.focus_list_ran, it) } ?: "", style = XrType.Body, color = XrThemes.Additive.colors.textHi)
         XrThemeProvider(XrThemes.DisplayGlasses) {
             val theme = LocalXrTheme.current
+            Text(stringResource(R.string.focus_row_intro), style = XrType.Meta, color = XrThemes.Additive.colors.meta)
+            XrFocusRow(stepCommands, Modifier.width(440.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(12.dp),
+                requestFocus = false)
             XrFocusList(commands, Modifier.width(320.dp).xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(12.dp))
         }
     }

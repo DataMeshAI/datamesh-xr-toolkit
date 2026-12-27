@@ -113,7 +113,8 @@ renders `focus-<preset>.png`.
 
 The one exception to "nothing asks for focus" is `XrFocusList`, the presenter for screens driven only by a touchpad
 or D-pad: it takes focus as soon as it appears (in touch mode too) and shows it on its initial command. See
-[commands](commands.md#focus-list).
+[commands](commands.md#focus-list). `XrFocusRow`, its horizontal layout, does the same unless it is given
+`requestFocus = false` ([focus row](commands.md#focus-row)).
 
 ## Labels are voice phrases
 

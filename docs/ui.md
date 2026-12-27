@@ -39,6 +39,7 @@ Each of these (except the dialog) also has an `InteractionState` overload that d
 | `XrPageDots(page, count, stateDescription)` | A page indicator; `stateDescription` ("Page 2 of 5") is what TalkBack reads |
 | `CommandDock(commands, cardWidth)` | The fixed dock presenter, in the current theme (the Additive look by default) |
 | `XrFocusList(commands, modifier, initialFocus)` / `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` | The focus-list presenter: a vertical list that takes focus on its own; D-pad up and down move, Enter or the D-pad centre runs. The slot form draws the items yourself; see [commands](commands.md#focus-list) |
+| `XrFocusRow(commands, modifier, initialFocus, requestFocus)` / `XrFocusRow(...) { command, focused, modifier -> }` | The focus list as a row of equal-width commands: D-pad left and right move, up and down are left to the screen. `requestFocus = false` leaves the first focus to another control; the slot runs in a `RowScope`. See [commands](commands.md#focus-row) |
 | `Modifier.xrGlass(fill, shape, colors, edgeWidth)` / `Modifier.glass(color)` | The luminous-edge surface |
 | `Modifier.xrScrim(colors)` | The theme's caption scrim behind text with no plate under it (Passthrough only; a no-op elsewhere), see [themes](themes.md) |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |

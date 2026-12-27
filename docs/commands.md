@@ -72,7 +72,36 @@ XrFocusList(commands, initialFocus = 0) { command, focused, modifier ->
 }
 ```
 
-The sample's Focus list tab plays a scripted D-pad on it; `FocusListShotTest` renders `focus-list-<preset>.png`.
+The sample's Focus list tab plays a scripted D-pad on it and on a focus row above it; `FocusListShotTest` renders
+`focus-list-<preset>.png` and the demo, `FocusRowShotTest` renders `focus-row-<preset>.png`.
+
+### Focus row
+
+`XrFocusRow` is the horizontal layout of the same presenter, for a row of commands under a card or a step (no new
+`Presenter` constant). The rules are the list's, turned on their side:
+
+- D-pad left and right move focus between the enabled commands, skipping disabled ones; in a right-to-left layout they
+  are mirrored, so the key moves the way it points. At either end the key is left to the screen.
+- Up and down are always left to the screen, so focus can move off the row to the controls above and below it.
+- The confirm key runs the focused command once per press; touch and the system pointer run any enabled command.
+- The row remembers the focused command while focus is elsewhere, and does not scroll: the default items share its
+  width equally.
+
+Two parameters differ from `XrFocusList`:
+
+- `requestFocus` (default true): whether the row asks for focus when it first appears. Pass false when another control
+  on the screen should have the first focus, such as a text field or a list above the row; the row then takes focus
+  when the user moves to it. To ask for focus again when the row's content changes (a new step), wrap it in `key`.
+- The slot runs in a `RowScope`, so an item can take `Modifier.weight(1f)` for equal widths.
+
+```kotlin
+key(step.id) {
+    XrFocusRow(step.commands, Modifier.fillMaxWidth(), requestFocus = false) { command, focused, modifier ->
+        MyButton(command.label, highlighted = focused, enabled = command.enabled, onClick = command.onClick,
+            modifier = modifier.weight(1f))
+    }
+}
+```
 
 ## HandMenuEngine
 
