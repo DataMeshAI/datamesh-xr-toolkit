@@ -33,6 +33,8 @@ python3 scripts/check-snippets.py                                            # t
   change is meant to alter them; say which ones changed, and why, in the pull request.
 - **Pure logic** (recognizers, solvers, state machines) is plain Kotlin with no Android types. Time is a
   caller-supplied millisecond timestamp, never a wall clock, so tests step a virtual clock.
+- **Per-frame code** uses index loops (no `map`, `filter`, `any {}` or iterators) and no new collections per frame.
+  A new per-frame API adds an allocation budget test ([performance](docs/performance.md#writing-a-budget-test)).
 - **Simulated hands** drive end-to-end tests without a headset: see [docs/sim.md](docs/sim.md) and
   [docs/recording.md](docs/recording.md#in-unit-tests).
 
@@ -83,6 +85,7 @@ Run these before the full CI line; they take seconds to a minute:
 | One page per module or topic | [docs/](docs/) |
 | Step-by-step tutorials | [docs/tutorials/](docs/tutorials/README.md) |
 | Release notes | [CHANGELOG.md](CHANGELOG.md) |
+| Allocation budgets, baseline, recomposition counts | [docs/performance.md](docs/performance.md) |
 | Releasing (maintainers) | [docs/releasing.md](docs/releasing.md) |
 | Demos of every feature, screenshot tests | `sample/` |
 | Starter template for new apps | [templates/starter/](templates/starter/README.md) |

@@ -43,6 +43,11 @@ Before 1.0, minor versions may contain breaking API changes.
   commands recorded to the text format and replayed through a fresh hand menu engine).
 - **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch.
 
+### Added
+
+- **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
+  and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose

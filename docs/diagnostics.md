@@ -43,3 +43,7 @@ its state description is `labels.expanded` or `labels.collapsed`. It meets the 4
 
 The **Diagnostics** switch next to Simulated / Device draws the panel in the top-right corner of every tab
 (`SampleDiagnosticsOverlay`); tap the panel to collapse it to the frame rate.
+
+## See also
+
+[Performance](performance.md): the allocation budgets of the toolkit's per-frame paths and how to measure on a device.

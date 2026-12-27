@@ -196,7 +196,7 @@ commands, content on a wall, simulated hands and replay; and for Godot, a button
 | `XrHandCoach` | An animated hand looping a gesture (palm up, pinch, poke) with your hint, shown on first use or after idle by `HandCoachPolicy` ([hand coach](docs/hand-coach.md)) |
 | `XrSayIt`, `XrHeardChip` | See-it-Say-it: the voice phrase above a hovered control; a chip confirming a heard command ([voice feedback](docs/voice-feedback.md)) |
 | `XrSoundPlayer`, `XrAudioFeedback` | Hover, press, release and toggle sounds synthesised at runtime, plain or spatial ([audio](docs/audio.md)) |
-| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay ([diagnostics](docs/diagnostics.md)) |
+| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay ([diagnostics](docs/diagnostics.md)); allocation budgets in [performance](docs/performance.md) |
 | `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
 | `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
 | `XrThemes.DisplayGlasses` | A display-glasses preset: opaque dark surfaces on transparent black, no outline; see [themes](docs/themes.md) |
