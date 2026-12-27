@@ -3,7 +3,6 @@
 
 #nullable enable
 using System;
-using System.Collections.Generic;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using Godot;
@@ -80,7 +79,7 @@ public partial class XrHandSource : Node, IHandSource
     {
         if (XRServer.GetTracker(side == HandSide.Left ? LeftName : RightName) is not XRHandTracker t) return null;
         bool tracked = t.HasTrackingData;
-        var joints = new Dictionary<HandJoint, Pose3>();
+        var joints = new HandJointMap();
         if (tracked)
         {
             const XRHandTracker.HandJointFlags present = XRHandTracker.HandJointFlags.PositionValid | XRHandTracker.HandJointFlags.PositionTracked;
@@ -92,7 +91,7 @@ public partial class XrHandSource : Node, IHandSource
                 if ((flags & present) != present) continue;
                 Transform3D local = t.GetHandJointTransform(joint);
                 if ((flags & XRHandTracker.HandJointFlags.OrientationValid) == 0) local.Basis = Basis.Identity;
-                joints[(HandJoint)i] = (world * local).ToXr();
+                joints.Set((HandJoint)i, (world * local).ToXr());
             }
         }
         return new HandFrame(side, tracked, joints);
