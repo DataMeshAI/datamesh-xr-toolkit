@@ -9,18 +9,20 @@ While a pointer hovers a control, a small label above it names the phrase that r
 commands by looking around.
 
 ```kotlin
-val hovered = visual.phase != PressPhase.IDLE   // poke NEAR or a far ray on the button
-XrSayIt(stringResource(R.string.say_x, command.label), showHint = hovered) {
-    PressableButton(command, visual)
+// state: the button's InteractionState, for example from PokeResult.toInteractionStates(Interactor(POKE, RIGHT))
+XrSayIt(stringResource(R.string.say_x, command.label), state) {
+    PressableButton(command, state.toPressVisual())
 }
 ```
+
+The `InteractionState` overload shows the hint while `state.showsSayItHint()`: hovered by `POKE` or `FAR_RAY` and not
+disabled. With no state at hand, pass a Boolean: `XrSayIt(text, showHint = hovered) { ... }`.
 
 - `XrSayIt` wraps any control without changing it. The hint floats centred above the control (`gap`, 6 dp) and takes
   no layout space, so it never moves the layout; it fades in and out.
 - The whole text is yours: the toolkit ships no "Say" string. `XrSayItHint(text)` is the label alone, for your own
   layouts.
-- Show it for pointer hover (poke or far ray), not for touch or gaze-and-pinch from the system pointer, where nothing
-  hovers.
+- It is for pointer hover (poke or far ray), not touch, gaze dwell or voice.
 
 ## The heard chip: `XrHeardChip`
 

@@ -479,7 +479,9 @@ public final class com/datamesh/xr/toolkit/ui/feedback/XrHeardChipKt {
 }
 
 public final class com/datamesh/xr/toolkit/ui/feedback/XrSayItKt {
+	public static final fun XrSayIt-hGBTI10 (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrSayIt-hGBTI10 (Ljava/lang/String;ZLandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrSayItHint (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun showsSayItHint (Lcom/datamesh/xr/toolkit/interaction/InteractionState;)Z
 }
 

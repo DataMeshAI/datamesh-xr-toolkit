@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.InteractorKind
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.xrGlass
@@ -46,6 +48,8 @@ public fun XrSayItHint(text: String, modifier: Modifier = Modifier) {
  * XrSayIt("Say 'Confirm'", showHint = hovered) { PressableButton(...) }
  * ```
  *
+ * With an [InteractionState], use the overload that takes it: it shows the hint by [showsSayItHint].
+ *
  * The control's own semantics are unchanged; the hint is plain text and is read by TalkBack only while shown.
  *
  * @param hint the hint text.
@@ -72,3 +76,27 @@ public fun XrSayIt(hint: String, showHint: Boolean, modifier: Modifier = Modifie
         }
     }
 }
+
+/**
+ * Whether a control in this state shows its See-it-Say-it hint: hovered by a poke fingertip or a far ray, and not
+ * disabled. Touch, gaze dwell and voice do not show it.
+ */
+public fun InteractionState.showsSayItHint(): Boolean =
+    !disabled && (hoveredBy(InteractorKind.POKE) || hoveredBy(InteractorKind.FAR_RAY))
+
+/**
+ * [XrSayIt] driven by the control's [state]: the hint shows while [showsSayItHint] is true.
+ *
+ * ```kotlin
+ * XrSayIt("Say 'Confirm'", state) { PressableButton(command, state.toPressVisual()) }
+ * ```
+ *
+ * @param hint the hint text.
+ * @param state the control's interaction state.
+ * @param modifier the wrapper's modifier.
+ * @param gap the space between the hint and the control.
+ * @param content the control.
+ */
+@Composable
+public fun XrSayIt(hint: String, state: InteractionState, modifier: Modifier = Modifier, gap: Dp = 6.dp, content: @Composable () -> Unit): Unit =
+    XrSayIt(hint, state.showsSayItHint(), modifier, gap, content)

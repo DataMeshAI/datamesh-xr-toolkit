@@ -20,7 +20,7 @@ Before 1.0, minor versions may contain breaking API changes.
     and an optional dismiss button; `HandCoachPolicy` and `HandCoachConfig` decide when it shows (first use, after
     idle, never again after N dismissals). See docs/hand-coach.md.
   - See-it-Say-it and the heard chip (`ui.feedback`): `XrSayIt` / `XrSayItHint` show your voice phrase above a
-    hovered control; `XrHeardChip` confirms a heard command and fades on `HeardChipTiming`. See docs/voice-feedback.md.
+    control hovered by poke or a far ray (a Boolean, or an `InteractionState` via `showsSayItHint`); `XrHeardChip` confirms a heard command and fades on `HeardChipTiming`. See docs/voice-feedback.md.
 - **sample**
   - A Feedback tab (appended): the hand coach, See-it-Say-it hints and the heard chip, played on a loop by a simulated
     hand and a scripted voice command.

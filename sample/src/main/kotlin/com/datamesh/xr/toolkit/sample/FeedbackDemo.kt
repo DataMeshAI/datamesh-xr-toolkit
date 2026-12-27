@@ -39,8 +39,10 @@ import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PokeResult
 import com.datamesh.xr.toolkit.input.PokeStateMachine
-import com.datamesh.xr.toolkit.input.PressPhase
-import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.Interactor
+import com.datamesh.xr.toolkit.interaction.InteractorKind
+import com.datamesh.xr.toolkit.interaction.toInteractionStates
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.RectDp
 import com.datamesh.xr.toolkit.math.Vec3
@@ -126,7 +128,8 @@ private const val FeedbackLoopMs = 14_000L
  * Feedback for new users, played by a simulated right hand over a near panel:
  *  - [XrHandCoach] shows on first use (a [HandCoachPolicy] decides), until the first press; later it comes back after a
  *    few seconds with no hand and no interaction (shortened here so the loop shows it).
- *  - [XrSayIt] shows "Say ..." above the button the fingertip hovers (poke NEAR), naming its voice command.
+ *  - [XrSayIt] shows "Say ..." above the button the fingertip hovers (its [InteractionState] is hovered by POKE),
+ *    naming its voice command.
  *  - [XrHeardChip] confirms a spoken command: the script hands a phrase to [VoiceCommands], which runs it and marks it
  *    heard.
  *
@@ -203,6 +206,8 @@ private fun FeedbackViewport(
 ) {
     val sayFormat = stringResource(R.string.feedback_say)
     val heardFormat = stringResource(R.string.feedback_heard)
+    // The poke result as interaction states: the right index fingertip hovers and presses.
+    val states = poke.toInteractionStates(Interactor(InteractorKind.POKE, HandSide.RIGHT))
     BoxWithConstraints(modifier.background(Color.Black)) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
@@ -210,9 +215,9 @@ private fun FeedbackViewport(
                 .xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors)) {
                 FeedbackPanel.rects.forEachIndexed { i, r ->
                     val c = commands.getOrNull(i) ?: return@forEachIndexed
-                    val visual = poke.visuals.getOrElse(i) { PressVisual.IDLE }
-                    XrSayIt(sayFormat.format(c.label), showHint = visual.phase != PressPhase.IDLE, Modifier.offset(r.left.dp, r.top.dp)) {
-                        PressableButton(c, visual, size = r.width.dp)
+                    val state = states.getOrElse(i) { InteractionState.IDLE }
+                    XrSayIt(sayFormat.format(c.label), state, Modifier.offset(r.left.dp, r.top.dp)) {
+                        PressableButton(c, state.toPressVisual(), size = r.width.dp)
                     }
                 }
             }
