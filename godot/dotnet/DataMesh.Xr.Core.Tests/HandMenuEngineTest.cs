@@ -28,9 +28,9 @@ public class HandMenuEngineTest
     private long now;
 
     /// <summary>A right hand with only its index tip at <paramref name="tip"/> (and the thumb 6 cm away: not pinching).</summary>
-    private static HandFrame Fingertip(Vec3 tip) => new(HandSide.Right, true, new Dictionary<HandJoint, Pose3>
+    private static HandFrame Fingertip(Vec3 tip, bool pinch = false) => new(HandSide.Right, true, new Dictionary<HandJoint, Pose3>
     {
-        [HandJoint.IndexTip] = new Pose3(tip), [HandJoint.ThumbTip] = new Pose3(tip + new Vec3(0.06f, 0f, 0f)),
+        [HandJoint.IndexTip] = new Pose3(tip), [HandJoint.ThumbTip] = new Pose3(tip + new Vec3(pinch ? 0.005f : 0.06f, 0f, 0f)),
     });
 
     private HandMenuEngine.HandMenuState Step(HandMenuEngine e, HandFrame? left, HandFrame? right = null)
@@ -205,6 +205,40 @@ public class HandMenuEngineTest
             if (s.Clicked is int c) clicks.Add(c);
         }
         Assert.Equal(new[] { 2 }, clicks);
+    }
+
+    [Fact]
+    public void APinchHeldThroughAPokeDoesNotPressAfterwards()
+    {
+        var e = new HandMenuEngine(farSelect: Far);
+        (Vec3 centre, Vec3 normal) = Button(Run(e, 900, palmUp), 0);
+        Run(e, 300, palmUp, Aiming(centre, false, Far.Ray));
+        Assert.Equal(PressPhase.Pressed, Run(e, 200, palmUp, Aiming(centre, true, Far.Ray)).Visuals[0].Phase);
+        // The pinching hand moves in close (poke wins): the far press is cancelled and the far ray is gone.
+        HandMenuEngine.HandMenuState close = Run(e, 300, palmUp, Fingertip(centre + normal * 0.04f, pinch: true));
+        Assert.Null(close.FarRay);
+        // Back out there, still pinching, then released: nothing is pressed or clicked.
+        HandMenuEngine.HandMenuState back = Run(e, 300, palmUp, Aiming(centre, true, Far.Ray));
+        Assert.NotEqual(PressPhase.Pressed, back.Visuals[0].Phase);
+        var clicks = new List<int>();
+        Run(e, 300, palmUp, Aiming(centre, false, Far.Ray), clicks);
+        Assert.Empty(clicks);
+    }
+
+    [Fact]
+    public void APinchHeldBeforeTheMenuAppearsDoesNotClick()
+    {
+        var e = new HandMenuEngine(farSelect: Far);
+        (Vec3 centre, _) = Button(Run(e, 900, palmUp), 1);
+        Run(e, 1500, null);
+        Run(e, 400, null, Aiming(centre, true, Far.Ray));
+        var states = new List<HandMenuEngine.HandMenuState>();
+        for (long end = now + 900; now < end;) states.Add(Step(e, palmUp, Aiming(centre, true, Far.Ray)));
+        Assert.True(states[^1].Shown);
+        Assert.DoesNotContain(states, s => s.Visuals.Any(v => v.Phase == PressPhase.Pressed));
+        var clicks = new List<int>();
+        Run(e, 300, palmUp, Aiming(centre, false, Far.Ray), clicks);
+        Assert.Empty(clicks);
     }
 
     [Fact]
