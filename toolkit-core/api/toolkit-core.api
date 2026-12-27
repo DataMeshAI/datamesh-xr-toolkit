@@ -79,6 +79,33 @@ public final class com/datamesh/xr/toolkit/input/DwellTimer$State {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/input/EyeGaze {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/input/EyeGaze;
+	public final fun pick (Lcom/datamesh/xr/toolkit/input/EyeGazeSource;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Ray3;
+	public final fun ray (Lcom/datamesh/xr/toolkit/input/EyeSample;Lcom/datamesh/xr/toolkit/input/EyeSample;)Lcom/datamesh/xr/toolkit/math/Ray3;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/input/EyeGazeSource {
+	public abstract fun gaze ()Lcom/datamesh/xr/toolkit/math/Ray3;
+	public abstract fun getAvailable ()Z
+}
+
+public final class com/datamesh/xr/toolkit/input/EyeSample {
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;ZZ)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;ZZ)Lcom/datamesh/xr/toolkit/input/EyeSample;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/EyeSample;Lcom/datamesh/xr/toolkit/math/Pose3;ZZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/EyeSample;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpen ()Z
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTracked ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/FarHit {
 	public fun <init> (ILjava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Vec3;F)V
 	public final fun component1 ()I
@@ -415,8 +442,12 @@ public final class com/datamesh/xr/toolkit/input/PalmUpRecognizer {
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PalmUpConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPinchSuppressM ()F
+	public final fun getSides ()Ljava/util/Set;
 	public final fun getState ()Lcom/datamesh/xr/toolkit/input/PalmUpState;
 	public final fun reset ()V
+	public final fun setPinchSuppressM (F)V
+	public final fun setSides (Ljava/util/Set;)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/input/PalmUpState;
 }
 

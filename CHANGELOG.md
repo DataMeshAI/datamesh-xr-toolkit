@@ -6,6 +6,41 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+Placement and anchoring aligned with Jetpack XR: the toolkit decides where, Jetpack XR anchors and renders. All API
+changes are additions.
+
+### Added
+
+- **toolkit-core**
+  - Eye gaze for dwell: `EyeGazeSource` (an interface: `available`, `gaze()`), `EyeSample`, `EyeGaze.ray` (two eyes
+    combined; closed or untracked eyes left out) and `EyeGaze.pick` (eye gaze when available, head gaze otherwise).
+    Feed the ray to `HeadGazeDwell.update(ray, ...)`; it is reported as `GAZE_DWELL`. No ARCore eye adapter yet. See
+    docs/dwell.md.
+  - `PalmUpRecognizer.sides` (which hands may show palm up) and `PalmUpRecognizer.pinchSuppressM` (a pinching palm does
+    not count, and a shown palm hides when its hand pinches; off by default).
+- **toolkit-solvers**
+  - `ArCoreWorldAnchors.anchorSpace(anchor)`: a SceneCore `AnchorSpace` on an anchor it made, to parent panels and 3D
+    entities to, so SceneCore keeps them on the anchor (no per-frame pose updates). On release the space's children
+    are moved to ActivitySpace where they are. `ArCoreWorldAnchors.arCoreAnchor(anchor)`
+    returns the ARCore anchor itself.
+  - `TapToPlace.anchor`: the anchor holding the placed content.
+- **toolkit-commands**
+  - `HandMenuEngine.menuSides` and `HandMenuEngine.pinchSuppressM`, to keep the hand menu clear of Android XR's system
+    palm-and-pinch gesture. Defaults unchanged. See docs/commands.md, "System gestures".
+- **Sample**
+  - Device mode, Placement: the placed card is a child of the anchor's Jetpack `AnchorSpace`, and the readout shows the
+    space's state and position. A **Surface panel** button shows a panel with SceneCore's anchorable
+    `MovableComponent` (walls and table tops) to drag onto a real surface.
+
+### Changed
+
+- **toolkit-solvers**: SceneCore is now an `api` dependency (`ArCoreWorldAnchors.anchorSpace` returns an
+  `AnchorSpace`). KDoc and docs of `SurfaceMagnetism`, `ConstantViewSize` and `FollowSolver` point to the Jetpack XR
+  equivalents and say when to use which.
+- **Docs**: placement.md has "Jetpack XR or the toolkit" and "Render on the Jetpack anchor"; commands.md describes the
+  system palm gesture and the options against it; dwell.md describes eye gaze. The README roadmap no longer says eye
+  tracking waits for a platform API: ARCore for Jetpack XR exposes it (permission and device support needed).
+
 ## [0.2.0] - 2026-12-27
 
 A shared interaction state for every control, hand recording and replay, head-gaze dwell, new solvers, object

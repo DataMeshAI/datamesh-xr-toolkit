@@ -58,6 +58,23 @@ public class HandMenuEngine(
     private val pokes = PokeStateMachine(poke)
     private val far: FarPointer? = farSelect?.let { FarPointer(it) }
     private var pose: Pose3? = null
+
+    /**
+     * The hands that may raise the menu (both by default); see [PalmUpRecognizer.sides]. Limiting the menu to one hand
+     * lowers the chance of clashing with the system's palm gesture on the other hand.
+     */
+    public var menuSides: Set<HandSide>
+        get() = palm.sides
+        set(value) { palm.sides = value }
+
+    /**
+     * Hides the menu while its hand pinches, and does not show it for a pinching hand, when above 0 (metres between
+     * thumb and index tips; off by default); see [PalmUpRecognizer.pinchSuppressM]. Android XR's system gesture is a
+     * palm toward the user plus a pinch.
+     */
+    public var pinchSuppressM: Float
+        get() = palm.pinchSuppressM
+        set(value) { palm.pinchSuppressM = value }
     private var lastMs = 0L
 
     /**

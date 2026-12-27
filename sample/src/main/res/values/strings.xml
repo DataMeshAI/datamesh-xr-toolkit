@@ -173,6 +173,10 @@
     <string name="device_confirm">Confirm</string>
     <string name="device_cancel">Cancel</string>
     <string name="device_clear">Clear</string>
+    <string name="device_surface_panel">Surface panel</string>
+    <string name="device_surface_panel_hide">Hide surface panel</string>
+    <string name="surface_panel_title">Drag me onto a wall or a table</string>
+    <string name="surface_panel_body">Grab this panel with the system\'s move gesture and drop it near a wall or a table top: Jetpack XR anchors it there (SceneCore\'s anchorable MovableComponent).</string>
     <string name="device_pin">Pin menu</string>
     <string name="device_unpin">Unpin menu</string>
     <string name="device_preview">Preview: pinch to confirm</string>
@@ -214,6 +218,7 @@
     <string name="ro_floor">floor or table</string>
     <string name="ro_wall">wall</string>
     <string name="ro_anchor">Anchor: %1$s</string>
+    <string name="ro_anchor_space">Jetpack AnchorSpace: %1$s at %2$s (the card is its child)</string>
     <string name="ro_anchor_tracking">%1$s, at %2$s</string>
     <string name="ro_anchor_lost">%1$s for %2$.1f s, holding the last pose</string>
 

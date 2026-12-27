@@ -15,6 +15,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotSame
 import org.junit.Test
 
 /** The tap-to-place state machine, preview poses and the world lock. */
@@ -28,6 +30,24 @@ class TapToPlaceTest {
     }
 
     private fun towards(p: Vec3) = Ray3.of(eye, p - eye)
+
+    @Test fun theAnchorIsExposedForJetpackRendering() {
+        val tap = TapToPlace(InMemoryWorldAnchors(listOf(floor)))
+        assertNull(tap.anchor)
+        tap.start(); tap.aim(towards(Vec3(0f, 0f, -2f))); tap.confirm(0)
+        val first = tap.anchor!!
+        assertEquals(AnchorTracking.TRACKING, first.state.value.tracking)
+        // Placing again keeps the old anchor until the next confirm, which releases it.
+        tap.start(); tap.aim(towards(Vec3(1f, 0f, -2f)))
+        assertSame(first, tap.anchor)
+        tap.confirm(10)
+        assertNotSame(first, tap.anchor)
+        assertEquals(AnchorTracking.STOPPED, first.state.value.tracking)
+        val second = tap.anchor!!
+        tap.clear()
+        assertNull(tap.anchor)
+        assertEquals(AnchorTracking.STOPPED, second.state.value.tracking)
+    }
 
     @Test fun previewOnTheFloorStandsUprightFacingTheOrigin() {
         val anchors = InMemoryWorldAnchors(listOf(floor))

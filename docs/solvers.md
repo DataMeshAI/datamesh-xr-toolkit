@@ -19,6 +19,10 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `DirectionalIndicator(DirectionalIndicatorConfig)` | Whether a target is out of view (with hysteresis), where on the view edge an arrow goes and which way it points. `DirectionalIndicatorConfig(halfFovHorizontalDeg = 30, halfFovVerticalDeg = 20, hysteresisDeg = 3, edgeInset = 0.1)`. Draw it with `XrDirectionalArrow` (toolkit-ui) |
 | `SurfaceMagnetism(anchors, SurfaceMagnetismConfig)` | Snaps content onto the surface a ray meets, every frame, with an offset, an orientation (`AUTO`, `FACE_USER`, `KEEP_UPRIGHT`, `ALIGN_TO_SURFACE`) and smoothing. `SurfaceMagnetismConfig(surfaceOffsetM = 0.01, maxDistanceM = 8, missDistanceM = null, halfLifeMs = 60)` |
 
+Follow: Compose for XR has a follow of its own, `Subspace(follow = FollowTarget...)` (it replaces the deprecated
+`FollowingSubspace`), still marked `ExperimentalFollowingSubspaceApi` in compose 1.0. `FollowSolver` stays the toolkit's
+follow, pure and testable; delegating to Jetpack's is on the roadmap for when that API is stable.
+
 Anchors (`com.datamesh.xr.toolkit.anchors`, same module): the `WorldAnchors` interface with `InMemoryWorldAnchors`
 (tests, no XR session) and `ArCoreWorldAnchors` (ARCore for Jetpack XR). See [placement](placement.md).
 
@@ -42,6 +46,10 @@ val size = ConstantViewSize(ConstantViewSizeConfig(referenceDistanceM = Constant
 // Every frame:
 entity.setScale(size.update(head.position, entity.position, nowMs))
 ```
+
+For panels the system moves, Jetpack XR scales them itself: SceneCore's `MovableComponent.createSystemMovable(session,
+scaleInZ = true)`, and Compose for XR's anchorable panels scale with distance on their own. Use `ConstantViewSize` for 3D
+entities, custom-drawn content and content your app moves.
 
 ## Directional indicator
 
@@ -80,6 +88,11 @@ The content sits `surfaceOffsetM` off the surface on the side the ray came from,
 
 With no hit within `maxDistanceM`, the content stays where it was (`missDistanceM = null`) or floats that far along
 the ray. It makes no anchors: to fix content where it is, use `TapToPlace` or `WorldAnchors.create`.
+
+For a panel on a real wall or table, prefer Jetpack XR's anchorable placement (SceneCore
+`MovableComponent.createAnchorable` with `AnchorPlacement.createForPlanes`): the wearer drags the panel with the system
+gesture and the system snaps and anchors it. `SurfaceMagnetism` is for 3D entities, custom-drawn content and content
+that slides over surfaces after a ray. See [placement](placement.md#jetpack-xr-or-the-toolkit).
 
 ```kotlin
 val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(orientation = MagnetismOrientation.ALIGN_TO_SURFACE))

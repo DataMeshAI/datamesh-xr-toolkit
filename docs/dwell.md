@@ -1,8 +1,9 @@
 # Head-gaze dwell
 
 Look at a button and keep looking: a ring fills, and the button selects. Hands-free selection for when the hands are
-busy or not tracked. The gaze is the head's forward ray (`HeadPose`); the toolkit uses no eye-tracking API. Package
-`com.datamesh.xr.toolkit.input` (toolkit-core), with the ring in toolkit-ui.
+busy or not tracked. The gaze is the head's forward ray (`HeadPose`) by default, or the eyes' gaze from an
+[`EyeGazeSource`](#eye-gaze) where the device has eye tracking. Package `com.datamesh.xr.toolkit.input` (toolkit-core),
+with the ring in toolkit-ui.
 
 ## DwellTimer
 
@@ -48,6 +49,31 @@ if (result.dwelling == 0 to i) XrDwellRing(result.progress)
 
 The defaults are starting points to tune on a device. Dwell selects whatever is looked at long enough, so keep it for
 targets where an accidental selection is harmless or can be undone, or ask for a confirmation.
+
+## Eye gaze
+
+ARCore for Jetpack XR 1.0 exposes the eyes: `Eye.left(session)` and `Eye.right(session)`, each with a state of
+`isOpen`, `pose` and `trackingState`, once the session is configured with `Config.eyeTracking` (`FINE_TRACKING` or
+`COARSE_TRACKING`) and the app holds `android.permission.EYE_TRACKING_FINE` (or `_COARSE`). Only devices with eye
+tracking support it.
+
+The toolkit takes eye gaze through a small interface and keeps the dwell logic unchanged:
+
+- `EyeGazeSource`: `available` (permission, device support, session configured) and `gaze()`, the current gaze ray
+  in ActivitySpace or null. An implementation reports `available = false` instead of failing.
+- `EyeSample(pose, open, tracked)` and `EyeGaze.ray(left, right)`: the combined gaze from the midpoint of the usable
+  eyes along their mean -Z; closed or untracked eyes are left out.
+- `EyeGaze.pick(source, head)`: the eyes' ray when the source is available and has one this frame, else the head's.
+
+```kotlin
+// Every frame: eye gaze where available, head gaze otherwise. Reported as GAZE_DWELL either way.
+val result = dwell.update(EyeGaze.pick(eyes, frame.head), targets, frame.timeMs)
+```
+
+The toolkit does not ship an ARCore eye adapter yet: the reference space of `Eye.State.pose` and the gaze axis need
+checking on a device with eye tracking first. An app can implement `EyeGazeSource` over `Eye` itself (convert the
+poses to ActivitySpace as `ArCoreHandSource` does and pass them to `EyeGaze.ray`). Eye gaze is jittery at the edge of
+a button; keep `DwellConfig.graceMs` and `hitRadiusM`, and consider a longer `dwellMs`, so a glance does not select.
 
 ## As an interaction state source
 

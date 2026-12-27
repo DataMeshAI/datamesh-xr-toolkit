@@ -17,6 +17,8 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Ray
 import androidx.xr.runtime.math.Vector3
+import androidx.xr.scenecore.AnchorSpace
+import androidx.xr.scenecore.Space
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
@@ -39,6 +41,12 @@ import kotlinx.coroutines.launch
  * Hit tests only see planes, so turn plane tracking on first ([enablePlaneTracking], or your own session
  * configuration). Call from the main thread.
  *
+ * Rendering on the anchor: [anchorSpace] gives the SceneCore `AnchorSpace` of an anchor made here. Parent a panel or
+ * a 3D entity to it and SceneCore keeps it on the anchor, so the app does not set its pose every frame from
+ * [com.datamesh.xr.toolkit.solvers.WorldLock]. [arCoreAnchor] gives the ARCore anchor itself, for APIs that take one
+ * (for example Compose for XR's anchor follow target). The toolkit still decides *where* (hit tests,
+ * [com.datamesh.xr.toolkit.solvers.TapToPlace]); Jetpack XR anchors and renders. See docs/placement.md.
+ *
  * @param session the Jetpack XR session.
  * @param scope collects each anchor's state while it lives (for example `lifecycleScope`).
  */
@@ -50,6 +58,32 @@ public class ArCoreWorldAnchors(private val session: Session, private val scope:
         val anchor = (result as? AnchorCreateSuccess)?.anchor
         if (anchor == null) { Log.i(TAG, "no anchor: $result"); return null }
         return ArCoreAnchor(anchor)
+    }
+
+    /**
+     * The ARCore for Jetpack XR anchor behind [anchor], or null when [anchor] was not made by this instance or has been
+     * released. Do not detach it yourself: [WorldAnchor.release] does.
+     */
+    public fun arCoreAnchor(anchor: WorldAnchor): Anchor? =
+        (anchor as? ArCoreAnchor)?.takeIf { it.owner === this && !it.released }?.anchor
+
+    /**
+     * A SceneCore `AnchorSpace` on [anchor] (made on the first call, the same one after), or null when [anchor] was not
+     * made by this instance, has been released, or SceneCore refused. Parent content to it (`entity.parent = space`)
+     * with a local pose: identity puts the content exactly at the anchor's pose (the pose given to [create], for
+     * example the tap-to-place preview).
+     *
+     * When the anchor is released ([WorldAnchor.release], or [com.datamesh.xr.toolkit.solvers.TapToPlace] replacing or
+     * clearing it), the content still parented to the space is moved to ActivitySpace where it is, and the space is
+     * dropped, empty. (SceneCore 1.0 keeps `Entity.dispose` to itself, so the toolkit does not dispose it.) Re-parent
+     * the content to the next anchor's space, or hide it.
+     */
+    public fun anchorSpace(anchor: WorldAnchor): AnchorSpace? {
+        val a = (anchor as? ArCoreAnchor)?.takeIf { it.owner === this && !it.released } ?: return null
+        a.space?.let { return it }
+        return runCatching { AnchorSpace.create(session, a.anchor) }
+            .onFailure { Log.w(TAG, "anchor space create failed", it) }.getOrNull()
+            ?.also { a.space = it }
     }
 
     override fun hitTest(ray: Ray3): SurfaceHit? {
@@ -75,7 +109,11 @@ public class ArCoreWorldAnchors(private val session: Session, private val scope:
             session.configure(config.copy(planeTracking = PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)) is SessionConfigureSuccess
     }.onFailure { Log.w(TAG, "plane tracking configure failed", it) }.getOrDefault(false)
 
-    private inner class ArCoreAnchor(private val anchor: Anchor) : WorldAnchor {
+    private inner class ArCoreAnchor(val anchor: Anchor) : WorldAnchor {
+        val owner: ArCoreWorldAnchors get() = this@ArCoreWorldAnchors
+        var space: AnchorSpace? = null
+        var released = false
+            private set
         private val flow = MutableStateFlow(convert(anchor.state.value))
         override val state: StateFlow<AnchorState> = flow.asStateFlow()
         private val job: Job = scope.launch { anchor.state.collect { flow.value = convert(it) } }
@@ -90,12 +128,25 @@ public class ArCoreWorldAnchors(private val session: Session, private val scope:
         }
 
         override fun release() {
-            if (!job.isActive && flow.value.tracking == AnchorTracking.STOPPED) return
+            if (released) return
+            released = true
             job.cancel()
             flow.value = flow.value.copy(tracking = AnchorTracking.STOPPED)
+            space?.let { emptySpace(it) }
+            space = null
             runCatching { anchor.detach() }.onFailure { Log.w(TAG, "anchor detach failed", it) }
         }
     }
+
+    /** Moves the space's children to ActivitySpace where they are, so they outlive the released anchor. */
+    private fun emptySpace(space: AnchorSpace) = runCatching {
+        val activity = session.scene.activitySpace
+        space.children.toList().forEach { child ->
+            val at = child.getPose(Space.ACTIVITY)
+            child.parent = activity
+            child.setPose(at, Space.ACTIVITY)
+        }
+    }.onFailure { Log.w(TAG, "anchor space children not moved", it) }
 
     private fun toActivity(pose: Pose): Pose3 {
         val scene = session.scene

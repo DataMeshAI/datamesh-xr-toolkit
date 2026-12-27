@@ -34,6 +34,11 @@ public data class ConstantViewSizeConfig(
  * Pure maths on a caller's clock: call [update] once per frame with the eye and the content's position, then apply
  * [scale] to the content (for example `entity.setScale(scale)`).
  *
+ * Panels the system moves: Jetpack XR can scale those itself as they are moved nearer or farther (SceneCore
+ * `MovableComponent.createSystemMovable(session, scaleInZ = true)`; Compose for XR's anchorable panels scale with
+ * distance on their own). Use this class for 3D entities, custom-drawn content, and content the app moves itself. See
+ * docs/solvers.md.
+ *
  * @property config the thresholds.
  */
 public class ConstantViewSize(public var config: ConstantViewSizeConfig = ConstantViewSizeConfig()) {

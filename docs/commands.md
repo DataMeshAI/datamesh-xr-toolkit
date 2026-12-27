@@ -48,6 +48,29 @@ val state = engine.update(frame, buttonCount, enabled = { true }, metresPerDp = 
 interactive `SpatialPanel` is already pinch-clickable through the system. Turning it on there would fire buttons
 twice. Turn it on only when the menu's panel does not get system input. See [far-interaction.md](far-interaction.md).
 
+### System gestures
+
+Android XR has a system gesture of its own: the palm turned toward the user, then a pinch, opens the launcher or goes
+home (the exact gesture and its hint differ between devices and system versions). The hand menu's trigger, an open
+palm toward the eye, is the first half of it, so on some devices raising the palm for the menu may show the system's
+hint, and pinching with that palm up may leave the app. Check this on every device you ship on. Options that lower the
+risk (all off or unchanged by default):
+
+- `PalmUpConfig.dwellMs` (default 300 ms): a longer hold before the menu shows, so a passing palm does not raise it.
+- `HandMenuEngine.menuSides` (default both hands): limit the menu to one hand, for example `setOf(HandSide.LEFT)`, if
+  the system gesture is on the other hand or the wearer uses one hand for it.
+- `HandMenuEngine.pinchSuppressM` (default 0, off): a palm whose thumb and index tips are closer than this does not
+  raise the menu, and a shown menu hides at once when its own hand pinches. About 0.035 m (the pinch release distance)
+  is a starting point. The menu is operated by the other hand, so this does not get in the way of poking it.
+- Fall back to the fixed dock (`MenuMode.FIXED`, `PresenterPolicy`) or voice where the conflict cannot be avoided.
+
+```kotlin
+val engine = HandMenuEngine(palmUp = PalmUpConfig(dwellMs = 500)).apply {
+    menuSides = setOf(HandSide.LEFT)
+    pinchSuppressM = 0.035f
+}
+```
+
 `metresPerDp` is the menu's real scale. `HandMenuEngine.HandMenuScale` (0.4) times 0.868 mm per dp gives buttons of
 about 33 mm, close to MRTK3's hand menu.
 

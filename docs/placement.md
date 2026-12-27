@@ -7,6 +7,26 @@ in a public config class, and the defaults are starting points to tune on a devi
 
 ![Placement demo: a simulated head seen from above, a near menu, and a tap-to-place preview on a table](images/placement-demo.png)
 
+## Jetpack XR or the toolkit
+
+Jetpack XR already anchors and renders content on real surfaces. The toolkit does not duplicate that: it decides
+*where* (hit tests, a preview along a ray, a confirm by pinch, voice or dwell), and Jetpack XR anchors and draws.
+
+| You want | Use | Why |
+|---|---|---|
+| A panel the wearer drags onto a wall, floor or table | Jetpack XR's anchorable placement: SceneCore `MovableComponent.createAnchorable(session, setOf(AnchorPlacement.createForPlanes(orientations, semantics)))` on the panel's entity | The system move gesture, plane snapping and anchoring all come from the platform |
+| Content placed by aiming and confirming, with no drag (hands busy, voice, dwell) | `TapToPlace`, then render on its Jetpack anchor ([below](#render-on-the-jetpack-anchor)) | The toolkit decides the spot; SceneCore keeps the content on the anchor |
+| A 3D entity on a surface | `TapToPlace` or `SurfaceMagnetism`, then parent the entity to `ArCoreWorldAnchors.anchorSpace(anchor)` | Same split: toolkit picks, SceneCore holds |
+| Custom-drawn content, the simulator, unit tests | `TapToPlace`, `WorldLock`, `InMemoryWorldAnchors` | Pure logic, no XR session needed |
+| A panel that keeps its apparent size as it is moved | Jetpack XR (`MovableComponent.createSystemMovable(session, scaleInZ = true)`; Compose for XR's anchorable panels scale with distance by themselves) | `ConstantViewSize` stays for 3D entities and custom-drawn content |
+
+Compose for XR has `SubspaceModifier.anchorable(enabled, stickyPose, anchorPlaneOrientations, anchorPlaneSemantics)`
+for the same drag-to-anchor behaviour on a `SpatialPanel`. In the compose-xr versions published so far (1.0.0-rc01,
+rc02 and 1.1.0-alpha01) it is declared `internal`, so apps cannot call it yet; the SceneCore component above is what it
+is built on, and it is public and stable in SceneCore 1.0. Switch to the modifier once it is public.
+
+![Device mode on the Android XR emulator: the placed card on its Jetpack AnchorSpace, with the readout](images/jetpack-anchor-emulator.png)
+
 ## Near menu: follow or pin
 
 `NearMenuPlacement` holds a near menu that either follows the wearer (`FollowSolver`) or is pinned in place.
@@ -92,6 +112,36 @@ tap.confirm(nowMs)
 tap.update(nowMs)?.let { showContentAt(it, dimmed = tap.tracking != AnchorTracking.TRACKING) }
 ```
 
+### Render on the Jetpack anchor
+
+With `ArCoreWorldAnchors`, a confirmed placement is an ARCore for Jetpack XR `Anchor`. Hand it to SceneCore and let
+SceneCore keep the content on it, instead of setting the content's pose every frame from `WorldLock`:
+
+```kotlin
+val anchors = ArCoreWorldAnchors(session, lifecycleScope).apply { enablePlaneTracking() }
+val tap = TapToPlace(anchors)
+// ... aim, then on the confirm (pinch, voice or dwell):
+if (tap.confirm(nowMs)) {
+    val space = tap.anchor?.let(anchors::anchorSpace)   // a SceneCore AnchorSpace at the preview pose
+    card.parent = space                                  // a PanelEntity or any 3D entity
+    card.setPose(Pose.Identity)                          // relative to the anchor: exactly where the preview was
+}
+```
+
+- `ArCoreWorldAnchors.anchorSpace(anchor)` makes the `AnchorSpace` once per anchor (`AnchorSpace.create(session,
+  anchor)`) and returns the same one after. `arCoreAnchor(anchor)` returns the ARCore `Anchor` itself, for APIs that take
+  one, such as Compose for XR's follow target `FollowTarget.anchor(anchor)` (`Subspace(follow = ...)`, still
+  experimental in compose 1.0).
+- When `TapToPlace` replaces or clears the anchor, the old space's children are moved to ActivitySpace where they are,
+  and the empty space is dropped. Re-parent the content to the new space.
+- `TapToPlace.tracking`, `WorldLock.lost` and `lostSinceMs` still report lost tracking, so the content can be dimmed
+  or a hint shown. `WorldLock` remains the way to hold content in the simulator, in tests and for content you draw
+  yourself.
+- While placing, keep the preview a child of ActivitySpace and set its pose from `tap.aim(ray)` as before.
+
+The sample's Device mode does exactly this on its Placement screen: once placed, the card is a child of the anchor's
+`AnchorSpace`, and the readout shows the space's state and position.
+
 ### Pinch to place
 
 With [far interaction](far-interaction.md), the hand ray aims and the start of a pinch confirms. Confirm on the
@@ -118,7 +168,8 @@ hands-free recording, and any button takes over. `PlacementShotTest` renders it 
 
 ## On a device
 
-Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
+Checked on the Android XR emulator: tap to place on its simulated room's wall, the card on the Jetpack `AnchorSpace`
+(anchored, its pose unchanged while the head stood still), placing again and clearing. Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
 pose's normal axis on planes, and how often anchors re-pose while the wearer walks.
 
 The sample's **Device** mode is made for this (see "Testing on a device" in the README). Its Placement screen runs
@@ -126,6 +177,9 @@ The sample's **Device** mode is made for this (see "Testing on a device" in the 
 distance, the aim (right-hand ray, or gaze when no hand is seen), the plane hit with its normal and whether it counts as
 a floor or a wall, and the anchor's tracking, including how long it has been lost. Without planes the preview floats
 `TapToPlaceConfig.defaultDistanceM` along the ray. If the runtime cannot make an anchor, the screen says so.
+
+The same screen's **Surface panel** button shows a panel with SceneCore's anchorable `MovableComponent`, limited to
+walls and table tops: drag it with the system's move gesture and drop it near one, and the system anchors it there.
 
 The pin switch's touch target reaches 16 dp above the menu and 6 dp past its right edge, so it does not cover the
 buttons. In a spatial panel sized exactly to the menu, only the part inside the panel (about 42 x 32 dp) can be hit.

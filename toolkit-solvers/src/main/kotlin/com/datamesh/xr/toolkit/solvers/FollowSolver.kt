@@ -50,6 +50,10 @@ public data class FollowConfig(
  *
  * Pure maths on a caller's clock: call [update] once per frame with the head pose (ActivitySpace) and the time.
  *
+ * Compose for XR has a follow of its own (`Subspace(follow = FollowTarget...)`, which replaces the deprecated
+ * `FollowingSubspace`); in compose 1.0 it is still marked experimental (`ExperimentalFollowingSubspaceApi`). This
+ * class stays the toolkit's follow; delegating to Jetpack's is planned once that API is stable. See docs/solvers.md.
+ *
  * @property config the thresholds.
  */
 public class FollowSolver(public var config: FollowConfig = FollowConfig()) {

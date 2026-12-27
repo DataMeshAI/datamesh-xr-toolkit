@@ -79,7 +79,9 @@ an app built with it is an ordinary Android app.
 ### Scope
 
 - Android XR only (Jetpack XR 1.0, `minSdk` 30). No Unity, Godot or other platforms.
-- Input the system already provides, such as ray and pinch on 2D panels, is not re-implemented. The toolkit adds what
+- Input and placement the system already provides, such as ray and pinch on 2D panels, or dragging a panel onto a
+  wall or table, is not re-implemented. Tap to place decides *where*; Jetpack XR's anchors hold and render the content
+  (see [placement](docs/placement.md#jetpack-xr-or-the-toolkit)). The toolkit adds what
   the system lacks: palm-up hand menus, fingertip poke, far pinch on targets the toolkit hit-tests itself (see
   [far interaction](docs/far-interaction.md) for the boundary), solvers and voice-first commands.
 - Not a port of MRTK3. There is no keyboard or editor tooling, and the diagnostics overlay is a readout, not a
@@ -105,8 +107,8 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles) | core |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
@@ -252,7 +254,7 @@ What each screen shows in Device mode:
 |---|---|---|
 | Far pinch | Point at the three-button panel about 1.5 m ahead (**Recentre** puts it in front of you again), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
 | Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
-| Placement | Pin and unpin the near menu and walk away from it; **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors` |
+| Placement | Pin and unpin the near menu and walk away from it; **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card (it is a child of the anchor's Jetpack `AnchorSpace`); **Surface panel** shows a panel to drag onto a wall or table with the system's move gesture | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors.anchorSpace`, SceneCore anchorable `MovableComponent` |
 | Manipulation | Pinch the card about 0.6 m ahead (or point at it and pinch) and move your hand; pinch with both hands to scale; **Adjust** shows the bounds handles | `ObjectManipulator`, `BoundsControl`, `XrAppBar`, `AppBarPlacement` |
 | Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back; look at one of the three buttons to the left for a second to select it | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `HeadGazeDwell`, `XrDwellRing`, `ArCoreWorldAnchors` |
 
@@ -292,9 +294,19 @@ Feedback decides the order.
 
 As before, everything is verified with unit tests and the simulator, and thresholds still need tuning on devices.
 
+**Next (0.3, in progress on main)**: a clear split with Jetpack XR, so the toolkit adds only what the platform lacks.
+
+- Placement: tap to place decides where; the content is rendered on Jetpack XR's anchor (`ArCoreWorldAnchors.anchorSpace`).
+  Panels on real surfaces use Jetpack XR's anchorable placement; the docs say when to use which.
+- Hand menu: options to stay clear of the system's palm-and-pinch gesture (one hand only, hide while pinching).
+- Eye gaze for dwell and the interaction state: `EyeGazeSource` is in; an ARCore for Jetpack XR adapter (`Eye`,
+  permission-gated, on devices with eye tracking) is planned after checking it on such a device.
+- Follow: delegate `FollowSolver` to Compose for XR's follow (`Subspace(follow = ...)`) once it is no longer
+  experimental.
+- Panels: switch the docs and sample to Compose for XR's `SubspaceModifier.anchorable` once it is public.
+
 **Later, on demand**
 
-- Eye tracking, once Android XR exposes it to apps.
 - Controllers.
 - 3D callout lines from a card to a point on a physical object.
 - A tri-state (mixed) checkbox, for a parent option over a group of checkboxes.

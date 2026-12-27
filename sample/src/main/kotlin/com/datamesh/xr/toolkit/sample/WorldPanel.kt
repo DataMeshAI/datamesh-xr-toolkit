@@ -29,6 +29,9 @@ import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Vector3
+import androidx.xr.runtime.Session
+import androidx.xr.scenecore.Component
+import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.PanelEntity
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
@@ -43,6 +46,12 @@ import com.datamesh.xr.toolkit.math.Pose3
  * [toolkitInput]: the panel is a toolkit target (hand ray and pinch through `FarPointer`, or poke). The system's own
  * pointer input on it is swallowed, so a system pinch never also clicks a button the toolkit handles: one activation
  * per button (docs/far-interaction.md). Leave it false for panels that use the system's input, such as the near menu.
+ *
+ * [parent]: when set (a SceneCore `AnchorSpace` from `ArCoreWorldAnchors.anchorSpace`), the panel is a child of it and
+ * [pose] is relative to it; SceneCore then keeps the panel on the anchor. Null: a child of ActivitySpace.
+ *
+ * [placeOnce]: [pose] is applied only the first time it is not null, and the parent is left alone after that, for
+ * panels the system moves ([components], for example an anchorable `MovableComponent`).
  */
 @Composable
 internal fun WorldPanel(
@@ -53,10 +62,13 @@ internal fun WorldPanel(
     metresPerDp: Float,
     name: String,
     toolkitInput: Boolean,
+    parent: Entity? = null,
+    placeOnce: Boolean = false,
+    components: (Session) -> List<Component> = { emptyList() },
     content: @Composable () -> Unit,
 ) {
     val session = device.session ?: return
-    val parent = rememberCompositionContext()
+    val composition = rememberCompositionContext()
     val latest by rememberUpdatedState(content)
     val size by rememberUpdatedState(widthDp to heightDp)
     val activity = device.activity
@@ -65,16 +77,17 @@ internal fun WorldPanel(
             setViewTreeLifecycleOwner(activity)
             setViewTreeSavedStateRegistryOwner(activity)
             setViewTreeViewModelStoreOwner(activity)
-            setParentCompositionContext(parent)
+            setParentCompositionContext(composition)
             setContent { FitDp(size.first, size.second, toolkitInput) { latest() } }
         }
     }
     val entity = remember(session) {
         runCatching {
             PanelEntity.create(session, view, FloatSize2d(widthDp * metresPerDp, heightDp * metresPerDp), name,
-                parent = session.scene.activitySpace)
+                parent = session.scene.activitySpace).also { e -> components(session).forEach { e.addComponent(it) } }
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not created", it) }.getOrNull()
     }
+    val placed = remember(entity) { booleanArrayOf(false) }
     // Detached when the page goes; SceneCore reclaims the entity.
     DisposableEffect(entity) { onDispose { runCatching { entity?.parent = null }; view.disposeComposition() } }
     SideEffect {
@@ -82,8 +95,12 @@ internal fun WorldPanel(
         runCatching {
             val w = widthDp * metresPerDp; val h = heightDp * metresPerDp
             if (e.size.width != w || e.size.height != h) e.size = FloatSize2d(w, h)
-            if (pose != null) e.setPose(pose.toRuntime())
-            e.setEnabled(pose != null)
+            if (!placeOnce || !placed[0]) {
+                val target = parent ?: session.scene.activitySpace
+                if (e.parent != target) e.parent = target
+            }
+            if (pose != null && (!placeOnce || !placed[0])) { e.setPose(pose.toRuntime()); placed[0] = true }
+            e.setEnabled(pose != null || (placeOnce && placed[0]))
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not updated", it) }
     }
 }

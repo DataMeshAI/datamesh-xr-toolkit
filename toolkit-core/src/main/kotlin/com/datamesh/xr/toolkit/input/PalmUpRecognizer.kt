@@ -58,6 +58,21 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
     private var candidate: HandSide? = null
     private var candidateSinceMs = 0L
 
+    /**
+     * The hands that may show the palm-up result. Both by default. Limiting it to one hand (for example the
+     * non-dominant one) lowers the chance of clashing with a system palm gesture made with the other hand. A side
+     * removed while shown hides at the next [update]. See docs/commands.md, "System gestures".
+     */
+    public var sides: Set<HandSide> = HandSide.entries.toSet()
+
+    /**
+     * When above 0: a hand whose thumb and index tips are closer than this (metres) does not count as palm up, and a
+     * shown palm hides at once when its hand pinches. Android XR uses palm toward the user plus a pinch as a system
+     * gesture (launcher, home); this keeps the hand menu out of its way. 0 (the default) turns the check off. A value
+     * near [PinchConfig.releaseM] (0.035) is a starting point.
+     */
+    public var pinchSuppressM: Float = 0f
+
     /** The current result, without feeding a new frame. */
     public val state: PalmUpState get() = shownSide?.let { PalmUpState(true, it, lastPalm) } ?: PalmUpState.HIDDEN
 
@@ -66,6 +81,7 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
         val t = frame.timeMs
         val head = frame.head
         shownSide?.let { side ->
+            if (side !in sides || pinching(frame.hand(side))) { shownSide = null; lastPalm = null; candidate = null; return state }
             val palm = palmIfUp(frame.hand(side), head, config.hideAngleDeg)
             if (palm != null) {
                 lastPalm = palm; lastGoodMs = t
@@ -76,8 +92,8 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
             shownSide = null; lastPalm = null; candidate = null
         }
         // Not shown: dwell on one qualifying hand, preferring the one already dwelling.
-        val sides = listOfNotNull(candidate) + HandSide.entries.filter { it != candidate }
-        val next = sides.firstOrNull { palmIfUp(frame.hand(it), head, config.facingAngleDeg) != null }
+        val order = listOfNotNull(candidate) + HandSide.entries.filter { it != candidate }
+        val next = order.firstOrNull { it in sides && palmIfUp(frame.hand(it), head, config.facingAngleDeg) != null }
         if (next != candidate) { candidate = next; candidateSinceMs = t }
         if (next != null && t - candidateSinceMs >= config.dwellMs) {
             shownSide = next; lastGoodMs = t; lastPalm = frame.hand(next)?.get(HandJoint.PALM)
@@ -91,8 +107,15 @@ public class PalmUpRecognizer(private val config: PalmUpConfig = PalmUpConfig())
     private fun palmIfUp(hand: HandFrame?, head: Pose3?, maxAngleDeg: Float): Pose3? {
         if (hand == null || !hand.tracked || head == null) return null
         val palm = hand[HandJoint.PALM] ?: return null
-        if (!fingersOpen(hand, palm.position)) return null
+        if (!fingersOpen(hand, palm.position) || pinching(hand)) return null
         return palm.takeIf { palmFacingAngleDeg(palm, HeadPose.eye(head)) < maxAngleDeg }
+    }
+
+    private fun pinching(hand: HandFrame?): Boolean {
+        if (pinchSuppressM <= 0f || hand == null || !hand.tracked) return false
+        val thumb = hand[HandJoint.THUMB_TIP] ?: return false
+        val index = hand[HandJoint.INDEX_TIP] ?: return false
+        return thumb.position.distanceTo(index.position) < pinchSuppressM
     }
 
     private fun fingersOpen(hand: HandFrame, palm: Vec3): Boolean {

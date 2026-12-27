@@ -76,7 +76,14 @@ public class TapToPlace(
         private set
 
     private var preview: Pose3? = null
-    private var anchor: WorldAnchor? = null
+
+    /**
+     * The anchor holding placed content: made by [confirm], kept while placing again until the next [confirm], released
+     * by [clear]. Null before the first placement. With [com.datamesh.xr.toolkit.anchors.ArCoreWorldAnchors], pass it
+     * to `anchorSpace(anchor)` to render the content on Jetpack XR's anchor instead of setting [pose] every frame.
+     */
+    public var anchor: WorldAnchor? = null
+        private set
 
     /** The content's pose: the preview while placing, the world-locked pose once placed, else null. */
     public val pose: Pose3?

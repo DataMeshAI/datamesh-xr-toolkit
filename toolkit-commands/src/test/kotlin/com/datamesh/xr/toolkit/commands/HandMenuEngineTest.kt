@@ -50,6 +50,15 @@ class HandMenuEngineTest {
         assertFalse(run(800).first.shown)
     }
 
+    @Test fun menuSidesLimitsTheMenuToOneHand() {
+        engine.menuSides = setOf(HandSide.RIGHT)
+        assertEquals(setOf(HandSide.RIGHT), engine.menuSides)
+        sim.palmUp(HandSide.LEFT)
+        assertFalse(run(900).first.shown)
+        engine.menuSides = HandSide.entries.toSet()
+        assertTrue(run(900).first.shown)
+    }
+
     @Test fun theOtherHandsPokeClicksTheButtonUnderIt() {
         sim.palmUp(HandSide.LEFT)
         val state = run(900).first

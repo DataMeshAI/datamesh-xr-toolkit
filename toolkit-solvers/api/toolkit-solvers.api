@@ -24,6 +24,8 @@ public final class com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors : com/data
 	public static final field Companion Lcom/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors$Companion;
 	public static final field TAG Ljava/lang/String;
 	public fun <init> (Landroidx/xr/runtime/Session;Lkotlinx/coroutines/CoroutineScope;)V
+	public final fun anchorSpace (Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;)Landroidx/xr/scenecore/AnchorSpace;
+	public final fun arCoreAnchor (Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;)Landroidx/xr/arcore/Anchor;
 	public fun create (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;
 	public final fun enablePlaneTracking ()Z
 	public fun hitTest (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
@@ -517,6 +519,7 @@ public final class com/datamesh/xr/toolkit/solvers/TapToPlace {
 	public final fun cancel ()V
 	public final fun clear ()V
 	public final fun confirm (J)Z
+	public final fun getAnchor ()Lcom/datamesh/xr/toolkit/anchors/WorldAnchor;
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;
 	public final fun getLock ()Lcom/datamesh/xr/toolkit/solvers/WorldLock;
 	public final fun getPhase ()Lcom/datamesh/xr/toolkit/solvers/TapToPlace$Phase;

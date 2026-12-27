@@ -16,8 +16,8 @@ android {
 
 dependencies {
     api(project(":toolkit-core"))
-    // ArCoreWorldAnchors converts between perception space and ActivitySpace.
-    implementation(libs.xr.scenecore)
+    // ArCoreWorldAnchors converts between perception space and ActivitySpace, and hands out SceneCore AnchorSpaces.
+    api(libs.xr.scenecore)
 
     testImplementation(libs.junit)
     testImplementation(project(":toolkit-commands"))

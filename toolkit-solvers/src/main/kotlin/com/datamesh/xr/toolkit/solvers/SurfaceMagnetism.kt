@@ -59,6 +59,12 @@ public data class SurfaceMagnetismConfig(
  *
  * Pure maths on a caller's clock: call [update] once per frame with the ray.
  *
+ * Panels: to put a panel on a real wall or table, prefer Jetpack XR's own anchorable placement (SceneCore
+ * `MovableComponent.createAnchorable` with `AnchorPlacement.createForPlanes`, the component Compose for XR's
+ * anchorable modifier is built on): the wearer drags the panel with the system gesture and the system snaps and
+ * anchors it. Use this class for 3D entities, custom-drawn content, and content that should slide over surfaces
+ * following a ray with no drag. See docs/placement.md, "Jetpack XR or the toolkit".
+ *
  * @param anchors runs the hit tests.
  * @param config the thresholds (see [SurfaceMagnetism.config]).
  */

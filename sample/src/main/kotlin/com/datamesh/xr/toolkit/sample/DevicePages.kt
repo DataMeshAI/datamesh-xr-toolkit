@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.xr.scenecore.AnchorSpace
+import androidx.xr.scenecore.Space
 import com.datamesh.xr.toolkit.anchors.AnchorTracking
 import com.datamesh.xr.toolkit.commands.HandMenuEngine
 import com.datamesh.xr.toolkit.commands.HandMenuLayout
@@ -344,6 +346,9 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     val pinch = remember { PinchRecognizer() }
     var view by remember { mutableStateOf(PlacementView()) }
     var anchorFailed by remember { mutableStateOf(false) }
+    var surfacePanel by remember { mutableStateOf(false) }
+    // Once placed, the card is a child of the anchor's SceneCore AnchorSpace: Jetpack XR keeps it on the anchor.
+    var space by remember { mutableStateOf<AnchorSpace?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val hud = remember { Hud() }
@@ -377,6 +382,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
                 if (pinching && !wasPinching && handRay != null && !device.rayOnSystemPanel(handRay, listOfNotNull(nearTarget))) confirm(f.timeMs)
             }
             tap.update(f.timeMs)
+            space = if (tap.phase == TapToPlace.Phase.PLACED) tap.anchor?.let(anchors::anchorSpace) else null
             view = PlacementView(menuPose, tap.pose, tap.phase, tap.tracking)
             hudPose = hud.update(f)
 
@@ -405,6 +411,10 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
                 res.getString(R.string.ro_planes, device.planes.name.lowercase()) +
                 listOfNotNull(if (tap.phase == TapToPlace.Phase.PLACING) res.getString(R.string.ro_surface, surface) else null) +
                 res.getString(R.string.ro_anchor, anchor) +
+                listOfNotNull(space?.let { sp ->
+                    val at = runCatching { sp.getPose(Space.ACTIVITY).translation.let { Vec3(it.x, it.y, it.z) } }.getOrNull()
+                    res.getString(R.string.ro_anchor_space, sp.state.toString().lowercase(), at?.let(::v3) ?: "?")
+                }) +
                 listOfNotNull(if (anchorFailed) res.getString(R.string.device_anchor_failed) else null) +
                 res.getString(R.string.ro_clicked, selected ?: res.getString(R.string.ro_none))
             log.maybeLog(f.timeMs, lines)
@@ -419,7 +429,11 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { confirm(nowMs) }) { Text(stringResource(R.string.device_confirm)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { tap.cancel() }) { Text(stringResource(R.string.device_cancel)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACED, onClick = { tap.clear() }) { Text(stringResource(R.string.device_clear)) }
+        OutlinedButton(onClick = { surfacePanel = !surfacePanel }) {
+            Text(stringResource(if (surfacePanel) R.string.device_surface_panel_hide else R.string.device_surface_panel))
+        }
     }
+    if (surfacePanel) SurfacePanel(device, device.frame.head)
 
     // The near menu uses the system's input (its buttons and pin switch are clicked by the system's pinch).
     WorldPanel(device, view.menuPose, nearW, nearH, NearMetresPerDp, "near-menu", toolkitInput = false) {
@@ -430,8 +444,11 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         } }
     }
     // The card's anchor point is its bottom centre, so on a floor or a table it stands on the surface.
-    val card = view.cardPose?.let { it.compose(Pose3(Vec3(0f, CardHeightDp * CardMetresPerDp / 2, 0f))) }
-    WorldPanel(device, card, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true) {
+    // Placed: relative to the AnchorSpace (which sits at the anchor). Placing: an ActivitySpace pose, set every frame.
+    val lift = Pose3(Vec3(0f, CardHeightDp * CardMetresPerDp / 2, 0f))
+    val onAnchor = space
+    val card = if (onAnchor != null) lift else view.cardPose?.compose(lift)
+    WorldPanel(device, card, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true, parent = onAnchor) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val placed = view.phase == TapToPlace.Phase.PLACED

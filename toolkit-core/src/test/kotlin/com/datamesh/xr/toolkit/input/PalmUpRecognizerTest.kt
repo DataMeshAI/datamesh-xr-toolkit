@@ -123,6 +123,39 @@ class PalmUpRecognizerTest {
         assertEquals(HandSide.RIGHT, r.update(frame(2300, right = hand(HandSide.RIGHT, rightPos))).side)
     }
 
+    /** [h] with a thumb tip [gapM] from its index tip (a pinch when small). */
+    private fun withThumb(h: HandFrame, gapM: Float): HandFrame {
+        val index = h[HandJoint.INDEX_TIP]!!
+        return HandFrame(h.side, h.tracked, h.joints + (HandJoint.THUMB_TIP to Pose3(index.position + Vec3(gapM, 0f, 0f), index.rotation)))
+    }
+
+    @Test fun limitedToOneHand() {
+        val r = PalmUpRecognizer()
+        r.sides = setOf(HandSide.RIGHT)
+        for (t in 0L..1000L step 100) assertFalse(r.update(frame(t, left = hand(HandSide.LEFT, leftPos))).shown)
+        r.update(frame(1100, right = hand(HandSide.RIGHT, rightPos)))
+        assertEquals(HandSide.RIGHT, r.update(frame(1400, right = hand(HandSide.RIGHT, rightPos))).side)
+        // Removing the shown side hides it at the next frame, without the grace time.
+        r.sides = setOf(HandSide.LEFT)
+        assertFalse(r.update(frame(1500, right = hand(HandSide.RIGHT, rightPos))).shown)
+    }
+
+    @Test fun pinchSuppressionIsOffByDefault() {
+        val r = PalmUpRecognizer()
+        r.update(frame(0, left = withThumb(hand(HandSide.LEFT, leftPos), 0.005f)))
+        assertTrue(r.update(frame(300, left = withThumb(hand(HandSide.LEFT, leftPos), 0.005f))).shown)
+    }
+
+    @Test fun aPinchingPalmDoesNotShowAndHidesAtOnce() {
+        val r = PalmUpRecognizer()
+        r.pinchSuppressM = 0.035f
+        for (t in 0L..1000L step 100) assertFalse(r.update(frame(t, left = withThumb(hand(HandSide.LEFT, leftPos), 0.01f))).shown)
+        r.update(frame(1100, left = withThumb(hand(HandSide.LEFT, leftPos), 0.06f)))
+        assertTrue(r.update(frame(1400, left = withThumb(hand(HandSide.LEFT, leftPos), 0.06f))).shown)
+        // The palm-up hand pinches (the system gesture): hidden on that frame, no grace.
+        assertFalse(r.update(frame(1450, left = withThumb(hand(HandSide.LEFT, leftPos), 0.01f))).shown)
+    }
+
     @Test fun angleHelperMatchesTilt() {
         for (deg in listOf(10f, 30f, 44f, 70f)) {
             val h = hand(HandSide.LEFT, leftPos, tiltDeg = deg)
