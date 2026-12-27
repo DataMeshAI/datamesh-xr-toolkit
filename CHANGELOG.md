@@ -13,34 +13,22 @@ Before 1.0, minor versions may contain breaking API changes.
     selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
     from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
     `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
-- **toolkit-solvers**
-  - Object manipulation (`solvers.manipulation`): `ObjectManipulator` and `ObjectManipulatorConfig` (near grab by a
-    pinch at the object, far grab along the hand ray with push and pull, two-handed move, turn and scale, handle
-    drags), the pure `ManipulationMath`, `ManipulationConstraints` (move, rotate, scale, keep upright, scale limits),
-    `BoundsControl` (corner scale and edge rotate handles, point and ray hit tests), `OrientedBox`,
-    `AppBarPlacement`, and a SceneCore adapter `Entity.applyManipulation` / `Entity.manipulationTransform`. See
-    docs/manipulation.md.
-- **toolkit-ui**
-  - `XrAppBar` and `XrAppBarLayout`: an object's app bar (Adjust / Done, optional Remove; caller labels).
-- **sample**
-  - A Manipulation tab that plays a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale),
-    and a Device-mode page holding a card on the device's hands.
-  - Hand recording and replay (`com.datamesh.xr.toolkit.input.recording`): `HandRecording`, a line-per-frame text
-    format (JSON Lines, positions in millimetres, quaternion rotations) with `toText` / `write` and `parse` / `read`,
-    and `frameAt` for exact, non-interpolated lookups; `HandRecorder` (records any `HandSource`, optional maximum
-    duration); `RecordedHandSource` (a `HandSource` replaying a recording on an injectable clock, with loop and speed,
-    and `tick()` for tests). See docs/recording.md.
-- **toolkit-sim**
-  - `SimulatedHandSource.play`, `stopPlayback` and `playing`: the simulated hands play a `HandRecording`.
-  - `SimRecordingCommand` (`record_start`, `record_stop`, `replay`, `replay_stop`) and `SimRecordings`, which runs them
-    with files in a directory you choose, for recording and replaying over adb.
-- **sample**
-  - A Replay tab (appended, index 7): a bundled text recording (palm up, then a poke) replayed on loop through the hand
-    menu, taking adb hand and recording commands while shown.
+  - Hand recording and replay (`input.recording`): `HandRecording`, a line-per-frame text format (JSON Lines,
+    positions in millimetres, quaternion rotations) with `toText` / `write` and `parse` / `read`, and `frameAt` for
+    exact, non-interpolated lookups; `HandRecorder` (records any `HandSource`, optional maximum duration);
+    `RecordedHandSource` (a `HandSource` replaying a recording on an injectable clock, with loop and speed, and
+    `tick()` for tests). See docs/recording.md.
   - Head-gaze dwell: `DwellTimer` (pure dwell timing over any keys, with grace and cool-down), `HeadGazeDwell` (the
     head's forward ray over `FarTarget`s, giving the same `PokeResult`s as `FarPointer` with the dwell progress as the
     depth) and `DwellConfig`. No eye tracking. Dwell is a `GAZE_DWELL` source of `InteractionState`:
     `DwellResult.toInteractionStates()` and `DwellTimer.State.toInteractionState()` (selectedness = dwell progress).
+    See docs/dwell.md.
+  - `HandShape` and `HandShapeModel`: per-finger curls and a pinch turned into the 26 joints of a plausible hand (the
+    simulator's hand model, now in core so release code can use it).
+- **toolkit-sim**
+  - `SimulatedHandSource.play`, `stopPlayback` and `playing`: the simulated hands play a `HandRecording`.
+  - `SimRecordingCommand` (`record_start`, `record_stop`, `replay`, `replay_stop`) and `SimRecordings`, which runs them
+    with files in a directory you choose, for recording and replaying over adb. See docs/sim.md.
 - **toolkit-solvers**
   - `ConstantViewSize`: scales content with its distance from the eye so it keeps its apparent size, with clamps and
     smoothing.
@@ -48,59 +36,59 @@ Before 1.0, minor versions may contain breaking API changes.
     and which way it points; head-roll aware, stable for targets behind the wearer.
   - `SurfaceMagnetism`: snaps content onto the surface a ray meets (through `WorldAnchors.hitTest`), with a surface
     offset, four orientation modes and smoothing.
-- **toolkit-ui**
-  - `XrDirectionalArrow`: the edge-of-view arrow for a `DirectionalIndicator` result.
-  - `XrDwellRing`: a dwell progress ring.
-- **sample**
-  - A Solvers tab (appended last): constant view size, the directional arrow and surface magnetism on simulated heads,
-    playing by itself; in Device mode a label snaps to the plane you look at and an arrow points back to it.
+  - Object manipulation (`solvers.manipulation`): `ObjectManipulator` and `ObjectManipulatorConfig` (near grab by a
+    pinch at the object, far grab along the hand ray with push and pull, two-handed move, turn and scale, handle
+    drags), the pure `ManipulationMath`, `ManipulationConstraints` (move, rotate, scale, keep upright, scale limits),
+    `BoundsControl` (corner scale and edge rotate handles, point and ray hit tests), `OrientedBox`,
+    `AppBarPlacement`, and a SceneCore adapter `Entity.applyManipulation` / `Entity.manipulationTransform`. See
+    docs/manipulation.md.
 - **toolkit-ui**
   - `InteractionState` overloads for `PressableButton`, `HandMenu`, `NearMenu`, `DockButton`, `CommandDock`,
     `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider` and `XrListItem`. The `PressVisual` forms are unchanged and
     both draw the same (the sample's screenshots are pixel-identical). `toggled`, `disabled` and `heard` map to the
     checked / selected, enabled and heard looks.
-- **sample**
-  - An **Own controls** tab (appended): app-drawn controls and a toolkit button fed by one `InteractionRegistry`, with a
-    scripted fingertip, hand ray and spoken command. The Controls and Gallery screens now use the state overloads.
-- **toolkit-ui**
   - `XrToggleCollection` (segmented or radio, single selection, optional none) with `XrToggleLayout` and the pure
     `XrToggleSelection`; it takes one `InteractionState` per item. TalkBack: a selectable group of radio buttons.
   - Flick scrolling: the pure `FlickScroller` / `FlickConfig` (release velocity, exponential decay, overscroll) and
     `rememberXrFlick` / `XrFlickState` / `Modifier.xrFlickOverscroll`, driving a list's `LazyListState` from poke or
-    far-pinch drags. See docs/controls.md.
-- **sample**
-  - A Lists tab that plays a loop: a simulated ray selecting segments, and a simulated drag flicking a list.
-  - A Solvers tab (appended last): constant view size, the directional arrow, surface magnetism and a dwell ring
-    filling on real buttons until they select, on simulated heads, playing by itself. In Device mode a label snaps to
-    the plane you look at, an arrow points back to it, and three buttons select by dwell.
-  - `HandShape` and `HandShapeModel`: per-finger curls and a pinch turned into the 26 joints of a plausible hand (the
-    simulator's hand model, now in core so release code can use it).
-- **toolkit-ui**
+    far-pinch drags. `XrList(modifier, flick = ...)` takes the flick state directly and draws its overscroll. See
+    docs/controls.md.
+  - `XrAppBar` and `XrAppBarLayout`: an object's app bar (Adjust / Done, optional Remove; caller labels).
+  - `XrDirectionalArrow`: the edge-of-view arrow for a `DirectionalIndicator` result.
+  - `XrDwellRing`: a dwell progress ring.
   - Hand coach (`ui.coach`): `XrHandCoach`, an animated translucent hand looping palm up, pinch or poke with your hint
     and an optional dismiss button; `HandCoachPolicy` and `HandCoachConfig` decide when it shows (first use, after
     idle, never again after N dismissals). See docs/hand-coach.md.
   - See-it-Say-it and the heard chip (`ui.feedback`): `XrSayIt` / `XrSayItHint` show your voice phrase above a
-    control hovered by poke or a far ray (a Boolean, or an `InteractionState` via `showsSayItHint`); `XrHeardChip` confirms a heard command and fades on `HeardChipTiming`. See docs/voice-feedback.md.
-- **sample**
-  - A Feedback tab (appended): the hand coach, See-it-Say-it hints and the heard chip, played on a loop by a simulated
-    hand and a scripted voice command.
-- **toolkit-ui**
+    control hovered by poke or a far ray (a Boolean, or an `InteractionState` via `showsSayItHint`); `XrHeardChip`
+    confirms a heard command and fades on `HeardChipTiming`. See docs/voice-feedback.md.
   - Audio feedback (`ui.audio`): `XrSound` (hover, press, release, toggle on and off) synthesised at runtime by
     `XrSoundSynth` (no audio files); `XrSoundPlayer` with `AudioTrackSoundPlayer` (`rememberXrSoundPlayer()`) and
     `SpatialSoundPlayer` (a SceneCore point source); `XrAudioFeedback` settings; `soundsFor`, `toggleSound` and
     `PressSoundEffect` / `InteractionSoundEffect` mapping a control's `PressVisual` or `InteractionState` changes to
     sounds. toolkit-ui now depends on SceneCore (implementation). See docs/audio.md.
+  - Diagnostics overlay (`ui.diagnostics`): `FrameStats` (rolling FPS, mean, p95 and max frame time from frame
+    timestamps), `DiagnosticsProbe` with `AndroidDiagnosticsProbe` (Java and native heap, thermal status with a
+    `PowerManager` listener), `rememberXrDiagnostics()` (collects with `withFrameNanos`) and the toggleable,
+    theme-aware `XrDiagnosticsPanel` with caller-supplied `XrDiagnosticsLabels`. See docs/diagnostics.md.
 - **toolkit-voice**
   - Spoken confirmations: `SpokenFeedback`, `SystemTextToSpeech` (the platform `TextToSpeech`) and `NoSpokenFeedback`.
     A new `VoiceCommands` constructor takes a `SpokenFeedback` and a confirmation per command. See docs/voice.md.
-- **sample**
+- **sample** (new tabs are appended, so the indexes of tabs 0 to 6 are unchanged)
+  - Tab 7, Manipulation: a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale), and a
+    Device-mode page holding a card on the device's hands.
+  - Tab 8, Replay: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu, taking adb
+    hand and recording commands while shown.
+  - Tab 9, Solvers: constant view size, the directional arrow, surface magnetism and a dwell ring filling on real
+    buttons until they select, on simulated heads, playing by itself. In Device mode a label snaps to the plane you
+    look at, an arrow points back to it, and three buttons select by dwell.
+  - Tab 10, Own controls: app-drawn controls and a toolkit button fed by one `InteractionRegistry`, with a scripted
+    fingertip, hand ray and spoken command. The Controls and Gallery screens now use the state overloads.
+  - Tab 11, Lists: a loop with a simulated ray selecting segments of a toggle collection, and a simulated drag
+    flicking a list.
+  - Tab 12, Feedback: the hand coach, See-it-Say-it hints and the heard chip, played on a loop by a simulated hand and
+    a scripted voice command.
   - Voice tab: "Speak confirmations" and "Sounds" switches.
-- **toolkit-ui**
-  - Diagnostics overlay (`com.datamesh.xr.toolkit.ui.diagnostics`): `FrameStats` (rolling FPS, mean, p95 and max frame
-    time from frame timestamps), `DiagnosticsProbe` with `AndroidDiagnosticsProbe` (Java and native heap, thermal
-    status with a `PowerManager` listener), `rememberXrDiagnostics()` (collects with `withFrameNanos`) and the
-    toggleable, theme-aware `XrDiagnosticsPanel` with caller-supplied `XrDiagnosticsLabels`. See docs/diagnostics.md.
-- **sample**
   - A Diagnostics switch next to Simulated / Device draws the diagnostics panel over every tab.
 
 ### Changed

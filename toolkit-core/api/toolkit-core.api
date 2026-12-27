@@ -649,6 +649,8 @@ public final class com/datamesh/xr/toolkit/input/recording/RecordedHandSource : 
 	public fun start (Lkotlinx/coroutines/CoroutineScope;)V
 	public fun stop ()V
 	public final fun tick ()V
+}
+
 public final class com/datamesh/xr/toolkit/interaction/DwellInteractionKt {
 	public static final fun getGazeDwellInteractor ()Lcom/datamesh/xr/toolkit/interaction/Interactor;
 	public static final fun toInteractionState (Lcom/datamesh/xr/toolkit/input/DwellTimer$State;Lcom/datamesh/xr/toolkit/interaction/Interactor;)Lcom/datamesh/xr/toolkit/interaction/InteractionState;

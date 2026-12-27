@@ -47,7 +47,6 @@ import com.datamesh.xr.toolkit.ui.XrToggleCollection
 import com.datamesh.xr.toolkit.ui.XrToggleLayout
 import com.datamesh.xr.toolkit.ui.XrToggleSelection
 import com.datamesh.xr.toolkit.ui.rememberXrFlick
-import com.datamesh.xr.toolkit.ui.xrFlickOverscroll
 import kotlinx.coroutines.delay
 
 private const val ListsStepMs = 16L
@@ -141,7 +140,7 @@ fun ListsDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: Boo
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     XrToggleCollection(levels, level, { auto = false; level = it }, layout = XrToggleLayout.RADIO, allowNone = true)
                     Box {
-                        XrList(Modifier.width(300.dp).height(260.dp).xrFlickOverscroll(flick), list) {
+                        XrList(Modifier.width(300.dp).height(260.dp), flick = flick) {
                             items(rows) { XrListItem(it, {}, icon = Icons.Filled.Place) }
                         }
                         // The simulated fingertip while it drags.

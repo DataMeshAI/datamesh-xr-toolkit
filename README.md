@@ -82,7 +82,8 @@ an app built with it is an ordinary Android app.
 - Input the system already provides, such as ray and pinch on 2D panels, is not re-implemented. The toolkit adds what
   the system lacks: palm-up hand menus, fingertip poke, far pinch on targets the toolkit hit-tests itself (see
   [far interaction](docs/far-interaction.md) for the boundary), solvers and voice-first commands.
-- Not a port of MRTK3. There is no keyboard, profiler or editor tooling.
+- Not a port of MRTK3. There is no keyboard or editor tooling, and the diagnostics overlay is a readout, not a
+  profiler.
 
 ## Install
 
@@ -104,14 +105,10 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles), constant view size, directional indicator, surface magnetism | core |
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), head-gaze [dwell](docs/dwell.md), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism | core |
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames | core |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
-| [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
+| [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`) | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
@@ -159,14 +156,18 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
+| `XrToggleCollection` | One choice from several, segmented or radio, optionally none ([controls](docs/controls.md)) |
+| `rememberXrFlick`, `XrList(flick = ...)` | Flick scrolling of lists by poke or far-pinch drags, with glide and spring back ([controls](docs/controls.md#flick-scrolling)) |
+| `InteractionState` overloads | Every control above also takes one `InteractionState` (poke, hand ray, dwell, voice and touch merged); your own controls can use `InteractionRegistry` ([interaction state](docs/interaction-state.md)) |
 | `XrAppBar` | An object's app bar under its bounds: Adjust / Done shows the bounds handles, optional Remove ([manipulation](docs/manipulation.md)) |
-| `XrToggleCollection`, `rememberXrFlick` | One choice from several (segmented or radio) and flick scrolling of lists by poke or far pinch ([controls](docs/controls.md)) |
-| `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
+| `XrDwellRing` | Progress ring for head-gaze dwell ([dwell](docs/dwell.md)) |
+| `XrDirectionalArrow` | Edge-of-view arrow pointing to an off-screen target ([solvers](docs/solvers.md)) |
 | `XrHandCoach` | An animated hand looping a gesture (palm up, pinch, poke) with your hint, shown on first use or after idle by `HandCoachPolicy` ([hand coach](docs/hand-coach.md)) |
 | `XrSayIt`, `XrHeardChip` | See-it-Say-it: the voice phrase above a hovered control; a chip confirming a heard command ([voice feedback](docs/voice-feedback.md)) |
 | `XrSoundPlayer`, `XrAudioFeedback` | Hover, press, release and toggle sounds synthesised at runtime, plain or spatial ([audio](docs/audio.md)) |
+| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay ([diagnostics](docs/diagnostics.md)) |
+| `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
 | `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
-| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay; see [diagnostics](docs/diagnostics.md) |
 | Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric
@@ -197,22 +198,35 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 
 `./gradlew :sample:installDebug`. It runs on any phone or emulator (API 30+), not only on XR devices:
 
-- **Gallery**: every component in both presets and every press state.
-- **Hand menu**: the simulated hand driving the real engine, seen through a perspective view.
-- **Voice**: one command list shown as a dock and a hand menu and run by voice (toolkit-voice with the platform
-  `SpeechRecognizer`, or typed text when the device has none). No backend is needed.
-- **Placement**: a near menu that follows and can be pinned, tap to place on simulated surfaces, world-locked content.
-- **Far pinch**: a simulated hand's ray and pinch selecting buttons on a far panel and on the hand menu.
-- **Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
-- **Controls**: toggle, checkbox, switch, slider, list and progress in each preset, operable by touch and by typed
+Tabs, with the index that `--ei tab N` takes:
+
+- **0 Gallery**: every component in both presets and every press state.
+- **1 Hand menu**: the simulated hand driving the real engine, seen through a perspective view.
+- **2 Voice**: one command list shown as a dock and a hand menu and run by voice (toolkit-voice with the platform
+  `SpeechRecognizer`, or typed text when the device has none), with switches for spoken confirmations and interaction
+  sounds. No backend is needed.
+- **3 Controls**: toggle, checkbox, switch, slider, list and progress in each preset, operable by touch and by typed
   voice phrases.
-- **Replay**: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu; adb commands
+- **4 Placement**: a near menu that follows and can be pinned, tap to place on simulated surfaces, world-locked content.
+- **5 Far pinch**: a simulated hand's ray and pinch selecting buttons on a far panel and on the hand menu.
+- **6 Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
+- **7 Manipulation**: simulated hands grab, move and turn a cube, drag its bounds handles from the app bar's Adjust,
+  and scale it with two hands ([manipulation](docs/manipulation.md)).
+- **8 Replay**: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu; adb commands
   record and replay your own takes ([recording](docs/recording.md)).
+- **9 Solvers**: constant view size, the directional arrow, surface magnetism and a dwell ring on simulated heads.
+- **10 Own controls**: controls the app draws itself, fed by an `InteractionRegistry` from a fingertip, a hand ray and
+  a spoken command.
+- **11 Lists**: a toggle collection selected by a simulated ray, and a list flicked by a simulated drag.
+- **12 Feedback**: the hand coach, See-it-Say-it hints and the heard chip.
 
-The Placement and Far pinch screens play a loop on their own, so they can be recorded hands-free.
+The **Diagnostics** switch above the tabs draws the diagnostics overlay over any tab.
 
-On an Android XR device the sample also has a **Device** mode (the switch above the tabs): the Hand menu, Placement and
-Far pinch screens then run on the device's own hands, head pose, planes and anchors. See
+The Placement, Far pinch, Manipulation, Replay, Solvers, Own controls, Lists and Feedback screens play a loop on their
+own, so they can be recorded hands-free.
+
+On an Android XR device the sample also has a **Device** mode (the switch above the tabs): the Hand menu, Placement,
+Far pinch, Manipulation and Solvers screens then run on the device's own hands, head pose, planes and anchors. See
 [Testing on a device](#testing-on-a-device).
 
 ## Testing on a device
@@ -224,7 +238,7 @@ ship on. It needs an Android XR device with hand tracking.
    ```bash
    ./gradlew :sample:assembleDebug
    adb install -r sample/build/outputs/apk/debug/sample-debug.apk
-   adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 5   # 1 hand menu, 4 placement, 5 far pinch
+   adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 5   # 1 hand menu, 4 placement, 5 far pinch, 7 manipulation, 9 solvers
    ```
 2. Device mode is the default when the device has the Android XR spatial API. Entering it asks for the hand-tracking,
    head-tracking and scene-understanding permissions (and only then). Add `--es mode simulated` to start in Simulated
@@ -239,7 +253,8 @@ What each screen shows in Device mode:
 | Far pinch | Point at the three-button panel about 1.5 m ahead (**Recentre** puts it in front of you again), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
 | Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
 | Placement | Pin and unpin the near menu and walk away from it; **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors` |
-| Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `ArCoreWorldAnchors` |
+| Manipulation | Pinch the card about 0.6 m ahead (or point at it and pinch) and move your hand; pinch with both hands to scale; **Adjust** shows the bounds handles | `ObjectManipulator`, `BoundsControl`, `XrAppBar`, `AppBarPlacement` |
+| Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back; look at one of the three buttons to the left for a second to select it | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `HeadGazeDwell`, `XrDwellRing`, `ArCoreWorldAnchors` |
 
 Every Device screen lists its live values on the main panel and on a small panel that follows your head: which hands
 are tracked, the palm-to-eye angle and the open-hand distance, the poke depth, the pinch distance, the ray, the hit,
@@ -261,19 +276,37 @@ uses the system's pointer as usual.
 
 Feedback decides the order.
 
-**Done since 0.1** (in [Unreleased](CHANGELOG.md)): far pinch, near-menu pin and follow, world anchors and tap to
-place, toggle / checkbox / switch / slider / list / progress controls, the pluggable voice layer (with an optional
-Vosk engine), TalkBack semantics and minimum target sizes, and the High-contrast and Passthrough presets. All of it
-is verified with unit tests and the simulator; thresholds still need tuning on devices.
+**New in 0.2** (see the [changelog](CHANGELOG.md)):
+
+- A shared interaction state (`InteractionState`, `InteractionRegistry`): poke, hand ray, gaze dwell, voice and touch
+  feed one state per control, and your own controls can register with it.
+- Hand recording and replay: a text recording format, `RecordedHandSource`, and adb commands to record and replay in
+  the simulator.
+- Head-gaze dwell to select, with a progress ring.
+- Hand coach, "Say 'X'" hints and a "Heard: X" chip, synthesised audio feedback and optional spoken confirmations.
+- Solvers: constant view size, a directional indicator for off-screen targets, and surface magnetism.
+- Object manipulation for SceneCore entities (near grab, far grab, two-handed move, turn and scale), bounds handles
+  and an app bar.
+- Controls: a toggle collection (radio and segmented groups) and flick scrolling for lists.
+- A diagnostics overlay (frame rate, frame time, memory, thermal status).
+
+As before, everything is verified with unit tests and the simulator, and thresholds still need tuning on devices.
 
 **Later, on demand**
 
-- 3D object manipulation (bounds control, grab and move) for SceneCore entities.
-- Surface magnetism (snap to ARCore planes) and directional indicators for off-screen targets.
-- Eye tracking, once Android XR exposes it.
+- Eye tracking, once Android XR exposes it to apps.
 - Controllers.
 - 3D callout lines from a card to a point on a physical object.
 - A tri-state (mixed) checkbox, for a parent option over a group of checkboxes.
+
+**Not planned**
+
+- Data binding or a view-model framework: use Compose state and your own architecture.
+- A custom keyboard: the system keyboard and voice input cover text entry.
+- Teleport and boundary systems: Android XR is room scale, and the system owns the boundary.
+- Spatial mesh access, until the platform offers an API for it.
+- Editor tooling (inspectors, scene editors, profiles): the toolkit is configured in code.
+- Unity-specific features such as MRTK's shaders and materials.
 
 ## Contributing
 

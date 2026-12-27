@@ -72,6 +72,18 @@ public fun XrList(
 }
 
 /**
+ * [XrList] with flick scrolling by hand: it scrolls [flick]'s list ([XrFlickState.list]) and draws its overscroll, so
+ * a list dragged past an end follows the hand and springs back. Make [flick] with [rememberXrFlick] and feed it the
+ * poke or far-pinch drag each frame ([XrFlickState.feed]). Touch and the system pointer scroll it as before.
+ */
+@Composable
+public fun XrList(
+    modifier: Modifier = Modifier,
+    flick: XrFlickState,
+    content: LazyListScope.() -> Unit,
+): Unit = XrList(modifier.xrFlickOverscroll(flick), flick.list, content)
+
+/**
  * One row of an [XrList]: optional [icon], [label] and a [supporting] line. The row is one target (at least
  * [XrTargetSize.Minimum] tall) that runs [onClick]; [selected] marks it with an accent bar and a dim accent fill.
  * [visual] (from poke or a far pointer) glows around the row. TalkBack: a button named [label], read as selected.

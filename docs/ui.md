@@ -43,7 +43,7 @@ Each of these (except the dialog) also has an `InteractionState` overload that d
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch` | Two-state controls; see [controls](controls.md) |
 | `XrToggleCollection` / `XrToggleSelection` | One choice from several, segmented or radio, with per-item `InteractionState`s; see [controls](controls.md#toggle-collections) |
-| `rememberXrFlick`, `XrFlickState`, `FlickScroller`, `Modifier.xrFlickOverscroll` | Drag-and-flick scrolling of a list by poke or far pinch; see [controls](controls.md#flick-scrolling) |
+| `rememberXrFlick`, `XrFlickState`, `FlickScroller`, `Modifier.xrFlickOverscroll`, `XrList(modifier, flick)` | Drag-and-flick scrolling of a list by poke or far pinch; see [controls](controls.md#flick-scrolling) |
 | `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time, memory and thermal readout; see [diagnostics](diagnostics.md) |
 | `XrSlider` / `XrSliderMath` | A slider and the pure maths that turns a point on its track into a value |
 | `XrList`, `XrListItem` | A scrollable list on the panel surface and its rows |

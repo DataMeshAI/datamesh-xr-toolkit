@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A fed drag scrolls an [XrList], and the flick keeps it going after the release. */
+/** A fed drag scrolls an [XrList] (also through its `flick` overload); the flick keeps it going after the release. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class XrFlickTest {
@@ -40,5 +40,21 @@ class XrFlickTest {
         rule.runOnIdle { flick.feed(false, y, t) }
         repeat(30) { rule.mainClock.advanceTimeByFrame() }
         assertTrue("the flick glided on", list.firstVisibleItemIndex > afterDrag)
+    }
+
+    @Test fun xrListTakesTheFlickStateDirectly() {
+        val list = LazyListState()
+        lateinit var flick: XrFlickState
+        rule.setContent {
+            flick = rememberXrFlick(list)
+            XrList(Modifier.height(300.dp), flick = flick) {
+                items((1..60).toList()) { XrListItem("Row $it", onClick = {}) }
+            }
+        }
+        rule.mainClock.autoAdvance = false
+        var t = 0L; var y = 600f
+        rule.runOnIdle { flick.feed(true, y, t) }
+        repeat(10) { t += 16; y -= 30f; rule.runOnIdle { flick.feed(true, y, t) }; rule.mainClock.advanceTimeByFrame() }
+        assertTrue("the drag scrolled the list it was given", list.firstVisibleItemIndex > 0)
     }
 }

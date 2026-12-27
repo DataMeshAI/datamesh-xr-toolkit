@@ -113,13 +113,14 @@ an `XrFlickState` that drives the list's `LazyListState` from a drag: call `feed
 with whether the poke is pressed (or the far pinch held) on the list and the fingertip's or hit point's y in the list,
 in px. Moving up scrolls toward the end; on release the list glides on at the drag's recent speed and slows down
 exponentially; a drag that pauses before letting go does not glide. Past either end the list follows the hand with
-resistance and springs back; add `Modifier.xrFlickOverscroll(flick)` to the list to draw that. Frames run only while
-a drag or glide is under way.
+resistance and springs back. Pass the state to `XrList(modifier, flick = flick)` and the list scrolls `flick.list`
+and draws that overscroll itself (for another lazy list, add `Modifier.xrFlickOverscroll(flick)`). Frames run only
+while a drag or glide is under way.
 
 ```kotlin
 val listState = rememberLazyListState()
 val flick = rememberXrFlick(listState)
-XrList(Modifier.height(260.dp).xrFlickOverscroll(flick), listState) { items(rows) { XrListItem(it, {}) } }
+XrList(Modifier.height(260.dp), flick = flick) { items(rows) { XrListItem(it, {}) } }
 // Each hand frame, with the poke or far-pointer result mapped into the list's frame:
 flick.feed(down = pressed, positionPx = yPx, timeMs = frame.timeMs)
 ```
