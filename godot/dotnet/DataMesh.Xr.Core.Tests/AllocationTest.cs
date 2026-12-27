@@ -135,7 +135,7 @@ public class AllocationTest
 
     /// <summary>
     /// Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566 (two hands,
-    /// two constraints) and 568 (one hand on a bounds handle) B/frame: its state record plus the per-frame maps of rays
+    /// two constraints) and 568 (visible bounds, the handle recording looped) B/frame: its state record plus the per-frame maps of rays
     /// and ray hits.
     /// </summary>
     private static class Ceiling

@@ -454,7 +454,7 @@ internal object ConformanceCases {
             require(abs(q[1] - Math.sin(yaw / 2)) < 0.01 && abs(q[0]) < 1e-3 && abs(q[2]) < 1e-3) { "not facing the eye: $q" }
         },
         CaseSpec("manip-far", "manip-far.jsonl", "object-manipulation", null, scene = manipScene(farPanelMm.copyOf(3) + floatArrayOf(0f, 0f, 0f, 1f), 100f),
-            about = "A pinch with the hand ray on a far box grabs it from afar; pulling the hand 8 cm in brings it about 16 cm nearer") {
+            about = "A pinch with the hand ray on a far box grabs it from afar; pulling the hand 8 cm in brings it nearer (gain 2)") {
             require(it.col("phase").contains("FAR") && "NEAR" !in it.col("phase"))
             val d0 = dist(vec(it.first(), "position")); val d1 = dist(vec(it.last(), "position"))
             require(d0 - d1 in 0.1..0.25) { "pulled in ${d0 - d1}" }
