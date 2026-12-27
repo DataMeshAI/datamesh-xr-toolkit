@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.solvers.manipulation
 
 import com.datamesh.xr.toolkit.input.HandFrame
+import com.datamesh.xr.toolkit.input.HandRay
 import com.datamesh.xr.toolkit.input.HandJoint
 import com.datamesh.xr.toolkit.input.HandShape
 import com.datamesh.xr.toolkit.input.HandShapeModel
@@ -120,6 +121,23 @@ class ObjectManipulatorConstraintsTest {
         val stepped = Pose3(HeadPose.DEFAULT.position + Vec3(0f, 0f, 0.3f), HeadPose.DEFAULT.rotation)
         val s = m.feed(right = hand(HandSide.RIGHT, rightGrip + Vec3(0f, 0f, 0.1f), true), head = stepped)
         assertEquals(d0, s.transform.pose.position.distanceTo(stepped.position), 1e-3f)
+    }
+
+    @Test fun constraintsApplyToFarGrabs() {
+        val handAt = Vec3(0.2f, 1.3f, -0.3f)
+        val target = HandRay.compute(hand(HandSide.RIGHT, handAt, false), HeadPose.DEFAULT)!!.at(1.5f)
+        val m = ObjectManipulator(ManipulationTransform(Pose3(target)), Vec3(0.1f, 0.1f, 0.1f))
+        val spy = Spy()
+        m.transformConstraints = listOf(spy, TransformConstraints.moveAxes(x = true, y = false, z = true))
+        m.feed(right = hand(HandSide.RIGHT, handAt, false))
+        assertEquals(ManipulationPhase.FAR, m.feed(right = hand(HandSide.RIGHT, handAt, true)).phase)
+        assertEquals(ManipulationPhase.FAR, spy.starts.single().first)
+        // Sweep the ray up and to the left: the object slides along, but keeps its height.
+        val s = m.feed(right = hand(HandSide.RIGHT, handAt + Vec3(-0.05f, 0.06f, 0f), true))
+        assertEquals(ManipulationPhase.FAR, s.phase)
+        assertEquals(ManipulationPhase.FAR, spy.phases.last())
+        assertEquals(target.y, s.transform.pose.position.y, 1e-4f)
+        assertTrue(s.transform.pose.position.distanceTo(target) > 0.02f)
     }
 
     @Test fun constraintsApplyToHandleDrags() {

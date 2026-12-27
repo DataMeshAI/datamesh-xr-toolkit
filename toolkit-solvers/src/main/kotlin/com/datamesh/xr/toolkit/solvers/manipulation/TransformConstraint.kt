@@ -1,5 +1,6 @@
 // Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
+// Portions adapted from MRTK3 (MixedRealityToolkit-Unity), BSD-3-Clause. See NOTICE.
 
 package com.datamesh.xr.toolkit.solvers.manipulation
 
@@ -72,9 +73,10 @@ public object TransformConstraints {
 
     /**
      * Turning only about the allowed world axes, measured from the rotation at the start of the grab. With one axis
-     * allowed, the object turns by how far a perpendicular axis of the turn swung round it (for y alone this is
-     * exactly [ManipulationConstraints.keepUpright]); with two, the twist about the locked axis is removed (swing-twist
-     * decomposition); with none, the rotation stays as it started.
+     * allowed, the object turns by how far a perpendicular axis of the turn swung round it (for y alone this gives
+     * the same rotation as [ManipulationConstraints.keepUpright], though the position is not re-pivoted); with two,
+     * the twist about the locked axis is removed (swing-twist decomposition); with none, the rotation stays as it
+     * started.
      *
      * @param x whether the object may turn about world x (pitch).
      * @param y whether the object may turn about world y (yaw).

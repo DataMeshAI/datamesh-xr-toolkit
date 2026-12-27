@@ -89,8 +89,8 @@ the grab, so give each manipulator its own instances.
 | `TransformConstraints` | What it does | MRTK3 counterpart |
 |---|---|---|
 | `moveAxes(x, y, z, space)` | Movement only along the allowed axes; a locked axis keeps its value from the start of the grab. `space = LOCAL` uses the object's axes at the start of the grab | `MoveAxisConstraint` (its flags name the *locked* axes; here the flags name the *allowed* axes) |
-| `rotationAxes(x, y, z)` | Turning only about the allowed world axes, measured from the start of the grab. `rotationAxes(false, true, false)` equals `keepUpright` | `RotationAxisConstraint` (same polarity note) |
-| `faceUser(yawOnly, back)` | The face (+Z) turns toward the eye, upright by default; `back` turns the back toward it | `FaceUserConstraint` (`faceAway`) |
+| `rotationAxes(x, y, z)` | Turning only about the allowed world axes, measured from the start of the grab. `rotationAxes(false, true, false)` gives the same rotation as `keepUpright` (the position is not re-pivoted, and the rotate handles are not limited) | `RotationAxisConstraint` (same polarity note; world axes only here) |
+| `faceUser(yawOnly, back)` | The face (+Z) turns toward the eye, upright by default; `back` turns the back toward it | `FaceUserConstraint` (`faceAway` is `back`, `gravityAlign` is `yawOnly`) |
 | `fixedDistance()` | Stays as far from the eye as at the start of the grab: it moves round the head | `FixedDistanceConstraint` |
 | `fixedRotationToUser()` | Keeps its rotation relative to the head: turns as the head turns | `FixedRotationToUserConstraint` |
 | `fixedRotationToWorld()` | Keeps its rotation from the start of the grab: only moves and scales | `FixedRotationToWorldConstraint` |
@@ -119,7 +119,7 @@ Panels moved by Jetpack XR's own gesture (Compose for XR `SubspaceModifier.movab
 ```kotlin
 val constraints = remember { listOf(TransformConstraints.moveAxes(x = true, y = false, z = true)) }
 SpatialPanel(
-    SubspaceModifier.movable(policy = MovePolicy.custom { event ->
+    SubspaceModifier.movable(movePolicy = MovePolicy.custom { event ->
         val eye = headPose() // the head pose in the same frame as event.pose, as a Pose3
         val t = event.pose.translation; val r = event.pose.rotation
         val proposed = ManipulationTransform(Pose3(Vec3(t.x, t.y, t.z), Quat(r.x, r.y, r.z, r.w)), event.scale)
