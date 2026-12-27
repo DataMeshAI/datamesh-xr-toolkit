@@ -404,7 +404,9 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
                 if (pinching && !wasPinching && handRay != null && !device.rayOnSystemPanel(handRay, listOfNotNull(nearTarget))) confirm(f.timeMs)
             }
             tap.update(f.timeMs)
+            // tutorial:k3-anchor-space begin
             space = if (tap.phase == TapToPlace.Phase.PLACED) tap.anchor?.let(anchors::anchorSpace) else null
+            // tutorial:k3-anchor-space end
             view = PlacementView(menuPose, tap.pose, tap.phase, tap.tracking)
             hudPose = hud.update(f)
 
