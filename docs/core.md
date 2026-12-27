@@ -28,12 +28,13 @@ Every threshold is in a public config data class, so you can tune it on your dev
 
 | Recognizer | Config (defaults) | Result |
 |---|---|---|
-| `PalmUpRecognizer` | `PalmUpConfig(facingAngleDeg = 45, hideAngleDeg = 60, openDistanceM = 0.07, dwellMs = 300, graceMs = 500)` | `PalmUpState(shown, side, palm)` |
+| `PalmUpRecognizer` | `PalmUpConfig(facingAngleDeg = 45, hideAngleDeg = 60, openDistanceM = 0.07, dwellMs = 300, graceMs = 500)`; properties `sides` (both hands) and `pinchSuppressM` (0, off), see [system gestures](commands.md#system-gestures) | `PalmUpState(shown, side, palm)` |
 | `PinchRecognizer` (one per hand) | `PinchConfig(pinchM = 0.02, releaseM = 0.035)` | `Boolean` |
 | `PokeStateMachine` (one per panel) | `PokeConfig(nearDistanceM = 0.05, startPushM = 0, pressTravelM = 0.012, pressThreshold = 0.6, releaseThreshold = 0.3, debounceMs = 250)` | `PokeResult(visuals, clicked)` |
 | `HandRay` (one per hand) | `HandRayConfig(pivot* = MRTK3's dynamic shoulder pivot, palmTowardHeadMax = 0.5, palmUpMax = 0.8, smoothingHalfLifeMs = 10)` | `Ray3?` from the index knuckle |
 | `FarPointer` (one per hand) | `FarPointerConfig(maxDistanceM = 10, debounceMs = 250, ray, pinch)` | `FarPointerResult(targets: List<PokeResult>, ray, hit, pinching)` |
 | `HeadGazeDwell` ([dwell](dwell.md)) | `DwellConfig(dwellMs = 1000, cooldownMs = 500, graceMs = 150, hitRadiusM = 0.01, maxDistanceM = 10)` | `DwellResult(targets: List<PokeResult>, ray, hit, dwelling, progress)` |
+| `EyeGaze` ([eye gaze](dwell.md#eye-gaze)) | an `EyeGazeSource` (your implementation; `available`, `gaze()`) | `Ray3?`: `EyeGaze.pick(source, head)` falls back to head gaze |
 
 `PokeStateMachine` works in a panel's local frame (origin at the centre, +Z out of the face). It presses from the front
 only, clicks on release, and cancels when the fingertip slides off or is lost. `PanelMapping` converts a Compose dp

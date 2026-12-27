@@ -51,12 +51,17 @@ import kotlinx.coroutines.launch
  * @param scope collects each anchor's state while it lives (for example `lifecycleScope`).
  */
 public class ArCoreWorldAnchors(private val session: Session, private val scope: CoroutineScope) : WorldAnchors {
+    // For the log line on each create and release: anchors not yet released, and spaces left behind empty.
+    private var liveAnchors = 0
+    private var emptySpaces = 0
 
     override fun create(pose: Pose3): WorldAnchor? {
         val result = runCatching { Anchor.create(session, toPerception(pose)) }
             .onFailure { Log.w(TAG, "anchor create failed", it) }.getOrNull()
         val anchor = (result as? AnchorCreateSuccess)?.anchor
         if (anchor == null) { Log.i(TAG, "no anchor: $result"); return null }
+        liveAnchors++
+        Log.i(TAG, "anchor created; live anchors $liveAnchors, empty anchor spaces $emptySpaces")
         return ArCoreAnchor(anchor)
     }
 
@@ -75,8 +80,11 @@ public class ArCoreWorldAnchors(private val session: Session, private val scope:
      *
      * When the anchor is released ([WorldAnchor.release], or [com.datamesh.xr.toolkit.solvers.TapToPlace] replacing or
      * clearing it), the content still parented to the space is moved to ActivitySpace where it is, and the space is
-     * dropped, empty. (SceneCore 1.0 keeps `Entity.dispose` to itself, so the toolkit does not dispose it.) Re-parent
-     * the content to the next anchor's space, or hide it.
+     * left empty. The ARCore anchor itself is detached, so the runtime stops tracking it; the empty `AnchorSpace`
+     * entity stays until the session ends, because SceneCore 1.0 gives apps no way to remove a space (`Entity.dispose`
+     * is restricted to SceneCore, a space's parent cannot be changed, and an `AnchorSpace` cannot be moved to another
+     * anchor). It is a small object per placement; each create and release logs the counts (tag [TAG]). Re-parent the
+     * content to the next anchor's space, or hide it.
      */
     public fun anchorSpace(anchor: WorldAnchor): AnchorSpace? {
         val a = (anchor as? ArCoreAnchor)?.takeIf { it.owner === this && !it.released } ?: return null
@@ -132,9 +140,11 @@ public class ArCoreWorldAnchors(private val session: Session, private val scope:
             released = true
             job.cancel()
             flow.value = flow.value.copy(tracking = AnchorTracking.STOPPED)
-            space?.let { emptySpace(it) }
+            space?.let { emptySpace(it); emptySpaces++ }
             space = null
             runCatching { anchor.detach() }.onFailure { Log.w(TAG, "anchor detach failed", it) }
+            liveAnchors--
+            Log.i(TAG, "anchor released and detached; live anchors $liveAnchors, empty anchor spaces $emptySpaces")
         }
     }
 

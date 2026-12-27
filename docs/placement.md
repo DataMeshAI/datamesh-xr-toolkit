@@ -133,7 +133,11 @@ if (tap.confirm(nowMs)) {
   one, such as Compose for XR's follow target `FollowTarget.anchor(anchor)` (`Subspace(follow = ...)`, still
   experimental in compose 1.0).
 - When `TapToPlace` replaces or clears the anchor, the old space's children are moved to ActivitySpace where they are,
-  and the empty space is dropped. Re-parent the content to the new space.
+  and the ARCore anchor is detached (the runtime stops tracking it). Re-parent the content to the new space.
+- Limitation: the old `AnchorSpace` entity stays, empty, until the session ends. SceneCore 1.0 gives apps no way to
+  remove it: `Entity.dispose` is restricted to SceneCore, a space's parent cannot be changed, and an `AnchorSpace`
+  cannot be moved to another anchor. It is one small object per placement. Logcat tag `XrToolkitAnchors` prints the
+  live anchors and the empty spaces on every create and release.
 - `TapToPlace.tracking`, `WorldLock.lost` and `lostSinceMs` still report lost tracking, so the content can be dimmed
   or a hint shown. `WorldLock` remains the way to hold content in the simulator, in tests and for content you draw
   yourself.

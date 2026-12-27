@@ -21,7 +21,8 @@ changes are additions.
 - **toolkit-solvers**
   - `ArCoreWorldAnchors.anchorSpace(anchor)`: a SceneCore `AnchorSpace` on an anchor it made, to parent panels and 3D
     entities to, so SceneCore keeps them on the anchor (no per-frame pose updates). On release the space's children
-    are moved to ActivitySpace where they are. `ArCoreWorldAnchors.arCoreAnchor(anchor)`
+    are moved to ActivitySpace where they are and the ARCore anchor is detached; the empty space stays until the
+    session ends (SceneCore 1.0 has no public way to remove it). `ArCoreWorldAnchors.arCoreAnchor(anchor)`
     returns the ARCore anchor itself.
   - `TapToPlace.anchor`: the anchor holding the placed content.
 - **toolkit-commands**
