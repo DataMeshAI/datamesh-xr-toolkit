@@ -1,3 +1,18 @@
+public final class com/datamesh/xr/toolkit/input/AdaptivePinchRelease {
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinAboveStartM ()F
+	public final fun getOpenM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh/xr/toolkit/input/HandSource {
 	public static final field Companion Lcom/datamesh/xr/toolkit/input/ArCoreHandSource$Companion;
 	public static final field TAG Ljava/lang/String;
@@ -408,6 +423,25 @@ public final class com/datamesh/xr/toolkit/input/HeadPose {
 	public final fun toWorld (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
 }
 
+public final class com/datamesh/xr/toolkit/input/NearPinchConfig {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;FFJ)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;FFJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()J
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/PinchConfig;FFJ)Lcom/datamesh/xr/toolkit/input/NearPinchConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/PinchConfig;FFJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/NearPinchConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAimDepthM ()F
+	public final fun getAimGraceMs ()J
+	public final fun getAimMarginM ()F
+	public final fun getPinch ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/NoHandSource : com/datamesh/xr/toolkit/input/HandSource {
 	public fun <init> ()V
 	public fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
@@ -512,11 +546,56 @@ public final class com/datamesh/xr/toolkit/input/PinchConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/input/PinchDragStick {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public final fun release ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;JLcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/input/StickState;
+	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/input/PinchDragStick;Lcom/datamesh/xr/toolkit/input/HandFrame;JLcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/StickState;
+}
+
+public final class com/datamesh/xr/toolkit/input/PinchDragStickConfig {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;FFFFFFFJJ)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;FFFFFFFJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public final fun component10 ()J
+	public final fun component11 ()J
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;FFFFFFFJJ)Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;Lcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;FFFFFFFJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdaptive ()Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;
+	public final fun getCrossConeX ()F
+	public final fun getCrossConeY ()F
+	public final fun getDeadZoneM ()F
+	public final fun getLostGraceMs ()J
+	public final fun getOpeningFreezeMs ()J
+	public final fun getOpeningFreezeSpeed ()F
+	public final fun getPinch ()Lcom/datamesh/xr/toolkit/input/PinchConfig;
+	public final fun getSmoothingHz ()F
+	public final fun getSmoothingSpeedGain ()F
+	public final fun getTravelM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/PinchRecognizer {
 	public static final field Companion Lcom/datamesh/xr/toolkit/input/PinchRecognizer$Companion;
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;Lcom/datamesh/xr/toolkit/input/AdaptivePinchRelease;)V
 	public final fun getPinching ()Z
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;)Z
 }
@@ -558,6 +637,31 @@ public final class com/datamesh/xr/toolkit/input/PokeConfig {
 	public final fun getPressTravelM ()F
 	public final fun getReleaseThreshold ()F
 	public final fun getStartPushM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeOrPinchButtons {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/util/List;J)Lcom/datamesh/xr/toolkit/input/PokeOrPinchResult;
+}
+
+public final class com/datamesh/xr/toolkit/input/PokeOrPinchResult {
+	public fun <init> (Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/datamesh/xr/toolkit/input/PokeOrPinchResult;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/PokeOrPinchResult;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/PokeOrPinchResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAimed ()Ljava/lang/Integer;
+	public final fun getClicked ()Ljava/lang/Integer;
+	public final fun getPressed ()Ljava/lang/Integer;
+	public final fun getVisuals ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -633,6 +737,33 @@ public final class com/datamesh/xr/toolkit/input/RectM {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/input/StickState {
+	public fun <init> (ZLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component4 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun copy (ZLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/input/StickState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/StickState;ZLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/StickState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Z
+	public final fun getAnchor ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getAxes ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getOffset ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/TrackingGrace {
+	public fun <init> ()V
+	public fun <init> (J)V
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getGraceMs ()J
+	public final fun reset ()V
+	public final fun setGraceMs (J)V
+	public final fun update (ZJ)Z
+}
+
 public final class com/datamesh/xr/toolkit/input/recording/HandRecorder {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Long;)V
@@ -688,6 +819,42 @@ public final class com/datamesh/xr/toolkit/interaction/DwellInteractionKt {
 	public static synthetic fun toInteractionState$default (Lcom/datamesh/xr/toolkit/input/DwellTimer$State;Lcom/datamesh/xr/toolkit/interaction/Interactor;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/interaction/InteractionState;
 	public static final fun toInteractionStates (Lcom/datamesh/xr/toolkit/input/DwellResult;Lcom/datamesh/xr/toolkit/interaction/Interactor;)Ljava/util/List;
 	public static synthetic fun toInteractionStates$default (Lcom/datamesh/xr/toolkit/input/DwellResult;Lcom/datamesh/xr/toolkit/interaction/Interactor;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/interaction/HoldConfig {
+	public fun <init> ()V
+	public fun <init> (J)V
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun copy (J)Lcom/datamesh/xr/toolkit/interaction/HoldConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/interaction/HoldConfig;JILjava/lang/Object;)Lcom/datamesh/xr/toolkit/interaction/HoldConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHoldMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/interaction/HoldState {
+	public fun <init> (FZ)V
+	public final fun component1 ()F
+	public final fun component2 ()Z
+	public final fun copy (FZ)Lcom/datamesh/xr/toolkit/interaction/HoldState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/interaction/HoldState;FZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/interaction/HoldState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFired ()Z
+	public final fun getProgress ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/interaction/HoldToConfirm {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/interaction/HoldConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/interaction/HoldConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/interaction/HoldConfig;
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/interaction/HoldConfig;)V
+	public final fun update (ZJ)Lcom/datamesh/xr/toolkit/interaction/HoldState;
 }
 
 public final class com/datamesh/xr/toolkit/interaction/InteractionAdaptersKt {

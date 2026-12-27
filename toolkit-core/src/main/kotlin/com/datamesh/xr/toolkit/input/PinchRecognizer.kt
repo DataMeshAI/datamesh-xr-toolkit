@@ -14,27 +14,55 @@ package com.datamesh.xr.toolkit.input
 public data class PinchConfig(val pinchM: Float = 0.02f, val releaseM: Float = 0.035f)
 
 /**
+ * Optional adaptive release for [PinchRecognizer]: while pinching, the release distance follows the closest the fingers
+ * came, so a light pinch (fingers never fully closed) ends as soon as they open by [openM], instead of only beyond
+ * [PinchConfig.releaseM]. The release distance is `closest + openM`, kept between `pinchM + minAboveStartM` and
+ * `releaseM`. Off unless you pass it; compare it with the plain hysteresis on your device before switching.
+ *
+ * @property openM how far the fingers must open from their closest, metres.
+ * @property minAboveStartM the release distance stays at least this far above [PinchConfig.pinchM], metres.
+ */
+public data class AdaptivePinchRelease(val openM: Float = 0.015f, val minAboveStartM: Float = 0.003f)
+
+/**
  * Thumb-to-index pinch for one hand, with hysteresis. Use one instance per hand. An untracked or missing hand ends the
  * pinch. [FarPointer] uses it to select with a hand ray.
  *
- * Follows MRTK3's distance-based pinch with separate start and release thresholds.
+ * Follows MRTK3's distance-based pinch with separate start and release thresholds. The secondary constructor adds an
+ * [AdaptivePinchRelease].
  *
  * @param config the thresholds.
  */
 public class PinchRecognizer(private val config: PinchConfig = PinchConfig()) {
+    private var adaptive: AdaptivePinchRelease? = null
+    private var closest = 0f
+
+    /** A recognizer with [config] and, when not null, the [adaptive] release. */
+    public constructor(config: PinchConfig, adaptive: AdaptivePinchRelease?) : this(config) { this.adaptive = adaptive }
+
     /** Whether the hand is pinching after the latest [update]. */
     public var pinching: Boolean = false
         private set
 
     /** Feeds [hand]'s latest frame and returns the pinch state after it. */
-    public fun update(hand: HandFrame?): Boolean {
-        val d = distance(hand)
+    public fun update(hand: HandFrame?): Boolean = step(distance(hand), config, adaptive)
+
+    /** Feeds the pinch gap [d] (null: not tracked) with the given thresholds. Lets owners whose config changes reuse one recognizer. */
+    internal fun step(d: Float?, config: PinchConfig, adaptive: AdaptivePinchRelease?): Boolean {
         pinching = when {
             d == null -> false
-            pinching -> d <= config.releaseM
-            else -> d < config.pinchM
+            pinching -> { closest = minOf(closest, d); d <= releaseLimit(config, adaptive) }
+            else -> (d < config.pinchM).also { if (it) closest = d }
         }
         return pinching
+    }
+
+    /** The release distance right now (spec 1): `releaseM`, or the adaptive limit. */
+    internal fun releaseLimit(config: PinchConfig, adaptive: AdaptivePinchRelease?): Float {
+        if (adaptive == null) return config.releaseM
+        // clamp(closest + openM, pinchM + minAboveStartM, releaseM), written out so that a low bound above the high
+        // one gives releaseM instead of throwing.
+        return minOf(maxOf(closest + adaptive.openM, config.pinchM + adaptive.minAboveStartM), config.releaseM)
     }
 
     /** Pinch geometry helpers. */

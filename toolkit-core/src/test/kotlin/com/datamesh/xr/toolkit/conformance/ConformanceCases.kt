@@ -1,0 +1,408 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.conformance
+
+import com.datamesh.xr.toolkit.commands.HandMenuEngine
+import com.datamesh.xr.toolkit.input.HandFrame
+import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandShape
+import com.datamesh.xr.toolkit.input.HandShapeModel
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.ArPlacement
+import java.util.Locale
+import java.util.Random
+import kotlin.math.PI
+
+/*
+ * The conformance cases: scripted recordings (HandShapeModel hands on a virtual clock, optional seeded joint noise and
+ * irregular frame intervals) and the scenarios run on them. ConformanceTest writes or verifies the files.
+ */
+
+/** Values that change over time: keyframes, linear or eased in between, held before the first and after the last. */
+internal class Track<T>(private val keys: List<Pair<Long, T>>, private val eased: Boolean, private val lerp: (T, T, Float) -> T) {
+    fun at(t: Long): T {
+        if (t <= keys.first().first) return keys.first().second
+        for (k in 1 until keys.size) {
+            val (t1, v1) = keys[k]
+            if (t <= t1) {
+                val (t0, v0) = keys[k - 1]
+                var u = (t - t0).toFloat() / (t1 - t0)
+                if (eased) u = u * u * (3 - 2 * u)
+                return lerp(v0, v1, u)
+            }
+        }
+        return keys.last().second
+    }
+
+    companion object {
+        fun moves(vararg keys: Pair<Long, Vec3>) = Track(keys.toList(), eased = true) { a, b, u -> a + (b - a) * u }
+        fun gaps(vararg keys: Pair<Long, Float>) = Track(keys.toList(), eased = false) { a, b, u -> a + (b - a) * u }
+    }
+}
+
+/**
+ * One scripted hand. [palm] is the PALM joint's position, [rotation] its orientation. With [gap] the hand aims and
+ * pinches ([HandShape.AIMING], the thumb closing to leave that thumb-to-index gap); without, it points
+ * ([HandShape.POINTING]). [lost] are the untracked time spans. [noiseMm] adds seeded Gaussian noise to every joint.
+ */
+internal class ScriptedHand(
+    val side: HandSide,
+    val palm: Track<Vec3>,
+    val rotation: Quat = Quat.IDENTITY,
+    val gap: Track<Float>? = null,
+    val shape: HandShape? = null,
+    val lost: List<LongRange> = emptyList(),
+    val noiseMm: Float = 0f,
+    seed: Long = 1,
+    val rotationAt: ((Long) -> Quat)? = null,
+) {
+    private val random = Random(seed)
+
+    fun frame(t: Long): HandFrame {
+        if (lost.any { t in it }) return HandFrame(side, false, emptyMap())
+        val s = shape ?: gap?.let { aimingFor(side, it.at(t)) } ?: HandShape.POINTING
+        val joints = HandShapeModel.joints(side, Pose3(palm.at(t), rotationAt?.invoke(t) ?: rotation), s)
+        if (noiseMm <= 0f) return HandFrame(side, true, joints)
+        val noisy = joints.mapValues { (_, p) ->
+            val n = Vec3(random.nextGaussian().toFloat(), random.nextGaussian().toFloat(), random.nextGaussian().toFloat())
+            p.copy(position = p.position + n * (noiseMm / 1000f))
+        }
+        return HandFrame(side, true, noisy)
+    }
+
+    companion object {
+        /** The thumb-to-index gap of an open [HandShape.AIMING] hand. */
+        fun openGap(side: HandSide): Float = HandShapeModel.local(side, HandShape.AIMING).let {
+            it.getValue(HandJoint.THUMB_TIP).position.distanceTo(it.getValue(HandJoint.INDEX_TIP).position)
+        }
+
+        /** [HandShape.AIMING] with the thumb closed to [gap] (the thumb tip moves straight toward the index tip). */
+        fun aimingFor(side: HandSide, gap: Float): HandShape {
+            val open = openGap(side)
+            require(gap <= open) { "gap $gap is wider than an open hand ($open)" }
+            return HandShape.AIMING.copy(pinch = 1f - gap / open)
+        }
+
+        /** The palm position that puts the INDEX_TIP of [shape] at [tip] with the palm turned by [rotation]. */
+        fun palmFor(side: HandSide, tip: Vec3, rotation: Quat, shape: HandShape): Vec3 =
+            tip - rotation.rotate(HandShapeModel.local(side, shape).getValue(HandJoint.INDEX_TIP).position)
+    }
+}
+
+/** A recording: frames every 1000/[hz] ms (or seeded irregular intervals) up to [endMs], with [hands] and [head]. */
+internal class RecordingSpec(
+    val name: String,
+    val endMs: Long,
+    val hands: List<ScriptedHand>,
+    val hz: Int = 30,
+    val irregularSeed: Long? = null,
+    val head: Pose3? = null,
+) {
+    fun frames(): List<HandsFrame> {
+        val times = mutableListOf(0L)
+        val random = irregularSeed?.let { Random(it) }
+        var k = 0
+        while (true) {
+            val step = if (random != null) 12L + random.nextInt(34) else ((k + 1) * 1000L / hz) - (k * 1000L / hz)
+            k++
+            val t = times.last() + step
+            if (t > endMs) break
+            times += t
+        }
+        return times.map { t ->
+            val left = hands.firstOrNull { it.side == HandSide.LEFT }?.frame(t)
+            val right = hands.firstOrNull { it.side == HandSide.RIGHT }?.frame(t)
+            HandsFrame(left = left, right = right, head = head, timeMs = t)
+        }
+    }
+}
+
+/**
+ * One case: [subject] run on [recording] with [config] overrides and [scene] (JSON object texts). [check] asserts that
+ * the outputs show what the case is meant to show (so a case cannot silently stop exercising its feature).
+ */
+internal class CaseSpec(
+    val name: String,
+    val recording: String,
+    val subject: String,
+    val hand: String?,
+    val config: String = "{}",
+    val scene: String? = null,
+    val about: String,
+    val check: (List<Map<*, *>>) -> Unit = {},
+) {
+    fun scenarioLine(): String = buildString {
+        append("""{"format":"datamesh-xr-conformance","version":1,"recording":"$recording","subject":"$subject"""")
+        if (hand != null) append(""","hand":"$hand"""")
+        append(""","config":$config""")
+        if (scene != null) append(""","scene":$scene""")
+        append(""","tolerance":0.001}""")
+    }
+}
+
+internal object ConformanceCases {
+    private val R = HandSide.RIGHT
+    private val L = HandSide.LEFT
+
+    // ---- Shared geometry ----
+
+    /** Where the pinching hands start (PALM joint), right hand; the left hand mirrors it. */
+    private val stickPalm = Vec3(0.12f, 1.10f, -0.35f)
+    private fun mirror(v: Vec3, side: HandSide) = if (side == L) Vec3(-v.x, v.y, v.z) else v
+
+    /** The panel for the poke and near-pinch cases: 1.2 m up, 0.45 m ahead, turned 20 degrees to the left. */
+    private val panelMm = floatArrayOf(100f, 1200f, -450f, 0f, 0.173648f, 0f, 0.984808f)
+    private val panel = Pose3(Vec3(panelMm[0] / 1000f, panelMm[1] / 1000f, panelMm[2] / 1000f), Quat(panelMm[3], panelMm[4], panelMm[5], panelMm[6]))
+    private val buttonsMm = listOf(floatArrayOf(-75f, -20f, -35f, 20f), floatArrayOf(-20f, -20f, 20f, 20f), floatArrayOf(35f, -20f, 75f, 20f))
+    private val panelScene = scene(panelMm, buttonsMm)
+
+    private fun scene(pose: FloatArray, buttons: List<FloatArray>): String =
+        """{"panel":${pose(pose)},"buttons":[${buttons.joinToString(",") { b -> """{"rect":${b.joinToString(",", "[", "]") { num(it, 1) }},"enabled":true}""" }}]}"""
+
+    /** A scene pose: millimetres with 1 decimal, the quaternion with 6. */
+    private fun pose(a: FloatArray) = a.withIndex().joinToString(",", "[", "]") { (k, n) -> num(n, if (k < 3) 1 else 6) }
+
+    /** [n] with at most [decimals] decimals, no exponent, no trailing zeros. */
+    fun num(n: Float, decimals: Int): String {
+        val s = String.format(Locale.ROOT, "%.${decimals}f", n.toDouble()).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }
+        return if (s == "-0") "0" else s
+    }
+
+    /** A pinch-and-drag hand: it follows [moves], closes from [closeAt] (150 ms) and opens from [openAt] (200 ms). */
+    private fun stickHand(
+        side: HandSide,
+        moves: Track<Vec3>,
+        closeAt: Long = 150, openAt: Long = 1100,
+        noiseMm: Float = 0f, seed: Long = 1, lost: List<LongRange> = emptyList(),
+        gap: Track<Float> = Track.gaps(closeAt to 0.045f, closeAt + 150 to 0.008f, openAt to 0.008f, openAt + 200 to 0.045f),
+    ) = ScriptedHand(side, moves, gap = gap, noiseMm = noiseMm, seed = seed, lost = lost)
+
+    private fun drag(side: HandSide, by: Vec3, from: Long = 300, to: Long = 700): Track<Vec3> {
+        val p = mirror(stickPalm, side)
+        return Track.moves(from to p, to to p + by)
+    }
+
+    // ---- Recordings ----
+
+    val recordings: List<RecordingSpec> by lazy { buildRecordings() }
+
+    private fun buildRecordings(): List<RecordingSpec> {
+        val list = mutableListOf<RecordingSpec>()
+
+        // Pinch: the right hand closes fully and opens slowly; the left hand makes a light pinch (closest 15 mm).
+        list += RecordingSpec("pinch-basic", 1700, listOf(
+            ScriptedHand(R, Track.moves(0L to stickPalm), noiseMm = 0.2f, seed = 11,
+                gap = Track.gaps(200L to 0.05f, 420L to 0.005f, 700L to 0.005f, 1500L to 0.05f)),
+            ScriptedHand(L, Track.moves(0L to mirror(stickPalm, L)), noiseMm = 0.2f, seed = 12,
+                gap = Track.gaps(500L to 0.05f, 700L to 0.015f, 1000L to 0.015f, 1300L to 0.05f)),
+        ))
+        // A short pinch (about 0.3 s) and a long one (about 1 s).
+        list += RecordingSpec("pinch-tap", 800, listOf(
+            ScriptedHand(R, Track.moves(0L to stickPalm), gap = Track.gaps(150L to 0.045f, 250L to 0.006f, 450L to 0.006f, 550L to 0.045f)),
+        ))
+        list += RecordingSpec("pinch-hold", 1500, listOf(
+            ScriptedHand(R, Track.moves(0L to stickPalm), gap = Track.gaps(150L to 0.045f, 250L to 0.006f, 1250L to 0.006f, 1350L to 0.045f)),
+        ))
+
+        // Poke: a pointing right hand pushes through the middle button and backs out, then hovers the right one.
+        val pokePath = Track.moves(
+            200L to Vec3(0.005f, 0.003f, 0.09f), 500L to Vec3(0.005f, 0.003f, 0.02f), 700L to Vec3(0.005f, 0.003f, -0.012f),
+            900L to Vec3(0.005f, 0.003f, 0.03f), 1100L to Vec3(0.06f, 0f, 0.03f),
+        )
+        list += RecordingSpec("poke-button", 1300, listOf(
+            ScriptedHand(R, mapped(pokePath) { tip -> ScriptedHand.palmFor(R, panel.transformPoint(tip), panel.rotation, HandShape.POINTING) },
+                rotation = panel.rotation, noiseMm = 0.2f, seed = 21),
+        ))
+
+        // Sticks: pinch, drag, hold, release.
+        list += RecordingSpec("stick-drag-right", 1500, listOf(stickHand(R, drag(R, Vec3(0.05f, 0f, 0f)), noiseMm = 0.3f, seed = 31)))
+        list += RecordingSpec("stick-drag-left", 1500, listOf(stickHand(R, drag(R, Vec3(-0.05f, 0f, 0f)))))
+        list += RecordingSpec("stick-drag-up", 1500, listOf(stickHand(L, drag(L, Vec3(0f, 0.045f, 0f)))))
+        list += RecordingSpec("stick-drag-down", 1500, listOf(stickHand(R, drag(R, Vec3(0f, -0.05f, 0f)))), irregularSeed = 34)
+        // Diagonal: mostly right and a little up, then mostly up and a little right (each cone suppresses once).
+        list += RecordingSpec("stick-drag-diagonal", 1900, listOf(stickHand(R,
+            Track.moves(300L to stickPalm, 700L to stickPalm + Vec3(0.05f, 0.012f, 0f), 900L to stickPalm + Vec3(0.05f, 0.012f, 0f),
+                1300L to stickPalm + Vec3(0.012f, 0.05f, 0f)),
+            openAt = 1500, noiseMm = 0.3f, seed = 35)))
+        // Fingers opening while dragging: the gap widens at 0.135 m/s for 200 ms but stays below the release distance.
+        list += RecordingSpec("stick-open-freeze", 1400, listOf(stickHand(R, drag(R, Vec3(0.03f, 0f, 0f), 250, 550),
+            gap = Track.gaps(100L to 0.045f, 250L to 0.006f, 700L to 0.006f, 900L to 0.033f, 1100L to 0.033f, 1220L to 0.05f))), hz = 60)
+        // Tracking lost while dragging: 200 ms (the stick survives) and 500 ms (released; a new pinch is needed).
+        list += RecordingSpec("stick-lost-200", 1500, listOf(stickHand(R, drag(R, Vec3(0.04f, 0f, 0f), 300, 600), lost = listOf(701L..899L))))
+        list += RecordingSpec("stick-lost-500", 1900, listOf(stickHand(R, drag(R, Vec3(0.04f, 0f, 0f), 300, 600), lost = listOf(701L..1199L),
+            gap = Track.gaps(150L to 0.045f, 300L to 0.008f, 1400L to 0.008f, 1550L to 0.045f, 1700L to 0.008f))))
+
+        // Near pinch at the panel's right button: an aiming hand, its fingertip 3 cm in front of the button.
+        val aimRot = panel.rotation
+        fun aimPalm(tipLocal: Vec3) = ScriptedHand.palmFor(R, panel.transformPoint(tipLocal), aimRot, HandShape.AIMING)
+        list += RecordingSpec("near-pinch-button", 1000, listOf(
+            ScriptedHand(R, Track.moves(0L to aimPalm(Vec3(0.055f, 0f, 0.03f))), rotation = aimRot, noiseMm = 0.2f, seed = 41,
+                gap = Track.gaps(200L to 0.045f, 350L to 0.006f, 650L to 0.006f, 800L to 0.045f)),
+        ))
+        // Aim at the left button, move up off it, then pinch soon (within the aim grace) or late.
+        val off = Track.moves(200L to aimPalm(Vec3(-0.055f, 0f, 0.03f)), 300L to aimPalm(Vec3(-0.055f, 0.1f, 0.03f)))
+        list += RecordingSpec("near-pinch-grace", 900, listOf(ScriptedHand(R, off, rotation = aimRot,
+            gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 600L to 0.006f, 700L to 0.045f))))
+        list += RecordingSpec("near-pinch-late", 1100, listOf(ScriptedHand(R, off, rotation = aimRot,
+            gap = Track.gaps(500L to 0.045f, 600L to 0.006f, 800L to 0.006f, 900L to 0.045f))))
+
+        // Kotlin only. Palm up: the left palm turns to the eye, then away.
+        val head = Pose3(Vec3(0f, 1.6f, 0f))
+        val up = palmRotation(L, facing = true); val away = palmRotation(L, facing = false)
+        list += RecordingSpec("palm-up", 1800, listOf(ScriptedHand(L, Track.moves(0L to head.position + palmAt(L)), shape = HandShape.OPEN,
+            rotationAt = { t -> if (t < 900) up else away })), head = head)
+        // Far pointer: the right hand aims at a panel placed where its ray points, pinches and releases.
+        list += RecordingSpec("far-pointer", 900, listOf(ScriptedHand(R, Track.moves(0L to farPalm), rotation = farRotation,
+            gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 600L to 0.006f, 700L to 0.045f))), head = head)
+        return list
+    }
+
+    private fun mapped(track: Track<Vec3>, f: (Vec3) -> Vec3): Track<Vec3> =
+        Track((0L..2000L step 10).map { it to f(track.at(it)) }, eased = false) { a, b, u -> a + (b - a) * u }
+
+    /** A palm-up placement as the simulator makes it: ahead, below and to the side of the eye. */
+    private fun palmAt(side: HandSide) = Vec3(if (side == L) -0.10f else 0.10f, -0.15f, -0.35f)
+    private fun palmRotation(side: HandSide, facing: Boolean): Quat {
+        val toEye = (-palmAt(side)).normalized()
+        val fingers = (Vec3.UP - toEye * (Vec3.UP dot toEye)).normalized()
+        return Quat.lookRotation(fingers, if (facing) -toEye else toEye)
+    }
+
+    private val farPalm = Vec3(0.15f, 1.30f, -0.30f)
+    private val farRotation = Quat.axisAngle(Vec3.RIGHT, (-10.0 * PI / 180).toFloat())
+
+    /**
+     * The far-pointer panel: where the open aiming hand's ray (HandRay.compute with the head at 1.6 m) is 1.2 m out,
+     * facing back along the ray. Computed once and written out, so the scenario line does not depend on the JDK's `sin`;
+     * the case's check (a click on the middle button) shows it still sits on the ray.
+     */
+    private val farPanelMm = floatArrayOf(195.8f, 1261.4f, -1529.1f, -0.013774f, -0.028688f, -0.000395f, 0.999493f)
+
+    // ---- Cases ----
+
+    private fun List<Map<*, *>>.col(key: String) = map { it[key] }
+    private fun List<Map<*, *>>.firstIndex(key: String, v: Any?) = indexOfFirst { it[key] == v }
+
+    /** The frame index where [key] goes from true to false after first being true. */
+    private fun List<Map<*, *>>.fallIndex(key: String): Int {
+        val on = firstIndex(key, true); require(on >= 0) { "$key never true" }
+        val off = drop(on).indexOfFirst { it[key] == false }; require(off >= 0) { "$key never falls" }
+        return on + off
+    }
+
+    private fun axes(o: Map<*, *>) = (o["axes"] as List<*>).map { (it as Double) }
+    private fun offset(o: Map<*, *>) = (o["offset"] as List<*>).map { (it as Double) }
+
+    private fun stickCase(name: String, recording: String, hand: String, about: String, config: String = "{}", frame: String? = null, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, "$recording.jsonl", "pinch-drag-stick", hand, config, frame?.let { """{"frame":$it}""" }, about, check)
+
+    /** The largest |axis k| while active. */
+    private fun List<Map<*, *>>.peak(k: Int) = filter { it["active"] == true }.maxOf { kotlin.math.abs(axes(it)[k]) }
+    private fun List<Map<*, *>>.peakSigned(k: Int) = filter { it["active"] == true }.map { axes(it)[k] }.maxBy { kotlin.math.abs(it) }
+
+    val cases: List<CaseSpec> by lazy { buildCases() }
+
+    private fun buildCases(): List<CaseSpec> = listOf(
+        CaseSpec("pinch-basic", "pinch-basic.jsonl", "pinch", null, about = "Both hands: a full pinch (right) and a light one (left), plain hysteresis: release beyond releaseM") {
+            require(it.col("right").contains(true) && it.col("left").contains(true))
+        },
+        CaseSpec("pinch-adaptive", "pinch-basic.jsonl", "pinch", null, config = """{"adaptive":{}}""",
+            about = "The same recording with the adaptive release: both hands release earlier (closest + openM, at least pinchM + minAboveStartM)") {},
+        CaseSpec("hold-short", "pinch-tap.jsonl", "hold", "right", about = "A 0.3 s pinch: progress rises, never fires, back to 0 on release") {
+            require(!it.col("fired").contains(true) && it.mapNotNull { o -> o["progress"] as Double }.max() in 0.3..0.9)
+        },
+        CaseSpec("hold-full", "pinch-hold.jsonl", "hold", "right", about = "A 1 s pinch: fires once at holdMs, progress stays 1 until the release") {
+            require(it.count { o -> o["fired"] == true } == 1)
+        },
+        CaseSpec("poke-button", "poke-button.jsonl", "poke", "right", scene = panelScene,
+            about = "A fingertip pushes through the middle button of a turned panel: NEAR, PRESSED, click on the way out; then hovers the right button") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(1.0))
+        },
+        CaseSpec("poke-or-pinch-poke", "poke-button.jsonl", "poke-or-pinch", "right", scene = panelScene,
+            about = "The poke recording through poke-or-pinch: the same click by poke (no pinch), plus aimed and pressed") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(1.0) && it.col("pressed").contains(1.0))
+        },
+        CaseSpec("poke-or-pinch-pinch", "near-pinch-button.jsonl", "poke-or-pinch", "right", scene = panelScene,
+            about = "A pinch with the fingertip in front of the right button: pressed while pinching, click on release") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(2.0) && it.col("pressed").contains(2.0))
+        },
+        CaseSpec("poke-or-pinch-grace", "near-pinch-grace.jsonl", "poke-or-pinch", "right", scene = panelScene,
+            about = "Aim at the left button, move off it, pinch within aimGraceMs: the left button is pressed and clicked") {
+            val pinchFrame = it.indexOfFirst { o -> o["pressed"] == 0.0 }
+            require(pinchFrame > 0 && it[pinchFrame]["aimed"] == null) { "the press must come from the aim grace" }
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(0.0))
+        },
+        CaseSpec("poke-or-pinch-late", "near-pinch-late.jsonl", "poke-or-pinch", "right", scene = panelScene,
+            about = "The same, pinching after aimGraceMs: nothing is pressed or clicked") {
+            require(it.all { o -> o["pressed"] == null && o["clicked"] == null })
+        },
+        stickCase("stick-drag-right", "stick-drag-right", "right", "Drag right 5 cm with joint noise: x rises to about 0.81, y and z stay near 0") {
+            require(it.peakSigned(0) > 0.7 && it.peak(1) < 0.1)
+        },
+        stickCase("stick-drag-right-turned", "stick-drag-right", "right", "The same drag measured in a frame turned 30 degrees to the left: x and z both move",
+            frame = "[0,0,0,0,0.258819,0,0.965926]") {
+            require(it.peak(0) > 0.5 && it.peak(2) > 0.3)
+        },
+        stickCase("stick-drag-left", "stick-drag-left", "right", "Drag left 5 cm: x falls to about -0.81") { require(it.peakSigned(0) < -0.7) },
+        stickCase("stick-drag-up", "stick-drag-up", "left", "Left hand, drag up 4.5 cm: y rises to about 0.71") { require(it.peakSigned(1) > 0.6 && it.peak(0) < 0.1) },
+        stickCase("stick-drag-down", "stick-drag-down", "right", "Drag down 5 cm with irregular frame intervals (12 to 45 ms)") { require(it.peakSigned(1) < -0.7) },
+        stickCase("stick-drag-diagonal", "stick-drag-diagonal", "right", "Diagonal drags without cross cones: the minor axis shows") {
+            require(it.peak(1) > 0.6 && it.filter { o -> o["active"] == true && axes(o)[0] > 0.7 }.any { o -> axes(o)[1] > 0.04 })
+        },
+        stickCase("stick-drag-diagonal-cones", "stick-drag-diagonal", "right", "The same with crossConeY 0.3 and crossConeX 0.45: the minor axis is suppressed",
+            config = """{"crossConeY":0.3,"crossConeX":0.45}""") {
+            require(it.any { o -> o["active"] == true && axes(o)[0] > 0.7 && axes(o)[1] == 0.0 })
+            require(it.any { o -> o["active"] == true && axes(o)[1] > 0.7 && axes(o)[0] == 0.0 })
+        },
+        stickCase("stick-open-freeze", "stick-open-freeze", "right", "Fingers open fast while pinched: the offset holds for openingFreezeMs, then follows while they still open") {
+            val window = it.filter { o -> (o["t"] as Double) in 700.0..900.0 }
+            val steps = window.zipWithNext { a, b -> offset(b).zip(offset(a)).maxOf { (x, y) -> kotlin.math.abs(x - y) } }
+            val frozen = steps.indexOfFirst { s -> s == 0.0 }
+            require(frozen >= 0 && steps.drop(frozen).take(5).all { s -> s == 0.0 }) { "no freeze: $steps" }
+            require(steps.drop(frozen).any { s -> s > 1e-4 }) { "never follows again: $steps" }
+            require(window.all { o -> o["active"] == true })
+        },
+        stickCase("stick-lost-200", "stick-lost-200", "right", "Tracking lost for 200 ms while dragging: the stick stays active (axes 0 while lost) and continues") {
+            require(it.fallIndex("active") > it.indexOfFirst { o -> (o["t"] as Double) > 1100.0 })
+        },
+        stickCase("stick-lost-500", "stick-lost-500", "right", "Lost for 500 ms: released after lostGraceMs; still pinching when back, so inactive until the fingers open and pinch again") {
+            val release = it.fallIndex("active")
+            require((it[release]["t"] as Double) in 1001.0..1199.0) { "released at ${it[release]["t"]}" }
+            require(it.drop(release).any { o -> o["active"] == true })
+        },
+        CaseSpec("grace-lost-200", "stick-lost-200.jsonl", "tracking-grace", "right", about = "TrackingGrace over the 200 ms loss: tracked throughout") {
+            require(it.drop(1).all { o -> o["tracked"] == true })
+        },
+        CaseSpec("grace-lost-500", "stick-lost-500.jsonl", "tracking-grace", "right", about = "TrackingGrace over the 500 ms loss: false after graceMs, true again when back") {
+            require(it.col("tracked").contains(false))
+        },
+        // Kotlin only.
+        CaseSpec("palm-up", "palm-up.jsonl", "palm-up", null, about = "Kotlin only. Left palm to the eye: shown after dwellMs; turned away: hidden after graceMs") {
+            require(it.col("shown").contains(true) && it.last()["shown"] == false)
+        },
+        CaseSpec("hand-menu", "../sample/src/main/assets/recordings/hand-menu-poke.jsonl", "hand-menu", null,
+            scene = """{"buttonCount":8,"metresPerDp":${num(ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale, 7)}}""",
+            about = "Kotlin only. The sample's bundled recording: palm up, then a poke clicks the second button") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(1.0))
+        },
+        CaseSpec("far-pointer", "far-pointer.jsonl", "far-pointer", "right",
+            scene = scene(farPanelMm, buttonsMm),
+            about = "Kotlin only. A hand ray on the middle button of a far panel; pinch and release click it") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
+        },
+    )
+
+    /** Checks across cases. */
+    fun crossChecks(outputs: Map<String, List<Map<*, *>>>) {
+        for (hand in listOf("left", "right")) {
+            val plain = outputs.getValue("pinch-basic").fallIndex(hand)
+            val adaptive = outputs.getValue("pinch-adaptive").fallIndex(hand)
+            require(adaptive < plain) { "$hand: the adaptive release ($adaptive) must come before the plain one ($plain)" }
+        }
+    }
+}
