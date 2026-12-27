@@ -108,7 +108,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.4.0"
+    val xrToolkit = "0.5.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -319,7 +319,21 @@ uses the system's pointer as usual.
 
 Feedback decides the order.
 
-**New in 0.4** (see the [changelog](CHANGELOG.md)): alignment with Google's XR libraries, and a Godot plugin.
+**New in 0.5** (see the [changelog](CHANGELOG.md)): performance, constraints, input modality, focus lists and
+tutorials.
+
+- Allocation budgets for every per-frame path, held by unit tests, and fewer allocations per frame
+  ([performance](docs/performance.md)).
+- Manipulation constraints (move and rotation axes, face the user, fixed distance, fixed rotation) and solver chaining.
+- Input modality tracking with names after the Android XR Interaction Framework, and `InputArbiter` so one hand drives
+  one engine at a time.
+- `XrFocusList` and `Presenter.FOCUS_LIST` for commands on non-spatial screens (D-pad and touchpad).
+- `XrAnnouncer` for TalkBack announcements, and how to describe 3D content.
+- Step-by-step [tutorials](docs/tutorials/) whose code is checked against the sources.
+- Godot plugin 0.2: the palm-up hand menu, far pointing, solvers and solver chaining, voice commands from the app's
+  transcripts.
+
+**New in 0.4**: alignment with Google's XR libraries, and a Godot plugin.
 
 - Theme interop with Material 3 (`XrTheme.toColorScheme()`, `XrThemes.fromColorScheme`, `XrMaterialTheme`) and an
   `XrThemes.DisplayGlasses` preset in a style close to Jetpack Compose Glimmer.
@@ -348,10 +362,6 @@ Everything is verified with unit tests and the simulator; thresholds still need 
 
 **Next**
 
-- Input modality tracking with AXRIF-aligned names (which input the user is using right now), and arbitration so one
-  hand drives one engine at a time.
-- A focus-list presenter for commands on non-spatial screens (D-pad and touchpad).
-- Godot plugin 0.2, on demand: the palm-up hand menu, solvers, far pointing and voice.
 - Tune the default thresholds on devices (palm up, poke, pinch, dwell, follow) and publish the values.
 - An ARCore for Jetpack XR eye-tracking adapter for `EyeGazeSource` (`Eye`, permission-gated), after checking it on a
   device with eye tracking.

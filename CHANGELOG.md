@@ -6,19 +6,93 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+Performance guards and fewer allocations per frame, manipulation constraints and solver chaining, input modality
+tracking and arbitration between engines, a focus-list presenter, TalkBack announcements for 3D content and
+step-by-step tutorials. All API changes are additions; the one source-level note is the new `Presenter.FOCUS_LIST`
+constant (see Added). The Godot plugin 0.2.0 is released alongside (see **Godot plugin**).
+
 ### Added
 
+- **toolkit-core**
+  - Input modality (package `input`): `InputModality` (`HAND_POKE`, `HAND_RAYCAST`, `GAZE_PINCH`, `CONTROLLER`,
+    `MOUSE`, `SURFACE_TOUCH`, `FOCUS`, `VOICE`, `GAZE_DWELL`; names after the Android XR Interaction Framework),
+    `ModalityConfig` and `InputModalityTracker`: the latest input that keeps being reported becomes `active` after
+    `holdMs` (800 ms), with `override` for a manual choice. `Interactor.toInputModality()` maps the toolkit's
+    interactors. See [input modality](docs/input-modality.md).
+  - `InputArbiter` (package `interaction`): one owner per hand across independent engines (hand menu, `FarPointer`,
+    `ObjectManipulator`). `claim(side, owner, priority, distanceM, engaged)` decides by priority, then distance; an
+    engaged (pressing or holding) owner keeps the hand until it releases. `frameFor(owner, frame)` hides the hands
+    another owner has, so the other engines see them as lost. Optional; the engines are unchanged.
+    See [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter), which also documents a
+    system panel as an occluder (`FarTarget(pose, emptyList(), bounds)`).
+- **toolkit-solvers**
+  - Manipulation constraints: `ObjectManipulator.transformConstraints` takes a list of `TransformConstraint`s that run
+    in order after `ManipulationConstraints`, on near, far, two-handed and handle drags (empty by default: no
+    change). Built in (`TransformConstraints`): `moveAxes(x, y, z, space)`, `rotationAxes(x, y, z)`,
+    `faceUser(yawOnly, back)`, `fixedDistance()`, `fixedRotationToUser()`, `fixedRotationToWorld()` and
+    `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
+    `ManipulationMath.applyConstraints` for running a list yourself. See
+    [manipulation](docs/manipulation.md#constraints).
+  - Solver chaining: `SolverChain(steps, halfLifeMs = 80)` runs `PoseStep`s in order on a `SolverFrame(head, nowMs)`
+    and smooths once at the end. Built-in steps (`PoseSteps`): `followTarget(config)`, `fixedDistance(distanceM)`,
+    `faceUser(yawOnly)` and `surface(anchors, config)`; `a then b` composes two steps. The existing solvers are
+    unchanged. See [solvers](docs/solvers.md#solver-chain).
+  - `InputEvent.Source.toInputModality()`: the modality of a SceneCore input event or a Compose for XR
+    `SpatialInputEvent` (controller, mouse, hands, gaze).
+- **toolkit-commands**
+  - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
+    Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
+  - `PresenterPolicy.decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs)`: an
+    overload that returns `FOCUS_LIST` when `focusOnly`, and otherwise exactly what the original returns. The original
+    signature is unchanged.
+  - `PresenterPolicy.decide(..., focusOnly, modality, noHandMs)`: a further overload that also takes the active
+    `InputModality`; with a controller or mouse in use the hand menu gives way to the dock.
 - **toolkit-ui**
+  - `XrFocusList(commands, modifier, initialFocus)`: the focus-list presenter. It takes focus when it appears (in touch
+    mode too) on `initialFocus`, D-pad up and down move between the enabled commands, Enter or the D-pad centre runs the
+    focused one once per press; the focused command uses the 0.4 focus look. A slot overload
+    `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` draws the items with your own
+    component, such as a Glimmer `Button`.
+  - `PointerType.toInputModality()`: `Mouse` and `Touch` pointer events as `MOUSE` and `SURFACE_TOUCH`.
   - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
     moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
     regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
     texts are the app's; the library has none.
-  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
-    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
-    observed with TalkBack on the Android XR emulator.
-- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
-  release and placement.
-- **Godot plugin**
+  - `HandMenu(commands, visuals: State<List<PressVisual>>)`: the hand menu skips recomposition until the visuals
+    change. The list form recomposes on every new list, and `HandMenuEngine` returns a new one on every frame.
+- **Sample**
+  - A **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots `focus-list-<preset>.png` and
+    `focus-list-demo.png`.
+  - A **Modality** tab that plays hand, mouse, voice, controller and D-pad input through `InputModalityTracker` and
+    shows what a hand-menu screen presents; new screenshot `modality-mouse.png`.
+  - The **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) where the script drags
+    the ray off the third panel button, and the ray stops at it; new screenshot `far-pinch-system-panel.png`.
+  - The Manipulation tab has constraint checkboxes and the Solvers tab a Chained view; new screenshots
+    `manipulation-constraints.png` and `solvers-chain.png`.
+  - In Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab, release
+    and placement.
+  - `WallPlacementTest` (3D content placed on a simulated wall by a hand ray and a pinch) and `ConstrainedGrabTest` (a
+    far grab under `TransformConstraints` with `XrAnnouncer` announcements).
+  - All existing screenshots are unchanged.
+- **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
+  commands recorded to the text format and replayed through a fresh hand menu engine).
+- **Documentation**
+  - Step-by-step [tutorials](docs/tutorials/), each ending with a check a script can run. Kotlin: a hand menu, voice
+    commands, content on a wall, simulated hands and replay, a constrained grab with announcements. Godot: a row of
+    poke-or-pinch buttons with hold to confirm, simulated hands and replay, a hand menu. Linked from the README,
+    AGENTS.md, the skill and docs/godot.md.
+  - [Performance](docs/performance.md): allocation budgets of the per-frame paths, a before-and-after baseline table
+    and recomposition counts of `HandMenu` and `CommandDock`. Unit tests (run with escape analysis off) hold each path
+    to its budget.
+  - [Accessibility](docs/accessibility.md): a "3D content" section (`Entity.contentDescription`,
+    `SubspaceModifier.semanticsSubspace { contentDescription }`, `XrDirectionalArrow`), with what was observed with
+    TalkBack on the Android XR emulator.
+- **Build**: `scripts/check-snippets.py` checks that every code block in the tutorials equals the region of the
+  starter, sample or Godot source it is copied from (marked `tutorial:<id> begin` / `end`); CI runs it next to the
+  link check. A `benchmark/` Microbenchmark module for the pure hot paths, configured only with `-Pbenchmark=true`.
+- **Godot plugin** (0.2.0)
   - Core (pure C#, same names and semantics as the Kotlin libraries): `PalmUpRecognizer` (`PalmUpConfig`,
     `PalmUpState`), `HandMenuEngine` and `HandMenuLayout` with the system-gesture options `MenuSides`,
     `PinchSuppressM` and the palm-up dwell, `HandRay` (`HandRayConfig`), `FarPointer` (`FarTarget`,
@@ -46,107 +120,22 @@ Before 1.0, minor versions may contain breaking API changes.
     heard on an `XrMessageBar`; `TextInput` adds a desktop text box. Speech recognition itself is not included.
   - `XrHandSim`: a head tracker when none exists (`HeadTransform`), `HandPose.PalmUp` (key `P`), `AimAt` for the hand
     ray; the index knuckle stays still while pinching; the keyboard is ignored while a text field has the focus.
-  - `XrHandSource` stores joints in an array-backed read-only map instead of a new `Dictionary` per hand per frame
-    (`HandFrame` unchanged), and shares one empty map for untracked hands.
   - Demo: the hand menu, a far panel for the ray and a voice text box; headless tests `test_hand_menu`,
     `test_far_pointer`, `test_voice`, `test_solvers`, and the `hand-menu` and `far-pointer` conformance cases replayed
     through the nodes. `godot/tests/screenshots.sh` renders the documentation screenshots.
 
-- **toolkit-core**
-  - Input modality (package `input`): `InputModality` (`HAND_POKE`, `HAND_RAYCAST`, `GAZE_PINCH`, `CONTROLLER`,
-    `MOUSE`, `SURFACE_TOUCH`, `FOCUS`, `VOICE`, `GAZE_DWELL`; names after the Android XR Interaction Framework),
-    `ModalityConfig` and `InputModalityTracker`: the latest input that keeps being reported becomes `active` after
-    `holdMs` (800 ms), with `override` for a manual choice. `Interactor.toInputModality()` maps the toolkit's
-    interactors. See [input modality](docs/input-modality.md).
-  - `InputArbiter` (package `interaction`): one owner per hand across independent engines (hand menu, `FarPointer`,
-    `ObjectManipulator`). `claim(side, owner, priority, distanceM, engaged)` decides by priority, then distance; an
-    engaged (pressing or holding) owner keeps the hand until it releases. `frameFor(owner, frame)` hides the hands
-    another owner has, so the other engines see them as lost. Optional; the engines are unchanged.
-    See [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter), which also documents a
-    system panel as an occluder (`FarTarget(pose, emptyList(), bounds)`).
-- **toolkit-solvers**
-  - `InputEvent.Source.toInputModality()`: the modality of a SceneCore input event or a Compose for XR
-    `SpatialInputEvent` (controller, mouse, hands, gaze).
-- **toolkit-commands**
-  - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
-    Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
-  - `PresenterPolicy.decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs)`: an
-    overload that returns `FOCUS_LIST` when `focusOnly`, and otherwise exactly what the original returns. The original
-    signature is unchanged.
-  - `PresenterPolicy.decide(..., focusOnly, modality, noHandMs)`: a further overload that also takes the active
-    `InputModality`; with a controller or mouse in use the hand menu gives way to the dock.
-- **toolkit-ui**
-  - `XrFocusList(commands, modifier, initialFocus)`: the focus-list presenter. It takes focus when it appears (in touch
-    mode too) on `initialFocus`, D-pad up and down move between the enabled commands, Enter or the D-pad centre runs the
-    focused one once per press; the focused command uses the 0.4 focus look. A slot overload
-    `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` draws the items with your own
-    component, such as a Glimmer `Button`.
-  - `PointerType.toInputModality()`: `Mouse` and `Touch` pointer events as `MOUSE` and `SURFACE_TOUCH`.
-- **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
-  `focus-list-<preset>.png` and `focus-list-demo.png`.
-
-- **Sample**: a **Modality** tab that plays hand, mouse, voice, controller and D-pad input through
-  `InputModalityTracker` and shows what a hand-menu screen presents; new screenshot `modality-mouse.png`.
-- **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) where the script
-  drags the ray off the third panel button, and the ray stops at it; new screenshot `far-pinch-system-panel.png`. The
-  existing far-pinch screenshots render the page without the stand-in and are unchanged.
-  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
-    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
-    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
-    texts are the app's; the library has none.
-  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
-    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
-    observed with TalkBack on the Android XR emulator.
-- **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
-  `focus-list-<preset>.png` and `focus-list-demo.png`.
-- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
-  release and placement.
-- **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
-  menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
-  content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
-  replay, a hand menu. With toolkit 0.5: a constrained grab whose grab and release TalkBack announces. Linked from
-  the README, AGENTS.md, the skill and docs/godot.md.
-- **Build**: `scripts/check-snippets.py` checks that every code block in the tutorials equals the region of the
-  starter, sample or Godot source it is copied from (marked `tutorial:<id> begin` / `end`); CI runs it next to the
-  link check.
-- **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
-  commands recorded to the text format and replayed through a fresh hand menu engine).
-- **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch, and
-  `ConstrainedGrabTest`, a far grab under `TransformConstraints` with `XrAnnouncer` announcements.
-- **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
-  and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
-- **toolkit-ui**: `HandMenu(commands, visuals: State<List<PressVisual>>)`: the hand menu skips recomposition until the
-  visuals change. The list form recomposes on every new list, and `HandMenuEngine` returns a new one on every frame.
-
-### Added
-
-- **toolkit-solvers**
-  - Manipulation constraints: `ObjectManipulator.transformConstraints` takes a list of `TransformConstraint`s that run
-    in order after `ManipulationConstraints`, on near, far, two-handed and handle drags (empty by default: no
-    change). Built in (`TransformConstraints`): `moveAxes(x, y, z, space)`, `rotationAxes(x, y, z)`,
-    `faceUser(yawOnly, back)`, `fixedDistance()`, `fixedRotationToUser()`, `fixedRotationToWorld()` and
-    `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
-    `ManipulationMath.applyConstraints` for running a list yourself. See
-    [manipulation](docs/manipulation.md#constraints).
-  - Solver chaining: `SolverChain(steps, halfLifeMs = 80)` runs `PoseStep`s in order on a `SolverFrame(head, nowMs)`
-    and smooths once at the end. Built-in steps (`PoseSteps`): `followTarget(config)`, `fixedDistance(distanceM)`,
-    `faceUser(yawOnly)` and `surface(anchors, config)`; `a then b` composes two steps. The existing solvers are
-    unchanged. See [solvers](docs/solvers.md#solver-chain).
-- **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
-  `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
-
-
 ### Changed
 
-- **toolkit-core**
-  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
-    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
-    are unchanged.
+- **toolkit-core**: conformance fixtures `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects,
+  specified with pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24
+  expected files are unchanged.
 - **toolkit-core**, **toolkit-solvers**, **toolkit-commands**: fewer allocations per frame, with the same results (the
   conformance fixtures and screenshots are unchanged). `PinchRecognizer` and `TrackingGrace` allocate nothing per
   frame; `PalmUpRecognizer`, `PinchDragStick` and `HandMenuEngine` nothing while no hand is tracked; most other paths
   about half or less. `InteractionRegistry.report` with unchanged contributions no longer rebuilds the merged states.
   Before-and-after numbers are in [performance](docs/performance.md#baseline).
+- **Godot plugin**: `XrHandSource` stores joints in an array-backed read-only map instead of a new `Dictionary` per
+  hand per frame (`HandFrame` unchanged), and shares one empty map for untracked hands.
 
 ## [0.4.0] - 2026-12-27
 
