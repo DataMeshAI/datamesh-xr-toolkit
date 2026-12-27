@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      # Relative links and anchors in the Markdown files (no network): fails in seconds, before the build.
+      - name: Check Markdown links
+        run: python3 scripts/check-links.py
       # JDK 17 (the minimum for Gradle 9 and the Android Gradle Plugin 9), the same JDK JitPack builds releases with.
       - uses: actions/setup-java@v4
         with:

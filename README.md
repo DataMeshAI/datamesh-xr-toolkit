@@ -335,8 +335,9 @@ Everything is verified with unit tests and the simulator; thresholds still need 
 
 Maintained by DataMesh; see [MAINTAINERS.md](MAINTAINERS.md).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commits need a DCO sign-off (`git commit -s`). Please read the
-[Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) for AI coding assistants. Commits need a DCO
+sign-off (`git commit -s`). Please read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues
+privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

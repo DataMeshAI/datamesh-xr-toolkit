@@ -6,6 +6,18 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Docs**
+  - `AGENTS.md`: build, test, API and commit rules for AI coding assistants working on the repository.
+  - `skills/datamesh-xr-toolkit/`: a skill in the open agent skills format for app developers' assistants: when to
+    use the toolkit and when Material Design for XR, Jetpack Compose Glimmer or the system's input, the hard rules
+    (one activation per button, commands defined once, no light fills on additive displays, no full-screen
+    backgrounds, no precision claims) and the verification loop without a headset. Its references link to the docs
+    instead of copying them.
+- **Build**: `scripts/check-links.py` checks the relative links and anchors in the Markdown files (and links to this
+  repository's files on GitHub) without network access; CI runs it first.
+
 ### Changed
 
 - **Sample**

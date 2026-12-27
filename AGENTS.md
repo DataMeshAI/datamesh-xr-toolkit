@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Instructions for AI coding assistants that change this repository. They condense
+[CONTRIBUTING.md](CONTRIBUTING.md), which wins if the two disagree. If you are building an app *with* the toolkit,
+use the skill in [skills/datamesh-xr-toolkit](skills/datamesh-xr-toolkit/SKILL.md) instead.
+
+## The project
+
+A Kotlin library for native Android XR apps (Jetpack Compose, Jetpack XR), published as `com.datamesh.xr:<module>`.
+
+- Modules: `toolkit-core` ← `toolkit-solvers` ← `toolkit-commands` ← `toolkit-ui`, plus `toolkit-sim` on core,
+  `toolkit-voice` on commands and `toolkit-voice-vosk` on voice. ui never depends on voice, and no library depends on
+  `sample`. `ArchitectureTest` in toolkit-core enforces this; see [module rules](CONTRIBUTING.md#module-rules).
+- Scope: what the Android XR system already does (ray and pinch on 2D panels, moving panels) is not re-implemented.
+  See the README's [scope](README.md#scope).
+
+## Build and test
+
+JDK 17 or newer (CI runs 17: use no JDK API newer than 17) and the Android SDK platform 37.1.
+
+```bash
+./gradlew :toolkit-core:testDebugUnitTest --tests '*PokeStateMachineTest'   # while iterating: one module, one class
+./gradlew testDebugUnitTest lintDebug apiCheck :sample:assembleDebug publishToMavenLocal   # what CI runs
+python3 scripts/check-links.py                                               # Markdown links and anchors
+```
+
+- **Screenshots.** The sample's Robolectric tests render PNGs into `sample/build/screenshots/` (or
+  `-Pscreenshots=<dir>`). Open them after any visual change. Existing shots must stay pixel-identical unless the
+  change is meant to alter them; say which ones changed, and why, in the pull request.
+- **Pure logic** (recognizers, solvers, state machines) is plain Kotlin with no Android types. Time is a
+  caller-supplied millisecond timestamp, never a wall clock, so tests step a virtual clock.
+- **Simulated hands** drive end-to-end tests without a headset: see [docs/sim.md](docs/sim.md) and
+  [docs/recording.md](docs/recording.md#in-unit-tests).
+
+## Public API
+
+Read [Public API](CONTRIBUTING.md#public-api) before changing anything public.
+
+- Explicit API mode: every public declaration has an explicit visibility and KDoc (`@property` for the properties of
+  a data class). Keep details `internal`.
+- After an intended change, run `./gradlew apiDump` and commit `*/api/*.api`; reviewers read that diff.
+- Additive only. Do not change or remove a public signature. Do not add a property to an existing data class (it
+  changes its constructor and `copy`). Do not add a default parameter to an existing function: add an overload. A new
+  enum constant breaks exhaustive `when` in apps, so the changelog must say so.
+- Thresholds go in public config classes, with defaults documented as starting points to tune on a device
+  ([tuning values](CONTRIBUTING.md#tuning-values)).
+
+## Commits and pull requests
+
+- Sign off every commit for the [DCO](CONTRIBUTING.md#developer-certificate-of-origin-dco): `git commit -s`. The
+  sign-off name and email match the commit author.
+- Commits and pull requests carry the contributor's name only. Do not add co-author trailers, "generated with" lines
+  or other attribution for an assistant or tool, in commits, pull request descriptions or comments.
+- Every new source file starts with the licence header in [Style](CONTRIBUTING.md#style). Ported code keeps its
+  licence: add a header line and a [NOTICE](NOTICE) entry.
+- No binary assets (the Gradle wrapper jars are the exception): icons are vectors, sounds are synthesised at run time,
+  hand recordings are text.
+- Add user-visible changes to [CHANGELOG.md](CHANGELOG.md) under "Unreleased", under the module's bold heading, and
+  update the module's page in `docs/`.
+
+## Cheap checks before each commit
+
+Run these before the full CI line; they take seconds to a minute:
+
+1. `python3 scripts/check-links.py`
+2. `./gradlew apiCheck` (after `apiDump` if you meant to change the API)
+3. The unit tests of the modules you touched, for example `./gradlew :toolkit-commands:testDebugUnitTest`
+4. `git diff --check` for whitespace errors, and `git log -1 --format='%an <%ae>%n%b'` for the sign-off
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Overview, install, component table, roadmap | [README.md](README.md) |
+| One page per module or topic | [docs/](docs/) |
+| Release notes | [CHANGELOG.md](CHANGELOG.md) |
+| Releasing (maintainers) | [docs/releasing.md](docs/releasing.md) |
+| Demos of every feature, screenshot tests | `sample/` |
+| Skill for app developers' assistants | [skills/datamesh-xr-toolkit/](skills/datamesh-xr-toolkit/SKILL.md) |
+| Third-party attributions | [NOTICE](NOTICE) |
