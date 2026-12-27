@@ -98,7 +98,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.2.0"
+    val xrToolkit = "0.3.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
