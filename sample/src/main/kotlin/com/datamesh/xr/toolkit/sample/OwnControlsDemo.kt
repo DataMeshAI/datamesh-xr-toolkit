@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
@@ -180,7 +181,7 @@ private fun Lamp(label: String, state: InteractionState, onToggle: () -> Unit) {
         Box(
             Modifier.size(120.dp).xrMinTargetSize()
                 .toggleable(state.toggled, enabled = !state.disabled, role = Role.Switch) { onToggle() }
-                .semantics { stateDescription = if (state.toggled) on else off }
+                .semantics { contentDescription = label; stateDescription = if (state.toggled) on else off }
                 .border((1 + 5 * state.proximity).dp, lerp(colors.edge, colors.nearGlow, state.proximity), RoundedCornerShape(60.dp))
                 .padding(12.dp),
             contentAlignment = Alignment.Center,
