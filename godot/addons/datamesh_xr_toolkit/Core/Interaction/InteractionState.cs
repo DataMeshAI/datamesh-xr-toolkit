@@ -29,6 +29,9 @@ public enum InteractorKind
 
     /// <summary>A touch or click on a flat screen, or the system's own pointer.</summary>
     Touch,
+
+    /// <summary>Keyboard, D-pad or touchpad focus.</summary>
+    Focus,
 }
 
 /// <summary>One input that interacts with controls, for example the right hand's fingertip.</summary>

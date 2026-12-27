@@ -122,8 +122,15 @@ public static class XrThemes
     /// </summary>
     public static readonly XrTheme Passthrough = MakePassthrough();
 
-    /// <summary>Every preset, in the Kotlin order: Additive, MRTK3-style, High contrast, Passthrough.</summary>
-    public static IReadOnlyList<XrTheme> All => new[] { Additive, Mrtk3Style, HighContrast, Passthrough };
+    /// <summary>
+    /// Display glasses: opaque #262626 surfaces on transparent black, no outline, a light blue accent, green and red
+    /// status colours. A style close to Google's Jetpack Compose Glimmer (its skill table, December 2026), not its
+    /// official tokens; the same values as the Kotlin preset.
+    /// </summary>
+    public static readonly XrTheme DisplayGlasses = MakeDisplayGlasses();
+
+    /// <summary>Every preset, in the Kotlin order: Additive, MRTK3-style, High contrast, Passthrough, Display glasses.</summary>
+    public static IReadOnlyList<XrTheme> All => new[] { Additive, Mrtk3Style, HighContrast, Passthrough, DisplayGlasses };
 
     /// <summary>The preset for a display's blend mode: <see cref="Additive"/> for additive displays, <see cref="Passthrough"/> otherwise.</summary>
     public static XrTheme ForBlendMode(XrBlendMode mode) => mode == XrBlendMode.Additive ? Additive : Passthrough;
@@ -139,6 +146,20 @@ public static class XrThemes
             Hairline: XrColor.White.WithAlpha(0.08f),
             NearGlow: accent.WithAlpha(0.70f), PressedFill: XrColor.FromArgb(0xFF020306).WithAlpha(0.55f),
             TonalFill: edgeLow, ButtonBase: XrColor.Transparent, Scrim: XrColor.Transparent));
+    }
+
+    private static XrTheme MakeDisplayGlasses()
+    {
+        XrColor primary = XrColor.FromArgb(0xFF9BBFFF), surface = XrColor.FromArgb(0xFF262626);
+        return new XrTheme("display-glasses", new XrColors(
+            XrColor.FromArgb(0xFFF5F5F5), XrColor.FromArgb(0xFFE3E3E3), XrColor.FromArgb(0xFFBDBDBD), XrColor.FromArgb(0xFF8A8A8A),
+            primary, XrColor.FromArgb(0xFF7AD48F), XrColor.FromArgb(0xFFF2C24E), XrColor.FromArgb(0xFFF57082),
+            Panel: surface, Backplate: XrColor.Transparent,
+            EdgeHigh: XrColor.Transparent, Edge: XrColor.Transparent, EdgeLow: XrColor.Transparent,
+            Hairline: XrColor.White.WithAlpha(0.12f),
+            NearGlow: primary.WithAlpha(0.35f), PressedFill: primary.WithAlpha(0.26f),
+            TonalFill: surface, ButtonBase: XrColor.Transparent, Scrim: XrColor.Transparent),
+            DisabledAlpha: 0.38f);
     }
 
     private static XrTheme MakeHighContrast()

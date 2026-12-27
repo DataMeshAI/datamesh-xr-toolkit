@@ -72,7 +72,7 @@ public class InteractionTest
         Assert.Same(XrThemes.Additive, XrThemes.ForBlendMode(XrBlendMode.Additive));
         Assert.Same(XrThemes.Passthrough, XrThemes.ForBlendMode(XrBlendMode.AlphaBlend));
         Assert.Same(XrThemes.Passthrough, XrThemes.ForBlendMode(XrBlendMode.Opaque));
-        Assert.Equal(new[] { "additive", "mrtk3-style", "high-contrast", "passthrough" }, System.Linq.Enumerable.Select(XrThemes.All, t => t.Name));
+        Assert.Equal(new[] { "additive", "mrtk3-style", "high-contrast", "passthrough", "display-glasses" }, System.Linq.Enumerable.Select(XrThemes.All, t => t.Name));
         // 0xFF8CCBFF at 35 %.
         Assert.Equal(new XrColor(0x8C / 255f, 0xCB / 255f, 1f, 0.35f), XrThemes.Additive.Colors.NearGlow);
         Assert.Equal(0.94f, XrThemes.Passthrough.Colors.Panel.A);
