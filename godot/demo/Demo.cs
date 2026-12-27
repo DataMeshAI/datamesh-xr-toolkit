@@ -295,7 +295,8 @@ public partial class Demo : Node3D
             script.Add(new Step(false, () => aim + to, Pose.Pinch, 48, Aim: true));
         }
         script.Add(new Step(false, () => aim + new Vector3(0.1f, -0.04f, 0), Pose.Open, 400, Aim: true));
-        script.Add(new Step(false, At(rest), Pose.Open, 800));
+        // Home again, so the next loop's earlier steps see the cube where they first did.
+        script.Add(new Step(false, At(rest), Pose.Open, 800, OnStart: Reset));
     }
 
     // tutorial:g1-add-button begin

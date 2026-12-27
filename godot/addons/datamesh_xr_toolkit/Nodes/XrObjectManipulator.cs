@@ -56,6 +56,7 @@ public partial class XrObjectManipulator : Node3D
     private const float BlockerHalfM = 0.05f;
     private static readonly IReadOnlyList<TransformConstraint> NoConstraints = Array.Empty<TransformConstraint>();
     private static readonly IReadOnlyList<PokeButton> NoButtons = Array.Empty<PokeButton>();
+    private static readonly FarTarget NoBlocker = new(Pose3.Identity, NoButtons);
 
     private readonly PinchRecognizer?[] pinches = new PinchRecognizer?[2];
     private readonly HandRay?[] rays = new HandRay?[2];
@@ -178,7 +179,18 @@ public partial class XrObjectManipulator : Node3D
     /// before any engine runs), engaged while it holds the object or pinches as the owner, releases it otherwise, and
     /// runs on <see cref="InputArbiter.FrameFor"/>, so a hand another owner has is lost to it.
     /// </summary>
-    public InputArbiter? Arbiter { get; set; }
+    public InputArbiter? Arbiter
+    {
+        get => arbiter;
+        set
+        {
+            if (value == arbiter) return;
+            ReleaseClaims();
+            arbiter = value;
+        }
+    }
+
+    private InputArbiter? arbiter;
 
     /// <summary>The priority of this manipulator's claims on <see cref="Arbiter"/> (higher wins; nearer wins at equal priority).</summary>
     [Export] public int ArbiterPriority { get; set; }
@@ -268,13 +280,14 @@ public partial class XrObjectManipulator : Node3D
 
     /// <summary>
     /// For far pointers: a small face across <paramref name="ray"/> where it enters this object's bounds, so the
-    /// object stops the ray; null when the ray misses or the object cannot be grabbed now.
+    /// object stops the ray. When the ray misses (or the object cannot be grabbed now) a target that nothing hits, so a
+    /// far pointer's list keeps its length (a changed layout would cancel a press in progress).
     /// </summary>
-    internal FarTarget? FarBlocker(Ray3 ray)
+    internal FarTarget FarBlocker(Ray3? ray)
     {
-        if (core == null || !enabled || !IsVisibleInTree()) return null;
-        if (core.Box.Intersect(ray) is not float t || t <= 0f) return null;
-        var face = new Pose3(ray.At(t), Quat.LookRotation(ray.Direction));
+        if (ray is not Ray3 r || core == null || !enabled || !IsVisibleInTree()) return NoBlocker;
+        if (core.Box.Intersect(r) is not float t || t <= 0f) return NoBlocker;
+        var face = new Pose3(r.At(t), Quat.LookRotation(r.Direction));
         return new FarTarget(face, NoButtons, new RectM(-BlockerHalfM, -BlockerHalfM, BlockerHalfM, BlockerHalfM));
     }
 
@@ -289,18 +302,20 @@ public partial class XrObjectManipulator : Node3D
             HandFrame? hand = hands.Hand(side);
             bool pinching = (pinches[i] ??= new PinchRecognizer(config.Pinch)).Update(hand);
             Ray3? ray = (rays[i] ??= new HandRay(config.Ray)).Update(hand, hands.Head, hands.TimeMs);
-            bool holding = State != null && State.Grabbing.Contains(side);
-            if (Arbiter is { } arbiter) Arbitrate(arbiter, side, hand, ray, pinching, holding, m);
+            bool holding = State != null && State.Grabbing.Contains(side), blocked = false;
             if (holding)
             {
                 latched[i] = false;
-                continue;
             }
-            if (latched[i] && !pinching) latched[i] = false;
-            bool blocked = latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m);
+            else
+            {
+                if (latched[i] && !pinching) latched[i] = false;
+                blocked = latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m);
+                // A pinch that began on something else stays away from the object until it opens.
+                if (blocked && pinching) latched[i] = true;
+            }
+            if (Arbiter is { } arb) Arbitrate(arb, side, hand, ray, pinching, holding, blocked, m);
             if (!blocked) continue;
-            // A pinch that began on something else stays away from the object until it opens.
-            if (pinching) latched[i] = true;
             if (side == HandSide.Left) left = null;
             else right = null;
             dropped = true;
@@ -310,8 +325,14 @@ public partial class XrObjectManipulator : Node3D
     }
 
     /// <summary>Claims or releases <paramref name="side"/> on the arbiter from the whole frame's geometry.</summary>
-    private void Arbitrate(InputArbiter arbiter, HandSide side, HandFrame? hand, Ray3? ray, bool pinching, bool holding, ObjectManipulator m)
+    private void Arbitrate(InputArbiter arbiter, HandSide side, HandFrame? hand, Ray3? ray, bool pinching, bool holding, bool blocked, ObjectManipulator m)
     {
+        // A hand other input has this frame is no candidate.
+        if (blocked)
+        {
+            arbiter.Release(side, this);
+            return;
+        }
         OrientedBox box = m.Box;
         float? distance = null;
         if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
@@ -340,11 +361,18 @@ public partial class XrObjectManipulator : Node3D
     private void Stop()
     {
         latched[0] = latched[1] = false;
+        ReleaseClaims();
         if (core == null) return;
         bool was = IsGrabbed;
         core.Release();
         State = null;
         if (was) EmitSignal(SignalName.GrabEnded);
+    }
+
+    private void ReleaseClaims()
+    {
+        arbiter?.Release(HandSide.Left, this);
+        arbiter?.Release(HandSide.Right, this);
     }
 
     private Node3D? Resolve() => Target ?? GetParent() as Node3D;

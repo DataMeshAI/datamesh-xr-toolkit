@@ -130,8 +130,8 @@ public partial class XrFarPointer : Node3D
 
     /// <summary>
     /// Every far target in the tree: visible button groups first (in <paramref name="owners"/>), then blocking panels,
-    /// shown hand menus and, where <paramref name="ray"/> enters them, manipulated objects other than
-    /// <paramref name="exclude"/> (with a null owner).
+    /// shown hand menus and manipulated objects other than <paramref name="exclude"/>, as a face where
+    /// <paramref name="ray"/> enters them or a target nothing hits (with a null owner).
     /// </summary>
     internal static void CollectTargets(List<FarTarget> targets, List<XrButtonGroup?> owners, Ray3? ray, XrObjectManipulator? exclude)
     {
@@ -159,12 +159,12 @@ public partial class XrFarPointer : Node3D
             targets.Add(new FarTarget(m.GlobalTransform.ToXr(), NoButtons, bounds));
             owners.Add(null);
         }
-        if (ray is not Ray3 r) return;
-        // Manipulated objects stop the ray too (tested on the last known ray: a box is no flat target).
+        // Manipulated objects stop the ray too (tested on the last known ray: a box is no flat target). One entry each,
+        // hit or not, so the list keeps its length while a ray grazes an object.
         foreach (XrObjectManipulator o in XrObjectManipulator.All)
         {
-            if (o == exclude || o.FarBlocker(r) is not FarTarget face) continue;
-            targets.Add(face);
+            if (o == exclude) continue;
+            targets.Add(o.FarBlocker(ray));
             owners.Add(null);
         }
     }

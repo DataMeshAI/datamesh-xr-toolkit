@@ -19,7 +19,8 @@ namespace DataMesh.Xr.Demo.Tests;
 /// Done hides them (pinching the bar never grabs the cube), a corner handle drag scales it, a far grab moves it along
 /// the ray (and the cube stops a far pointer's ray, so a button behind it is not clicked), a blocking panel stops a far grab (also after it goes away mid-pinch), two hands scale it, a constraint
 /// set from code locks an axis, a transform set by code while idle is the new start, Remove emits its signal, and an
-/// arbiter that gives the hand to another owner keeps the cube still.
+/// arbiter that gives the hand to another owner keeps the cube still (disabling mid-grab frees it), and a far press on a
+/// button survives the cube flickering in and out of the ray behind it.
 /// </summary>
 public partial class ManipulationTest : XrTest
 {
@@ -200,9 +201,34 @@ public partial class ManipulationTest : XrTest
         await Hold(face, Pose.Open, 3);
         await Hold(face, Pose.Pinch, 3);
         Check("with the hand free, the manipulator claims it and grabs", manipulator.IsGrabbed && Equals(arbiter.Owner(HandSide.Right), manipulator), arbiter.Owner(HandSide.Right));
+        int endedBefore = ended;
+        manipulator.Enabled = false;
+        Check("disabling mid-grab ends it once and frees the hand", ended == endedBefore + 1 && arbiter.Owner(HandSide.Right) == null, $"{ended - endedBefore} {arbiter.Owner(HandSide.Right)}");
         await Hold(face, Pose.Open, 3);
-        Check("letting go keeps the claim only while near", !manipulator.IsGrabbed);
+        manipulator.Enabled = true;
         manipulator.Arbiter = null;
+
+        // A far press on a button while the cube flickers in and out of the ray behind it clicks once and grabs nothing.
+        var farPointer = new XrFarPointer { Side = HandSide.Right };
+        AddChild(farPointer);
+        var front = new XrButtonGroup { Position = new Vector3(0.1f, 0.1f, -0.6f) };
+        AddChild(front);
+        var frontButton = new XrButton3D { Text = "Front", Sounds = false };
+        front.AddChild(frontButton);
+        int frontClicks = 0, startedBefore = started;
+        frontButton.Pressed += () => frontClicks++;
+        Vector3 target = frontButton.GlobalPosition;
+        await Aim(target, false, 20);
+        Vector3 beyond = target + (target - (farPointer.Result?.Ray?.Origin.ToGodot() ?? Vector3.Zero)).Normalized() * 0.3f;
+        for (int i = 0; i < 12; i++)
+        {
+            cube.GlobalPosition = i % 2 == 0 ? beyond : beyond + new Vector3(0.5f, 0, 0);
+            await Aim(target, i >= 2, 1);
+        }
+        await Aim(target, false, 4);
+        Check("a far press survives an object flickering behind it", frontClicks == 1 && started == startedBefore, $"{frontClicks} {started - startedBefore}");
+        front.Visible = false;
+        farPointer.QueueFree();
     }
 
     private static int CountHandles(XrBoundsControl bounds)
