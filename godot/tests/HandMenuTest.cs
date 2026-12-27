@@ -28,7 +28,7 @@ public partial class HandMenuTest : XrTest
         sim = new XrHandSim { KeyboardEnabled = false };
         AddChild(sim);
         sim.FixedStepMs = 16;
-        int runs0 = 0, runs1 = 0, clickedSignals = 0, shownSignals = 0, hiddenSignals = 0;
+        int runs0 = 0, runs1 = 0, farRuns = 0, clickedSignals = 0, shownSignals = 0, hiddenSignals = 0;
         var menu = new XrHandMenu
         {
             Commands = new[]
@@ -126,6 +126,41 @@ public partial class HandMenuTest : XrTest
         menu.Commands = Enumerable.Range(0, 10).Select(i => new XrCommand($"c{i}", $"C{i}")).ToArray();
         await Frames(2);
         Check("ten commands, eight buttons", menu.Buttons.Count == HandMenuLayout.MaxButtons, menu.Buttons.Count);
+
+        // Far select: the right hand's ray and pinch click a menu button once, also with a far pointer on that hand
+        // (the shown menu stops its ray) and a group behind the menu.
+        var farMenu = new XrHandMenu
+        {
+            Commands = new[] { new XrCommand("a", "A", () => farRuns++), new XrCommand("b", "B") },
+            Profile = XrHandMenuProfile.Default,
+            FarSelect = true,
+        };
+        AddChild(farMenu);
+        var pointer = new XrFarPointer { Side = HandSide.Right };
+        AddChild(pointer);
+        sim.SetHand(true, leftPalm, Pose.PalmUp);
+        await Frames(40);
+        Check("far-select menu shown", farMenu.IsShown);
+        var behind = new XrButtonGroup();
+        AddChild(behind);
+        var hidden = new XrButton3D { Sounds = false, Size = new Vector2(0.3f, 0.3f) };
+        behind.AddChild(hidden);
+        int hiddenClicks = 0;
+        hidden.Pressed += () => hiddenClicks++;
+        Vector3 fa = farMenu.ToGlobal(farMenu.Buttons[0].Position);
+        // The group sits behind the menu button, on the far side from the eye.
+        behind.GlobalPosition = fa * 1.6f;
+        for (int i = 0; i < 20; i++) { sim.AimAt(false, farMenu.ToGlobal(farMenu.Buttons[0].Position), false); await Frames(1); }
+        for (int i = 0; i < 5; i++) { sim.AimAt(false, farMenu.ToGlobal(farMenu.Buttons[0].Position), true); await Frames(1); }
+        Check("far-selected menu button is down", farMenu.Buttons[0].IsDown, farMenu.State);
+        for (int i = 0; i < 4; i++) { sim.AimAt(false, farMenu.ToGlobal(farMenu.Buttons[0].Position), false); await Frames(1); }
+        Check("far select clicks the menu button once", farRuns == 1, farRuns);
+        Check("the far pointer's ray stops at the menu", hiddenClicks == 0, hiddenClicks);
+        farMenu.QueueFree();
+        pointer.QueueFree();
+        behind.QueueFree();
+        sim.SetHand(true, new Vector3(-0.25f, -0.35f, -0.3f), Pose.Open);
+        await Frames(2);
 
         // Device families and their starting profiles.
         Check("Meta runtime is Quest", XrDevice.FamilyFor("Oculus") == XrDeviceFamily.MetaQuest && XrDevice.FamilyFor("x", "y", "Quest 3") == XrDeviceFamily.MetaQuest);

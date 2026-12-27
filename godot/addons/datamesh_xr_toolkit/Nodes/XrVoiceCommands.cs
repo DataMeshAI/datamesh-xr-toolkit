@@ -129,7 +129,8 @@ public partial class XrVoiceCommands : Node
         if (textInput && layer == null)
         {
             layer = new CanvasLayer { Name = "VoiceTextInput" };
-            box = new LineEdit { Name = "Transcript", ClearButtonEnabled = true };
+            // Click to focus only, so Tab (the simulator's hand switch) does not move the focus into the box.
+            box = new LineEdit { Name = "Transcript", ClearButtonEnabled = true, FocusMode = Control.FocusModeEnum.Click };
             box.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
             box.OffsetLeft = 16;
             box.OffsetRight = -16;
@@ -139,6 +140,8 @@ public partial class XrVoiceCommands : Node
             {
                 Submit(text);
                 box.Clear();
+                // Give the keyboard back to the simulated hands.
+                box.ReleaseFocus();
             };
             layer.AddChild(box);
             AddChild(layer);

@@ -32,11 +32,31 @@ public enum XrDeviceFamily
 /// </summary>
 public static class XrDevice
 {
+    private static XRInterface? detectedFor;
+    private static XrDeviceFamily detected;
+
     /// <summary>A fixed family instead of the detected one, or null to detect.</summary>
     public static XrDeviceFamily? Override { get; set; }
 
-    /// <summary>The family in effect: <see cref="Override"/>, else the detected one.</summary>
-    public static XrDeviceFamily Family => Override ?? Detect();
+    /// <summary>
+    /// The family in effect: <see cref="Override"/>, else the detected one. Detection runs once per initialised XR
+    /// interface and is cached, so reading this every frame is cheap.
+    /// </summary>
+    public static XrDeviceFamily Family
+    {
+        get
+        {
+            if (Override is XrDeviceFamily o) return o;
+            XRInterface? xr = XRServer.PrimaryInterface is { } i && i.IsInitialized() ? i : null;
+            if (xr == null) return XrDeviceFamily.Unknown;
+            if (xr != detectedFor)
+            {
+                detected = Detect();
+                detectedFor = xr;
+            }
+            return detected;
+        }
+    }
 
     /// <summary>
     /// The names detection looks at, for logging on a device: the runtime name, the system name and the model, or
@@ -50,11 +70,15 @@ public static class XrDevice
         return (Get("XRRuntimeName"), Get("OpenXRSystemName"), OS.GetModelName());
     }
 
-    /// <summary>Detects the family now (ignoring <see cref="Override"/>); <see cref="XrDeviceFamily.Unknown"/> without XR.</summary>
+    /// <summary>
+    /// Detects the family now, without the cache (ignoring <see cref="Override"/>); <see cref="XrDeviceFamily.Unknown"/>
+    /// without an initialised XR interface.
+    /// </summary>
     public static XrDeviceFamily Detect()
     {
+        if (XRServer.PrimaryInterface is not { } xr || !xr.IsInitialized()) return XrDeviceFamily.Unknown;
         var (runtime, system, model) = Describe();
-        return runtime == "" ? XrDeviceFamily.Unknown : FamilyFor(runtime, system, model);
+        return FamilyFor(runtime, system, model);
     }
 
     /// <summary>

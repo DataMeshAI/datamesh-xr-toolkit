@@ -124,7 +124,10 @@ internal sealed class ButtonPanel
         foreach (XrButton3D b in Buttons)
         {
             Vector3 c = Vector3.Zero;
-            for (Node3D? n = b; n != null && n != frame; n = n.GetParent() as Node3D) c = n.Transform * c;
+            Node3D? n = b;
+            for (; n != null && n != frame && !n.TopLevel; n = n.GetParent() as Node3D) c = n.Transform * c;
+            // A non-3D or top-level node between them: fall back to global transforms.
+            if (n != frame) c = frame.GlobalTransform.AffineInverse() * b.GlobalPosition;
             Vector2 half = b.Size / 2;
             rects.Add(new PokeButton(new RectM(c.X - half.X, c.Y - half.Y, c.X + half.X, c.Y + half.Y), b.Enabled && b.IsVisibleInTree()));
         }

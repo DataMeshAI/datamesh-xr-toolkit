@@ -71,9 +71,16 @@ public partial class VoiceTest : XrTest
         LineEdit? box = voice.TextBox;
         Check("text box shown", box != null && box.IsInsideTree());
         if (box == null) return;
+        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true });
+        await Frames(1);
+        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = false });
+        await Frames(1);
+        Check("Tab does not move the focus into the box", GetViewport().GuiGetFocusOwner() != box);
+        box.GrabFocus();
         box.Text = "back";
         box.EmitSignal(LineEdit.SignalName.TextSubmitted, "back");
         Check("the text box submits a transcript", back == 2 && box.Text == "", back);
+        Check("and gives the keyboard back", GetViewport().GuiGetFocusOwner() != box);
 
         // Typing in the box does not move the simulated hands.
         sim.SetHand(false, new Vector3(0.1f, -0.2f, -0.4f), XrHandSim.HandPose.Open);

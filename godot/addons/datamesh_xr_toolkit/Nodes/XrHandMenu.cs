@@ -86,7 +86,18 @@ public partial class XrHandMenu : Node3D
     /// The menu's scale: metres per layout dp. The default, <see cref="HandMenuEngine.HandMenuScale"/> times a card's
     /// 0.868 mm per dp, gives buttons of about 33 mm. Tune on your device.
     /// </summary>
-    [Export] public float MetresPerDp { get; set; } = HandMenuEngine.HandMenuScale * CardMetresPerDp;
+    [Export]
+    public float MetresPerDp
+    {
+        get => metresPerDp;
+        set
+        {
+            metresPerDp = value;
+            if (IsInsideTree()) Build();
+        }
+    }
+
+    private float metresPerDp = HandMenuEngine.HandMenuScale * CardMetresPerDp;
 
     /// <summary>Choose <see cref="Profile"/> from <see cref="XrDevice.Family"/> (on by default; setting a profile turns it off).</summary>
     [Export] public bool AutoProfile { get; set; } = true;
