@@ -19,6 +19,13 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
   release and placement.
 
+### Changed
+
+- **toolkit-core**
+  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
+    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
+    are unchanged.
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose
