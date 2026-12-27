@@ -119,7 +119,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), a [pinch-drag stick, tracking grace and poke-or-pinch buttons](docs/core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`, `HoldToConfirm`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
@@ -238,11 +238,13 @@ Tabs, with the index that `--ei tab N` takes:
   a spoken command; say or type a control's name and `VoiceCommands.reportHeardTo` lights its heard state.
 - **11 Lists**: a toggle collection selected by a simulated ray, and a list flicked by a simulated drag.
 - **12 Feedback**: the hand coach, See-it-Say-it hints and the heard chip.
+- **13 Stick**: a pinch-drag stick (anchor, range, dead zone, cross cones) and a hold-to-confirm button, played by a
+  scripted hand ([core](docs/core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch)).
 
 The **Diagnostics** switch above the tabs draws the diagnostics overlay over any tab.
 
-The Placement, Far pinch, Manipulation, Replay, Solvers, Own controls, Lists and Feedback screens play a loop on their
-own, so they can be recorded hands-free.
+The Placement, Far pinch, Manipulation, Replay, Solvers, Own controls, Lists, Feedback and Stick screens play a loop on
+their own, so they can be recorded hands-free.
 
 On an Android XR device the sample also has a **Device** mode (the switch above the tabs): the Hand menu, Placement,
 Far pinch, Manipulation and Solvers screens then run on the device's own hands, head pose, planes and anchors. Far

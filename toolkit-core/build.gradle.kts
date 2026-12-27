@@ -10,6 +10,13 @@ plugins {
 
 android {
     namespace = "com.datamesh.xr.toolkit.core"
+    testOptions.unitTests.all { test ->
+        // ConformanceTest verifies the fixtures in conformance/ (and the sample's bundled recording it replays), so they
+        // are inputs: editing them re-runs the tests. -Pconformance.write=true makes it rewrite them instead.
+        test.inputs.dir(rootProject.file("conformance")).withPropertyName("conformanceFixtures")
+        test.inputs.file(rootProject.file("sample/src/main/assets/recordings/hand-menu-poke.jsonl")).withPropertyName("handMenuRecording")
+        test.systemProperty("conformance.write", project.findProperty("conformance.write")?.toString() ?: "false")
+    }
 }
 
 dependencies {

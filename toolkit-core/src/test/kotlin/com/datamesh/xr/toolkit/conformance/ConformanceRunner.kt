@@ -1,0 +1,423 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.conformance
+
+import com.datamesh.xr.toolkit.commands.HandMenuEngine
+import com.datamesh.xr.toolkit.input.AdaptivePinchRelease
+import com.datamesh.xr.toolkit.input.FarPointer
+import com.datamesh.xr.toolkit.input.FarPointerConfig
+import com.datamesh.xr.toolkit.input.FarTarget
+import com.datamesh.xr.toolkit.input.HandFrame
+import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.input.NearPinchConfig
+import com.datamesh.xr.toolkit.input.PalmUpConfig
+import com.datamesh.xr.toolkit.input.PalmUpRecognizer
+import com.datamesh.xr.toolkit.input.PinchConfig
+import com.datamesh.xr.toolkit.input.PinchDragStick
+import com.datamesh.xr.toolkit.input.PinchDragStickConfig
+import com.datamesh.xr.toolkit.input.PinchRecognizer
+import com.datamesh.xr.toolkit.input.PokeButton
+import com.datamesh.xr.toolkit.input.PokeConfig
+import com.datamesh.xr.toolkit.input.PokeOrPinchButtons
+import com.datamesh.xr.toolkit.input.PokeStateMachine
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.input.RectM
+import com.datamesh.xr.toolkit.input.TrackingGrace
+import com.datamesh.xr.toolkit.input.recording.MiniJson
+import com.datamesh.xr.toolkit.interaction.HoldConfig
+import com.datamesh.xr.toolkit.interaction.HoldToConfirm
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * The Kotlin conformance runner: replays a recording through one subject as `conformance/README.md` describes and
+ * gives one output line per frame. It also collects, for the generator's margin guard, every continuous value a
+ * discrete decision compared with a threshold on each frame (shared subjects only).
+ */
+internal object ConformanceRunner {
+    /** Subjects the Godot plugin implements too: the margin guard applies to these. */
+    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch")
+
+    /** Keys holding continuous values, per subject; every other key is discrete. */
+    val continuousKeys = mapOf(
+        "pinch" to emptySet(),
+        "poke" to setOf("proximity", "depth"),
+        "pinch-drag-stick" to setOf("anchor", "offset", "axes"),
+        "tracking-grace" to emptySet(),
+        "hold" to setOf("progress"),
+        "poke-or-pinch" to setOf("proximity", "depth"),
+        "palm-up" to emptySet(),
+        "hand-menu" to setOf("position"),
+        "far-pointer" to emptySet(),
+    )
+
+    /** A value a decision compared with a threshold on frame [frame]. */
+    data class Margin(val frame: Int, val what: String, val value: Float, val threshold: Float) {
+        val gap: Float get() = abs(value - threshold)
+    }
+
+    /** The parsed scenario line. */
+    class Scenario(val raw: Map<*, *>) {
+        val recording: String = raw["recording"] as String
+        val subject: String = raw["subject"] as String
+        val hand: HandSide? = (raw["hand"] as String?)?.let { HandSide.valueOf(it.uppercase(Locale.ROOT)) }
+        val config: Map<*, *> = raw["config"] as Map<*, *>? ?: emptyMap<Any, Any>()
+        val scene: Map<*, *> = raw["scene"] as Map<*, *>? ?: emptyMap<Any, Any>()
+        val tolerance: Double = raw["tolerance"] as Double? ?: 0.001
+
+        init {
+            require(raw["format"] == "datamesh-xr-conformance") { "not a conformance file (format ${raw["format"]})" }
+            require((raw["version"] as Double).toInt() == 1) { "unsupported version ${raw["version"]}" }
+        }
+
+        companion object {
+            fun parse(line: String) = Scenario(MiniJson.parse(line) as Map<*, *>)
+        }
+    }
+
+    /** The output of one run: one line (key to value, Kotlin types) per frame, and the margins. */
+    class Run(val lines: List<Map<String, Any?>>, val margins: List<Margin>)
+
+    fun run(s: Scenario, frames: List<HandsFrame>): Run {
+        val margins = mutableListOf<Margin>()
+        val step: (Int, HandsFrame) -> Map<String, Any?> = when (s.subject) {
+            "pinch" -> pinch(s, margins)
+            "poke" -> poke(s, margins)
+            "pinch-drag-stick" -> stick(s, margins)
+            "tracking-grace" -> grace(s)
+            "hold" -> hold(s, margins)
+            "poke-or-pinch" -> pokeOrPinch(s, margins)
+            "palm-up" -> palmUp(s)
+            "hand-menu" -> handMenu(s)
+            "far-pointer" -> farPointer(s)
+            else -> throw IllegalArgumentException("unknown subject ${s.subject}")
+        }
+        val lines = frames.mapIndexed { i, f -> linkedMapOf<String, Any?>("i" to i, "t" to f.timeMs) + step(i, f) }
+        return Run(lines, margins)
+    }
+
+    // ---- Subjects ----
+
+    private fun pinch(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only("pinchM", "releaseM", "adaptive")
+        val config = pinchConfig(s.config); val adaptive = adaptive(s.config)
+        val left = GuardedPinch(config, adaptive, "left"); val right = GuardedPinch(config, adaptive, "right")
+        return { i, f -> linkedMapOf("left" to left.update(i, f.left, margins), "right" to right.update(i, f.right, margins)) }
+    }
+
+    private fun poke(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        val config = pokeConfig(s.config)
+        val panel = pose(s.scene["panel"]); val buttons = buttons(s.scene["buttons"])
+        val poke = PokeStateMachine(config)
+        return { i, f ->
+            val tip = tip(f.hand(s.hand!!))?.let { panel.inverseTransformPoint(it) }
+            pokeMargins(i, tip, buttons, config, margins)
+            val r = poke.update(tip, buttons, f.timeMs)
+            pokeKeys(r.visuals, r.clicked)
+        }
+    }
+
+    private fun stick(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        val config = stickConfig(s.config)
+        val frame = pose(s.scene["frame"] ?: listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0))
+        val stick = PinchDragStick(config)
+        val shadow = GuardedPinch(config.pinch, config.adaptive, "pinch")
+        var lastT: Long? = null
+        return { i, f ->
+            val hand = f.hand(s.hand!!)
+            val tracked = PinchRecognizer.distance(hand) != null
+            // The stick feeds its recognizer only on tracked frames; so does the shadow that measures the margins.
+            if (tracked) shadow.update(i, hand, margins)
+            val st = stick.update(hand, f.timeMs, frame)
+            if (tracked) {
+                val dt = lastT?.let { f.timeMs - it } ?: 0L
+                lastT = f.timeMs
+                if (st.active && dt > 0) margins += Margin(i, "opening speed", stick.openingSpeed, config.openingFreezeSpeed)
+            }
+            linkedMapOf("active" to st.active, "anchor" to st.anchor?.list(), "offset" to st.offset.list(), "axes" to st.axes.list())
+        }
+    }
+
+    private fun grace(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only("graceMs")
+        val g = TrackingGrace(s.config.long("graceMs", TrackingGrace().graceMs))
+        return { _, f -> linkedMapOf("tracked" to g.update(PinchRecognizer.distance(f.hand(s.hand!!)) != null, f.timeMs)) }
+    }
+
+    private fun hold(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only("holdMs", "pinch")
+        val hold = HoldToConfirm(HoldConfig(s.config.long("holdMs", HoldConfig().holdMs)))
+        val pinch = GuardedPinch(pinchConfig(s.config.obj("pinch")), null, "pinch")
+        return { i, f ->
+            val pressed = pinch.update(i, f.hand(s.hand!!), margins)
+            val h = hold.update(pressed, f.timeMs)
+            linkedMapOf("pressed" to pressed, "fired" to h.fired, "progress" to h.progress)
+        }
+    }
+
+    private fun pokeOrPinch(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only("poke", "nearPinch")
+        val poke = pokeConfig(s.config.obj("poke"))
+        val near = nearPinchConfig(s.config.obj("nearPinch"))
+        val panel = pose(s.scene["panel"]); val buttons = buttons(s.scene["buttons"])
+        val subject = PokeOrPinchButtons(poke, near)
+        val shadow = GuardedPinch(near.pinch, null, "pinch")
+        return { i, f ->
+            val hand = f.hand(s.hand!!)
+            val tracked = PinchRecognizer.distance(hand) != null
+            if (tracked) {
+                val tip = panel.inverseTransformPoint(tip(hand)!!)
+                val point = panel.inverseTransformPoint(pinchPoint(hand!!))
+                val pinching = shadow.update(i, hand, margins)
+                aimMargins(i, tip, point, buttons, near, margins)
+                // Without a pinch the poke sees the fingertip (a pinch press always ends when the pinch does).
+                if (!pinching) pokeMargins(i, tip, buttons, poke, margins)
+            }
+            val r = subject.update(hand, panel, buttons, f.timeMs)
+            pokeKeys(r.visuals, r.clicked) + linkedMapOf("pressed" to r.pressed, "aimed" to r.aimed)
+        }
+    }
+
+    private fun palmUp(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+        val d = PalmUpConfig()
+        s.config.only("facingAngleDeg", "hideAngleDeg", "openDistanceM", "dwellMs", "graceMs")
+        val r = PalmUpRecognizer(PalmUpConfig(
+            s.config.float("facingAngleDeg", d.facingAngleDeg), s.config.float("hideAngleDeg", d.hideAngleDeg),
+            s.config.float("openDistanceM", d.openDistanceM), s.config.long("dwellMs", d.dwellMs), s.config.long("graceMs", d.graceMs),
+        ))
+        return { _, f -> r.update(f).let { linkedMapOf("shown" to it.shown, "side" to it.side?.name?.lowercase(Locale.ROOT)) } }
+    }
+
+    private fun handMenu(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only()
+        val count = (s.scene["buttonCount"] as Double).toInt()
+        val metresPerDp = (s.scene["metresPerDp"] as Double).toFloat()
+        val engine = HandMenuEngine()
+        return { _, f ->
+            val m = engine.update(f, count, { true }, metresPerDp)
+            linkedMapOf(
+                "shown" to m.shown, "side" to m.side?.name?.lowercase(Locale.ROOT), "clicked" to m.clicked,
+                "phase" to m.visuals.map { it.phase.name }, "position" to m.pose?.position?.list(),
+            )
+        }
+    }
+
+    private fun farPointer(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+        s.config.only()
+        val panel = pose(s.scene["panel"]); val buttons = buttons(s.scene["buttons"])
+        val pointer = FarPointer(FarPointerConfig())
+        return { _, f ->
+            val r = pointer.update(f.hand(s.hand!!), f.head, listOf(FarTarget(panel, buttons)), f.timeMs)
+            linkedMapOf(
+                "pinching" to r.pinching, "clicked" to r.clicked?.let { listOf(it.first, it.second) },
+                "phase" to r.targets[0].visuals.map { it.phase.name },
+            )
+        }
+    }
+
+    // ---- Margins ----
+
+    /** A [PinchRecognizer] fed like the subject's, recording how close each decision came to its threshold. */
+    private class GuardedPinch(val config: PinchConfig, val adaptive: AdaptivePinchRelease?, val name: String) {
+        val r = PinchRecognizer(config, adaptive)
+        val pinching: Boolean get() = r.pinching
+
+        fun update(i: Int, hand: HandFrame?, margins: MutableList<Margin>): Boolean {
+            val d = PinchRecognizer.distance(hand)
+            val was = r.pinching
+            val now = r.step(d, config, adaptive)
+            if (d != null) {
+                margins += if (was) Margin(i, "$name gap vs release", d, r.releaseLimit(config, adaptive))
+                else Margin(i, "$name gap vs start", d, config.pinchM)
+            }
+            return now
+        }
+    }
+
+    private const val EPS = 1e-4f
+
+    /** Rectangle containment of (x, y) in [r] grown by [m]: the edge margins, when the other coordinate is inside. */
+    private fun rectMargins(i: Int, what: String, x: Float, y: Float, r: RectM, m: Float, margins: MutableList<Margin>) {
+        val l = r.left - m; val b = r.bottom - m; val rt = r.right + m; val t = r.top + m
+        if (y in b - EPS..t + EPS) { margins += Margin(i, "$what x vs left", x, l); margins += Margin(i, "$what x vs right", x, rt) }
+        if (x in l - EPS..rt + EPS) { margins += Margin(i, "$what y vs bottom", y, b); margins += Margin(i, "$what y vs top", y, t) }
+    }
+
+    private fun inside(x: Float, y: Float, r: RectM, m: Float) = x in r.left - m - EPS..r.right + m + EPS && y in r.bottom - m - EPS..r.top + m + EPS
+
+    private fun pokeMargins(i: Int, tip: Vec3?, buttons: List<PokeButton>, c: PokeConfig, margins: MutableList<Margin>) {
+        if (tip == null) return
+        buttons.forEachIndexed { k, b ->
+            rectMargins(i, "poke tip on button $k", tip.x, tip.y, b.rect, 0f, margins)
+            if (!inside(tip.x, tip.y, b.rect, 0f)) return@forEachIndexed
+            margins += Margin(i, "poke z vs start", tip.z, c.startPushM)
+            margins += Margin(i, "poke z vs near", tip.z, c.nearDistanceM)
+            val depth = (c.startPushM - tip.z) / c.pressTravelM
+            if (depth > 0f && depth < 1f) {
+                margins += Margin(i, "poke depth vs press", depth, c.pressThreshold)
+                margins += Margin(i, "poke depth vs release", depth, c.releaseThreshold)
+            }
+        }
+    }
+
+    private fun aimMargins(i: Int, tip: Vec3, point: Vec3, buttons: List<PokeButton>, c: NearPinchConfig, margins: MutableList<Margin>) {
+        val candidates = mutableListOf<Pair<Int, Float>>()
+        buttons.forEachIndexed { k, b ->
+            if (!b.enabled) return@forEachIndexed
+            val centre = Vec3((b.rect.left + b.rect.right) / 2f, (b.rect.bottom + b.rect.top) / 2f, 0f)
+            for ((name, p) in listOf("tip" to tip, "point" to point)) {
+                val zIn = abs(p.z) <= c.aimDepthM + EPS
+                if (zIn) rectMargins(i, "aim $name on button $k", p.x, p.y, b.rect, c.aimMarginM, margins)
+                if (inside(p.x, p.y, b.rect, c.aimMarginM)) margins += Margin(i, "aim $name depth on button $k", abs(p.z), c.aimDepthM)
+                if (zIn && inside(p.x, p.y, b.rect, c.aimMarginM)) candidates += k to p.distanceTo(centre)
+            }
+        }
+        val best = candidates.minByOrNull { it.second } ?: return
+        candidates.filter { it.first != best.first }.forEach { margins += Margin(i, "aim tie ${best.first}/${it.first}", it.second, best.second) }
+    }
+
+    // ---- Config and scene ----
+
+    private fun Map<*, *>.only(vararg keys: String) {
+        val extra = this.keys.map { it.toString() } - keys.toSet()
+        require(extra.isEmpty()) { "unknown config keys $extra" }
+    }
+
+    private fun Map<*, *>.float(key: String, default: Float) = (this[key] as Double?)?.toFloat() ?: default
+    private fun Map<*, *>.long(key: String, default: Long) = (this[key] as Double?)?.toLong() ?: default
+    private fun Map<*, *>.obj(key: String): Map<*, *> = this[key] as Map<*, *>? ?: emptyMap<Any, Any>()
+
+    private fun pinchConfig(m: Map<*, *>): PinchConfig {
+        val d = PinchConfig()
+        return PinchConfig(m.float("pinchM", d.pinchM), m.float("releaseM", d.releaseM))
+    }
+
+    private fun adaptive(m: Map<*, *>): AdaptivePinchRelease? {
+        val a = m["adaptive"] as Map<*, *>? ?: return null
+        a.only("openM", "minAboveStartM")
+        val d = AdaptivePinchRelease()
+        return AdaptivePinchRelease(a.float("openM", d.openM), a.float("minAboveStartM", d.minAboveStartM))
+    }
+
+    private fun pokeConfig(m: Map<*, *>): PokeConfig {
+        m.only("nearDistanceM", "startPushM", "pressTravelM", "pressThreshold", "releaseThreshold", "debounceMs")
+        val d = PokeConfig()
+        return PokeConfig(
+            m.float("nearDistanceM", d.nearDistanceM), m.float("startPushM", d.startPushM), m.float("pressTravelM", d.pressTravelM),
+            m.float("pressThreshold", d.pressThreshold), m.float("releaseThreshold", d.releaseThreshold), m.long("debounceMs", d.debounceMs),
+        )
+    }
+
+    private fun nearPinchConfig(m: Map<*, *>): NearPinchConfig {
+        m.only("pinch", "aimMarginM", "aimDepthM", "aimGraceMs")
+        val d = NearPinchConfig()
+        return NearPinchConfig(
+            pinchConfig(m.obj("pinch").also { it.only("pinchM", "releaseM") }),
+            m.float("aimMarginM", d.aimMarginM), m.float("aimDepthM", d.aimDepthM), m.long("aimGraceMs", d.aimGraceMs),
+        )
+    }
+
+    private fun stickConfig(m: Map<*, *>): PinchDragStickConfig {
+        m.only(
+            "pinch", "adaptive", "travelM", "deadZoneM", "crossConeY", "crossConeX", "smoothingHz", "smoothingSpeedGain",
+            "openingFreezeSpeed", "openingFreezeMs", "lostGraceMs",
+        )
+        val d = PinchDragStickConfig()
+        return PinchDragStickConfig(
+            pinch = pinchConfig(m.obj("pinch").also { it.only("pinchM", "releaseM") }),
+            adaptive = adaptive(m),
+            travelM = m.float("travelM", d.travelM), deadZoneM = m.float("deadZoneM", d.deadZoneM),
+            crossConeY = m.float("crossConeY", d.crossConeY), crossConeX = m.float("crossConeX", d.crossConeX),
+            smoothingHz = m.float("smoothingHz", d.smoothingHz), smoothingSpeedGain = m.float("smoothingSpeedGain", d.smoothingSpeedGain),
+            openingFreezeSpeed = m.float("openingFreezeSpeed", d.openingFreezeSpeed),
+            openingFreezeMs = m.long("openingFreezeMs", d.openingFreezeMs), lostGraceMs = m.long("lostGraceMs", d.lostGraceMs),
+        )
+    }
+
+    /** A scene pose: x, y, z in millimetres and the quaternion x, y, z, w. */
+    private fun pose(v: Any?): Pose3 {
+        val n = (v as List<*>).map { (it as Double).toFloat() }
+        require(n.size == 7) { "a pose has 7 numbers" }
+        return Pose3(Vec3(n[0] / 1000f, n[1] / 1000f, n[2] / 1000f), Quat(n[3], n[4], n[5], n[6]))
+    }
+
+    private fun buttons(v: Any?): List<PokeButton> = (v as List<*>).map { b ->
+        val o = b as Map<*, *>
+        val r = (o["rect"] as List<*>).map { (it as Double).toFloat() / 1000f }
+        PokeButton(RectM(r[0], r[1], r[2], r[3]), o["enabled"] as Boolean? ?: true)
+    }
+
+    private fun tip(hand: HandFrame?): Vec3? =
+        if (PinchRecognizer.distance(hand) == null) null else hand!![HandJoint.INDEX_TIP]!!.position
+
+    private fun pinchPoint(hand: HandFrame): Vec3 = (hand[HandJoint.THUMB_TIP]!!.position + hand[HandJoint.INDEX_TIP]!!.position) * 0.5f
+
+    private fun pokeKeys(visuals: List<PressVisual>, clicked: Int?): Map<String, Any?> = linkedMapOf(
+        "phase" to visuals.map { it.phase.name }, "clicked" to clicked,
+        "proximity" to visuals.map { it.proximity }, "depth" to visuals.map { it.depth },
+    )
+
+    private fun Vec3.list() = listOf(x, y, z)
+
+    // ---- Expected lines ----
+
+    /** [line] as JSON; continuous numbers (Float) with 5 decimals. */
+    fun toJson(line: Map<String, Any?>): String = buildString { value(line) }
+
+    private fun StringBuilder.value(v: Any?) {
+        when (v) {
+            null -> append("null")
+            is Boolean -> append(v)
+            is Int, is Long -> append(v)
+            is Float -> append(number(v))
+            is String -> append('"').append(v).append('"')
+            is List<*> -> { append('['); v.forEachIndexed { k, e -> if (k > 0) append(','); value(e) }; append(']') }
+            is Map<*, *> -> {
+                append('{')
+                v.entries.forEachIndexed { k, (key, e) -> if (k > 0) append(','); append('"').append(key).append("\":"); value(e) }
+                append('}')
+            }
+            else -> throw IllegalArgumentException("cannot write $v")
+        }
+    }
+
+    private fun number(v: Float): String {
+        require(v.isFinite()) { "non-finite output $v" }
+        var s = String.format(Locale.ROOT, "%.5f", v.toDouble())
+        if ('.' in s) s = s.trimEnd('0').trimEnd('.')
+        return if (s == "-0") "0" else s
+    }
+
+    /**
+     * Compares one expected line with the actual one by the README's rules: discrete keys equal, continuous keys within
+     * [tolerance]. Returns the mismatches as text.
+     */
+    fun compare(expected: Map<*, *>, actual: Map<*, *>, continuous: Set<String>, tolerance: Double): List<String> {
+        val out = mutableListOf<String>()
+        for (key in (expected.keys + actual.keys).map { it.toString() }.distinct()) {
+            val e = expected[key]; val a = actual[key]
+            val ok = if (key in continuous) close(e, a, tolerance) else e == a
+            if (!ok) out += "$key: expected ${text(e)} actual ${text(a)}"
+        }
+        return out
+    }
+
+    private fun close(e: Any?, a: Any?, tol: Double): Boolean = when {
+        e == null || a == null -> e == a
+        e is Double && a is Double -> abs(e - a) <= tol + 1e-9
+        e is List<*> && a is List<*> -> e.size == a.size && e.indices.all { close(e[it], a[it], tol) }
+        else -> false
+    }
+
+    private fun text(v: Any?): String = when (v) {
+        is List<*> -> v.joinToString(",", "[", "]") { text(it) }
+        is Double -> if (v == Math.floor(v) && abs(v) < 1e15) v.toLong().toString() else v.toString()
+        else -> v.toString()
+    }
+}

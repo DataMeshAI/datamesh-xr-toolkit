@@ -29,7 +29,7 @@ Every threshold is in a public config data class, so you can tune it on your dev
 | Recognizer | Config (defaults) | Result |
 |---|---|---|
 | `PalmUpRecognizer` | `PalmUpConfig(facingAngleDeg = 45, hideAngleDeg = 60, openDistanceM = 0.07, dwellMs = 300, graceMs = 500)`; properties `sides` (both hands) and `pinchSuppressM` (0, off), see [system gestures](commands.md#system-gestures) | `PalmUpState(shown, side, palm)` |
-| `PinchRecognizer` (one per hand) | `PinchConfig(pinchM = 0.02, releaseM = 0.035)` | `Boolean` |
+| `PinchRecognizer` (one per hand) | `PinchConfig(pinchM = 0.02, releaseM = 0.035)`; optional `AdaptivePinchRelease(openM = 0.015, minAboveStartM = 0.003)` (second constructor, off by default) | `Boolean` |
 | `PokeStateMachine` (one per panel) | `PokeConfig(nearDistanceM = 0.05, startPushM = 0, pressTravelM = 0.012, pressThreshold = 0.6, releaseThreshold = 0.3, debounceMs = 250)` | `PokeResult(visuals, clicked)` |
 | `HandRay` (one per hand) | `HandRayConfig(pivot* = MRTK3's dynamic shoulder pivot, palmTowardHeadMax = 0.5, palmUpMax = 0.8, smoothingHalfLifeMs = 10)` | `Ray3?` from the index knuckle |
 | `FarPointer` (one per hand) | `FarPointerConfig(maxDistanceM = 10, debounceMs = 250, ray, pinch)` | `FarPointerResult(targets: List<PokeResult>, ray, hit, pinching)` |
@@ -59,6 +59,53 @@ val pointer = FarPointer()
 val result = pointer.update(frame.right, frame.head, listOf(FarTarget(panelPose, buttons, bounds)), frame.timeMs)
 result.clicked?.let { (target, button) -> run(target, button) }
 ```
+
+## Pinch-drag stick, tracking grace and poke-or-pinch
+
+These interactions were extracted from an internal DataMesh Godot app. The Godot plugin's C# core implements them too,
+and both follow the exact rules in [conformance/README.md](../conformance/README.md) (spec 1); shared fixtures check
+that they agree frame by frame. All three are opt-in: the existing recognizers and engines are unchanged.
+
+| Type | Config (defaults) | Result |
+|---|---|---|
+| `PinchDragStick` (one per hand) | `PinchDragStickConfig(pinch, adaptive = null, travelM = 0.06, deadZoneM = 0.008, crossConeY = 0, crossConeX = 0, smoothingHz = 6, smoothingSpeedGain = 30, openingFreezeSpeed = 0.08, openingFreezeMs = 120, lostGraceMs = 300)` | `StickState(active, anchor, offset, axes)` |
+| `TrackingGrace` (one per hand) | `graceMs = 300` | `Boolean`: tracked, or lost for at most `graceMs` |
+| `PokeOrPinchButtons` (one per panel) | `PokeConfig()` and `NearPinchConfig(pinch, aimMarginM = 0.02, aimDepthM = 0.06, aimGraceMs = 200)` | `PokeOrPinchResult(visuals, clicked, pressed, aimed)` |
+
+**Pinch-drag stick.** A virtual joystick: pinch to set its centre (`anchor`) at the pinch point, drag the pinched hand
+for `axes` of -1..1 per direction, release to recentre. Each axis is 0 within `deadZoneM` and full at `travelM`. The
+drag is smoothed, following faster when the hand moves fast. Fingers opening quickly (a release starting) freeze it for
+up to `openingFreezeMs`, so letting go does not kick the stick. The cross cones suppress one axis while the hand moves
+mostly along the other (`crossConeY = 0.3` keeps a sideways drag from also moving up). A tracking loss of up to
+`lostGraceMs` keeps the stick (axes 0 meanwhile); a longer one releases it, and a new stick then needs a new pinch.
+The axes are measured in the frame you pass, for example the head turned level, so "right" is the user's right.
+
+```kotlin
+val stick = PinchDragStick(PinchDragStickConfig(crossConeY = 0.3f))
+// Every frame:
+val s = stick.update(frame.right, frame.timeMs, Pose3(rotation = headYaw))
+if (s.active) move(s.axes.x, s.axes.y)
+// When the app pauses:
+stick.release()
+```
+
+**Tracking grace.** `TrackingGrace.update(tracked, timeMs)` keeps answering "tracked" for `graceMs` after the hand
+was last seen, for gestures of your own that should survive a short dropout.
+
+**Poke or pinch.** `PokeOrPinchButtons` presses a panel's buttons with a fingertip poke (exactly `PokeStateMachine`)
+or with a pinch made at a button: the fingertip or pinch point within `aimMarginM` of a button and `aimDepthM` of the
+face aims at it (`aimed`), a pinch presses it and the release clicks. A pinch that starts within `aimGraceMs` of the
+last aim still counts, as the pinch point often slides off a small button while the fingers close.
+
+```kotlin
+val buttons = PokeOrPinchButtons()
+val r = buttons.update(frame.right, panelPose, pokeButtons, frame.timeMs)
+r.clicked?.let(::run)  // r.visuals as for poke
+```
+
+**Adaptive pinch release.** `PinchRecognizer(config, AdaptivePinchRelease())` ends a pinch when the fingers open by
+`openM` from the closest they came (kept between `pinchM + minAboveStartM` and `releaseM`), so a light pinch releases
+sooner. Off by default; compare it with the plain hysteresis on your device first.
 
 ## Interaction state
 

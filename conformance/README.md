@@ -7,7 +7,7 @@ plugin). This directory holds the recordings and expected results that keep them
 The expected files are produced by the Kotlin implementation and committed. A changed expected file means the
 behaviour changed, so it shows up in review.
 
-Spec version: **1**. Coordinates, units and the recording format are in [docs/recording.md](../docs/recording.md).
+Spec version: **1**. Coordinates, units and the recording format are in [docs/spec](../docs/spec/README.md).
 
 ## Files
 
@@ -230,12 +230,35 @@ index or `null`).
 ### Kotlin-only subjects
 
 The Kotlin suite may also check subjects the Godot plugin does not have yet (`palm-up`, `hand-menu`, `far-pointer`).
-Each is documented here when it is added, with the same rules.
+Each is documented here when it is added, with the same rules. A runner without them reports them as skipped. The
+generator's margin guard does not apply to them (only the Kotlin implementation runs them).
+
+#### `palm-up`
+
+`PalmUpRecognizer` on the frame (both hands and the head). Config: the `PalmUpConfig` keys. Output: `shown`
+(discrete, boolean), `side` (discrete, `left`, `right` or `null`).
+
+#### `hand-menu`
+
+`HandMenuEngine` (poke only, default configs) on the frame. Scene: `buttonCount` (integer, every button enabled) and
+`metresPerDp` (the menu's scale). Config: none. Output: `shown` (discrete), `side` (discrete, `left`, `right` or
+`null`), `clicked` (discrete, index or `null`), `phase` (discrete, list per button), `position` (continuous, the menu
+panel's centre, or `null` while hidden). The case replays the sample's bundled recording
+(`../sample/src/main/assets/recordings/hand-menu-poke.jsonl`).
+
+#### `far-pointer`
+
+`FarPointer` (default config) on one hand and the frame's head, with one `FarTarget` built from the scene: `panel` and
+`buttons` as for `poke` (no bounds). Config: none. Output: `pinching` (discrete), `clicked` (discrete, `[target,
+button]` or `null`), `phase` (discrete, list per button of the target).
 
 ## Adding or changing a case
 
 1. Make the recording reproducibly (a test that scripts `SimulatedHandSource` on a virtual clock), or record real
    hands; commit the `.jsonl`.
 2. Write the scenario line, then regenerate the expected file from the Kotlin implementation (see the Kotlin
-   conformance test's KDoc for the command).
+   conformance test's KDoc for the command). The Kotlin cases are scripted in
+   `toolkit-core/src/test/kotlin/com/datamesh/xr/toolkit/conformance/ConformanceCases.kt`; from the repository root,
+   `./gradlew :toolkit-core:testDebugUnitTest --tests '*ConformanceTest*' -Pconformance.write=true` rewrites every
+   recording and expected file, and the same command without the property verifies them.
 3. Run both suites. Review the expected diff like code.

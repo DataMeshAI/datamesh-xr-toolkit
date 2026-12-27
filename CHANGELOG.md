@@ -8,8 +8,22 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
-- **toolkit-core**: `InteractorKind.FOCUS`, for keyboard, D-pad and touchpad focus. Source-level note: a `when` over
-  `InteractorKind` that lists every constant (with no `else`) needs one more branch.
+- **toolkit-core**
+  - Pinch-drag stick, tracking grace, poke-or-pinch buttons and hold to confirm, extracted from an internal DataMesh
+    Godot app. All are opt-in; the existing recognizers and engines are unchanged.
+  - `PinchDragStick` (`PinchDragStickConfig`, `StickState`): a virtual joystick per hand. The pinch sets the anchor;
+    the drag gives axes -1..1 in a caller-given frame, with a dead zone, full travel, speed-adaptive smoothing, a
+    freeze while the fingers open, optional cross cones and a grace period for short tracking losses.
+  - `TrackingGrace`: a lost hand still counts as tracked for `graceMs` (300 ms).
+  - `PokeOrPinchButtons` (`NearPinchConfig`, `PokeOrPinchResult`): a panel's buttons pressed by a fingertip poke
+    (exactly `PokeStateMachine`) or by a pinch made at a button, with an aim grace for pinches that slide off.
+  - `HoldToConfirm` (`HoldConfig`, `HoldState`) in the `interaction` package: an action runs only after a 600 ms hold,
+    once per press. Its progress goes through `InteractionState.selectedness`, so components and `XrCommand` are
+    unchanged (see [interaction state](docs/interaction-state.md#hold-to-confirm)).
+  - `AdaptivePinchRelease` and a second `PinchRecognizer(config, adaptive)` constructor: an optional release distance
+    that follows the closest the fingers came. Off by default.
+  - `InteractorKind.FOCUS`, for keyboard, D-pad and touchpad focus. Source-level note: a `when` over
+    `InteractorKind` that lists every constant (with no `else`) needs one more branch.
 - **toolkit-ui**
   - Material 3 interop: `XrTheme.toColorScheme()` (any theme as a dark `ColorScheme`: accent to `primary`, `textHi` to
     `onSurface`, `meta` to `onSurfaceVariant`, `fail` to `error`, `edge` to `outlineVariant`, the panel made opaque),
@@ -33,6 +47,9 @@ Before 1.0, minor versions may contain breaking API changes.
   `OutlinedButton` and `Card` next to a `PressableButton`, themed by `XrMaterialTheme`). New shots
   `theme-display-glasses.png`, `theme-material.png` and `dock-display-glasses.png`, and `focus-<preset>.png` (a
   focused button in each preset); the existing shots are unchanged.
+- **Conformance**: fixtures in `conformance/` (24 cases: pinch, poke, stick, tracking grace, hold, poke-or-pinch, plus
+  Kotlin-only palm up, hand menu and far pointer) generated and verified by `ConformanceTest`; the Godot plugin
+  replays the same files. Regenerate with `-Pconformance.write=true` (see `conformance/README.md`).
 - **Docs**
   - `AGENTS.md`: build, test, API and commit rules for AI coding assistants working on the repository.
   - `skills/datamesh-xr-toolkit/`: a skill in the open agent skills format for app developers' assistants: when to
@@ -40,6 +57,8 @@ Before 1.0, minor versions may contain breaking API changes.
     (one activation per button, commands defined once, no light fills on additive displays, no full-screen
     backgrounds, no precision claims) and the verification loop without a headset. Its references link to the docs
     instead of copying them.
+  - [docs/spec](docs/spec/README.md): a formal page for the hand recording format (fields, units, frame, joint order)
+    and a table of every default threshold with a column for per-device starting values.
 - **Starter template**: `templates/starter/`, a standalone Gradle project for a new Android XR app on the toolkit's
   Maven Central modules: a theme, commands defined once in a dock, a hand menu and voice, simulated hands with an adb
   receiver in debug builds only, a Robolectric screenshot test and its own `AGENTS.md`. `scripts/new-app.sh <package>
@@ -47,6 +66,8 @@ Before 1.0, minor versions may contain breaking API changes.
   the modules it has just published to the local Maven repository (`-PuseMavenLocal=true`).
 - **Build**: `scripts/check-links.py` checks the relative links and anchors in the Markdown files (and links to this
   repository's files on GitHub) without network access; CI runs it first.
+- **Sample**: a **Stick** tab that plays a pinch-drag stick and a hold-to-confirm button by itself, with a screenshot
+  test.
 - **Godot plugin**
   - `DataMesh.Xr.Core`, the plugin's pure C# core (no Godot references, `float` maths, caller-supplied millisecond
     time), with the same type names and semantics as the Kotlin libraries: `Vec3`, `Quat`, `Pose3`, `Ray3`;
@@ -96,6 +117,9 @@ Before 1.0, minor versions may contain breaking API changes.
   except for that bar (now drawn 300 ms into its sweep) in the three controls shots and `manipulation-near.png`, which
   used to vary from run to run.
 - **README**: badges for the Maven Central version, CI status, licence and JitPack.
+- **Build**: `ArchitectureTest` checks that in toolkit-core, toolkit-solvers and toolkit-commands only the listed adapter
+  files (`ArCoreHandSource`, `EntityManipulation`, `ArCoreWorldAnchors`, `Commands`) import `android.*` or
+  `androidx.*`, so the pure logic stays portable.
 
 ## [0.3.0] - 2026-12-27
 

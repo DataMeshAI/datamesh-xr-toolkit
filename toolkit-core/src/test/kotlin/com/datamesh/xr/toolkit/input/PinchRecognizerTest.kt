@@ -27,4 +27,21 @@ class PinchRecognizerTest {
         assertEquals(false, r.update(null))
         assertEquals(null, PinchRecognizer.distance(null))
     }
+
+    @Test fun adaptiveReleaseFollowsTheClosestGap() {
+        val plain = PinchRecognizer(PinchConfig(), null)
+        val adaptive = PinchRecognizer(PinchConfig(), AdaptivePinchRelease())
+        // Closed to 5 mm: the release is 5 + 15 = 20 mm, raised to pinchM + 3 = 23 mm.
+        val gaps = listOf(0.03f, 0.015f, 0.005f, 0.02f, 0.024f, 0.03f, 0.036f)
+        assertEquals(listOf(false, true, true, true, true, true, false), gaps.map { plain.update(hand(it)) })
+        assertEquals(listOf(false, true, true, true, false, false, false), gaps.map { adaptive.update(hand(it)) })
+    }
+
+    @Test fun adaptiveReleaseNeverExceedsReleaseM() {
+        val r = PinchRecognizer(PinchConfig(), AdaptivePinchRelease(openM = 0.05f))
+        assertEquals(listOf(true, true, false), listOf(0.019f, 0.035f, 0.0351f).map { r.update(hand(it)) })
+        // A minimum above releaseM gives releaseM instead of failing.
+        val odd = PinchRecognizer(PinchConfig(), AdaptivePinchRelease(minAboveStartM = 0.05f))
+        assertEquals(listOf(true, true, false), listOf(0.01f, 0.035f, 0.036f).map { odd.update(hand(it)) })
+    }
 }

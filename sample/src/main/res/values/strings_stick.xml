@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="tab_stick">Stick</string>
+    <string name="stick_intro">Pinch and drag for a virtual joystick: the pinch sets the centre, the drag moves the stick within its range, with a dead zone and cross cones. A danger button runs only after a 0.6 s hold; letting go early cancels. It plays on its own.</string>
+    <string name="stick_axes">x %1$s   y %2$s</string>
+    <string name="stick_hold_label">Erase</string>
+    <string name="stick_confirmed">Confirmed: %1$d</string>
+</resources>
