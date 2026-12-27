@@ -13,6 +13,18 @@ Before 1.0, minor versions may contain breaking API changes.
     selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
     from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
     `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
+- **toolkit-solvers**
+  - Object manipulation (`solvers.manipulation`): `ObjectManipulator` and `ObjectManipulatorConfig` (near grab by a
+    pinch at the object, far grab along the hand ray with push and pull, two-handed move, turn and scale, handle
+    drags), the pure `ManipulationMath`, `ManipulationConstraints` (move, rotate, scale, keep upright, scale limits),
+    `BoundsControl` (corner scale and edge rotate handles, point and ray hit tests), `OrientedBox`,
+    `AppBarPlacement`, and a SceneCore adapter `Entity.applyManipulation` / `Entity.manipulationTransform`. See
+    docs/manipulation.md.
+- **toolkit-ui**
+  - `XrAppBar` and `XrAppBarLayout`: an object's app bar (Adjust / Done, optional Remove; caller labels).
+- **sample**
+  - A Manipulation tab that plays a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale),
+    and a Device-mode page holding a card on the device's hands.
 
 ### Changed
 

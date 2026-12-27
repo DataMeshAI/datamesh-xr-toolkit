@@ -1,0 +1,167 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.solvers.manipulation
+
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Ray3
+import com.datamesh.xr.toolkit.math.Vec3
+import kotlin.math.atan2
+
+/** What dragging a [BoundsHandle] does. */
+public enum class BoundsHandleKind {
+    /** A corner: drag away from or toward the centre to scale uniformly about the centre. */
+    SCALE,
+
+    /** The middle of an edge: drag around the edge's axis to turn the object about its centre. */
+    ROTATE,
+}
+
+/**
+ * One handle of a [BoundsControl], in ActivitySpace.
+ *
+ * @property index a stable number for the handle: 0..7 for the corners (see [OrientedBox.corners]), 8..19 for the
+ *   edges (four along the local x axis, then y, then z).
+ * @property kind what dragging it does.
+ * @property position where it is drawn and grabbed.
+ * @property axis for [BoundsHandleKind.ROTATE], the axis it turns about (the edge's direction, unit length); for
+ *   [BoundsHandleKind.SCALE], the direction from the centre to the corner.
+ */
+public data class BoundsHandle(val index: Int, val kind: BoundsHandleKind, val position: Vec3, val axis: Vec3)
+
+/**
+ * Tuning for [BoundsControl]. Starting points to tune on a device.
+ *
+ * @property nearRadiusM a pinch within this distance of a handle grabs it, metres.
+ * @property farRadiusM a hand ray passing within this distance of a handle grabs it, metres.
+ * @property scaleHandles whether the corner (scale) handles are offered.
+ * @property rotateHandles whether the edge (rotate) handles are offered.
+ */
+public data class BoundsControlConfig(
+    val nearRadiusM: Float = 0.03f,
+    val farRadiusM: Float = 0.05f,
+    val scaleHandles: Boolean = true,
+    val rotateHandles: Boolean = true,
+)
+
+/**
+ * A bounding box with handles around an object: corner handles scale it, edge handles turn it. [handles] lists them
+ * for drawing, [hitTest] finds the one a pinch or ray grabs, and [begin] / [drag] / [end] run a drag. The object's
+ * [ManipulationConstraints] apply: no scale handles without `allowScale`, no rotate handles without `allowRotate`,
+ * and with `keepUpright` only the vertical edges turn it.
+ *
+ * Pure state; [ObjectManipulator] drives it from hands when its `bounds` is set and [visible].
+ *
+ * @property config the handle sizes and which handles are offered.
+ */
+public class BoundsControl(public var config: BoundsControlConfig = BoundsControlConfig()) {
+    /** Whether the handles are shown and can be grabbed (an app bar's Adjust turns this on). */
+    public var visible: Boolean = false
+
+    /** The handle being dragged, or null. */
+    public var active: BoundsHandle? = null
+        private set
+
+    private var startPoint: Vec3 = Vec3.ZERO
+    private var start: ManipulationTransform = ManipulationTransform()
+
+    /** The handles around [box] allowed by [constraints] and [config]. */
+    public fun handles(box: OrientedBox, constraints: ManipulationConstraints = ManipulationConstraints()): List<BoundsHandle> =
+        handles(box, config, constraints)
+
+    /** The handle within reach of a pinch at [point], nearest first, or null. */
+    public fun hitTest(box: OrientedBox, point: Vec3, constraints: ManipulationConstraints = ManipulationConstraints()): BoundsHandle? =
+        handles(box, constraints).filter { it.position.distanceTo(point) <= config.nearRadiusM }.minByOrNull { it.position.distanceTo(point) }
+
+    /**
+     * The handle [ray] passes within [BoundsControlConfig.farRadiusM] of, nearest along the ray, and how far along the
+     * ray it is; or null.
+     */
+    public fun hitTest(box: OrientedBox, ray: Ray3, constraints: ManipulationConstraints = ManipulationConstraints()): Pair<BoundsHandle, Float>? =
+        handles(box, constraints).mapNotNull { h ->
+            val t = (h.position - ray.origin) dot ray.direction
+            if (t < 0f || ray.at(t).distanceTo(h.position) > config.farRadiusM) null else h to t
+        }.minByOrNull { it.second }
+
+    /** Starts dragging [handle], grabbed at [point], with the object at [transform]. */
+    public fun begin(handle: BoundsHandle, point: Vec3, transform: ManipulationTransform) {
+        active = handle; startPoint = point; start = transform
+    }
+
+    /**
+     * The object's transform with the grab point now at [point], or the start transform when nothing is being
+     * dragged.
+     */
+    public fun drag(point: Vec3, constraints: ManipulationConstraints = ManipulationConstraints()): ManipulationTransform {
+        val h = active ?: return start
+        return when (h.kind) {
+            BoundsHandleKind.SCALE -> {
+                val scale = scaleDrag(start.pose.position, startPoint, point, start.scale, constraints)
+                start.copy(scale = scale)
+            }
+            BoundsHandleKind.ROTATE -> {
+                val turn = rotateDrag(start.pose.position, h.axis, startPoint, point)
+                start.copy(pose = Pose3(start.pose.position, ManipulationMath.normalize(turn * start.pose.rotation)))
+            }
+        }
+    }
+
+    /** Ends the drag. */
+    public fun end() { active = null }
+
+    /** Handle geometry and drag maths. */
+    public companion object {
+        /** The handles around [box]: the corners, then the edge midpoints, filtered by [config] and [constraints]. */
+        public fun handles(box: OrientedBox, config: BoundsControlConfig, constraints: ManipulationConstraints): List<BoundsHandle> {
+            val out = ArrayList<BoundsHandle>(20)
+            val c = box.centre
+            if (config.scaleHandles && constraints.allowScale) {
+                box.corners.forEachIndexed { i, p -> out += BoundsHandle(i, BoundsHandleKind.SCALE, p, (p - c).normalized()) }
+            }
+            if (config.rotateHandles && constraints.allowRotate) {
+                val e = box.halfExtents
+                for (axis in 0..2) {
+                    // keepUpright: only the edges along local y (vertical while the object is upright) turn it.
+                    if (constraints.keepUpright && axis != 1) continue
+                    for (k in 0..3) {
+                        val s1 = if (k and 1 != 0) 1f else -1f
+                        val s2 = if (k and 2 != 0) 1f else -1f
+                        val local = when (axis) {
+                            0 -> Vec3(0f, s1 * e.y, s2 * e.z)
+                            1 -> Vec3(s1 * e.x, 0f, s2 * e.z)
+                            else -> Vec3(s1 * e.x, s2 * e.y, 0f)
+                        }
+                        val dir = when (axis) { 0 -> Vec3.RIGHT; 1 -> Vec3.UP; else -> Vec3(0f, 0f, 1f) }
+                        val worldAxis = if (constraints.keepUpright) Vec3.UP else box.pose.rotation.rotate(dir)
+                        out += BoundsHandle(8 + axis * 4 + k, BoundsHandleKind.ROTATE, box.pose.transformPoint(local), worldAxis)
+                    }
+                }
+            }
+            return out
+        }
+
+        /**
+         * The scale after dragging a corner from [from] to [to]: [startScale] times the ratio of their distances from
+         * [centre], clamped by [constraints].
+         */
+        public fun scaleDrag(centre: Vec3, from: Vec3, to: Vec3, startScale: Float, constraints: ManipulationConstraints = ManipulationConstraints()): Float {
+            val d0 = from.distanceTo(centre)
+            if (d0 < 1e-4f) return startScale
+            return ManipulationMath.clampScale(startScale * to.distanceTo(centre) / d0, constraints)
+        }
+
+        /**
+         * The turn about [axis] (through [centre]) that takes the direction toward [from] to the direction toward [to],
+         * both seen along the axis.
+         */
+        public fun rotateDrag(centre: Vec3, axis: Vec3, from: Vec3, to: Vec3): Quat {
+            val n = axis.normalized()
+            val a = (from - centre).let { it - n * (it dot n) }
+            val b = (to - centre).let { it - n * (it dot n) }
+            if (a.length < 1e-4f || b.length < 1e-4f) return Quat.IDENTITY
+            val angle = atan2((a cross b) dot n, a dot b)
+            return Quat.axisAngle(n, angle)
+        }
+    }
+}

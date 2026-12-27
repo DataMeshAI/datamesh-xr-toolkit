@@ -136,7 +136,7 @@ private class ReadoutLog(private val page: String) {
 }
 
 /** The lines every page starts with: which hands are tracked, and whether there is a head pose. */
-private fun handLines(res: Resources, f: HandsFrame): List<String> {
+internal fun handLines(res: Resources, f: HandsFrame): List<String> {
     fun t(h: HandFrame?) = res.getString(if (h?.tracked == true) R.string.ro_tracked else R.string.ro_untracked)
     return listOf(res.getString(R.string.ro_hands, t(f.left), t(f.right),
         res.getString(if (f.head != null) R.string.ro_yes else R.string.ro_no)))
@@ -156,7 +156,7 @@ private fun sideName(res: Resources, side: HandSide) = res.getString(if (side ==
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DevicePage(
+internal fun DevicePage(
     device: DeviceXr,
     modifier: Modifier,
     intro: String,
@@ -185,7 +185,7 @@ private fun DevicePage(
 }
 
 /** The readout panel's head follow. */
-private class Hud {
+internal class Hud {
     private val follow = FollowSolver(HudFollow)
     fun update(f: HandsFrame): Pose3? = f.head?.let { follow.update(it, f.timeMs) }
 }
