@@ -1,5 +1,10 @@
 # DataMesh XR Toolkit
 
+[![Maven Central](https://img.shields.io/maven-central/v/com.datamesh.xr/toolkit-core)](https://central.sonatype.com/artifact/com.datamesh.xr/toolkit-core)
+[![CI](https://github.com/DataMeshAI/datamesh-xr-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DataMeshAI/datamesh-xr-toolkit/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![JitPack](https://jitpack.io/v/DataMeshAI/datamesh-xr-toolkit.svg)](https://jitpack.io/#DataMeshAI/datamesh-xr-toolkit)
+
 Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpack Compose, Jetpack XR): hand input
 and gesture recognizers (palm up, poke, far pinch), placement (follow, pin, world anchors, tap to place), a hand menu,
 pressable buttons, controls, near menus, dialogs, a pluggable voice layer and themes, plus a hand simulator so all of
@@ -91,7 +96,7 @@ an app built with it is an ordinary Android app.
 
 ## Install
 
-The toolkit is published to [Maven Central](https://central.sonatype.com/namespace/com.datamesh.xr) as
+The toolkit is published to [Maven Central](https://central.sonatype.com/artifact/com.datamesh.xr/toolkit-core) as
 `com.datamesh.xr:<module>:<version>`. Make sure `mavenCentral()` is in your repositories (it is by default in new
 Android projects), then add the modules you need:
 
