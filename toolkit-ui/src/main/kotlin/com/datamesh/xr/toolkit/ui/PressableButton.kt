@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.theme.buttonLook
@@ -65,6 +66,19 @@ public fun PressableButton(
     modifier: Modifier = Modifier,
     size: Dp = LocalXrTheme.current.button.size,
 ): Unit = ButtonFace(command, visual, modifier.size(size.coerceAtLeast(XrTargetSize.Minimum)), vertical = true)
+
+/**
+ * [PressableButton] driven by an [InteractionState]: [state] is drawn as [InteractionState.toPressVisual]. A disabled
+ * [state] disables the button, and [InteractionState.heard] shows the heard ring, as [XrCommand.enabled] and
+ * [XrCommand.heard] do (either one is enough).
+ */
+@Composable
+public fun PressableButton(
+    command: XrCommand,
+    state: InteractionState,
+    modifier: Modifier = Modifier,
+    size: Dp = LocalXrTheme.current.button.size,
+): Unit = PressableButton(command.withState(state), state.toPressVisual(), modifier, size)
 
 /**
  * The shared face of [PressableButton] and the dialog's action buttons: [vertical] puts the icon above the label,

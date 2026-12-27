@@ -26,8 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.CommandBar
 import com.datamesh.xr.toolkit.commands.CommandStyle
+import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.Interactor
+import com.datamesh.xr.toolkit.interaction.InteractorKind
+import com.datamesh.xr.toolkit.interaction.toInteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrTheme
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
@@ -83,18 +88,21 @@ private fun GalleryColumn() {
             PressableButton(cmd(stringResource(R.string.cmd_edit), Icons.Rounded.Edit, CommandStyle.TONAL), PressVisual.IDLE)
             PressableButton(cmd(stringResource(R.string.cmd_back), Icons.Rounded.Close, CommandStyle.TEXT), PressVisual.IDLE)
             PressableButton(cmd(stringResource(R.string.cmd_end), Icons.Rounded.Close, CommandStyle.DANGER), PressVisual.IDLE)
-            PressableButton(cmd(stringResource(R.string.cmd_disabled), Icons.Rounded.Search, CommandStyle.TONAL, enabled = false), PressVisual.IDLE)
-            PressableButton(cmd(stringResource(R.string.cmd_heard), Icons.Rounded.Refresh, CommandStyle.TONAL, heard = true), PressVisual.IDLE)
+            // Disabled and heard come from InteractionState here: the same look as XrCommand.enabled / heard.
+            PressableButton(cmd(stringResource(R.string.cmd_disabled), Icons.Rounded.Search, CommandStyle.TONAL), InteractionState(disabled = true))
+            PressableButton(cmd(stringResource(R.string.cmd_heard), Icons.Rounded.Refresh, CommandStyle.TONAL),
+                InteractionState(selectedBy = setOf(Interactor(InteractorKind.VOICE))))
         }
 
         Caption(stringResource(R.string.gallery_hand_menu))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            HandMenu(menu.take(4), listOf(PressVisual.IDLE, PressVisual(PressPhase.NEAR, 0.6f)))
-            HandMenu(menu, listOf(PressVisual.IDLE, PressVisual.IDLE, PressVisual(PressPhase.PRESSED, 1f, 1f)))
+            val poke = Interactor(InteractorKind.POKE, HandSide.RIGHT)
+            HandMenu(menu.take(4), { i -> if (i == 1) PressVisual(PressPhase.NEAR, 0.6f).toInteractionState(poke) else InteractionState.IDLE })
+            HandMenu(menu, { i -> if (i == 2) PressVisual(PressPhase.PRESSED, 1f, 1f).toInteractionState(poke) else InteractionState.IDLE })
         }
 
         Caption(stringResource(R.string.gallery_near_menu))
-        NearMenu(menu.take(6), emptyList())
+        NearMenu(menu.take(6), { InteractionState.IDLE })
 
         Caption(stringResource(R.string.gallery_dialog))
         XrDialog(stringResource(R.string.gallery_dialog_title), stringResource(R.string.gallery_dialog_body),
@@ -103,7 +111,7 @@ private fun GalleryColumn() {
             visuals = listOf(PressVisual(PressPhase.NEAR, 0.8f)))
 
         Caption(stringResource(R.string.gallery_dock))
-        CommandDock(menu.take(CommandBar.Slots), CommandBar.CardWidth.dp)
+        CommandDock(menu.take(CommandBar.Slots), CommandBar.CardWidth.dp) { InteractionState.IDLE }
 
         Caption(stringResource(R.string.gallery_slate))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {

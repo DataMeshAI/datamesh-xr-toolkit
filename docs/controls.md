@@ -27,6 +27,9 @@ The same states in the high-contrast and passthrough presets, over grey: [contro
 | `XrSlider(label, value, onValueChange, valueRange, steps, enabled, valueText, visual, onValueChangeFinished, trackModifier)` | Label and value text above a 48 dp track. `steps` is the number of stops between the ends (0: continuous), as in Compose | Range info, `setProgress`; `valueText` as state |
 | `XrList(state) { items(...) { XrListItem(...) } }` | A `LazyColumn` on the panel surface with a scroll indicator; give it a height | Scrolls with the usual gestures |
 | `XrListItem(label, onClick, supporting, icon, selected, enabled, visual)` | One row, at least 56 dp tall; selected rows get an accent bar | Button role, selected state |
+
+Each control also takes an `InteractionState` in place of `checked` / `selected`, `enabled` and `visual`; see
+[interaction-state.md](interaction-state.md#components-that-take-a-state-toolkit-ui).
 | `XrProgress(progress, label, modifier, valueText, showLabel)` | `progress` 0..1, or null for indeterminate. `label` is required; `showLabel = false` hides it for a compact bar. Not interactive, so it has no voice commands | Named by `label` in either case; range info (or indeterminate); `valueText` as state |
 
 The looks derive from the theme's existing tokens (accent, tonalFill, buttonBase, meta, nearGlow, pressedFill, edgeScale): dark fills,

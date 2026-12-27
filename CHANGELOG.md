@@ -49,6 +49,14 @@ Before 1.0, minor versions may contain breaking API changes.
 - **sample**
   - A Solvers tab (appended last): constant view size, the directional arrow and surface magnetism on simulated heads,
     playing by itself; in Device mode a label snaps to the plane you look at and an arrow points back to it.
+- **toolkit-ui**
+  - `InteractionState` overloads for `PressableButton`, `HandMenu`, `NearMenu`, `DockButton`, `CommandDock`,
+    `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider` and `XrListItem`. The `PressVisual` forms are unchanged and
+    both draw the same (the sample's screenshots are pixel-identical). `toggled`, `disabled` and `heard` map to the
+    checked / selected, enabled and heard looks.
+- **sample**
+  - An **Own controls** tab (appended): app-drawn controls and a toolkit button fed by one `InteractionRegistry`, with a
+    scripted fingertip, hand ray and spoken command. The Controls and Gallery screens now use the state overloads.
 
 ### Changed
 

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 
@@ -191,6 +192,44 @@ public fun XrSwitch(
         }
     }
 }
+
+/**
+ * [XrToggleButton] driven by an [InteractionState]: checked while [InteractionState.toggled], disabled while
+ * [InteractionState.disabled], and hover and press drawn from [InteractionState.toPressVisual].
+ */
+@Composable
+public fun XrToggleButton(
+    label: String,
+    state: InteractionState,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    size: Dp = LocalXrTheme.current.button.size,
+): Unit = XrToggleButton(label, state.toggled, onCheckedChange, modifier, icon, !state.disabled, state.toPressVisual(), size)
+
+/**
+ * [XrCheckbox] driven by an [InteractionState]: ticked while [InteractionState.toggled], disabled while
+ * [InteractionState.disabled], and the glow drawn from [InteractionState.toPressVisual].
+ */
+@Composable
+public fun XrCheckbox(
+    label: String,
+    state: InteractionState,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+): Unit = XrCheckbox(label, state.toggled, onCheckedChange, modifier, !state.disabled, state.toPressVisual())
+
+/**
+ * [XrSwitch] driven by an [InteractionState]: on while [InteractionState.toggled], disabled while
+ * [InteractionState.disabled], and the glow drawn from [InteractionState.toPressVisual].
+ */
+@Composable
+public fun XrSwitch(
+    label: String,
+    state: InteractionState,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+): Unit = XrSwitch(label, state.toggled, onCheckedChange, modifier, !state.disabled, state.toPressVisual())
 
 /** The shared row of [XrCheckbox] and [XrSwitch]: one toggleable target, the glyph and the label, the glow around it. */
 @Composable

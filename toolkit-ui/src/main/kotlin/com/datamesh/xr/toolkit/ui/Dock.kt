@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.datamesh.xr.toolkit.commands.CommandBar
 import com.datamesh.xr.toolkit.commands.CommandStyle
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.AdditiveColors
 import com.datamesh.xr.toolkit.theme.AdditiveShapes
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
@@ -132,6 +133,22 @@ public fun DockButton(
         }
     }
 }
+
+/**
+ * [DockButton] driven by an [InteractionState]: disabled when [state] is, and drawn heard (the inner outline, pressed
+ * fill and glow ring) while [state] is heard or hovered, since the heard look also marks focus.
+ */
+@Composable
+public fun DockButton(
+    label: String,
+    icon: ImageVector?,
+    style: CommandStyle,
+    state: InteractionState,
+    width: Dp,
+    height: Dp,
+    onClick: () -> Unit,
+): Unit = DockButton(label, icon, style, enabled = !state.disabled, heard = state.heard || state.hovered, width = width,
+    height = height, onClick = onClick)
 
 /**
  * The Additive preset's dock look for each [CommandStyle], the same as `XrThemes.Additive.buttonLook(style)`.

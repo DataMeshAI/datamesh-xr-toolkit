@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.HandMenuLayout
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 
 /**
@@ -36,4 +37,15 @@ public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modif
                 Modifier.offset(r.left.dp, r.top.dp), size = r.width.dp)
         }
     }
+}
+
+/**
+ * [HandMenu] driven by an [InteractionState] per command: [state] gives the state of the command at an index (for
+ * example `{ i -> registry.state(keys[i]) }`). Each button is drawn as [PressableButton] with a state: a disabled state
+ * disables it and a heard state shows the heard ring.
+ */
+@Composable
+public fun HandMenu(commands: List<XrCommand>, state: (index: Int) -> InteractionState, modifier: Modifier = Modifier) {
+    val states = commands.indices.map(state)
+    HandMenu(commands.withStates(states), states.map { it.toPressVisual() }, modifier)
 }

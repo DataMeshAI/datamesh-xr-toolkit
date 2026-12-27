@@ -37,10 +37,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PokeStateMachine
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.Interactor
+import com.datamesh.xr.toolkit.interaction.InteractorKind
+import com.datamesh.xr.toolkit.interaction.toInteractionState
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrTheme
@@ -180,8 +185,12 @@ fun ControlsGallery(
 @Composable
 private fun StatesColumn() {
     val theme = LocalXrTheme.current
-    val near = PressVisual(PressPhase.NEAR, 0.6f)
-    val pressed = PressVisual(PressPhase.PRESSED, 1f, 1f)
+    // Every state goes through the InteractionState overloads: a poke hovering at 60 % proximity, a pinch pressing.
+    val poke = Interactor(InteractorKind.POKE, HandSide.RIGHT)
+    val idle = InteractionState.IDLE
+    val on = InteractionState(toggled = true)
+    val near = PressVisual(PressPhase.NEAR, 0.6f).toInteractionState(poke)
+    val pressed = PressVisual(PressPhase.PRESSED, 1f, 1f).toInteractionState(Interactor(InteractorKind.FAR_RAY, HandSide.RIGHT))
     val alerts = stringResource(R.string.ctl_alerts)
     val captions = stringResource(R.string.ctl_captions)
     val autoSave = stringResource(R.string.ctl_auto_save)
@@ -193,50 +202,50 @@ private fun StatesColumn() {
         Caption(stringResource(R.string.ctl_toggle_buttons))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val icon = Icons.Rounded.Notifications
-            XrToggleButton(alerts, false, {}, icon = icon)
-            XrToggleButton(alerts, true, {}, icon = icon)
-            XrToggleButton(alerts, false, {}, icon = icon, visual = near)
-            XrToggleButton(alerts, true, {}, icon = icon, visual = pressed)
-            XrToggleButton(alerts, true, {}, icon = icon, enabled = false)
+            XrToggleButton(alerts, idle, {}, icon = icon)
+            XrToggleButton(alerts, on, {}, icon = icon)
+            XrToggleButton(alerts, near, {}, icon = icon)
+            XrToggleButton(alerts, pressed.copy(toggled = true), {}, icon = icon)
+            XrToggleButton(alerts, InteractionState(toggled = true, disabled = true), {}, icon = icon)
         }
 
         Caption(stringResource(R.string.ctl_checkboxes))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            XrCheckbox(captions, false, {})
-            XrCheckbox(captions, true, {})
-            XrCheckbox(captions, false, {}, visual = near)
+            XrCheckbox(captions, idle, {})
+            XrCheckbox(captions, on, {})
+            XrCheckbox(captions, near, {})
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            XrCheckbox(captions, true, {}, visual = pressed)
-            XrCheckbox(captions, true, {}, enabled = false)
+            XrCheckbox(captions, pressed.copy(toggled = true), {})
+            XrCheckbox(captions, InteractionState(toggled = true, disabled = true), {})
         }
 
         Caption(stringResource(R.string.ctl_switches))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            XrSwitch(autoSave, false, {})
-            XrSwitch(autoSave, true, {})
+            XrSwitch(autoSave, idle, {})
+            XrSwitch(autoSave, on, {})
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            XrSwitch(autoSave, true, {}, visual = near)
-            XrSwitch(autoSave, false, {}, enabled = false)
+            XrSwitch(autoSave, near.copy(toggled = true), {})
+            XrSwitch(autoSave, InteractionState(disabled = true), {})
         }
 
         Caption(stringResource(R.string.ctl_sliders))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            XrSlider(volume, 0.3f, {}, Modifier.width(280.dp))
-            XrSlider(volume, 6f, {}, Modifier.width(280.dp), valueRange = 0f..10f, steps = 4, valueText = "6", visual = near)
+            XrSlider(volume, 0.3f, {}, idle, Modifier.width(280.dp))
+            XrSlider(volume, 6f, {}, near, Modifier.width(280.dp), valueRange = 0f..10f, steps = 4, valueText = "6")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            XrSlider(volume, 0.8f, {}, Modifier.width(280.dp), visual = pressed)
-            XrSlider(volume, 0.5f, {}, Modifier.width(280.dp), enabled = false)
+            XrSlider(volume, 0.8f, {}, pressed, Modifier.width(280.dp))
+            XrSlider(volume, 0.5f, {}, InteractionState(disabled = true), Modifier.width(280.dp))
         }
 
         Caption(stringResource(R.string.ctl_list))
         val rooms = stringArrayResource(R.array.ctl_rooms).toList()
         XrList(Modifier.width(360.dp).height(240.dp)) {
             itemsIndexed(rooms) { i, name ->
-                XrListItem(name, {}, icon = Icons.Rounded.Place, selected = i == 1,
-                    visual = if (i == 2) near else PressVisual.IDLE, enabled = i != 3)
+                val state = (if (i == 2) near else idle).copy(toggled = i == 1, disabled = i == 3)
+                XrListItem(name, state, {}, icon = Icons.Rounded.Place)
             }
         }
 

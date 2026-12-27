@@ -220,6 +220,7 @@ public final class com/datamesh/xr/toolkit/theme/XrType {
 }
 
 public final class com/datamesh/xr/toolkit/ui/CommandDockKt {
+	public static final fun CommandDock-rAjV9yQ (Ljava/util/List;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public static final fun CommandDock-ziNgDLE (Ljava/util/List;FLandroidx/compose/runtime/Composer;I)V
 }
 
@@ -235,6 +236,7 @@ public final class com/datamesh/xr/toolkit/ui/ControlCommandsKt {
 
 public final class com/datamesh/xr/toolkit/ui/DockKt {
 	public static final fun Dock-kHDZbjc (FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DockButton-AGcomas (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;Lcom/datamesh/xr/toolkit/interaction/InteractionState;FFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DockButton-nbWgWpA (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ZZFFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getDockLabel ()Landroidx/compose/ui/text/TextStyle;
 	public static final fun glass-bw27NRU (Landroidx/compose/ui/Modifier;JLandroidx/compose/foundation/shape/RoundedCornerShape;)Landroidx/compose/ui/Modifier;
@@ -275,16 +277,19 @@ public final class com/datamesh/xr/toolkit/ui/GlassKt {
 
 public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
 	public static final fun HandMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HandMenu (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/NearMenuKt {
 	public static final field GrabBarDp F
 	public static final field PinGrabBarDp F
 	public static final fun NearMenu (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NearMenu (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/PressableButtonKt {
 	public static final fun PressableButton--jt2gSs (Lcom/datamesh/xr/toolkit/commands/XrCommand;Lcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun PressableButton--jt2gSs (Lcom/datamesh/xr/toolkit/commands/XrCommand;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrAppBarKt {
@@ -314,6 +319,7 @@ public final class com/datamesh/xr/toolkit/ui/XrDirectionalArrowKt {
 
 public final class com/datamesh/xr/toolkit/ui/XrListKt {
 	public static final fun XrList (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrListItem (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrListItem (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -355,6 +361,7 @@ public final class com/datamesh/xr/toolkit/ui/XrSliderDefaults {
 
 public final class com/datamesh/xr/toolkit/ui/XrSliderKt {
 	public static final fun XrSlider (Ljava/lang/String;FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/ranges/ClosedFloatingPointRange;IZLjava/lang/String;Lcom/datamesh/xr/toolkit/input/PressVisual;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun XrSlider (Ljava/lang/String;FLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Landroidx/compose/ui/Modifier;Lkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrSliderMath {
@@ -418,8 +425,11 @@ public final class com/datamesh/xr/toolkit/ui/XrTogglePhrases {
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrTogglesKt {
+	public static final fun XrCheckbox (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrCheckbox (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrSwitch (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrSwitch (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrToggleButton-HYR8e34 (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun XrToggleButton-egy_3UM (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;ZLcom/datamesh/xr/toolkit/input/PressVisual;FLandroidx/compose/runtime/Composer;II)V
 }
 
