@@ -39,6 +39,7 @@ components.
 | `Modifier.xrScrim(colors)` | The theme's caption scrim behind text with no plate under it (Passthrough only; a no-op elsewhere), see [themes](themes.md) |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch` | Two-state controls; see [controls](controls.md) |
+| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time, memory and thermal readout; see [diagnostics](diagnostics.md) |
 | `XrSlider` / `XrSliderMath` | A slider and the pure maths that turns a point on its track into a value |
 | `XrList`, `XrListItem` | A scrollable list on the panel surface and its rows |
 | `XrProgress(progress, label)` | Determinate or (null) indeterminate progress; `label` (required) names it for TalkBack |

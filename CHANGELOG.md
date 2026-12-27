@@ -6,6 +6,14 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-ui**
+  - Diagnostics overlay (`com.datamesh.xr.toolkit.ui.diagnostics`): `FrameStats` (rolling FPS, mean, p95 and max frame
+    time from frame timestamps), `DiagnosticsProbe` with `AndroidDiagnosticsProbe` (Java and native heap, thermal
+    status with a `PowerManager` listener), `rememberXrDiagnostics()` (collects with `withFrameNanos`) and the
+    toggleable, theme-aware `XrDiagnosticsPanel` with caller-supplied `XrDiagnosticsLabels`. See docs/diagnostics.md.
+
 ### Changed
 
 - The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).
