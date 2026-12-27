@@ -14,6 +14,12 @@ Before 1.0, minor versions may contain breaking API changes.
     `ModalityConfig` and `InputModalityTracker`: the latest input that keeps being reported becomes `active` after
     `holdMs` (800 ms), with `override` for a manual choice. `Interactor.toInputModality()` maps the toolkit's
     interactors. See [input modality](docs/input-modality.md).
+  - `InputArbiter` (package `interaction`): one owner per hand across independent engines (hand menu, `FarPointer`,
+    `ObjectManipulator`). `claim(side, owner, priority, distanceM, engaged)` decides by priority, then distance; an
+    engaged (pressing or holding) owner keeps the hand until it releases. `frameFor(owner, frame)` hides the hands
+    another owner has, so the other engines see them as lost. Optional; the engines are unchanged.
+    See [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter), which also documents a
+    system panel as an occluder (`FarTarget(pose, emptyList(), bounds)`).
 - **toolkit-solvers**
   - `InputEvent.Source.toInputModality()`: the modality of a SceneCore input event or a Compose for XR
     `SpatialInputEvent` (controller, mouse, hands, gaze).
@@ -36,6 +42,9 @@ Before 1.0, minor versions may contain breaking API changes.
   `focus-list-<preset>.png` and `focus-list-demo.png`.
 - **Sample**: a **Modality** tab that plays hand, mouse, voice, controller and D-pad input through
   `InputModalityTracker` and shows what a hand-menu screen presents; new screenshot `modality-mouse.png`.
+- **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) in front of the
+  third panel button, so the script's pinch there stops at it; new screenshot `far-pinch-system-panel.png`. The
+  existing far-pinch screenshots render the page without the stand-in and are unchanged.
 
 ## [0.4.0] - 2026-12-27
 

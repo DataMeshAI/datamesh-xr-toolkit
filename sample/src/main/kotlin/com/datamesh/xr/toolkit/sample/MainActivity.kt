@@ -56,7 +56,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_voice) { VoiceDemo(it) },
     SampleTab(R.string.tab_controls) { ControlsDemo(it) },
     SampleTab(R.string.tab_placement, device = { m, d -> DevicePlacement(d, m) }) { PlacementDemo(it) },
-    SampleTab(R.string.tab_far_pinch, device = { m, d -> DeviceFarPinch(d, m) }) { FarPinchDemo(it) },
+    SampleTab(R.string.tab_far_pinch, device = { m, d -> DeviceFarPinch(d, m) }) { FarPinchDemo(it, systemPanel = true) },
     SampleTab(R.string.tab_themes) { ThemesDemo(it) },
     SampleTab(R.string.tab_manipulation, device = { m, d -> DeviceManipulation(d, m) }) { ManipulationDemo(it) },
     SampleTab(R.string.tab_replay) { ReplayDemo(it) },

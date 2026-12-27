@@ -75,7 +75,8 @@ public data class ModalityConfig(
  * keep the one already active. A modality reported only once (a single voice command) does not take over; use
  * [override] to switch at once. Reports of modalities not in [ModalityConfig.enabled] are ignored.
  *
- * Call it from one thread (usually the main thread). [report] does not allocate, so it can run every frame.
+ * Call it from one thread (usually the main thread). A report of the active modality (the usual case, every frame)
+ * neither reads the clock nor allocates.
  *
  * @param config the settings.
  * @param clock the current time in milliseconds, for example `SystemClock::uptimeMillis`; tests pass a virtual clock.
@@ -103,15 +104,14 @@ public class InputModalityTracker(
      */
     public fun report(modality: InputModality) {
         if (modality !in config.enabled) return
-        val now = clock()
         val current = automatic
         when {
             current == null -> switchTo(modality)
             modality == current -> candidate = null
             candidate != modality -> {
-                if (config.holdMs == 0L) switchTo(modality) else { candidate = modality; candidateSinceMs = now }
+                if (config.holdMs == 0L) switchTo(modality) else { candidate = modality; candidateSinceMs = clock() }
             }
-            now - candidateSinceMs >= config.holdMs -> switchTo(modality)
+            clock() - candidateSinceMs >= config.holdMs -> switchTo(modality)
         }
     }
 

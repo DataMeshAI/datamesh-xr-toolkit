@@ -36,7 +36,8 @@ The defaults are starting points; tune them on a device.
 - `override(modality)` sets `active` until `override(null)`, for example from a settings switch. Reports still update
   the automatic choice underneath, which shows again when the override ends.
 
-`report` does not allocate, so it can run every frame. Call the tracker from one thread. Report only effective input,
+A report of the active modality (the usual case, every frame) neither reads the clock nor allocates. Call the tracker
+from one thread. Report only effective input,
 not mere tracking: a hand that is tracked but not hovering or pressing anything should not keep `HAND_POKE` active.
 
 ## Where modalities come from

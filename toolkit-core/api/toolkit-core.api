@@ -901,6 +901,16 @@ public final class com/datamesh/xr/toolkit/interaction/HoldToConfirm {
 	public final fun update (ZJ)Lcom/datamesh/xr/toolkit/interaction/HoldState;
 }
 
+public final class com/datamesh/xr/toolkit/interaction/InputArbiter {
+	public fun <init> ()V
+	public final fun claim (Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;IFZ)Z
+	public static synthetic fun claim$default (Lcom/datamesh/xr/toolkit/interaction/InputArbiter;Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;IFZILjava/lang/Object;)Z
+	public final fun frameFor (Ljava/lang/Object;Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public final fun owner (Lcom/datamesh/xr/toolkit/input/HandSide;)Ljava/lang/Object;
+	public final fun release (Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;)V
+	public final fun reset ()V
+}
+
 public final class com/datamesh/xr/toolkit/interaction/InteractionAdaptersKt {
 	public static final fun toInteractionStates (Lcom/datamesh/xr/toolkit/input/FarPointerResult;Lcom/datamesh/xr/toolkit/interaction/Interactor;)Ljava/util/List;
 	public static final fun toInteractionStates (Lcom/datamesh/xr/toolkit/input/PokeResult;Lcom/datamesh/xr/toolkit/interaction/Interactor;)Ljava/util/List;
