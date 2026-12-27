@@ -3,7 +3,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
     <string name="tab_solvers">Solvers</string>
-    <string name="solvers_intro">Three solvers on simulated heads. A label moves from 1 m to 4 m away: the plain one shrinks, the constant view size one keeps its apparent size. A head turns away from a target: an arrow at the edge of view points back to it. A gaze ray sweeps up over a floor, a table and a wall: content snaps onto the surface it meets. It plays by itself.</string>
+    <string name="solvers_intro">Solvers and dwell on simulated heads. A label moves from 1 m to 4 m away: the plain one shrinks, the constant view size one keeps its apparent size. A head turns away from a target: an arrow at the edge of view points back to it. A gaze ray sweeps up over a floor, a table and a wall: content snaps onto the surface it meets. A gaze rests on a button: the ring fills and the button selects. It plays by itself.</string>
     <string name="solvers_size_title">Constant view size</string>
     <string name="solvers_size_status">Distance %1$.1f m · scale %2$.2f</string>
     <string name="solvers_size_fixed">fixed size</string>
@@ -19,7 +19,7 @@
     <string name="solvers_surface_none">nothing</string>
     <string name="solvers_floor">floor</string>
     <string name="solvers_table">table</string>
-    <string name="solvers_device_intro">Real head pose and ARCore planes. The label snaps onto the floor, a table or a wall where you look (it floats 1.5 m ahead when no plane is hit) and keeps the same apparent size near or far. Press Hold, look away, and an arrow at the edge of your view points back to it.</string>
+    <string name="solvers_device_intro">Real head pose and ARCore planes. The label snaps onto the floor, a table or a wall where you look (it floats 1.5 m ahead when no plane is hit) and keeps the same apparent size near or far. Press Hold, look away, and an arrow at the edge of your view points back to it. The three buttons to your left select when you look at one for a second.</string>
     <string name="solvers_device_hold">Hold</string>
     <string name="solvers_device_release">Follow gaze</string>
     <string name="solvers_device_held">Held here</string>
@@ -28,4 +28,7 @@
     <string name="solvers_device_surface">%1$s at %2$.2f m</string>
     <string name="solvers_device_no_surface">no plane hit, floating 1.5 m ahead</string>
     <string name="solvers_device_arrow">Label %1$.0f° left, %2$.0f° up of the gaze · %3$s</string>
+    <string name="solvers_dwell_title">Head-gaze dwell</string>
+    <string name="solvers_dwell_status">Looking at: %1$s · selected: %2$s</string>
+    <string name="solvers_device_dwell">Dwell: %1$.0f%% · last selected: %2$s</string>
 </resources>

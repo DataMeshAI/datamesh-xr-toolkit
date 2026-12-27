@@ -12,6 +12,73 @@ public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh
 public final class com/datamesh/xr/toolkit/input/ArCoreHandSource$Companion {
 }
 
+public final class com/datamesh/xr/toolkit/input/DwellConfig {
+	public fun <init> ()V
+	public fun <init> (JJJFF)V
+	public synthetic fun <init> (JJJFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun copy (JJJFF)Lcom/datamesh/xr/toolkit/input/DwellConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/DwellConfig;JJJFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/DwellConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCooldownMs ()J
+	public final fun getDwellMs ()J
+	public final fun getGraceMs ()J
+	public final fun getHitRadiusM ()F
+	public final fun getMaxDistanceM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/DwellResult {
+	public fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;Lkotlin/Pair;F)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;Lkotlin/Pair;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Ray3;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/input/FarHit;
+	public final fun component4 ()Lkotlin/Pair;
+	public final fun component5 ()F
+	public final fun copy (Ljava/util/List;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;Lkotlin/Pair;F)Lcom/datamesh/xr/toolkit/input/DwellResult;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/DwellResult;Ljava/util/List;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/input/FarHit;Lkotlin/Pair;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/DwellResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClicked ()Lkotlin/Pair;
+	public final fun getDwelling ()Lkotlin/Pair;
+	public final fun getHit ()Lcom/datamesh/xr/toolkit/input/FarHit;
+	public final fun getProgress ()F
+	public final fun getRay ()Lcom/datamesh/xr/toolkit/math/Ray3;
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/DwellTimer {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reset ()V
+	public final fun update (Ljava/lang/Object;J)Lcom/datamesh/xr/toolkit/input/DwellTimer$State;
+}
+
+public final class com/datamesh/xr/toolkit/input/DwellTimer$State {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Object;FZ)V
+	public synthetic fun <init> (Ljava/lang/Object;FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()F
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/Object;FZ)Lcom/datamesh/xr/toolkit/input/DwellTimer$State;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/DwellTimer$State;Ljava/lang/Object;FZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/DwellTimer$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFired ()Z
+	public final fun getKey ()Ljava/lang/Object;
+	public final fun getProgress ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/FarHit {
 	public fun <init> (ILjava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Vec3;F)V
 	public final fun component1 ()I
@@ -251,6 +318,20 @@ public final class com/datamesh/xr/toolkit/input/HandsFrame {
 
 public final class com/datamesh/xr/toolkit/input/HandsFrame$Companion {
 	public final fun getEMPTY ()Lcom/datamesh/xr/toolkit/input/HandsFrame;
+}
+
+public final class com/datamesh/xr/toolkit/input/HeadGazeDwell {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/HeadGazeDwell$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/util/List;J)Lcom/datamesh/xr/toolkit/input/DwellResult;
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Ray3;Ljava/util/List;J)Lcom/datamesh/xr/toolkit/input/DwellResult;
+}
+
+public final class com/datamesh/xr/toolkit/input/HeadGazeDwell$Companion {
+	public final fun ray (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Ray3;
 }
 
 public final class com/datamesh/xr/toolkit/input/HeadPose {

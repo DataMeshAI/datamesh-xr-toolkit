@@ -41,6 +41,22 @@ class SolversShotTest {
 
     @Test fun targetBehind() = shoot("solvers-behind.png", 9_200)
 
+    @Test fun dwellRingFilling() = shoot("solvers-dwell.png", 1_100)
+
+    @Test fun dwellSelectsTheButtonsLookedAtLongEnough() {
+        fun sceneAt(ms: Long) = SolversScene().also { it.reset(); it.runScript(ms) }
+        val filling = sceneAt(1_100)
+        assertEquals(0 to 0, filling.dwellResult.dwelling)
+        assertTrue(filling.dwellResult.progress in 0.3f..0.9f)
+        assertEquals(null, filling.selected)
+        assertEquals(0, sceneAt(2_000).selected)
+        // A glance at the middle button (0.5 s) does not select it.
+        val glance = sceneAt(3_300)
+        assertEquals(0, glance.selected)
+        assertEquals(2, sceneAt(5_000).selected)
+        assertEquals(1, sceneAt(9_300).selected)
+    }
+
     @Test fun scriptReachesEachState() {
         fun sceneAt(ms: Long) = SolversScene().also { it.reset(); it.runScript(ms) }
         val start = sceneAt(200)
