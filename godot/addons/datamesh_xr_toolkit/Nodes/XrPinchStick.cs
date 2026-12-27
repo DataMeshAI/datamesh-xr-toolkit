@@ -4,6 +4,7 @@
 #nullable enable
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
+using DataMesh.Xr.Interaction;
 using Godot;
 
 namespace DataMesh.Xr.Nodes;
@@ -13,11 +14,12 @@ namespace DataMesh.Xr.Nodes;
 /// (<see cref="PinchDragStick"/>). <see cref="Axes"/> is -1..1 per axis in the stick's frame: by default the camera's
 /// heading when the pinch started (x right, y up, z back toward the user), so "drag right" means right as the user sees
 /// it. Short tracking losses (up to <c>LostGraceMs</c>) keep the stick; a pinch that presses a button never starts one
-/// (<see cref="XrHandClaims"/>). Draws a dot at the pinch point, a ring of full travel and a pole from the anchor.
+/// (<see cref="XrHandClaims"/>). Draws a dot at the pinch point, a ring of full travel and a pole from the anchor. With
+/// an <see cref="Arbiter"/>, a placed stick holds its hand against other engines until it ends.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
-public partial class XrPinchStick : Node3D
+public partial class XrPinchStick : Node3D, IXrArbitrated
 {
     /// <summary>Emitted when a stick starts (pinch placed).</summary>
     [Signal] public delegate void StartedEventHandler();
@@ -32,6 +34,7 @@ public partial class XrPinchStick : Node3D
     private Vector3 lastPoint;
     private MeshInstance3D? dot, ring, pole;
     private StandardMaterial3D? material;
+    private InputArbiter? arbiter;
 
     /// <summary>Creates the stick; it updates after buttons, so a hand pressing a button is already claimed.</summary>
     public XrPinchStick() => ProcessPriority = 10;
@@ -80,6 +83,26 @@ public partial class XrPinchStick : Node3D
         }
     }
 
+    /// <summary>
+    /// An app-level owner of the hands shared with other engines, or null (the default) for the behaviour without one.
+    /// When set, a placed stick claims its hand engaged (distance 0) until it ends, and a hand another owner has is
+    /// treated as lost, so a pinch that another engine owns never places a stick. An idle stick claims nothing. See
+    /// <see cref="InputArbiter"/>.
+    /// </summary>
+    public InputArbiter? Arbiter
+    {
+        get => arbiter;
+        set
+        {
+            if (value == arbiter) return;
+            arbiter?.Release(Side, this);
+            arbiter = value;
+        }
+    }
+
+    /// <summary>The priority of this stick's claims on <see cref="Arbiter"/> (higher wins). Default -10.</summary>
+    [Export] public int ArbiterPriority { get; set; } = -10;
+
     /// <summary>The last state from the core.</summary>
     public StickState State { get; private set; } = StickState.Inactive;
 
@@ -99,6 +122,18 @@ public partial class XrPinchStick : Node3D
         stick.Release();
         State = StickState.Inactive;
         if (was) EmitSignal(SignalName.Ended);
+    }
+
+    /// <inheritdoc />
+    public override void _EnterTree() => XrArbitration.Join(this);
+
+    /// <inheritdoc />
+    public override void _ExitTree() => XrArbitration.Leave(this, arbiter);
+
+    void IXrArbitrated.ArbiterTurn(InputArbiter a, HandsFrame hands)
+    {
+        if (State.Active) a.Claim(Side, this, ArbiterPriority, 0f, engaged: true);
+        else a.Release(Side, this);
     }
 
     /// <inheritdoc />
@@ -123,7 +158,7 @@ public partial class XrPinchStick : Node3D
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        HandsFrame hands = XrHandSource.Shared;
+        HandsFrame hands = XrArbitration.FrameFor(this, XrHandSource.Shared);
         HandFrame? hand = hands.Hand(Side);
         bool wasActive = State.Active;
         // Place the frame before the update that may start the stick: the core reads it on every update.

@@ -15,7 +15,8 @@ namespace DataMesh.Xr.Nodes;
 /// <see cref="Matcher"/> (<see cref="CommandMatcher"/>), runs the match and shows what was heard on an
 /// <see cref="XrMessageBar"/>. Godot has no speech recognition of its own, so the transcripts come from you: call
 /// <see cref="Submit"/> with each final result of the recogniser your app uses (a platform plugin, an on-device model
-/// or a cloud service), or turn on <see cref="TextInput"/> to type them on the desktop and in the editor.
+/// or a cloud service), or turn on <see cref="TextInput"/> to type them on the desktop and in the editor. Each
+/// transcript reports <see cref="Input.InputModality.Voice"/> to <see cref="XrInputModality"/>.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
@@ -102,6 +103,7 @@ public partial class XrVoiceCommands : Node
     /// </summary>
     public XrCommand? Submit(string transcript)
     {
+        XrInputModality.ReportShared(Input.InputModality.Voice);
         XrCommand? c = Matcher.Match(transcript, Commands);
         if (c == null)
         {

@@ -114,7 +114,7 @@ public class InputModalityTrackerTest
     [Fact]
     public void ZeroHoldSwitchesOnEveryNewModality()
     {
-        InputModalityTracker t = Tracker(new ModalityConfig(holdMs: 0));
+        InputModalityTracker t = Tracker(new ModalityConfig(HoldMs: 0));
         t.Report(HandPoke); t.Report(Mouse);
         Assert.Equal(Mouse, t.Active);
         t.Report(InputModality.Voice);
@@ -175,7 +175,7 @@ public class InputModalityTrackerTest
     [Fact]
     public void NegativeHoldIsRejected()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ModalityConfig(holdMs: -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ModalityConfig(HoldMs: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ModalityConfig() with { HoldMs = -5 });
     }
 

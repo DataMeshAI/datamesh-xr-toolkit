@@ -41,7 +41,7 @@ namespace DataMesh.Xr.Nodes;
 /// </remarks>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
-public partial class XrObjectManipulator : Node3D
+public partial class XrObjectManipulator : Node3D, IXrArbitrated
 {
     /// <summary>Emitted when a grab begins (the first hand takes hold of the object or one of its handles).</summary>
     [Signal] public delegate void GrabStartedEventHandler();
@@ -61,6 +61,7 @@ public partial class XrObjectManipulator : Node3D
     private readonly PinchRecognizer?[] pinches = new PinchRecognizer?[2];
     private readonly HandRay?[] rays = new HandRay?[2];
     private readonly bool[] latched = new bool[2];
+    private readonly PinchRecognizer?[] wholePinches = new PinchRecognizer?[2];
     private readonly List<FarTarget> farTargets = new();
     private readonly List<XrButtonGroup?> farOwners = new();
     private ObjectManipulator? core;
@@ -150,6 +151,7 @@ public partial class XrObjectManipulator : Node3D
                 Array.Clear(pinches);
                 Array.Clear(rays);
                 Array.Clear(latched);
+                Array.Clear(wholePinches);
             }
             config = value;
             if (core != null) core.Config = value;
@@ -174,10 +176,11 @@ public partial class XrObjectManipulator : Node3D
     }
 
     /// <summary>
-    /// An optional owner of the hands shared with other engines (null by default: the manipulator sees every hand).
-    /// When set, each frame it claims a hand that is near the object or whose ray meets it (from the whole frame,
-    /// before any engine runs), engaged while it holds the object or pinches as the owner, releases it otherwise, and
-    /// runs on <see cref="InputArbiter.FrameFor"/>, so a hand another owner has is lost to it.
+    /// An app-level owner of the hands shared with other engines (other nodes with an <c>Arbiter</c>, or your own
+    /// code), or null (the default: the manipulator sees every hand). When set, the manipulator takes its turn with the
+    /// other nodes before any of them updates: it claims a hand that is near the object or whose ray meets it (from the
+    /// whole frame), engaged while it holds the object or pinches as the owner, and releases it otherwise; a hand
+    /// another owner has is treated as lost (and a pinch made meanwhile never grabs). See <see cref="InputArbiter"/>.
     /// </summary>
     public InputArbiter? Arbiter
     {
@@ -192,7 +195,7 @@ public partial class XrObjectManipulator : Node3D
 
     private InputArbiter? arbiter;
 
-    /// <summary>The priority of this manipulator's claims on <see cref="Arbiter"/> (higher wins; nearer wins at equal priority).</summary>
+    /// <summary>The priority of this manipulator's claims on <see cref="Arbiter"/> (higher wins; nearer wins at equal priority). Default 0.</summary>
     [Export] public int ArbiterPriority { get; set; }
 
     /// <summary>The core's state after the last update, or null before the first one and while disabled or hidden.</summary>
@@ -214,13 +217,18 @@ public partial class XrObjectManipulator : Node3D
     public void Release() => Stop();
 
     /// <inheritdoc />
-    public override void _EnterTree() => All.Add(this);
+    public override void _EnterTree()
+    {
+        All.Add(this);
+        XrArbitration.Join(this);
+    }
 
     /// <inheritdoc />
     public override void _ExitTree()
     {
         Stop();
         All.Remove(this);
+        XrArbitration.Leave(this, arbiter);
     }
 
     /// <inheritdoc />
@@ -291,9 +299,13 @@ public partial class XrObjectManipulator : Node3D
         return new FarTarget(face, NoButtons, new RectM(-BlockerHalfM, -BlockerHalfM, BlockerHalfM, BlockerHalfM));
     }
 
-    /// <summary>The frame the core sees: the hands that other input has this frame (or kept since their pinch began) left out.</summary>
+    /// <summary>
+    /// The frame the core sees: the hands that other input has this frame (or kept since their pinch began), or that
+    /// another owner has on <see cref="Arbiter"/>, left out.
+    /// </summary>
     private HandsFrame Gate(HandsFrame hands, ObjectManipulator m)
     {
+        HandsFrame owned = XrArbitration.FrameFor(this, hands);
         HandFrame? left = hands.Left, right = hands.Right;
         bool dropped = false;
         for (int i = 0; i < 2; i++)
@@ -302,7 +314,8 @@ public partial class XrObjectManipulator : Node3D
             HandFrame? hand = hands.Hand(side);
             bool pinching = (pinches[i] ??= new PinchRecognizer(config.Pinch)).Update(hand);
             Ray3? ray = (rays[i] ??= new HandRay(config.Ray)).Update(hand, hands.Head, hands.TimeMs);
-            bool holding = State != null && State.Grabbing.Contains(side), blocked = false;
+            bool lost = hand != null && owned.Hand(side) == null;
+            bool holding = !lost && State != null && State.Grabbing.Contains(side), blocked = lost;
             if (holding)
             {
                 latched[i] = false;
@@ -310,38 +323,43 @@ public partial class XrObjectManipulator : Node3D
             else
             {
                 if (latched[i] && !pinching) latched[i] = false;
-                blocked = latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m);
-                // A pinch that began on something else stays away from the object until it opens.
+                blocked = blocked || latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m);
+                // A pinch that began on something else (or while another owner had the hand) stays away from the
+                // object until it opens.
                 if (blocked && pinching) latched[i] = true;
             }
-            if (Arbiter is { } arb) Arbitrate(arb, side, hand, ray, pinching, holding, blocked, m);
             if (!blocked) continue;
             if (side == HandSide.Left) left = null;
             else right = null;
             dropped = true;
         }
-        HandsFrame frame = dropped ? new HandsFrame(left, right, hands.Head, hands.TimeMs) : hands;
-        return Arbiter is { } a ? a.FrameFor(this, frame) : frame;
+        return dropped ? new HandsFrame(left, right, hands.Head, hands.TimeMs) : hands;
     }
 
-    /// <summary>Claims or releases <paramref name="side"/> on the arbiter from the whole frame's geometry.</summary>
-    private void Arbitrate(InputArbiter arbiter, HandSide side, HandFrame? hand, Ray3? ray, bool pinching, bool holding, bool blocked, ObjectManipulator m)
+    void IXrArbitrated.ArbiterTurn(InputArbiter a, HandsFrame hands)
     {
-        // A hand other input has this frame is no candidate.
-        if (blocked)
+        for (int i = 0; i < 2; i++)
         {
-            arbiter.Release(side, this);
-            return;
+            var side = (HandSide)i;
+            HandFrame? hand = hands.Hand(side);
+            bool pinching = (wholePinches[i] ??= new PinchRecognizer(config.Pinch)).Update(hand);
+            if (core == null || !enabled || !IsVisibleInTree())
+            {
+                a.Release(side, this);
+                continue;
+            }
+            bool holding = State != null && State.Grabbing.Contains(side);
+            bool engaged = holding || (pinching && !latched[i] && Equals(a.Owner(side), this));
+            float? distance = null;
+            OrientedBox box = core.Box;
+            if (holding || !latched[i])
+            {
+                if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
+                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r && box.Intersect(r) is float t) distance = t;
+            }
+            if (distance != null || engaged) a.Claim(side, this, ArbiterPriority, distance ?? 0f, engaged);
+            else a.Release(side, this);
         }
-        OrientedBox box = m.Box;
-        float? distance = null;
-        if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
-        else if (ray is Ray3 r && box.Intersect(r) is float t) distance = t;
-        bool owner = Equals(arbiter.Owner(side), this);
-        bool engaged = holding || (owner && pinching);
-        if (distance is float d) arbiter.Claim(side, this, ArbiterPriority, d, engaged);
-        else if (engaged) arbiter.Claim(side, this, ArbiterPriority, 0f, true);
-        else arbiter.Release(side, this);
     }
 
     /// <summary>Whether the hand's ray meets another far target before this object (near the object, never).</summary>

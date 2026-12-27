@@ -167,6 +167,25 @@ so it never also starts a stick.
 | `ShowRay`, `RayLengthM` | true, 0.6 | Draw the ray (to the hit, or this long) and the cursor |
 
 State `Result` (`FarPointerResult`), `NearActive`, `HitGroup`. Lone buttons (without a group) are not far targets.
+`Arbiter` and `ArbiterPriority` (0): see [XrInputModality and the arbiter](#xrinputmodality-and-the-arbiter).
+
+### XrInputModality and the arbiter
+
+```csharp
+var modality = new XrInputModality();
+AddChild(modality);
+modality.ActiveChanged += m => GD.Print(m < 0 ? "none" : ((InputModality)m).ToString());
+```
+
+Which way the user is interacting (`Active`: `Mouse`, `SurfaceTouch`, `Focus`, `Controller`, `HandPoke`,
+`HandRaycast`, `Voice`, ...), from Godot's input events, XR controller buttons and the add-on's buttons, hand menu,
+far pointer and voice commands, through the core's `InputModalityTracker`: a new modality takes over once it has kept
+coming for `HoldMs` (800). `Report` and `Override` as in the core. Without the node nothing is tracked.
+
+`XrHandMenu`, `XrFarPointer`, `XrObjectManipulator` and `XrPinchStick` take an optional `Arbiter` (`InputArbiter`)
+and `ArbiterPriority` (10, 0, 0, -10): with one shared arbiter each hand has one owner at a time, by priority, then distance, and an engaged
+owner (pressing, holding, a placed stick) keeps it. Unset, nothing changes. See the
+[Godot guide](../../../docs/godot.md#input-modality-and-arbitration).
 
 ### XrObjectManipulator, XrBoundsControl, XrAppBar
 

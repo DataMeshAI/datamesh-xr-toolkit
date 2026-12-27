@@ -8,4 +8,8 @@
     <string name="focus_list_ran">Ran: %1$s</string>
     <string name="focus_list_auto_on">Stop auto play</string>
     <string name="focus_list_auto_off">Auto play</string>
+    <string name="focus_row_intro">A focus row above the list: up from the first command of the list moves to it, left and right move along it, down goes back.</string>
+    <string name="focus_row_previous">Previous</string>
+    <string name="focus_row_repeat">Repeat</string>
+    <string name="focus_row_next">Next step</string>
 </resources>

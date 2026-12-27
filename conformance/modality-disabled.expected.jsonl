@@ -1,0 +1,8 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"input-modality","config":{"enabled":["HAND_POKE","HAND_RAYCAST"],"holdMs":300,"useHeadForGaze":false},"script":[{"t":0,"report":"MOUSE"},{"t":10,"report":"HAND_POKE"},{"t":100,"report":"MOUSE"},{"t":900,"report":"MOUSE"},{"t":1000,"report":"HAND_RAYCAST"},{"t":1299,"report":"HAND_RAYCAST"},{"t":1300,"report":"HAND_RAYCAST"}],"tolerance":0.001}
+{"i":0,"t":0,"active":null}
+{"i":1,"t":10,"active":"HAND_POKE"}
+{"i":2,"t":100,"active":"HAND_POKE"}
+{"i":3,"t":900,"active":"HAND_POKE"}
+{"i":4,"t":1000,"active":"HAND_POKE"}
+{"i":5,"t":1299,"active":"HAND_POKE"}
+{"i":6,"t":1300,"active":"HAND_RAYCAST"}

@@ -118,11 +118,24 @@ class RecompositionTest {
         assertEquals(0, count { f -> ran(f); HandMenu(commands, idle) })
     }
 
-    @Test fun handMenuWithANewEqualVisualsListRecomposesEveryFrame() {
-        // A hand-menu engine returns a new HandMenuState, and so a new (equal) visuals list, on every frame. A List is
-        // not a stable type, so the composable compares it by identity and recomposes: on every frame. The State
-        // overload below avoids that.
-        assertEquals(120, count { f -> ran(f); HandMenu(commands, List(4) { PressVisual.IDLE }) })
+    @Test fun handMenuWithANewEqualVisualsListDoesNotRecompose() {
+        // A hand-menu engine returns a new HandMenuState, and so a new (equal) visuals list, on every frame. toolkit-ui's
+        // stability configuration makes List (and PressVisual) stable, so the menu compares the lists with equals and
+        // skips.
+        assertEquals(0, count { f -> ran(f); HandMenu(commands, List(4) { PressVisual.IDLE }) })
+    }
+
+    @Test fun handMenuWithANewEqualCommandsListDoesNotRecompose() {
+        // A new commands list each frame, of the same command instances: XrCommand is declared stable too, so equal
+        // lists skip.
+        assertEquals(0, count { f -> ran(f); HandMenu(commands.toList(), List(4) { PressVisual.IDLE }) })
+    }
+
+    @Test fun handMenuWithCommandsBuiltWithNewLambdasRecomposesEveryFrame() {
+        // XrCommand compares onClick by reference: commands rebuilt with new lambdas on every frame are not equal. (The
+        // Compose compiler remembers a lambda written in a composable while its captures stay equal; this one captures
+        // the frame, so it is new on every frame.) Remember the commands to let the menu skip.
+        assertEquals(120, count { f -> ran(f); HandMenu(List(4) { i -> XrCommand("Command $i", null, CommandStyle.TONAL) { ran(f + i) } }, idle) })
     }
 
     @Test fun handMenuWithAStateOfVisualsDoesNotRecomposeForEqualLists() {

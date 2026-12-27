@@ -57,8 +57,10 @@ class ConformanceTest {
         for (case in ConformanceCases.cases) {
             val scenario = case.scenarioLine()
             val s = ConformanceRunner.Scenario.parse(scenario)
-            val recording = recordings[case.recording] ?: HandRecording.parse(File(dir, case.recording).readText())
-            val run = ConformanceRunner.run(s, recording.frames)
+            val run = ConformanceRunner.run(s) {
+                val name = case.recording!!
+                (recordings[name] ?: HandRecording.parse(File(dir, name).readText())).frames
+            }
             if (s.subject in ConformanceRunner.sharedSubjects) runCatching { guardMargins(case.name, run) }.exceptionOrNull()?.let { refused += it.message!! }
             val lines = run.lines.map { ConformanceRunner.toJson(it) }
             val parsed = lines.map { MiniJson.parse(it) as Map<*, *> }
@@ -77,24 +79,39 @@ class ConformanceTest {
         assertTrue("no expected files", files.isNotEmpty())
         val problems = mutableListOf<String>()
         val skipped = mutableListOf<String>()
-        for (file in files) {
-            val lines = file.readLines().filter { it.isNotBlank() }
-            val s = ConformanceRunner.Scenario.parse(lines.first())
-            // The subject first: a case of a subject this runner does not know (which may read no recording) is skipped.
-            if (s.subject !in ConformanceRunner.continuousKeys) { skipped += "${file.name}: ${s.subject}"; continue }
-            val recording = HandRecording.parse(File(dir, s.recording!!).readText())
-            val run = ConformanceRunner.run(s, recording.frames)
-            val expected = lines.drop(1)
-            if (expected.size != run.lines.size) { problems += "${file.name}: ${expected.size} expected lines for ${run.lines.size} frames"; continue }
-            val continuous = ConformanceRunner.continuousKeys.getValue(s.subject)
-            run.lines.forEachIndexed { i, line ->
-                val actual = MiniJson.parse(ConformanceRunner.toJson(line)) as Map<*, *>
-                ConformanceRunner.compare(MiniJson.parse(expected[i]) as Map<*, *>, actual, continuous, s.tolerance)
-                    .forEach { problems += "${file.name} frame $i: $it" }
-            }
-        }
+        for (file in files) { val r = replay(file); if (r == null) skipped += file.name else problems += r }
         assertTrue(problems.take(30).joinToString("\n"), problems.isEmpty())
         if (skipped.isNotEmpty()) println("skipped (subject not implemented): $skipped")
+    }
+
+    @Test fun anUnknownSubjectIsSkippedBeforeItsRecordingIsRead() {
+        val tmp = kotlin.io.path.createTempDirectory("conformance").toFile()
+        val file = File(tmp, "future.expected.jsonl")
+        file.writeText(
+            """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"future-subject","config":{},""" +
+                """"script":[{"t":0,"step":1}],"tolerance":0.001}""" + "\n" + """{"i":0,"t":0,"x":1}""" + "\n",
+        )
+        assertEquals(null, replay(file))
+        file.writeText(file.readText().replace("\"recording\":null", "\"recording\":\"missing.jsonl\""))
+        assertEquals(null, replay(file))
+    }
+
+    /** The mismatches of one expected file, or null (skipped) when the runner does not implement its subject. */
+    private fun replay(file: File): List<String>? {
+        val lines = file.readLines().filter { it.isNotBlank() }
+        val s = ConformanceRunner.Scenario.parse(lines.first())
+        if (!ConformanceRunner.implements(s.subject)) return null
+        val run = ConformanceRunner.run(s) { HandRecording.parse(File(file.parentFile, s.recording!!).readText()).frames }
+        val expected = lines.drop(1)
+        if (expected.size != run.lines.size) return listOf("${file.name}: ${expected.size} expected lines for ${run.lines.size} frames or steps")
+        val continuous = ConformanceRunner.continuousKeys.getValue(s.subject)
+        val problems = mutableListOf<String>()
+        run.lines.forEachIndexed { i, line ->
+            val actual = MiniJson.parse(ConformanceRunner.toJson(line)) as Map<*, *>
+            ConformanceRunner.compare(MiniJson.parse(expected[i]) as Map<*, *>, actual, continuous, s.tolerance)
+                .forEach { problems += "${file.name} frame $i: $it" }
+        }
+        return problems
     }
 
     @Test fun everyExpectedFileHasACase() {

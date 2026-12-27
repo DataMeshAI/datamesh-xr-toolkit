@@ -6,15 +6,60 @@ and comfort need real hands.
 ## 1. Unit tests with simulated or recorded hands
 
 `SimulatedHandSource` takes a clock, so a test steps time itself and never sleeps. Call `tick()` after moving the
-clock to produce the next frame, then feed `frames.value` to the code under test. A complete example is
-`HandMenuEngineTest` in the toolkit's `toolkit-commands` tests.
+clock to produce the next frame, then feed `frames.value` to the code under test. This plain JUnit test raises the
+left palm, brings the right hand up, pokes the second button of the hand menu and checks the click; it is the
+starter template's [`SimHands.kt`](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/templates/starter/app/src/testDebug/kotlin/com/example/xrstarter/SimHands.kt) and [`SimCommandTest.kt`](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/templates/starter/app/src/testDebug/kotlin/com/example/xrstarter/SimCommandTest.kt) in one file (the starter's `runSimCommand` does the same
+from an adb `poke_button` command).
 
 ```kotlin
-var now = 0L
-val sim = SimulatedHandSource(headPose = { HeadPose.DEFAULT }, clock = { now })
-sim.palmUp(HandSide.LEFT)
-repeat(30) { now += 33; sim.tick(); state = engine.update(sim.frames.value, count, { true }, metresPerDp) }
-assertTrue(state.shown)
+import com.datamesh.xr.toolkit.commands.HandMenuEngine
+import com.datamesh.xr.toolkit.commands.HandMenuLayout
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HeadPose
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.sim.SimulatedHandSource
+import com.datamesh.xr.toolkit.solvers.ArPlacement
+import com.datamesh.xr.toolkit.solvers.PanelFrame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HandMenuPokeTest {
+    private val metresPerDp = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale
+    private val count = 3
+    private var now = 0L
+    private val sim = SimulatedHandSource(headPose = { HeadPose.DEFAULT }, clock = { now })
+    private val engine = HandMenuEngine()
+    private var state = HandMenuEngine.HandMenuState()
+    private val clicks = mutableListOf<Int>()
+
+    /** Advances the virtual clock by [ms] in 33 ms frames, feeding each frame to the engine. */
+    private fun step(ms: Long) {
+        val end = now + ms
+        while (now < end) {
+            now += 33
+            sim.tick()
+            state = engine.update(sim.frames.value, count, { true }, metresPerDp)
+            state.clicked?.let { clicks += it }
+        }
+    }
+
+    @Test fun pokeTheSecondButton() {
+        sim.palmUp(HandSide.LEFT)
+        step(1_000)
+        assertTrue(state.shown)
+        sim.pointer(HandSide.RIGHT)
+        step(500)
+        // The button's centre in the world, from the menu's pose and layout; the press goes along the panel normal.
+        val pose = state.pose!!
+        val button = HandMenuLayout.buttons(count)[1]
+        val centre = PanelFrame.toWorld(button.centerX, button.centerY, pose, state.widthDp, state.heightDp, metresPerDp)
+        val normal = pose.rotation.rotate(Vec3(0f, 0f, 1f))
+        sim.press(HandSide.RIGHT, centre, normal)
+        step(1_500)
+        assertEquals(listOf(1), clicks)
+    }
+}
 ```
 
 Recordings are JSON lines: replay one with `RecordedHandSource(recording, clock = { now })` and `tick()`, or walk
@@ -24,13 +69,39 @@ See [recording: in unit tests](https://github.com/DataMeshAI/datamesh-xr-toolkit
 ## 2. Robolectric screenshots
 
 Render the composable on the JVM and write a PNG, then open the image and look at it. The pattern (from the sample's
-tests and the starter template's `MainScreenShotTest`):
+tests and the starter template's [`MainScreenShotTest`](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/templates/starter/app/src/testDebug/kotlin/com/example/xrstarter/MainScreenShotTest.kt)):
 
 ```kotlin
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.commands.CommandBar
+import com.datamesh.xr.toolkit.commands.CommandStyle
+import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.ui.CommandDock
+import java.io.File
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w800dp-h480dp-hdpi")
 class MyShotTest {
+    private val commands = listOf(XrCommand("Confirm", Icons.Rounded.Check, CommandStyle.FILLED) {})
+
     @Test fun dock() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent { XrThemeProvider(XrThemes.Additive) { CommandDock(commands, CommandBar.CardWidth.dp) } }
@@ -38,7 +109,7 @@ class MyShotTest {
         val root = activity.findViewById<View>(android.R.id.content)
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
-        File("build/screenshots/dock.png").apply { parentFile.mkdirs() }.outputStream()
+        File("build/screenshots/dock.png").apply { parentFile?.mkdirs() }.outputStream()
             .use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

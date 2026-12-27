@@ -72,6 +72,8 @@ internal static class ConformanceRunner
         string subjectName = scenario.GetProperty("subject").GetString()!;
         double tolerance = scenario.TryGetProperty("tolerance", out JsonElement tol) ? tol.GetDouble() : 0.001;
 
+        // The subject decides what to read: an unknown one is skipped before any recording is opened.
+        if (ScriptSubject.Create(subjectName, scenario) is { } script) return RunScript(name, subjectName, scenario, script, lines);
         Subject? subject = Subject.Create(subjectName, scenario);
         if (subject == null) return new CaseResult(name, subjectName, true, 0, 0, Array.Empty<string>());
 
@@ -138,5 +140,39 @@ internal static class ConformanceRunner
             }
         }
         return new CaseResult(name, subjectName, false, compared, maxDeviation, mismatches);
+    }
+
+    /// <summary>Replays a script case: one expected line per step, every key discrete.</summary>
+    private static CaseResult RunScript(string name, string subjectName, JsonElement scenario, ScriptSubject subject, string[] lines)
+    {
+        if (!scenario.TryGetProperty("script", out JsonElement script) || script.ValueKind != JsonValueKind.Array)
+            throw new FormatException($"{name}: subject {subjectName} needs a \"script\"");
+        JsonElement[] steps = script.EnumerateArray().ToArray();
+        var mismatches = new List<string>();
+        if (lines.Length - 1 != steps.Length) mismatches.Add($"{name}: {lines.Length - 1} expected lines for {steps.Length} steps");
+        var known = new HashSet<string>(subject.Keys);
+        int compared = 0;
+        for (int i = 0; i < steps.Length; i++)
+        {
+            long t = steps[i].TryGetProperty("t", out JsonElement te) ? te.GetInt64() : throw new FormatException($"{name}: step {i} has no \"t\"");
+            Dictionary<string, object?> actual = subject.Step(steps[i], t);
+            if (i + 1 >= lines.Length) continue;
+            using JsonDocument lineDoc = JsonDocument.Parse(lines[i + 1]);
+            JsonElement expected = lineDoc.RootElement;
+            compared++;
+            void Report(string key, string e, string a) => mismatches.Add($"{name} step {i} key {key}: expected {e}, actual {a}");
+            if (expected.GetProperty("i").GetInt32() != i) Report("i", expected.GetProperty("i").GetRawText(), i.ToString(CultureInfo.InvariantCulture));
+            if (expected.GetProperty("t").GetInt64() != t) Report("t", expected.GetProperty("t").GetRawText(), t.ToString(CultureInfo.InvariantCulture));
+            foreach (JsonProperty p in expected.EnumerateObject())
+                if (p.Name is not ("i" or "t") && !known.Contains(p.Name)) Report(p.Name, p.Value.GetRawText(), "(no such output)");
+            foreach (string key in subject.Keys)
+            {
+                string a = JsonSerializer.Serialize(actual[key]);
+                if (!expected.TryGetProperty(key, out JsonElement e)) { Report(key, "(missing)", a); continue; }
+                string en = JsonSerializer.Serialize(e);
+                if (en != a) Report(key, en, a);
+            }
+        }
+        return new CaseResult(name, subjectName, false, compared, 0, mismatches);
     }
 }

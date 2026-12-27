@@ -97,12 +97,13 @@ The toolkit's buttons and controls are Compose clickables, so a keyboard, D-pad 
 the D-pad centre clicks them, once per press. Focus draws the hovered look plus a full accent outline in the glow
 ring: `PressableButton` (also in the hand menu, near menu, dialog and app bar), `DockButton` and `CommandDock` (the
 heard look, its ring in the accent), `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrListItem`, `XrToggleCollection`
-and the near menu's pin switch. In `CommandDock` left and right move between the enabled buttons; disabled ones are skipped.
+and the near menu's pin switch. `XrSlider` is focusable too: left and right change its value (see
+[controls](controls.md#poke-and-far-pointer)). In `CommandDock` left and right move between the enabled buttons; disabled ones are skipped.
 
 The outline appears only with real focus. Compose lets a clickable take focus only outside touch mode, so touch never
 shows it, and no component asks for focus on its own: with nothing focused everything draws exactly as before. On a
 device the first key press leaves touch mode and focuses the first control; a touch or mouse click does not move
-focus. `XrSlider` does not take focus yet; the hand coach's dismiss target and the diagnostics panel's header take
+focus. The hand coach's dismiss target and the diagnostics panel's header take
 focus with the default Material indication, without the outline.
 
 To drive your own controls, or to feed an `InteractionRegistry`, use `Modifier.xrFocusState` (a state hovered by
@@ -112,7 +113,8 @@ renders `focus-<preset>.png`.
 
 The one exception to "nothing asks for focus" is `XrFocusList`, the presenter for screens driven only by a touchpad
 or D-pad: it takes focus as soon as it appears (in touch mode too) and shows it on its initial command. See
-[commands](commands.md#focus-list).
+[commands](commands.md#focus-list). `XrFocusRow`, its horizontal layout, does the same unless it is given
+`requestFocus = false` ([focus row](commands.md#focus-row)).
 
 ## Labels are voice phrases
 

@@ -136,16 +136,28 @@ its inputs.
 | Component and input | Frames | Recomposed on |
 |---|---:|---:|
 | `HandMenu(commands, visuals)`, the same list instances | 120 | 0 |
-| `HandMenu(commands, visuals)`, a new but equal `visuals` list each frame | 120 | 120 |
+| `HandMenu(commands, visuals)`, a new but equal `visuals` list each frame | 120 | 0 |
+| `HandMenu(commands, visuals)`, a new but equal `commands` list (the same command instances) each frame | 120 | 0 |
+| `HandMenu(commands, visuals)`, commands rebuilt with new `onClick` lambdas each frame | 120 | 120 |
 | `HandMenu(commands, visuals)`, 12 changes of one button's visual | 120 | 12 |
 | `HandMenu(commands, visuals: State<List<PressVisual>>)`, the state set to a new but equal list each frame | 120 | 0 |
 | `HandMenu(commands, visuals: State<List<PressVisual>>)`, 12 changes of one button's visual | 120 | 12 |
 | `CommandDock(commands, cardWidth, state)`, the same inputs | 120 | 0 |
 | `CommandDock(commands, cardWidth, state)`, 12 changes of the hovered button | 120 | 12 |
 
-A `List` parameter is not a stable type, so Compose compares it by identity: `HandMenu` recomposes whenever it gets a
-new list, even an equal one, and `HandMenuEngine` returns a new `HandMenuState` (with a new `visuals` list) on every
-frame. Keep the visuals in a state and pass that instead; setting an equal list is no change:
+`HandMenuEngine` returns a new `HandMenuState`, with a new but equal `visuals` list, on every frame. toolkit-ui's
+Compose compiler [stability configuration](../toolkit-ui/compose-stability.conf) declares `kotlin.collections.List`,
+`PressVisual` and `XrCommand` stable, so its components compare such parameters with `equals` and skip on an equal new
+list; apps need no configuration of their own. A list counts as stable when its element type does, so this holds for
+every `List` parameter of toolkit-ui with stable elements. Two things still recompose:
+
+- `XrCommand` compares `onClick` by reference, so commands rebuilt with new lambdas are not equal. Build the commands
+  once (`remember`) or from lambdas that do not change; the Compose compiler already remembers a lambda written in a
+  composable while what it captures stays equal.
+- A list changed in place is equal to itself, so changing it does not recompose (as before): pass a new list.
+
+The `State` overload still helps when only the visuals change: reading the state inside the menu means its caller does
+not recompose at all.
 
 ```kotlin
 val visuals = remember { mutableStateOf(emptyList<PressVisual>()) }
