@@ -6,8 +6,14 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+The libraries are unchanged from 0.1.0. This is the first version published to Maven Central.
+
 ### Added
 
+- Maven Central: every module is published as `com.datamesh.xr:<module>` (for example
+  `com.datamesh.xr:toolkit-ui:0.1.1`) by the `Release to Maven Central` workflow when a version tag is pushed.
 - **sample**
   - Device mode on Android XR: a Simulated / Device switch above the tabs. In Device mode the Hand menu, Placement and
     Far pinch screens run on the device's hands (`ArCoreHandSource`), head pose, planes and anchors
@@ -124,5 +130,6 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.1...HEAD
+[0.1.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/releases/tag/0.1.0
