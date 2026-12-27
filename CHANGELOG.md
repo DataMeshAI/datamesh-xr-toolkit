@@ -60,6 +60,21 @@ Before 1.0, minor versions may contain breaking API changes.
   - A conformance runner (`dotnet test godot/dotnet/DataMesh.Xr.Core.Tests`) replays every case in `conformance/`
     and compares each frame with the Kotlin results; cases for subjects the plugin does not implement are skipped.
   - CI: a `godot-core` job runs the core tests and the conformance cases.
+  - Godot nodes (`DataMesh.Xr.Nodes`): `XrHandSource` reads the OpenXR hand trackers into `HandsFrame`;
+    `XrButton3D` (poke or pinch, optional hold to confirm with a progress fill, synthesised cues, optional
+    `XrCommand`) and `XrButtonGroup` (one state machine per hand for a row of buttons); `XrPinchStick` (axes per
+    frame, dot, ring and pole visuals); `XrHandClaims` (a hand pressing a button never also drives a stick);
+    `XrStyle` picks Additive or Passthrough from the XR interface's environment blend mode, overridable.
+  - `XrPanel` (rounded panel shader with border and progress), `XrLabel` / `XrText` (sized in metres, shrinks to a
+    width, right-to-left mirroring, explicit system CJK fallback font), `XrMessageBar` (the most important message,
+    at most two lines), `XrSynth` (the interaction cues, seamless loop noise, and looping streams padded so Android
+    never reads past the end). Extracted from an internal DataMesh Godot app.
+  - `XrHandSim`: simulated hands registered as real `XRHandTracker`s (same read path as a headset), keyboard control,
+    a virtual clock, and replay of recordings (timed, or frame by frame with the recorded times).
+  - A self-playing demo scene (`godot/demo/`) and headless Godot tests (`godot/tests/run.sh`): poke and pinch clicks,
+    aim grace, hold fires once, stick axes and tracking grace, theme by blend mode, loop pad, label shrink and RTL,
+    replay, and the button and stick conformance cases through the node path (when present in `conformance/`). CI: a
+    `godot-headless` job runs them on the official Godot 4.8 .NET build (SHA512-checked, cached).
 
 ### Changed
 
