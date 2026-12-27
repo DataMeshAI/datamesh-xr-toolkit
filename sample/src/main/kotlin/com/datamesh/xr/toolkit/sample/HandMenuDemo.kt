@@ -88,7 +88,7 @@ fun HandMenuDemo(modifier: Modifier = Modifier, startWithPalmUp: Boolean = false
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(source) {
-        source.start(this)
+        startSimHands(source)
         if (startWithPalmUp) { source.palmUp(HandSide.LEFT); source.pointer(HandSide.RIGHT) }
         source.frames.collect { f ->
             frame = f

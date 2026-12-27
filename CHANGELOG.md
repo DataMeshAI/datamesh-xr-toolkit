@@ -74,6 +74,8 @@ Before 1.0, minor versions may contain breaking API changes.
 - **toolkit-voice**
   - Spoken confirmations: `SpokenFeedback`, `SystemTextToSpeech` (the platform `TextToSpeech`) and `NoSpokenFeedback`.
     A new `VoiceCommands` constructor takes a `SpokenFeedback` and a confirmation per command. See docs/voice.md.
+  - `VoiceCommands.reportHeardTo(registry, keyOf)`, `heardContribution` and `VoiceInteractor`: the command heard last
+    becomes a `VOICE` contribution in an `InteractionRegistry`, so app-registered controls show the heard look.
 - **sample** (new tabs are appended, so the indexes of tabs 0 to 6 are unchanged)
   - Tab 7, Manipulation: a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale), and a
     Device-mode page holding a card on the device's hands.

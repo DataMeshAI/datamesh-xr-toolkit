@@ -84,7 +84,7 @@ fun ReplayDemo(modifier: Modifier = Modifier) {
     val recordings = remember { SimRecordings(source, File(context.filesDir, "recordings"), scope) }
 
     LaunchedEffect(source) {
-        source.start(this)
+        startSimHands(source)
         source.play(bundled, loop = true)
         source.frames.collect { f ->
             frame = f

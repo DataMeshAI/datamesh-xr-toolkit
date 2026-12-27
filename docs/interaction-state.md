@@ -112,3 +112,7 @@ Rules:
 - A disabled control is never hovered, selected or pressed; only its toggled flag is kept.
 - Contributions for keys that are not registered are ignored.
 - Sources may report from any thread. In Compose, collect `states` with `collectAsState()`.
+
+With toolkit-voice, `VoiceCommands.reportHeardTo(registry) { label -> key }` does the voice part for you: while
+`VoiceCommands.heard` names a command, the control its label maps to is selected by the `VOICE` interactor (so it reads
+`heard`), and the contribution clears with the mark. See [voice](voice.md#heard-controls-in-an-interactionregistry).

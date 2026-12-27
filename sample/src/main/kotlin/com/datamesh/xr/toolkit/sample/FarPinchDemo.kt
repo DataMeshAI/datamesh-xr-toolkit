@@ -176,7 +176,7 @@ fun FarPinchDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true, script
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(source) {
-        source.start(this)
+        startSimHands(source)
         var startMs: Long? = null
         var next = 0
         source.frames.collect { f ->

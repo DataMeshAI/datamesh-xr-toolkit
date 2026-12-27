@@ -91,6 +91,20 @@ CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on 
 `voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
 talk button, a wake word) stays with your app. The sample's Voice tab shows the whole flow.
 
+## Heard controls in an InteractionRegistry
+
+For controls your app registers with an `InteractionRegistry` ([interaction state](interaction-state.md)),
+`reportHeardTo` turns the command heard last into a `VOICE` contribution, so the matching control shows its heard look
+without extra code. `keyOf` maps a command label to your key, or null for commands that are not registered controls:
+
+```kotlin
+LaunchedEffect(voice) { voice.run(commands = { latestCommands }) }
+LaunchedEffect(voice) { voice.reportHeardTo(registry) { label -> label.takeIf { it in lampLabels } } }
+```
+
+The contribution lasts as long as `heard` (`heardMs`) and is cleared when the coroutine is cancelled.
+`heardContribution(label, keyOf)` is the same mapping as a pure function.
+
 ## Spoken confirmations: SpokenFeedback
 
 `SpokenFeedback` speaks short confirmations; `SystemTextToSpeech` is the platform `TextToSpeech` behind it and

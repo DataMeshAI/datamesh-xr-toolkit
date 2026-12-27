@@ -112,3 +112,9 @@ public final class com/datamesh/xr/toolkit/voice/VoiceCommands {
 	public static synthetic fun run$default (Lcom/datamesh/xr/toolkit/voice/VoiceCommands;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class com/datamesh/xr/toolkit/voice/VoiceInteractionKt {
+	public static final fun getVoiceInteractor ()Lcom/datamesh/xr/toolkit/interaction/Interactor;
+	public static final fun heardContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/util/Map;
+	public static final fun reportHeardTo (Lcom/datamesh/xr/toolkit/voice/VoiceCommands;Lcom/datamesh/xr/toolkit/interaction/InteractionRegistry;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

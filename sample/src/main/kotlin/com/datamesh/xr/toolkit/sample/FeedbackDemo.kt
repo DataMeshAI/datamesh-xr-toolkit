@@ -153,7 +153,7 @@ fun FeedbackDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true) {
     var coach by remember { mutableStateOf(false) }
 
     LaunchedEffect(source) {
-        source.start(this)
+        startSimHands(source)
         val script = FeedbackScript(source) {
             val spoken = latestAll[SpokenIndex]
             if (voice.handle(SpeechResult(listOf(SpeechAlternative(spoken.label)), isFinal = true), latestAll) != null) {
