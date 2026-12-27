@@ -102,7 +102,80 @@ between buttons. `FarPointer.hitTest(ray, targets)` is the geometry alone.
 
 If two pointers serve the same hand (for example the hand menu's built-in one and your own for a scene), let the
 nearer one win. The sample feeds its panel pointer no ray while the hand menu reports a far hit. A single
-`FarPointer` over all of a hand's targets does this for you.
+`FarPointer` over all of a hand's targets does this for you. Across different engines, use an `InputArbiter`
+(below).
+
+### System panels as occluders
+
+The toolkit does not know where system panels are (a `SpatialPanel`, another app's window), so a ray can pass through
+one and press a toolkit target behind it. Register each such panel as a target with no buttons and its bounds:
+
+```kotlin
+val systemPanel = FarTarget(pose = panelPose, buttons = emptyList(), bounds = RectM(-0.3f, -0.2f, 0.3f, 0.2f))
+pointer.update(frame.right, frame.head, listOf(myPanel, systemPanel), frame.timeMs)
+```
+
+The ray stops at its face (`hit.button` is null) and nothing behind it hovers or presses. The system still delivers its
+own input to that panel. The sample's **Far pinch** tab hangs such a stand-in where its script drags the ray off the
+third button.
+
+## Several engines on one hand: InputArbiter
+
+A hand can be in several independent engines at once: the hand menu, a `FarPointer` over your panels, an
+`ObjectManipulator`. Each decides presses and grabs inside its own `update`, so one pinch can press a menu button and
+grab the object behind it in the same frame. `InputArbiter` (toolkit-core, package `interaction`) gives each hand to
+one owner:
+
+- A free hand goes to the first claim. Another owner takes it with a higher `priority`, or the same priority and a
+  shorter `distanceM`, so a hand menu beats an object behind it and of two overlapping panels the nearer one wins.
+- An owner that claims with `engaged = true` (it is pressing or holding) keeps the hand against every claim until it
+  releases it or claims again with `engaged = false`.
+
+The engines are not changed. The arbiter decides before the frame and hides the hand from every engine but its owner,
+which every engine treats as a lost hand (a press is cancelled, a grab let go). Without the arbiter every engine sees
+every hand, as before. Each frame, before the engines' updates:
+
+1. Work out each engine's candidate from geometry on the whole frame (`FarPointer.hitTest` on the hand ray for panels
+   and the hand menu, `ObjectManipulator.box.intersect` for objects). Not from the engines' own results: an engine that
+   does not own the hand sees no hand and reports nothing, so it could never win the hand back.
+2. Handle the current owner first. It claims with `engaged = true` while its last result pressed or held with the
+   hand (one frame behind) or while the hand pinches, so a new owner never receives a pinch it did not see start.
+   It releases when it has neither a hit nor an engagement.
+3. Claim for every other engine with a hit; release for those without.
+4. Give each engine `arbiter.frameFor(engine, frame)`.
+
+```kotlin
+val arbiter = InputArbiter()
+val handPinch = PinchRecognizer()     // the whole frame's pinch, separate from the engines' own
+
+val handRay = HandRay.compute(frame.right, frame.head)
+val pinching = handPinch.update(frame.right)
+val panelHit = handRay?.let { FarPointer.hitTest(it, panels) }
+val objectM = handRay?.let { manipulator.box.intersect(it) }
+val owner = arbiter.owner(HandSide.RIGHT)
+
+fun panelTurn() {
+    val engaged = lastPanels.targets.any { t -> t.visuals.any { it.phase == PressPhase.PRESSED } } ||
+        (owner == pointer && pinching)
+    if (panelHit != null || engaged) arbiter.claim(HandSide.RIGHT, pointer, priority = 10, distanceM = panelHit?.distanceM ?: 0f, engaged = engaged)
+    else arbiter.release(HandSide.RIGHT, pointer)
+}
+fun objectTurn() {
+    val engaged = HandSide.RIGHT in lastObject.grabbing || (owner == manipulator && pinching)
+    if (objectM != null || engaged) arbiter.claim(HandSide.RIGHT, manipulator, priority = 0, distanceM = objectM ?: 0f, engaged = engaged)
+    else arbiter.release(HandSide.RIGHT, manipulator)
+}
+if (owner == manipulator) { objectTurn(); panelTurn() } else { panelTurn(); objectTurn() }
+
+lastPanels = pointer.update(arbiter.frameFor(pointer, frame).right, frame.head, panels, frame.timeMs)
+lastObject = manipulator.update(arbiter.frameFor(manipulator, frame))
+```
+
+Priorities are yours to choose; give UI that floats in front of content (the hand menu, dialogs) a higher one.
+`ArbitrationTest` in toolkit-solvers runs this recipe with a `FarPointer` over a panel and an `ObjectManipulator`
+behind it: without the arbiter one pinch clicks the panel and grabs the object; with it, the panel in front wins (also
+when it appears in front of an object already hovered), a held object keeps the hand, a pinch held across a change of
+owner reaches nobody, and a system panel stand-in stops the ray.
 
 ## Hand menu far select
 
@@ -124,7 +197,7 @@ P (pinch). The text commands are `aim:<side>[:x,y,z]`, `pinch:<side>` and `relea
 The sample's **Far pinch** tab plays a loop on its own:
 
 1. Hover and select two panel buttons.
-2. Drag off a third button while pinched, which cancels it.
+2. Drag off a third button while pinched, which cancels it. The ray lands on a system panel stand-in and stops there.
 3. Select a hand-menu button.
 
 Any simulator key stops the loop.

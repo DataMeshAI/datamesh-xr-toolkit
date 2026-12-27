@@ -69,6 +69,7 @@
     <string name="far_selected">Selected: %1$s</string>
     <string name="far_none">Nothing selected yet</string>
     <string name="far_caption">simulated hand, far ray</string>
+    <string name="far_system_panel">System panel</string>
 
     <!-- Voice demo -->
     <string name="voice_intro">Commands are defined once and shown by every presenter: the dock below, the hand menu and voice. Say a button\'s label, or type it if this device has no speech recognizer.</string>

@@ -423,6 +423,50 @@ public final class com/datamesh/xr/toolkit/input/HeadPose {
 	public final fun toWorld (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
 }
 
+public final class com/datamesh/xr/toolkit/input/InputModality : java/lang/Enum {
+	public static final field CONTROLLER Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field FOCUS Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field GAZE_DWELL Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field GAZE_PINCH Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field HAND_POKE Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field HAND_RAYCAST Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field MOUSE Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field SURFACE_TOUCH Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static final field VOICE Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/input/InputModality;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/input/InputModality;
+}
+
+public final class com/datamesh/xr/toolkit/input/InputModalityKt {
+	public static final fun toInputModality (Lcom/datamesh/xr/toolkit/interaction/Interactor;)Lcom/datamesh/xr/toolkit/input/InputModality;
+}
+
+public final class com/datamesh/xr/toolkit/input/InputModalityTracker {
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/ModalityConfig;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/ModalityConfig;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActive ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun override (Lcom/datamesh/xr/toolkit/input/InputModality;)V
+	public final fun report (Lcom/datamesh/xr/toolkit/input/InputModality;)V
+}
+
+public final class com/datamesh/xr/toolkit/input/ModalityConfig {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Set;ZJ)V
+	public synthetic fun <init> (Ljava/util/Set;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun component2 ()Z
+	public final fun component3 ()J
+	public final fun copy (Ljava/util/Set;ZJ)Lcom/datamesh/xr/toolkit/input/ModalityConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/ModalityConfig;Ljava/util/Set;ZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/ModalityConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Ljava/util/Set;
+	public final fun getHoldMs ()J
+	public final fun getUseHeadForGaze ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/NearPinchConfig {
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchConfig;FFJ)V
@@ -855,6 +899,16 @@ public final class com/datamesh/xr/toolkit/interaction/HoldToConfirm {
 	public final fun reset ()V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/interaction/HoldConfig;)V
 	public final fun update (ZJ)Lcom/datamesh/xr/toolkit/interaction/HoldState;
+}
+
+public final class com/datamesh/xr/toolkit/interaction/InputArbiter {
+	public fun <init> ()V
+	public final fun claim (Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;IFZ)Z
+	public static synthetic fun claim$default (Lcom/datamesh/xr/toolkit/interaction/InputArbiter;Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;IFZILjava/lang/Object;)Z
+	public final fun frameFor (Ljava/lang/Object;Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public final fun owner (Lcom/datamesh/xr/toolkit/input/HandSide;)Ljava/lang/Object;
+	public final fun release (Lcom/datamesh/xr/toolkit/input/HandSide;Ljava/lang/Object;)V
+	public final fun reset ()V
 }
 
 public final class com/datamesh/xr/toolkit/interaction/InteractionAdaptersKt {

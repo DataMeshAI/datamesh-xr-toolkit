@@ -31,6 +31,10 @@ The overload `decide(mode, availability, handSeen, sinceModeMs, dockRequested, f
 monocular display driven by a touchpad or D-pad), so the menu mode does not apply. With `focusOnly` false it returns
 exactly what the original does.
 
+The overload with a further `modality: InputModality?` (after `focusOnly`) follows the active
+[input modality](input-modality.md#presenters): with a controller or mouse in use, the hand menu gives way to the dock
+(no fallback; the reason is the modality). Null or any other modality changes nothing.
+
 `Presenter.FOCUS_LIST` is new in 0.5: a `when` over `Presenter` that lists every constant (with no `else`) needs one
 more branch.
 

@@ -52,21 +52,44 @@ Before 1.0, minor versions may contain breaking API changes.
     `test_far_pointer`, `test_voice`, `test_solvers`, and the `hand-menu` and `far-pointer` conformance cases replayed
     through the nodes. `godot/tests/screenshots.sh` renders the documentation screenshots.
 
+- **toolkit-core**
+  - Input modality (package `input`): `InputModality` (`HAND_POKE`, `HAND_RAYCAST`, `GAZE_PINCH`, `CONTROLLER`,
+    `MOUSE`, `SURFACE_TOUCH`, `FOCUS`, `VOICE`, `GAZE_DWELL`; names after the Android XR Interaction Framework),
+    `ModalityConfig` and `InputModalityTracker`: the latest input that keeps being reported becomes `active` after
+    `holdMs` (800 ms), with `override` for a manual choice. `Interactor.toInputModality()` maps the toolkit's
+    interactors. See [input modality](docs/input-modality.md).
+  - `InputArbiter` (package `interaction`): one owner per hand across independent engines (hand menu, `FarPointer`,
+    `ObjectManipulator`). `claim(side, owner, priority, distanceM, engaged)` decides by priority, then distance; an
+    engaged (pressing or holding) owner keeps the hand until it releases. `frameFor(owner, frame)` hides the hands
+    another owner has, so the other engines see them as lost. Optional; the engines are unchanged.
+    See [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter), which also documents a
+    system panel as an occluder (`FarTarget(pose, emptyList(), bounds)`).
+- **toolkit-solvers**
+  - `InputEvent.Source.toInputModality()`: the modality of a SceneCore input event or a Compose for XR
+    `SpatialInputEvent` (controller, mouse, hands, gaze).
 - **toolkit-commands**
   - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
     Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
   - `PresenterPolicy.decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs)`: an
     overload that returns `FOCUS_LIST` when `focusOnly`, and otherwise exactly what the original returns. The original
     signature is unchanged.
+  - `PresenterPolicy.decide(..., focusOnly, modality, noHandMs)`: a further overload that also takes the active
+    `InputModality`; with a controller or mouse in use the hand menu gives way to the dock.
 - **toolkit-ui**
   - `XrFocusList(commands, modifier, initialFocus)`: the focus-list presenter. It takes focus when it appears (in touch
     mode too) on `initialFocus`, D-pad up and down move between the enabled commands, Enter or the D-pad centre runs the
     focused one once per press; the focused command uses the 0.4 focus look. A slot overload
     `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` draws the items with your own
     component, such as a Glimmer `Button`.
+  - `PointerType.toInputModality()`: `Mouse` and `Touch` pointer events as `MOUSE` and `SURFACE_TOUCH`.
 - **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
   `focus-list-<preset>.png` and `focus-list-demo.png`.
 
+- **Sample**: a **Modality** tab that plays hand, mouse, voice, controller and D-pad input through
+  `InputModalityTracker` and shows what a hand-menu screen presents; new screenshot `modality-mouse.png`.
+- **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) where the script
+  drags the ray off the third panel button, and the ray stops at it; new screenshot `far-pinch-system-panel.png`. The
+  existing far-pinch screenshots render the page without the stand-in and are unchanged.
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and

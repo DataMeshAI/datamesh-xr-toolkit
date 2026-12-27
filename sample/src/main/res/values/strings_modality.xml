@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="tab_modality">Modality</string>
+    <string name="modality_intro">Which way the user is interacting: the latest input that keeps coming becomes active after a 0.8 s hold, so a single stray event (here, one voice command) does not switch. With a controller or mouse active, a hand-menu screen shows the dock. It plays on its own; stop it, then touch, click or press keys on this page to report your own input.</string>
+    <string name="modality_active">Active: %1$s</string>
+    <string name="modality_none">none yet</string>
+    <string name="modality_reported">Last reported: %1$s</string>
+    <string name="modality_presenter">Hand-menu screen shows: %1$s</string>
+    <string name="modality_auto_on">Stop auto play</string>
+    <string name="modality_auto_off">Auto play</string>
+</resources>

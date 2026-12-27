@@ -6,6 +6,7 @@ package com.datamesh.xr.toolkit.sample
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +64,7 @@ import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PinchRecognizer
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.RectDp
@@ -110,6 +112,23 @@ internal object FarPanel {
 }
 
 /**
+ * A stand-in for a system panel (one the app does not hit-test itself, such as a `SpatialPanel` or another app's
+ * window), above the far panel, where the script drags the ray off the third button: a [FarTarget]
+ * with no buttons and bounds. The ray stops at it, so nothing behind it can be hovered or pressed through it.
+ */
+internal object SystemPanelStandIn {
+    const val WidthM = 0.24f
+    const val HeightM = 0.14f
+
+    /** Where the script drags the ray off the third button: above it, beyond the panel's top edge. */
+    val dragOff: Vec3 = FarPanel.centre(2) + Vec3(0.1f, 0.3f, 0f)
+
+    /** Around [dragOff], 5 cm nearer than the panel, so the dragged ray meets it wherever the hand is. */
+    val pose: Pose3 = Pose3(dragOff + Vec3(0f, 0f, 0.05f))
+    val target: FarTarget = FarTarget(pose, emptyList(), RectM(-WidthM / 2, -HeightM / 2, WidthM / 2, HeightM / 2))
+}
+
+/**
  * One step of the auto-play script: at [atMs] into the loop, run [action] on the simulated hand. Times are on the
  * simulator's clock, so the loop runs the same under a screenshot test's virtual time.
  */
@@ -125,7 +144,7 @@ private val Script: List<Step> = listOf(
     Step(3_600) { s, _ -> s.aimAt(HandSide.RIGHT, FarPanel.centre(2)) },
     Step(4_500) { s, _ -> s.pinch(HandSide.RIGHT, true) },
     // Dragged off while pinched: the press is cancelled and the release does nothing.
-    Step(4_800) { s, _ -> s.aimAt(HandSide.RIGHT, FarPanel.centre(2) + Vec3(0.45f, 0.2f, 0f)) },
+    Step(4_800) { s, _ -> s.aimAt(HandSide.RIGHT, SystemPanelStandIn.dragOff) },
     Step(5_400) { s, _ -> s.pinch(HandSide.RIGHT, false) },
     Step(6_000) { s, m -> menuButtonCentre(m, 1)?.let { s.aimAt(HandSide.RIGHT, it) } },
     Step(6_900) { s, _ -> s.pinch(HandSide.RIGHT, true) },
@@ -152,12 +171,16 @@ private const val menuCount = 4
  * This sample turns hand-menu far select on because nothing else gives this view ray input. On a device, leave it off
  * when the menu's panel already gets the system's ray and pinch (see docs/far-interaction.md).
  *
+ * With [systemPanel], a system panel stand-in ([SystemPanelStandIn]) hangs where the script drags the ray off the
+ * third button: the ray stops at its face.
+ *
  * @param autoPlay start with the auto-play loop running.
  * @param scriptOffsetMs start the loop this far in (used for screenshots).
+ * @param systemPanel show the system panel stand-in.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FarPinchDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true, scriptOffsetMs: Long = 0L) {
+fun FarPinchDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true, scriptOffsetMs: Long = 0L, systemPanel: Boolean = false) {
     var selected by remember { mutableStateOf<String?>(null) }
     val all = sampleCommands(onRun = { selected = it })
     val panelCommands = all.take(FarPanel.Count)
@@ -199,7 +222,9 @@ fun FarPinchDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true, script
             val p = latestPanel
             val handRay = ray.update(f.right, f.head, f.timeMs)
             val pinching = pinch.update(f.right)
-            val result = pointer.update(if (state.farHit != null) null else handRay, pinching, listOf(FarPanel.target { p[it].enabled }), f.timeMs)
+            val panel = FarPanel.target { p[it].enabled }
+            val targets = if (systemPanel) listOf(panel, SystemPanelStandIn.target) else listOf(panel)
+            val result = pointer.update(if (state.farHit != null) null else handRay, pinching, targets, f.timeMs)
             far = result
             result.targets.firstOrNull()?.clicked?.let { p.getOrNull(it)?.onClick?.invoke() }
         }
@@ -225,7 +250,7 @@ fun FarPinchDemo(modifier: Modifier = Modifier, autoPlay: Boolean = true, script
         }
         Text(selected?.let { stringResource(R.string.far_selected, it) } ?: stringResource(R.string.far_none),
             style = XrType.Body, color = XrThemes.Additive.colors.textHi)
-        FarViewport(frame, menu, far, panelCommands, menuCommands, Modifier.fillMaxWidth().weight(1f)
+        FarViewport(frame, menu, far, panelCommands, menuCommands, systemPanel, Modifier.fillMaxWidth().weight(1f)
             .focusRequester(focus).focusable()
             .onKeyEvent { e ->
                 val handled = e.type == KeyEventType.KeyDown && SimKeyboard.handle(e.nativeKeyEvent.keyCode, source)
@@ -261,6 +286,7 @@ private fun FarViewport(
     far: FarPointerResult,
     panelCommands: List<XrCommand>,
     menuCommands: List<XrCommand>,
+    systemPanel: Boolean,
     modifier: Modifier,
 ) {
     val density = LocalDensity.current.density
@@ -283,6 +309,11 @@ private fun FarViewport(
             Placed(FarPanel.pose.position, FarPanel.MetresPerDp, FarPanel.WidthDp, FarPanel.HeightDp) {
                 FarPanelContent(panelCommands, visuals)
             }
+            if (systemPanel) {
+                val w = SystemPanelStandIn.WidthM / FarPanel.MetresPerDp
+                val h = SystemPanelStandIn.HeightM / FarPanel.MetresPerDp
+                Placed(SystemPanelStandIn.pose.position, FarPanel.MetresPerDp, w, h) { SystemPanelContent(w, h) }
+            }
             val pose = menu.pose
             if (menu.shown && pose != null) {
                 Placed(pose.position, FarMenuMetresPerDp, menu.widthDp, menu.heightDp) { HandMenu(menuCommands, menu.visuals) }
@@ -296,6 +327,14 @@ private fun FarViewport(
             if (shown != null) drawRay(shown, hitPoint, far.pinching, camera)
         }
         Text(caption, style = XrType.Meta, color = Color(0xFFE6FBFF), modifier = Modifier.align(Alignment.BottomCenter).padding(4.dp))
+    }
+}
+
+/** The system panel stand-in: a plain grey card with a label, nothing the toolkit can press. */
+@Composable
+private fun SystemPanelContent(widthDp: Float, heightDp: Float) {
+    Box(Modifier.size(widthDp.dp, heightDp.dp).background(Color(0xE0303438), RoundedCornerShape(16.dp)), contentAlignment = Alignment.BottomCenter) {
+        Text(stringResource(R.string.far_system_panel), style = XrType.Meta, color = Color(0xFFDDE3EA), modifier = Modifier.padding(10.dp))
     }
 }
 

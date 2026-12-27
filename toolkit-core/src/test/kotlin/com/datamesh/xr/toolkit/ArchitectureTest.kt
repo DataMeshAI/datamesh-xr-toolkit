@@ -57,6 +57,8 @@ class ArchitectureTest {
             "src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulation.kt",
             // Anchors through ARCore for Jetpack XR.
             "src/main/kotlin/com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors.kt",
+            // Maps a SceneCore input event's source to an input modality.
+            "src/main/kotlin/com/datamesh/xr/toolkit/solvers/InputSourceModality.kt",
         ),
         // XrCommand.icon is a Compose ImageVector.
         "toolkit-commands" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/commands/Commands.kt"),
