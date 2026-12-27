@@ -111,13 +111,17 @@ public partial class Demo : Node3D
         var farBack = XrPanel.Create(new Vector2(0.4f, 0.14f), 0.015f, XrStyle.Theme.Colors.Panel.ToGodot(), XrStyle.Theme.Colors.Edge.ToGodot());
         farBack.Position = new Vector3(0, 0, -0.003f);
         far.AddChild(farBack);
-        AddButton(far, "Far A", new Vector3(-0.09f, 0, 0), false).Size = new Vector2(0.16f, 0.08f);
-        AddButton(far, "Far B", new Vector3(0.09f, 0, 0), false).Size = new Vector2(0.16f, 0.08f);
+        foreach (var (text, x) in new[] { ("Far A", -0.09f), ("Far B", 0.09f) })
+        {
+            XrButton3D b = AddButton(far, text, new Vector3(x, 0, 0), false);
+            b.Size = new Vector2(0.16f, 0.08f);
+            b.TextHeightM = 0.03f;
+        }
         FarPointer = new XrFarPointer { Name = "FarPointer", Side = HandSide.Right };
         AddChild(FarPointer);
 
         Vector3 Btn(int i) => row.ToGlobal(Buttons[i].Position) + row.GlobalBasis.Z * 0.02f;
-        Vector3 rest = new(0.22f, -0.22f, -0.4f), leftRest = new(-0.22f, -0.1f, -0.42f), palm = new(-0.1f, -0.12f, -0.35f);
+        Vector3 rest = new(0.22f, -0.22f, -0.4f), leftRest = new(-0.22f, -0.1f, -0.42f), palm = new(-0.34f, -0.2f, -0.36f);
         System.Func<Vector3> At(Vector3 v) => () => v;
         // The menu's second button ("Next"), pushed in by `depth` metres (negative: in front of the face).
         System.Func<Vector3> MenuButton(float depth) => () => Menu.ToGlobal(Menu.Buttons[1].Position) - Menu.GlobalBasis.Z * depth;

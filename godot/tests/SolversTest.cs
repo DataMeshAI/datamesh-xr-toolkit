@@ -5,6 +5,7 @@
 using System.Threading.Tasks;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Nodes;
+using DataMesh.Xr.Solvers;
 using Godot;
 using Pose = DataMesh.Xr.Nodes.XrHandSim.HandPose;
 
@@ -12,7 +13,7 @@ namespace DataMesh.Xr.Demo.Tests;
 
 /// <summary>
 /// The solver nodes on the simulated head and hands (virtual 16 ms clock): follow rests ahead and below the gaze and
-/// catches up after a turn; a pinned near menu stays, unpinned it follows; the hand constraint holds content beside a
+/// catches up after a turn; a pinned near menu stays, unpinned it follows; a solver chain places content; the hand constraint holds content beside a
 /// raised palm and hides when the palm goes down.
 /// </summary>
 public partial class SolversTest : XrTest
@@ -54,6 +55,19 @@ public partial class SolversTest : XrTest
         Check("unpinned near menu follows again", near.GlobalPosition.DistanceTo(f) < 0.02f, near.GlobalPosition);
         sim.HeadTransform = Transform3D.Identity;
         await Frames(60);
+
+        // A solver chain: 0.8 m ahead of the head, facing the user; it moves with the head (smoothed once at the end).
+        var chained = new XrSolverChain { Chain = new SolverChain(new[] { PoseSteps.FixedDistance(0.8f), PoseSteps.FaceUser() }) };
+        AddChild(chained);
+        await Frames(30);
+        Vector3 cp = chained.GlobalPosition;
+        Check("chain places the content", Mathf.IsEqualApprox(cp.Length(), 0.8f, 0.02f) && chained.GlobalBasis.Z.Dot(-cp.Normalized()) > 0.95f, cp);
+        sim.HeadTransform = new Transform3D(Basis.Identity, new Vector3(0.3f, 0, 0));
+        await Frames(30);
+        Check("chain follows the head", chained.GlobalPosition.X > cp.X + 0.2f, chained.GlobalPosition);
+        sim.HeadTransform = Transform3D.Identity;
+        chained.Chain = null;
+        await Frames(2);
 
         // Hand constraint: beside the raised left palm (on the side toward the body's centre), hidden otherwise.
         var held = new XrHandConstraint { Side = HandSide.Left, SizeM = new Vector2(0.1f, 0.08f) };

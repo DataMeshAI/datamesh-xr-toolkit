@@ -19,19 +19,51 @@ Two layers, both C#:
   [conformance/](../conformance/README.md) against the Kotlin results (all subjects; none skipped).
 - **Nodes** (`Nodes/`): `XrHandSource` (OpenXR hand trackers to `HandsFrame`), `XrButton3D` / `XrButtonGroup`,
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
-  `XrHandSim`.
+  `XrHandSim`; since 0.2 also `XrHandMenu` (palm-up hand menu of `XrCommand`s, with per-device system-gesture
+  profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
+  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands).
+
+![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
+
+![Godot demo: the right hand's far ray presses a button on a panel a metre away](images/godot-far-ray.png)
+
+The screenshots come from the self-playing demo on the virtual clock: `godot/tests/screenshots.sh <godot binary>`
+renders them again (it needs a display).
 
 It builds on Godot's own OpenXR support (`XRHandTracker`, 26 joints in the same order as the toolkit's `HandJoint`).
 General pointers, pickup and locomotion are left to [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools);
 the nodes work alongside its `XROrigin3D` / `XRController3D` setup.
 
-Voice: Godot has no speech recognizer of its own. The core matches transcripts your app gets from an engine of its
-choice (`CommandMatcher`, the same rules as the Kotlin toolkit); it does not record audio. The core's solver chain has
+Voice: Godot has no speech recognizer of its own, and **speech recognition is out of scope for the plugin in 0.2**:
+it neither records audio nor ships a recognizer. The core matches transcripts your app gets from an engine of its
+choice (`CommandMatcher`, the same rules as the Kotlin toolkit). See [Plugging in a recognizer](#plugging-in-a-recognizer). The core's solver chain has
 no surface step (the Kotlin one hit-tests world anchors; in Godot use a physics ray cast in your own `PoseStep`).
 
 Allocation: the core's per-frame paths that return a value (pinch, tracking grace, hold, palm up, hand ray, stick,
 follow, hand constraint, solver chain) allocate nothing per frame; paths that return a result object (poke,
 poke-or-pinch, far pointer, hand menu) stay within the ceilings checked by `AllocationTest`.
+
+## Plugging in a recognizer
+
+`XrVoiceCommands` does everything after recognition: matching, running the command and the heard feedback on an
+`XrMessageBar`. Feed it final transcripts from whatever recognizer suits your app and devices:
+
+```csharp
+var voice = new XrVoiceCommands { Commands = commands, MessageBar = bar, HeardText = c => $"Heard: {c.Label}" };
+AddChild(voice);
+myRecognizer.FinalResult += text => voice.Submit(text);   // your recognizer's event, on the main thread
+```
+
+- **On Android XR devices**, wrap the platform's `SpeechRecognizer` in a Godot Android plugin (or reuse the Kotlin
+  toolkit's `toolkit-voice` engines inside one) and call `Submit` from its result signal. Ask for the
+  `RECORD_AUDIO` permission in the export preset and at run time.
+- **Offline or on other headsets**, an on-device model (for example a Vosk or Whisper binding for Godot) or a cloud
+  service works the same way: only final results go to `Submit`; partial results can be shown by your own UI.
+- **In the editor and on the desktop**, `TextInput = true` shows a text box at the bottom of the window whose lines
+  go to `Submit`, so voice flows can be tried and tested without a microphone. `XrHandSim` ignores the keyboard
+  while the box has the focus.
+- Call `Submit` on the main thread (use `CallDeferred` from a recognizer's worker thread). Recognisers that return
+  several alternatives: match each in order with `Matcher.Match` and submit the first that names a command.
 
 ## Simulated hands and replay
 
@@ -39,7 +71,8 @@ poke-or-pinch, far pointer, hand menu) stay within the ceilings checked by `Allo
 uses: code written against real hands runs unchanged in the editor, on the desktop and headless. It takes poses from
 code or the keyboard and replays recordings in the toolkit's [recording format](recording.md), either on the clock
 or frame by frame with the recorded times (the conformance rule). `FixedStepMs` gives a virtual clock for repeatable
-runs.
+runs. It also registers a `head` tracker when there is none (the palm-up gesture and the hand ray need a head pose),
+poses a palm-up hand (`HandPose.PalmUp`) and aims a hand's ray at a point (`AimAt`).
 
 ## Tests
 
@@ -51,12 +84,16 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 |---|---|
 | `test_button` | Poke click on release; pinch click; a pinch between neighbours presses one; aim grace and its expiry; disabled buttons; a short hold does nothing, a long one fires once while held and the release adds nothing; a button pinch never starts a stick |
 | `test_stick` | Axes while dragging; short loss keeps the stick, long loss releases it; a new stick needs the fingers to open; `Release()`; axes follow the stick's frame |
-| `test_replay` | A scripted click recorded, written as text, read back and replayed (frame by frame and timed) clicks on the same frame; the `poke-or-pinch` and `pinch-drag-stick` conformance cases replayed through the nodes give the Kotlin clicks, stick activity and axes |
+| `test_replay` | A scripted click recorded, written as text, read back and replayed (frame by frame and timed) clicks on the same frame; the `poke-or-pinch`, `pinch-drag-stick`, `hand-menu` and `far-pointer` conformance cases replayed through the nodes give the Kotlin clicks, stick activity and axes, menu visibility and side, and far pinches |
+| `test_hand_menu` | Palm up shows the menu beside the palm after the dwell, facing the eye; a poke clicks once and runs the command; a pinch at a menu button and a disabled button do nothing; it hides after the grace; the system-gesture profile limits it to the left hand, ignores a pinching palm, hides on a pinch and waits 500 ms; eight buttons at most; device families and their profiles |
+| `test_far_pointer` | Hover; pinch clicks once on release; a pinch held before reaching the button does nothing; leaving the button cancels; a far press never starts a stick; a group's bounds and a blocking panel stop the ray; a moving, rotated group still clicks; near input wins (a pinch at a button clicks once) |
+| `test_voice` | A transcript runs the matching command once and shows the app's heard text, which clears after the heard time; aliases; unmatched and disabled commands; the desktop text box submits through the same path; the simulated hands ignore the keyboard while it has the focus |
+| `test_solvers` | Follow rests ahead and below the gaze, stays inside the view cone and catches up after a turn; a pinned near menu stays, unpinned it follows; a solver chain places content and follows the head; the hand constraint holds content beside a raised palm (not the other one), hides when the palm goes down, follows a tracked hand without the palm-up rule |
 | `test_theme` | Additive for an additive display, Passthrough for alpha blend and opaque, Additive without XR; override; buttons paint with the theme in effect |
 | `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit; panel progress |
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
-| `test_sim` | The simulator registers and removes the trackers, poses them from code and the keyboard |
-| `test_demo` | The demo scene loads and its scripted hands press a button, use the stick and complete the hold |
+| `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
+| `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
 the official Godot 4.8-stable .NET Linux build, checks it against the release's `SHA512-SUMS.txt`, caches it and runs
@@ -69,6 +106,9 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Core logic and conformance cases (Kotlin results) | Verified: `dotnet test`, CI |
 | Nodes on simulated hands, headless (Linux CI, macOS) | Verified: `run.sh`, CI |
 | Desktop rendering of the demo (buttons, hold fill, stick, RTL and CJK labels) | Checked by eye on macOS (Movie Maker frames) |
+| Desktop rendering of the hand menu and far ray | Checked by eye on macOS (`screenshots.sh`) |
+| Hand menu, far ray and system gestures on a device | Pending: the per-device profiles are starting points |
+| Device-family detection (OpenXR runtime and system names) | Pending: the names each runtime reports are not checked yet |
 | Android XR export and hands on a device | Pending: no device run yet |
 | Meta Quest export and hands on a device | Pending |
 | Pico export and hands on a device | Pending |
@@ -91,7 +131,14 @@ no vendor loader is needed. The add-on does not bundle the vendors plugin.
 Notes:
 
 - **System gestures.** A pinch with the palm facing the user can open the system UI on all three. Place buttons and
-  sticks where the hand is palm down or sideways, and keep this in mind when tuning.
+  sticks where the hand is palm down or sideways, and keep this in mind when tuning. The hand menu's trigger (an
+  open palm toward the eye) is the first half of that gesture, so `XrHandMenu` picks a profile per device family
+  (`XrDevice.Family`, from the OpenXR runtime and system names and the device model; override with
+  `XrDevice.Override`): on Android XR, Meta Quest and Pico it raises the menu on the left hand only, ignores a
+  pinching palm (35 mm) and waits 500 ms before showing; elsewhere it keeps the shared defaults (both hands, no
+  suppression, 300 ms). These are starting points to tune on each device; see the
+  [add-on README](../godot/addons/datamesh_xr_toolkit/README.md#xrhandmenu). The far ray is hidden while the palm faces
+  the user or up, so the menu hand never points.
 - **Controllers.** Some headsets register themselves as a gamepad (XREAL devices show up in
   `Input.GetConnectedJoypads()` with "XREAL" in the name). When deciding whether a real controller is connected,
   skip such devices instead of counting joypads.
