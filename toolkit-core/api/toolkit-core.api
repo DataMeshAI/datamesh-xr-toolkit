@@ -279,6 +279,44 @@ public final class com/datamesh/xr/toolkit/input/HandRayConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/input/HandShape {
+	public static final field Companion Lcom/datamesh/xr/toolkit/input/HandShape$Companion;
+	public fun <init> ()V
+	public fun <init> (FFFFFF)V
+	public synthetic fun <init> (FFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun copy (FFFFFF)Lcom/datamesh/xr/toolkit/input/HandShape;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/HandShape;FFFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/HandShape;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()F
+	public final fun getLittle ()F
+	public final fun getMiddle ()F
+	public final fun getPinch ()F
+	public final fun getRing ()F
+	public final fun getThumb ()F
+	public fun hashCode ()I
+	public final fun lerp (Lcom/datamesh/xr/toolkit/input/HandShape;F)Lcom/datamesh/xr/toolkit/input/HandShape;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandShape$Companion {
+	public final fun getAIMING ()Lcom/datamesh/xr/toolkit/input/HandShape;
+	public final fun getOPEN ()Lcom/datamesh/xr/toolkit/input/HandShape;
+	public final fun getPINCHING ()Lcom/datamesh/xr/toolkit/input/HandShape;
+	public final fun getPOINTING ()Lcom/datamesh/xr/toolkit/input/HandShape;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandShapeModel {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/input/HandShapeModel;
+	public final fun joints (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandShape;)Ljava/util/Map;
+	public final fun local (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/input/HandShape;)Ljava/util/Map;
+}
+
 public final class com/datamesh/xr/toolkit/input/HandSide : java/lang/Enum {
 	public static final field LEFT Lcom/datamesh/xr/toolkit/input/HandSide;
 	public static final field RIGHT Lcom/datamesh/xr/toolkit/input/HandSide;

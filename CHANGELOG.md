@@ -73,10 +73,23 @@ Before 1.0, minor versions may contain breaking API changes.
   - A Solvers tab (appended last): constant view size, the directional arrow, surface magnetism and a dwell ring
     filling on real buttons until they select, on simulated heads, playing by itself. In Device mode a label snaps to
     the plane you look at, an arrow points back to it, and three buttons select by dwell.
+  - `HandShape` and `HandShapeModel`: per-finger curls and a pinch turned into the 26 joints of a plausible hand (the
+    simulator's hand model, now in core so release code can use it).
+- **toolkit-ui**
+  - Hand coach (`ui.coach`): `XrHandCoach`, an animated translucent hand looping palm up, pinch or poke with your hint
+    and an optional dismiss button; `HandCoachPolicy` and `HandCoachConfig` decide when it shows (first use, after
+    idle, never again after N dismissals). See docs/hand-coach.md.
+  - See-it-Say-it and the heard chip (`ui.feedback`): `XrSayIt` / `XrSayItHint` show your voice phrase above a
+    control hovered by poke or a far ray (a Boolean, or an `InteractionState` via `showsSayItHint`); `XrHeardChip` confirms a heard command and fades on `HeardChipTiming`. See docs/voice-feedback.md.
+- **sample**
+  - A Feedback tab (appended): the hand coach, See-it-Say-it hints and the heard chip, played on a loop by a simulated
+    hand and a scripted voice command.
 
 ### Changed
 
 - The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).
+- **toolkit-sim**
+  - `SimHandModel` and `FingerCurls` delegate to `HandShapeModel` in toolkit-core. Their API and output are unchanged.
 
 ## [0.1.1] - 2026-12-27
 

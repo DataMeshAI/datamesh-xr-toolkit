@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="tab_feedback">Feedback</string>
+    <string name="feedback_intro">Feedback for new users: a hand coach when no one has interacted yet or the hands have been away for a while, a \"Say\" hint above the button a fingertip hovers, and a chip confirming a voice command. It plays on its own.</string>
+    <string name="feedback_say">Say \"%1$s\"</string>
+    <string name="feedback_heard">Heard: %1$s</string>
+    <string name="feedback_coach">Point at a button and push it, or pinch from afar</string>
+    <string name="feedback_coach_dismiss">Got it</string>
+    <string name="feedback_ran">Ran: %1$s</string>
+    <string name="feedback_none">Nothing run yet</string>
+    <string name="feedback_caption">Simulated right hand over a panel 45 cm away</string>
+    <string name="feedback_auto_stop">Stop auto-play</string>
+    <string name="feedback_auto_start">Auto-play</string>
+</resources>
