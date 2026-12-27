@@ -6,6 +6,27 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Sample**
+  - Device mode: the Far pinch buttons' press and release sounds come from the target panel, and the Placement
+    confirm sound from the placed card, as SceneCore point sources (`SpatialSoundPlayer`). Where the session has no
+    spatial audio (or before the panel exists) they play through the plain `AudioTrackSoundPlayer`. Each sound is
+    logged under the tag `XrToolkitSound`.
+  - Own controls: saying or typing a control's name ("Desk", "Hall", "All off") runs it through `VoiceCommands`, and
+    `VoiceCommands.reportHeardTo` lights that control's heard state in the tab's `InteractionRegistry`.
+  - Replay: the bundled recording, read from the assets, and files loaded with the adb `replay:<file>` command are
+    replayed by a `RecordedHandSource` (was `SimulatedHandSource.play`). The shots are unchanged; a test replays the
+    file twice and checks that the frames and clicks are the same.
+  - The Manipulation and Placement demos step their scenes on `Dispatchers.Main`, like the simulator's ticker: real
+    time on a device, the looper's virtual time in the screenshot tests.
+- **Build**: the sample's unit tests run in one JVM instead of one per test class (`forkEvery = 1` is gone). Each
+  screenshot test tears down its activities (`ShotActivities`), and `ControlsShotTest` pauses the choreographer so the
+  indeterminate progress bar no longer keeps `idle()` drawing frames for minutes. The screenshots are pixel-identical
+  except for that bar (now drawn 300 ms into its sweep) in the three controls shots and `manipulation-near.png`, which
+  used to vary from run to run.
+- **README**: badges for the Maven Central version, CI status, licence and JitPack.
+
 ## [0.3.0] - 2026-12-27
 
 Placement and anchoring aligned with Jetpack XR (the toolkit decides where, Jetpack XR anchors and renders), eye gaze
