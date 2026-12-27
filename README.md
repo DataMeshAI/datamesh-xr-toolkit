@@ -104,7 +104,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), vector maths | Jetpack XR ARCore |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), head-gaze [dwell](docs/dwell.md), vector maths | Jetpack XR ARCore |
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |

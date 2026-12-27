@@ -1,7 +1,7 @@
 # toolkit-core
 
-Hand input and the vector maths everything else builds on. Package `com.datamesh.xr.toolkit.input` and
-`com.datamesh.xr.toolkit.math`.
+Hand input, the shared interaction state and the vector maths everything else builds on. Packages
+`com.datamesh.xr.toolkit.input`, `com.datamesh.xr.toolkit.interaction` and `com.datamesh.xr.toolkit.math`.
 
 ## Frames and conventions
 
@@ -58,6 +58,13 @@ val pointer = FarPointer()
 val result = pointer.update(frame.right, frame.head, listOf(FarTarget(panelPose, buttons, bounds)), frame.timeMs)
 result.clicked?.let { (target, button) -> run(target, button) }
 ```
+
+## Interaction state
+
+`InteractionState` is one state for every interactive control, whatever drives it (poke, hand ray, gaze dwell, voice,
+touch): who hovers and selects it, pressed, toggled, disabled, selectedness and proximity. It converts to and from
+`PressVisual` without loss. `InteractionRegistry` merges what several sources report about an app's own controls. See
+[interaction-state.md](interaction-state.md).
 
 ## Maths
 

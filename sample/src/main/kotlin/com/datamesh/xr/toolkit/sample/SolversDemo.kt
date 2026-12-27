@@ -46,6 +46,7 @@ import com.datamesh.xr.toolkit.input.HeadGazeDwell
 import com.datamesh.xr.toolkit.input.PokeButton
 import com.datamesh.xr.toolkit.input.PressVisual
 import com.datamesh.xr.toolkit.input.RectM
+import com.datamesh.xr.toolkit.interaction.toInteractionStates
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
@@ -265,7 +266,8 @@ fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: B
 /** The dwell panel: three real buttons drawn from the dwell result, a ring on the one looked at, and the gaze dot. */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.DwellPanelView(commands: List<XrCommand>, dwell: DwellResult, gazeX: Float) {
-    val visuals = dwell.targets.firstOrNull()?.visuals.orEmpty()
+    // Through the shared interaction state (the GAZE_DWELL source) and back to what the buttons draw.
+    val visuals = dwell.toInteractionStates().firstOrNull().orEmpty().map { it.toPressVisual() }
     XrThemeProvider(XrThemes.Mrtk3Style) {
         Box(Modifier.align(Alignment.Center)) {
             commands.forEachIndexed { i, c ->

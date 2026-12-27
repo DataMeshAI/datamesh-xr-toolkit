@@ -49,6 +49,19 @@ if (result.dwelling == 0 to i) XrDwellRing(result.progress)
 The defaults are starting points to tune on a device. Dwell selects whatever is looked at long enough, so keep it for
 targets where an accidental selection is harmless or can be undone, or ask for a confirmation.
 
+## As an interaction state source
+
+Dwell is the `GAZE_DWELL` source of the shared [interaction state](interaction-state.md):
+`DwellResult.toInteractionStates()` gives, per target and button, the button looked at as hovered by
+`GazeDwellInteractor` with proximity 1 and `selectedness` = dwell progress, and also selected on the update that
+selects it. Dwell never latches a press. `DwellTimer.State.toInteractionState()` does the same for your own keys. Report
+it to an `InteractionRegistry` like any other source:
+
+```kotlin
+val states = dwell.update(frame.head, targets, frame.timeMs).toInteractionStates()
+registry.report(GazeDwellInteractor, buttonKeys.zip(states[0]).toMap())
+```
+
 ## XrDwellRing
 
 `XrDwellRing(progress)` draws an accent arc filling clockwise from the top over a faint track; nothing at 0. Draw it
