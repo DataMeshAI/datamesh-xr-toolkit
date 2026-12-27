@@ -9,6 +9,11 @@ plugins {
     alias(libs.plugins.maven.publish)
 }
 
+// List, PressVisual and XrCommand parameters compare by equals: a new but equal list skips (docs/performance.md).
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 android {
     namespace = "com.datamesh.xr.toolkit.ui"
     buildFeatures { compose = true }

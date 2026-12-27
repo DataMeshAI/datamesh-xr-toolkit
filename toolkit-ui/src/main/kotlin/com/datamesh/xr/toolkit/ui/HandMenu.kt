@@ -41,11 +41,10 @@ public fun HandMenu(commands: List<XrCommand>, visuals: List<PressVisual>, modif
 }
 
 /**
- * [HandMenu] with its visuals read from [visuals] when it draws. A `List` is not a stable type for Compose, so the
- * list form recomposes whenever it is handed a new list, even an equal one, and `HandMenuEngine` returns a new list on
- * every frame. Keep the visuals in a state instead (for example `remember { mutableStateOf(emptyList<PressVisual>()) }`,
- * set from each engine update): setting an equal list is no change, so the menu skips when its caller recomposes and
- * redraws only when the visuals really change.
+ * [HandMenu] with its visuals read from [visuals] when it draws. The list form already skips when it is handed a new
+ * but equal visuals list (as `HandMenuEngine` returns on every frame): toolkit-ui compares `List<PressVisual>` with
+ * equals. Keeping the visuals in a state (for example `remember { mutableStateOf(emptyList<PressVisual>()) }`, set from
+ * each engine update) also moves the read into the menu, so its caller need not recompose when only the visuals change.
  */
 @Composable
 public fun HandMenu(commands: List<XrCommand>, visuals: State<List<PressVisual>>, modifier: Modifier = Modifier) {

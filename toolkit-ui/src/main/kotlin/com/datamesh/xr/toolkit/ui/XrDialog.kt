@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 
@@ -49,6 +50,25 @@ public fun XrDialog(
             }
         }
     }
+}
+
+/**
+ * [XrDialog] driven by an [InteractionState] per action: [state] gives the state of the action at an index (for example
+ * `{ i -> registry.state(keys[i]) }`), and is asked only for the (up to three) actions drawn. Each button draws its
+ * state as [PressableButton] does: a disabled state disables the action, a heard state shows the heard ring, and hover
+ * and press glow as in the [PressVisual] form.
+ */
+@Composable
+public fun XrDialog(
+    title: String,
+    body: String,
+    actions: List<XrCommand>,
+    state: (index: Int) -> InteractionState,
+    modifier: Modifier = Modifier,
+) {
+    val shown = actions.take(3)
+    val states = shown.indices.map(state)
+    XrDialog(title, body, shown.withStates(states), modifier, states.map { it.toPressVisual() })
 }
 
 /** The dialog's width, dp. */

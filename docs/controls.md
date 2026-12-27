@@ -24,7 +24,7 @@ The same states in the high-contrast and passthrough presets, over grey: [contro
 | `XrToggleButton(label, checked, onCheckedChange, icon, enabled, visual, size)` | The pressable button's square face that stays lit while checked | Switch role, on or off |
 | `XrCheckbox(label, checked, onCheckedChange, enabled, visual)` | A 22 dp box beside the label; the whole row toggles | Checkbox role, checked or not |
 | `XrSwitch(label, checked, onCheckedChange, enabled, visual)` | Label, then a 44 x 26 dp track; give it a width to push the track right | Switch role, on or off |
-| `XrSlider(label, value, onValueChange, valueRange, steps, enabled, valueText, visual, onValueChangeFinished, trackModifier)` | Label and value text above a 48 dp track. `steps` is the number of stops between the ends (0: continuous), as in Compose | Range info, `setProgress`; `valueText` as state |
+| `XrSlider(label, value, onValueChange, valueRange, steps, enabled, valueText, visual, onValueChangeFinished, trackModifier)` | Label and value text above a 48 dp track. `steps` is the number of stops between the ends (0: continuous), as in Compose. With keyboard or D-pad focus, left and right move it one stop (5 % of the range when continuous) | Range info, `setProgress`; `valueText` as state |
 | `XrList(state) { items(...) { XrListItem(...) } }` | A `LazyColumn` on the panel surface with a scroll indicator; give it a height | Scrolls with the usual gestures |
 | `XrListItem(label, onClick, supporting, icon, selected, enabled, visual)` | One row, at least 56 dp tall; selected rows get an accent bar | Button role, selected state |
 
@@ -88,6 +88,13 @@ volume = XrSliderMath.valueAt(xDp, track.left + inset, track.right - inset, 0f..
 
 `XrSliderMath` works in any unit (dp or metres); `snap`, `fractionOf` and `stepBy` are there too. The slider's own touch
 handling uses the same functions, so touch, poke and voice agree.
+
+With a keyboard, D-pad or touchpad the slider is a focus target (not while disabled, and never in touch mode, as for
+the other controls): focus draws the thumb's full glow and an accent outline around the track. Left and right move the
+value one stop, or 5 % of the range when the slider is continuous (a D-pad is coarse), and `onValueChangeFinished` runs
+when the key is released. The track runs left to right in every layout direction, so the keys do too. Up and down are
+left to the screen, so focus moves on to the controls above and below. `SliderFocusTest` in toolkit-ui drives it with
+key input; the sample's `SliderFocusShotTest` renders `slider-focused.png`.
 
 ### One input path per control
 

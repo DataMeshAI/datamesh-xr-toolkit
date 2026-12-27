@@ -43,11 +43,12 @@ import org.robolectric.shadows.ShadowChoreographer
 /**
  * `focus-list-<preset>.png`: an [XrFocusList] of four commands (one disabled) in each preset, the second focused by
  * `initialFocus` (the list takes focus on its own, in touch mode too). `focus-list-demo.png`: [FocusListDemo] 3.5 s
- * into its script, after it moved down twice and ran the third command once.
+ * into its script, after it moved down twice and ran the third command once (the row of step commands above has no
+ * focus). `focus-row-demo.png`: 11.5 s in, after focus moved up to the row and ran its third command.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w600dp-h500dp-hdpi")
+@Config(sdk = [35], qualifiers = "w600dp-h640dp-hdpi")
 class FocusListShotTest {
     @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
@@ -83,7 +84,7 @@ class FocusListShotTest {
         ShadowChoreographer.setPaused(true)
         val runs = mutableListOf<String>()
         val activity = activities.launch()
-        activity.setContent { Box(Modifier.size(600.dp, 500.dp).background(Color.Black)) { FocusListDemo(onRun = { runs += it }) } }
+        activity.setContent { Box(Modifier.size(600.dp, 640.dp).background(Color.Black)) { FocusListDemo(onRun = { runs += it }) } }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()
         var t = 0L
@@ -92,8 +93,12 @@ class FocusListShotTest {
         runTo(3_500)
         assertEquals(listOf("Edit"), runs)
         File(dir, "focus-list-demo.png").outputStream().use { draw(root).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        runTo(8_500)
-        assertEquals("one confirm per loop", listOf("Edit"), runs)
+        // Up past the list's start moved focus to the row; there, right twice and confirm ran its third command.
+        runTo(11_500)
+        assertEquals(listOf("Edit", "Next step"), runs)
+        File(dir, "focus-row-demo.png").outputStream().use { draw(root).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        runTo(17_500)
+        assertEquals("one confirm of each per loop", listOf("Edit", "Next step", "Edit"), runs)
         ShadowChoreographer.setPaused(false)
     }
 

@@ -16,6 +16,32 @@ Before 1.0, minor versions may contain breaking API changes.
   API: every type, member and `com.datamesh.xr` import must be in the `api/` dumps (or the Godot plugin's C#
   sources), every module named must exist, and the stated toolkit version must equal `VERSION_NAME`. CI runs it, with
   its self-test, next to the link and snippet checks.
+- **toolkit-ui**
+  - `XrFocusRow(commands, modifier, initialFocus, requestFocus)` and a slot overload: the horizontal `XrFocusList`, a
+    row of equal-width commands for a touchpad or D-pad. Same rules as the list (one focus target, a remembered
+    index, disabled commands skipped, the confirm key runs once per press, the ends left to the screen) with left and
+    right (mirrored right-to-left); up and down are left to the screen. `requestFocus = false` leaves the first focus
+    to another control; the slot runs in a `RowScope`, so items can take `Modifier.weight`. See
+    [focus row](docs/commands.md#focus-row).
+  - `XrDialog(title, body, actions, state: (index) -> InteractionState, modifier)`: the dialog driven by an
+    `InteractionState` per action, as `HandMenu(commands, state)`: a disabled state disables the action, a heard state
+    shows the heard ring. See [interaction state](docs/interaction-state.md#components-that-take-a-state-toolkit-ui).
+- **Sample**: the Focus list tab adds a focus row of step commands above the list (with `requestFocus = false`); the
+  scripted D-pad moves up from the list onto the row, along it, runs a command and comes back. Screenshots
+  `focus-row-<preset>.png`, `focus-row-demo.png` and `slider-focused.png`.
+
+### Changed
+
+- **toolkit-ui**: behaviour change: `XrSlider` is now in the keyboard, D-pad and touchpad focus order (not when
+  disabled, never in touch mode), drawn with the focus look. Left and right move the value one stop, or 5 % of the
+  range when continuous, and call `onValueChangeFinished` on key up; up and down are left to the screen. A screen that
+  moved focus past a slider with the D-pad now stops on it.
+- **toolkit-ui**: a Compose compiler stability configuration (`toolkit-ui/compose-stability.conf`) declares
+  `kotlin.collections.List`, `PressVisual` and `XrCommand` stable, so components compare such parameters with `equals`:
+  `HandMenu(commands, visuals)` handed a new but equal visuals list on every frame (as `HandMenuEngine` returns) no
+  longer recomposes (120 of 120 frames before, 0 now). The same holds for every `List` parameter with stable elements.
+  No signature changes; the drawing is the same. Commands rebuilt with new `onClick` lambdas still recompose, and a
+  list changed in place still does not (pass a new list).
 
 ## [0.5.0] - 2026-12-27
 

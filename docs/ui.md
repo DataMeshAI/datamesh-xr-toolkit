@@ -28,17 +28,18 @@ components.
 | Composable | Notes |
 |---|---|
 | `PressableButton(command, visual, modifier, size)` | `visual: PressVisual` comes from `PokeStateMachine` / `HandMenuEngine`. The system pointer (gaze and pinch, touch) also presses it |
-| `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn. Given a new list on every frame (equal or not), it recomposes on every frame; `HandMenu(commands, visuals: State<List<PressVisual>>)` with a `mutableStateOf` set from each engine update recomposes only when the visuals change ([performance](performance.md#recompositions)) |
+| `HandMenu(commands, visuals)` | Sized exactly `HandMenuLayout.width/height`, so the poke hit test matches what is drawn. A new but equal `visuals` or `commands` list skips recomposition (toolkit-ui declares `List`, `PressVisual` and `XrCommand` stable); commands rebuilt with new `onClick` lambdas still recompose. `HandMenu(commands, visuals: State<List<PressVisual>>)` also keeps the caller from recomposing when only the visuals change ([performance](performance.md#recompositions)) |
 | `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, a 48 dp target in the top-right corner, inside the panel; the grab bar grows from `GrabBarDp` to `PinGrabBarDp` to make room; your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 
-Each of these (except the dialog) also has an `InteractionState` overload that draws the same; see
+Each of these also has an `InteractionState` overload that draws the same; see
 [interaction-state.md](interaction-state.md#components-that-take-a-state-toolkit-ui).
 | `XrSlate(title) { ... }` | A card with an optional title bar |
 | `XrTooltip(text, connectorDp)` | A label with an optional connector line |
 | `XrPageDots(page, count, stateDescription)` | A page indicator; `stateDescription` ("Page 2 of 5") is what TalkBack reads |
 | `CommandDock(commands, cardWidth)` | The fixed dock presenter, in the current theme (the Additive look by default) |
 | `XrFocusList(commands, modifier, initialFocus)` / `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` | The focus-list presenter: a vertical list that takes focus on its own; D-pad up and down move, Enter or the D-pad centre runs. The slot form draws the items yourself; see [commands](commands.md#focus-list) |
+| `XrFocusRow(commands, modifier, initialFocus, requestFocus)` / `XrFocusRow(...) { command, focused, modifier -> }` | The focus list as a row of equal-width commands: D-pad left and right move, up and down are left to the screen. `requestFocus = false` leaves the first focus to another control; the slot runs in a `RowScope`. See [commands](commands.md#focus-row) |
 | `Modifier.xrGlass(fill, shape, colors, edgeWidth)` / `Modifier.glass(color)` | The luminous-edge surface |
 | `Modifier.xrScrim(colors)` | The theme's caption scrim behind text with no plate under it (Passthrough only; a no-op elsewhere), see [themes](themes.md) |
 | `Modifier.xrMinTargetSize()` / `XrTargetSize.Minimum` | Keeps an interactive element at least 48 dp in both directions |

@@ -238,6 +238,12 @@ public final class com/datamesh/xr/toolkit/ui/ComposableSingletons$FocusListKt {
 	public final fun getLambda$1201427718$toolkit_ui ()Lkotlin/jvm/functions/Function5;
 }
 
+public final class com/datamesh/xr/toolkit/ui/ComposableSingletons$FocusRowKt {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/ui/ComposableSingletons$FocusRowKt;
+	public fun <init> ()V
+	public final fun getLambda$-1872791173$toolkit_ui ()Lkotlin/jvm/functions/Function6;
+}
+
 public final class com/datamesh/xr/toolkit/ui/ControlCommandsKt {
 	public static final fun listItemCommands (Ljava/util/List;Lkotlin/jvm/functions/Function1;Z)Ljava/util/List;
 	public static synthetic fun listItemCommands$default (Ljava/util/List;Lkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Ljava/util/List;
@@ -336,6 +342,11 @@ public final class com/datamesh/xr/toolkit/ui/FocusListKt {
 	public static final fun XrFocusList (Ljava/util/List;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/FocusRowKt {
+	public static final fun XrFocusRow (Ljava/util/List;Landroidx/compose/ui/Modifier;IZLandroidx/compose/runtime/Composer;II)V
+	public static final fun XrFocusRow (Ljava/util/List;Landroidx/compose/ui/Modifier;IZLkotlin/jvm/functions/Function6;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
 	public static final fun xrGlass-M0xzIa8 (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;F)Landroidx/compose/ui/Modifier;
 	public static synthetic fun xrGlass-M0xzIa8$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
@@ -384,6 +395,7 @@ public final class com/datamesh/xr/toolkit/ui/XrAppBarLayout {
 public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final field DialogWidthDp F
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrDirectionalArrowKt {
