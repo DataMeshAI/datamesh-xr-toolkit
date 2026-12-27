@@ -76,7 +76,15 @@ public static class XrText
             "zh_TW" => ("Hant", "\u4E2D", 3),
             _ => ("Hans", "\u4E2D", 2),
         };
-        foreach (string path in OS.GetSystemFontPathForText("sans-serif", sample, variant, script))
+        // The system's pick for the text first; if the engine cannot read that file (some desktop systems ship their
+        // CJK UI font in a newer format), common CJK families by name.
+        var paths = new List<string>(OS.GetSystemFontPathForText("sans-serif", sample, variant, script));
+        foreach (string family in Families(variant))
+        {
+            string path = OS.GetSystemFontPath(family);
+            if (path != "" && !paths.Contains(path)) paths.Add(path);
+        }
+        foreach (string path in paths)
         {
             byte[] data = FileAccess.GetFileAsBytes(path);
             if (data.Length == 0) continue;
@@ -94,7 +102,15 @@ public static class XrText
         return found;
     }
 
-    private static string Language(string locale)
+    private static string[] Families(string variant) => variant switch
+    {
+        "ja" => new[] { "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic" },
+        "ko" => new[] { "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic" },
+        "zh_TW" => new[] { "Noto Sans CJK TC", "Heiti TC", "Microsoft JhengHei" },
+        _ => new[] { "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", "Microsoft YaHei" },
+    };
+
+        private static string Language(string locale)
     {
         int cut = locale.IndexOfAny(new[] { '_', '-' });
         return (cut < 0 ? locale : locale[..cut]).ToLowerInvariant();

@@ -58,7 +58,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 |---|---|
 | Core logic and conformance cases (Kotlin results) | Verified: `dotnet test`, CI |
 | Nodes on simulated hands, headless (Linux CI, macOS) | Verified: `run.sh`, CI |
-| Desktop rendering of the demo | Checked by eye on macOS |
+| Desktop rendering of the demo (buttons, hold fill, stick, RTL and CJK labels) | Checked by eye on macOS (Movie Maker frames) |
 | Android XR export and hands on a device | Pending: no device run yet |
 | Meta Quest export and hands on a device | Pending |
 | Pico export and hands on a device | Pending |
@@ -91,8 +91,8 @@ Notes:
 - **Render size.** Raising `RenderTargetSizeMultiplier` sharpens text but costs GPU time quickly; compare the same
   view back and forth and keep a margin under the frame budget.
 - **CJK text.** Call `XrText.UseCjkFallback()` at start-up and after a locale change, so Chinese, Japanese and Korean
-  text next to Latin punctuation does not render as boxes. On Android the system's Noto CJK collection is used. Some
-  recent macOS versions ship their CJK system font in a format Godot cannot read; there the demo's CJK label shows
-  boxes on the desktop, which does not affect devices.
+  text next to Latin punctuation does not render as boxes. On Android the system's Noto CJK collection is used. When
+  the engine cannot read the system's pick (some recent macOS versions ship their CJK UI font in a newer format), it
+  tries common CJK families by name. Whether a device needs the fallback is still to be checked on each device.
 - **Thresholds.** The defaults (pinch 20 mm on and 35 mm off, poke travel 12 mm, aim margin 20 mm, stick travel
   60 mm) are shared starting points. Recordings from each device kept apart will be used to tune per-device values.
