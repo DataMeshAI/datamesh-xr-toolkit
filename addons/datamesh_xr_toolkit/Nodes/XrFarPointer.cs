@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
+using DataMesh.Xr.Interaction;
 using DataMesh.Xr.Themes;
 using Godot;
 
@@ -16,17 +17,20 @@ namespace DataMesh.Xr.Nodes;
 /// buttons of every <see cref="XrButtonGroup"/> from a distance with a pinch, using the core's
 /// <see cref="FarPointer"/>. The ray hovers a button; a pinch that starts on it presses it; releasing the pinch on it
 /// clicks it once. The nearest hit wins, and a group's <see cref="XrButtonGroup.Bounds"/>, a panel with
-/// <see cref="XrPanel.BlocksFarRay"/> or a shown <see cref="XrHandMenu"/> stops the ray, so targets behind them are not
+/// <see cref="XrPanel.BlocksFarRay"/>, a shown <see cref="XrHandMenu"/> or an object with an
+/// <see cref="XrObjectManipulator"/> stops the ray, so targets behind them are not
 /// reached. Near input wins: while the hand's fingertip or pinch point is over a panel and within
 /// <see cref="NearWinsWithinM"/> of its face, the ray is off and poke or pinch-at-button acts instead.
 /// </summary>
 /// <remarks>
 /// Use one per hand. The ray is hidden while the palm faces the user or up (so the hand-menu hand does not point).
-/// The node draws in world space; its own transform is not used.
+/// The node draws in world space; its own transform is not used. With an <see cref="Arbiter"/> it shares the hand with
+/// other engines by priority and distance; it reports <see cref="InputModality.HandRaycast"/> to
+/// <see cref="XrInputModality"/> while its ray is on a target.
 /// </remarks>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
-public partial class XrFarPointer : Node3D
+public partial class XrFarPointer : Node3D, IXrArbitrated
 {
     private static readonly IReadOnlyList<FarTarget> NoTargets = Array.Empty<FarTarget>();
     private static readonly IReadOnlyList<PokeButton> NoButtons = Array.Empty<PokeButton>();
@@ -37,6 +41,9 @@ public partial class XrFarPointer : Node3D
     private FarPointerConfig config = new();
     private MeshInstance3D? beam, cursor;
     private StandardMaterial3D? material;
+    private InputArbiter? arbiter;
+    private readonly PinchRecognizer wholePinch = new();
+    private bool lastPressing;
 
     /// <summary>Creates the pointer; it updates before button groups so they can draw its result in the same frame.</summary>
     public XrFarPointer() => ProcessPriority = -20;
@@ -67,6 +74,26 @@ public partial class XrFarPointer : Node3D
         }
     }
 
+    /// <summary>
+    /// An app-level owner of the hands shared with other engines (other nodes with an <c>Arbiter</c>, or your own
+    /// code), or null (the default) for the behaviour without one. When set, the pointer claims its hand while its ray
+    /// is on a button group (distance: the hit's), engaged while it presses or while the hand it owns pinches, and
+    /// releases it otherwise; a hand another owner has is treated as lost. See <see cref="InputArbiter"/>.
+    /// </summary>
+    public InputArbiter? Arbiter
+    {
+        get => arbiter;
+        set
+        {
+            if (value == arbiter) return;
+            arbiter?.Release(Side, this);
+            arbiter = value;
+        }
+    }
+
+    /// <summary>The priority of this pointer's claims on <see cref="Arbiter"/> (higher wins). Default 0.</summary>
+    [Export] public int ArbiterPriority { get; set; }
+
     /// <summary>The result of the last update, or null before the first one.</summary>
     public FarPointerResult? Result { get; private set; }
 
@@ -92,8 +119,12 @@ public partial class XrFarPointer : Node3D
     }
 
     /// <inheritdoc />
+    public override void _EnterTree() => XrArbitration.Join(this);
+
+    /// <inheritdoc />
     public override void _ExitTree()
     {
+        XrArbitration.Leave(this, arbiter);
         pointer.Reset();
         Result = null;
     }
@@ -101,9 +132,9 @@ public partial class XrFarPointer : Node3D
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        HandsFrame hands = XrHandSource.Shared;
-        HandFrame? hand = hands.Hand(Side);
         CollectTargets();
+        HandsFrame hands = XrArbitration.FrameFor(this, XrHandSource.Shared);
+        HandFrame? hand = hands.Hand(Side);
         NearActive = NearAny(hand);
         FarPointerResult r = pointer.Update(hand, hands.Head, NearActive ? NoTargets : targets, hands.TimeMs);
         Result = r;
@@ -122,10 +153,32 @@ public partial class XrFarPointer : Node3D
         }
         // A pinch that pressed a button is not also a stick.
         if (pressing) XrHandClaims.Claim(Side);
+        lastPressing = pressing;
+        if (!NearActive && HitGroup != null) XrInputModality.ReportHand(Side, InputModality.HandRaycast);
         Draw(r, pressing);
     }
 
-    private void CollectTargets()
+    void IXrArbitrated.ArbiterTurn(InputArbiter a, HandsFrame hands)
+    {
+        HandFrame? hand = hands.Hand(Side);
+        bool pinching = wholePinch.Update(hand);
+        bool engaged = lastPressing || (pinching && Equals(a.Owner(Side), this));
+        float? distance = null;
+        if (!NearAny(hand) && HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 ray
+            && FarPointer.HitTest(ray, targets, config.MaxDistanceM) is FarHit hit && owners[hit.Target] != null)
+            distance = hit.DistanceM;
+        if (distance != null || engaged) a.Claim(Side, this, ArbiterPriority, distance ?? 0f, engaged);
+        else a.Release(Side, this);
+    }
+
+    private void CollectTargets() => CollectTargets(targets, owners, Result?.Ray, null);
+
+    /// <summary>
+    /// Every far target in the tree: visible button groups first (in <paramref name="owners"/>), then blocking panels,
+    /// shown hand menus and manipulated objects other than <paramref name="exclude"/>, as a face where
+    /// <paramref name="ray"/> enters them or a target nothing hits (with a null owner).
+    /// </summary>
+    internal static void CollectTargets(List<FarTarget> targets, List<XrButtonGroup?> owners, Ray3? ray, XrObjectManipulator? exclude)
     {
         targets.Clear();
         owners.Clear();
@@ -149,6 +202,14 @@ public partial class XrFarPointer : Node3D
         {
             if (m.BlockingBounds is not RectM bounds) continue;
             targets.Add(new FarTarget(m.GlobalTransform.ToXr(), NoButtons, bounds));
+            owners.Add(null);
+        }
+        // Manipulated objects stop the ray too (tested on the last known ray: a box is no flat target). One entry each,
+        // hit or not, so the list keeps its length while a ray grazes an object.
+        foreach (XrObjectManipulator o in XrObjectManipulator.All)
+        {
+            if (o == exclude) continue;
+            targets.Add(o.FarBlocker(ray));
             owners.Add(null);
         }
     }

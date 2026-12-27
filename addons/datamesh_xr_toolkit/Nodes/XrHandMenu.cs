@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using DataMesh.Xr.Commands;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
+using DataMesh.Xr.Interaction;
 using DataMesh.Xr.Solvers;
 using DataMesh.Xr.Themes;
 using Godot;
@@ -32,10 +33,15 @@ namespace DataMesh.Xr.Nodes;
 /// leave them alone (a shown menu stops far rays). Turn on <see cref="FarSelect"/> to select them with the other
 /// hand's ray and pinch instead.
 /// </para>
+/// <para>
+/// With an <see cref="Arbiter"/> the menu claims the selecting hand (the one that does not hold the menu) while it is
+/// over the menu, and keeps it while it presses a button; the hand that holds the menu is not claimed. Buttons it
+/// pokes report <see cref="InputModality.HandPoke"/> to <see cref="XrInputModality"/>.
+/// </para>
 /// </remarks>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
-public partial class XrHandMenu : Node3D
+public partial class XrHandMenu : Node3D, IXrArbitrated
 {
     /// <summary>Emitted when the menu appears.</summary>
     [Signal] public delegate void ShownEventHandler();
@@ -63,6 +69,9 @@ public partial class XrHandMenu : Node3D
     private XrDeviceFamily? profileFamily;
     private bool farSelect, built, shown;
     private XrPanel? back;
+    private InputArbiter? arbiter;
+    private bool lastPressing;
+    private FarTarget[]? menuTarget;
 
     /// <summary>Creates the menu; it updates with button groups, before sticks, so a poke can claim the hand.</summary>
     public XrHandMenu()
@@ -131,6 +140,28 @@ public partial class XrHandMenu : Node3D
     /// </summary>
     [Export] public bool FarSelect { get => farSelect; set { farSelect = value; Rebuild(); } }
 
+    /// <summary>
+    /// An app-level owner of the hands shared with other engines, or null (the default) for the behaviour without one.
+    /// When set, the menu claims the selecting hand while the menu is up and that hand's fingertip is over it (within
+    /// the poke's near distance; with <see cref="FarSelect"/>, also while that hand's ray is on it), engaged while it
+    /// presses a button, and releases it otherwise; a hand another owner has is treated as lost. See
+    /// <see cref="InputArbiter"/>.
+    /// </summary>
+    public InputArbiter? Arbiter
+    {
+        get => arbiter;
+        set
+        {
+            if (value == arbiter) return;
+            arbiter?.Release(HandSide.Left, this);
+            arbiter?.Release(HandSide.Right, this);
+            arbiter = value;
+        }
+    }
+
+    /// <summary>The priority of the menu's claims on <see cref="Arbiter"/> (higher wins). Default 10: UI in front of content.</summary>
+    [Export] public int ArbiterPriority { get; set; } = 10;
+
     /// <summary>What the engine reported in the last update, or null before the first one.</summary>
     public HandMenuEngine.HandMenuState? State { get; private set; }
 
@@ -158,12 +189,17 @@ public partial class XrHandMenu : Node3D
     }
 
     /// <inheritdoc />
-    public override void _EnterTree() => All.Add(this);
+    public override void _EnterTree()
+    {
+        All.Add(this);
+        XrArbitration.Join(this);
+    }
 
     /// <inheritdoc />
     public override void _ExitTree()
     {
         All.Remove(this);
+        XrArbitration.Leave(this, arbiter);
         engine.Reset();
         shown = false;
     }
@@ -184,7 +220,7 @@ public partial class XrHandMenu : Node3D
             profileFamily = family;
             Apply(XrHandMenuProfile.For(family));
         }
-        HandsFrame hands = XrHandSource.Shared;
+        HandsFrame hands = XrArbitration.FrameFor(this, XrHandSource.Shared);
         HandMenuEngine.HandMenuState s = engine.Update(hands, buttons.Count, enabledAt, MetresPerDp);
         State = s;
         if (s.Shown != shown)
@@ -203,17 +239,52 @@ public partial class XrHandMenu : Node3D
         }
         HandSide poking = s.Side == HandSide.Left ? HandSide.Right : HandSide.Left;
         IReadOnlyList<PressVisual> visuals = s.Visuals;
-        bool pressing = false;
+        bool pressing = false, hovering = false;
         for (int i = 0; i < buttons.Count; i++)
         {
             PressVisual v = i < visuals.Count ? visuals[i] : PressVisual.Idle;
             bool down = v.Phase == PressPhase.Pressed;
             pressing |= down;
+            hovering |= v.Phase != PressPhase.Idle;
             bool clicked = s.Clicked == i;
             buttons[i].Apply(v, down, clicked, poking, hands.TimeMs);
             if (clicked && buttons[i].Command is { } c) EmitSignal(SignalName.CommandClicked, c.Id);
         }
         if (pressing) XrHandClaims.Claim(poking);
+        lastPressing = pressing;
+        if (shown && hovering) XrInputModality.ReportHand(poking, InputModality.HandPoke);
+    }
+
+    void IXrArbitrated.ArbiterTurn(InputArbiter a, HandsFrame hands)
+    {
+        if (!shown || State?.Side is not HandSide menuSide || BlockingBounds is not RectM bounds)
+        {
+            a.Release(HandSide.Left, this);
+            a.Release(HandSide.Right, this);
+            return;
+        }
+        HandSide selecting = menuSide == HandSide.Left ? HandSide.Right : HandSide.Left;
+        a.Release(menuSide, this);
+        HandFrame? hand = hands.Hand(selecting);
+        Pose3 pose = GlobalTransform.ToXr();
+        float? distance = null;
+        if (hand is { Tracked: true } && hand[HandJoint.IndexTip] is Pose3 tip)
+        {
+            Vec3 local = pose.InverseTransformPoint(tip.Position);
+            const float edge = 0.01f;
+            if (Math.Abs(local.Z) <= poke.NearDistanceM && local.X >= bounds.Left - edge && local.X <= bounds.Right + edge
+                && local.Y >= bounds.Bottom - edge && local.Y <= bounds.Top + edge)
+                distance = Math.Abs(local.Z);
+        }
+        if (distance == null && farSelect && HandRay.Compute(hand, hands.Head) is Ray3 ray)
+        {
+            menuTarget ??= new FarTarget[1];
+            if (menuTarget[0] == null || menuTarget[0].Pose != pose || menuTarget[0].Bounds != bounds)
+                menuTarget[0] = new FarTarget(pose, Array.Empty<PokeButton>(), bounds);
+            if (FarPointer.HitTest(ray, menuTarget) is FarHit hit) distance = hit.DistanceM;
+        }
+        if (distance != null || lastPressing) a.Claim(selecting, this, ArbiterPriority, distance ?? 0f, lastPressing);
+        else a.Release(selecting, this);
     }
 
     private void Apply(XrHandMenuProfile value)

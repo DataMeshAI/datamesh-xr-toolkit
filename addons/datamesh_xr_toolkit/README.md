@@ -1,12 +1,13 @@
 # DataMesh XR Toolkit for Godot
 
 Hand interaction for Godot 4.8 .NET apps on OpenXR headsets with hand tracking: poke-or-pinch buttons, hold to
-confirm, a pinch-drag virtual stick, a palm-up hand menu, a far ray, follow / near-menu / hand-held placement,
+confirm, a pinch-drag virtual stick, a palm-up hand menu, a far ray, object manipulation with bounds handles and an
+app bar, follow / near-menu / hand-held placement,
 voice commands from your recogniser's transcripts, see-through themes, spatial text helpers, synthesised cues,
 simulated hands and recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
 names, same thresholds, checked against shared conformance recordings).
 
-Version 0.2.0. Licence: Apache-2.0.
+Version 0.3.0. Licence: Apache-2.0.
 
 ## Requirements
 
@@ -152,7 +153,8 @@ A hand ray (from the index knuckle, pointing away from an estimated shoulder piv
 or up) that selects the buttons of every `XrButtonGroup` from a distance: the ray hovers a button, a pinch that
 starts on it presses it, and releasing the pinch on it clicks it once. A pinch already held when the ray arrives does
 nothing, and moving off the button cancels the press. The nearest hit wins; a group's `Bounds` (its panel's face), an
-`XrPanel` with `BlocksFarRay` and a shown hand menu stop the ray, so targets behind them are not reached. Near input
+`XrPanel` with `BlocksFarRay`, a shown hand menu and an object with an `XrObjectManipulator` stop the ray, so targets
+behind them are not reached. Near input
 wins: while the fingertip or pinch point is over a panel and within `NearWinsWithinM` (0.07 m) of its face, the ray
 is off and poke or pinch-at-button acts instead, so a pinch made at a button clicks once. A far press claims the hand,
 so it never also starts a stick.
@@ -165,6 +167,66 @@ so it never also starts a stick.
 | `ShowRay`, `RayLengthM` | true, 0.6 | Draw the ray (to the hit, or this long) and the cursor |
 
 State `Result` (`FarPointerResult`), `NearActive`, `HitGroup`. Lone buttons (without a group) are not far targets.
+`Arbiter` and `ArbiterPriority` (0): see [XrInputModality and the arbiter](#xrinputmodality-and-the-arbiter).
+
+### XrInputModality and the arbiter
+
+```csharp
+var modality = new XrInputModality();
+AddChild(modality);
+modality.ActiveChanged += m => GD.Print(m < 0 ? "none" : ((InputModality)m).ToString());
+```
+
+Which way the user is interacting (`Active`: `Mouse`, `SurfaceTouch`, `Focus`, `Controller`, `HandPoke`,
+`HandRaycast`, `Voice`, ...), from Godot's input events, XR controller buttons and the add-on's buttons, hand menu,
+far pointer and voice commands, through the core's `InputModalityTracker`: a new modality takes over once it has kept
+coming for `HoldMs` (800). `Report` and `Override` as in the core. Without the node nothing is tracked.
+
+`XrHandMenu`, `XrFarPointer`, `XrObjectManipulator` and `XrPinchStick` take an optional `Arbiter` (`InputArbiter`)
+and `ArbiterPriority` (10, 0, 0, -10): with one shared arbiter each hand has one owner at a time, by priority, then distance, and an engaged
+owner (pressing, holding, a placed stick) keeps it. Unset, nothing changes. See the
+[Godot guide](../../../docs/godot.md#input-modality-and-arbitration).
+
+### XrObjectManipulator, XrBoundsControl, XrAppBar
+
+```csharp
+var manipulator = new XrObjectManipulator { HalfExtents = new Vector3(0.05f, 0.05f, 0.05f) };
+cube.AddChild(manipulator);
+manipulator.AddChild(new XrBoundsControl());
+var bar = new XrAppBar { AdjustText = "Adjust", DoneText = "Done", RemoveText = "Remove" };
+manipulator.AddChild(bar);
+bar.RemovePressed += () => cube.QueueFree();
+```
+
+`XrObjectManipulator` moves its parent (or `Target`) with the hands, through the core's `ObjectManipulator`: a pinch
+that starts at the object holds it near, a pinch that starts with the hand ray on it holds it from afar, two hands
+move, turn and scale it. The bounds are a box of `HalfExtents` (unscaled) centred on the target's origin; the
+target's uniform scale is the manipulation's scale (keep its parents unscaled). A transform set by your code while
+nothing holds the object is the new start. No physics body is needed; for physics pickup and throwing use Godot XR
+Tools' `function_pickup`.
+
+| Member | Default | Meaning |
+|---|---|---|
+| `Target`, `HalfExtents`, `Enabled` | parent, 0.05 m each, true | What moves, its bounds, on or off (off lets go) |
+| `NearGrabM`, `NearHoverM` | 0.03, 0.08 | Near grab and hover distances from the bounds |
+| `FarGrab`, `FarDistanceGain`, `MinFarDistanceM` | true, 2, 0.2 | Far grab with the hand ray: push and pull gain, nearest distance |
+| `AllowMove`, `AllowRotate`, `AllowScale`, `KeepUpright`, `MinScale`, `MaxScale` | true, true, true, false, 0.25, 4 | What grabs may change |
+| `Config` | core defaults | `ObjectManipulatorConfig`, all of the above plus pinch and ray tuning |
+| `TransformConstraints` | empty | The core's `TransformConstraint`s (`TransformConstraints.MoveAxes(...)` and the others), run in order on every grab |
+| `Arbiter`, `ArbiterPriority` | null, 0 | Optional `InputArbiter`: claim hands near or pointing at the object, lose hands another owner has |
+
+Signals `GrabStarted`, `GrabEnded`; state `State` (`ManipulationState`), `IsGrabbed`, `Box`; `Release()`. A hand that
+presses a button, or whose ray meets a button group, a blocking panel, a shown hand menu or another manipulated
+object first, does not grab until its pinch opens; a grab claims its hand (`XrHandClaims`), so a stick on it lets go.
+
+`XrBoundsControl` (under the manipulator) draws the box and its handles, corner cubes to scale and edge spheres to
+turn, and makes them grabbable near or with the ray. Its `Visible` is the switch. `NearRadiusM`, `FarRadiusM`
+(0.03, 0.05), `ScaleHandles`, `RotateHandles`, `HandleSizeM`, `EdgeWidthM`, `Config` (`BoundsControlConfig`).
+
+`XrAppBar` (under the manipulator) is a button group placed under the object, facing the user: Adjust (Done while
+`Adjusting`) and, when `Removable`, Remove. Adjust shows the bounds control and Done hides it; Remove only emits its
+signal. Labels `AdjustText`, `DoneText`, `RemoveText` are yours (empty by default); `MetresPerDp` (0.434 mm),
+`TextHeightM`, `GapM` (0.04 m from the bounds to the plate). Signals `AdjustPressed`, `DonePressed`, `RemovePressed`.
 
 ### XrFollow, XrNearMenu, XrHandConstraint, XrSolverChain
 
@@ -258,4 +320,5 @@ toolkit's JSON Lines format (docs/recording.md), the same files as the Android t
 
 The repository's `godot/` folder is a project with a self-playing demo (`demo/demo.tscn`, the main scene; press any
 key to drive the hands yourself) and headless tests: `godot/tests/run.sh <godot binary>`. The demo also shows the
-hand menu, the far ray on a far panel and a voice text box (type `next`, `back`, `home` or `help` and press Enter).
+hand menu, the far ray on a far panel, a voice text box (type `next`, `back`, `home` or `help` and press Enter) and a
+cube to grab, adjust with its handles and pull with the ray.
