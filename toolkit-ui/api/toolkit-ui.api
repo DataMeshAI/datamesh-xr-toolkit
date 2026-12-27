@@ -292,6 +292,10 @@ public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrDirectionalArrowKt {
+	public static final fun XrDirectionalArrow-hGBTI10 (Lcom/datamesh/xr/toolkit/solvers/IndicatorState;Landroidx/compose/ui/Modifier;Ljava/lang/String;FILandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrListKt {
 	public static final fun XrList (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrListItem (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/runtime/Composer;II)V

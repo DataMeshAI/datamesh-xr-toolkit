@@ -6,6 +6,21 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-solvers**
+  - `ConstantViewSize`: scales content with its distance from the eye so it keeps its apparent size, with clamps and
+    smoothing.
+  - `DirectionalIndicator`: whether a target is out of view (with hysteresis), and where an arrow at the view edge goes
+    and which way it points; head-roll aware, stable for targets behind the wearer.
+  - `SurfaceMagnetism`: snaps content onto the surface a ray meets (through `WorldAnchors.hitTest`), with a surface
+    offset, four orientation modes and smoothing.
+- **toolkit-ui**
+  - `XrDirectionalArrow`: the edge-of-view arrow for a `DirectionalIndicator` result.
+- **sample**
+  - A Solvers tab (appended last): constant view size, the directional arrow and surface magnetism on simulated heads,
+    playing by itself; in Device mode a label snaps to the plane you look at and an arrow points back to it.
+
 ### Changed
 
 - The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).

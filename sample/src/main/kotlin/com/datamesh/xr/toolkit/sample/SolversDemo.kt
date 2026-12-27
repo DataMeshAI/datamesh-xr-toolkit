@@ -1,0 +1,280 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.sample
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.anchors.InMemoryWorldAnchors
+import com.datamesh.xr.toolkit.anchors.SimPlane
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Ray3
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.CardPlacement
+import com.datamesh.xr.toolkit.solvers.ConstantViewSize
+import com.datamesh.xr.toolkit.solvers.ConstantViewSizeConfig
+import com.datamesh.xr.toolkit.solvers.DirectionalIndicator
+import com.datamesh.xr.toolkit.solvers.IndicatorState
+import com.datamesh.xr.toolkit.solvers.MagnetismOrientation
+import com.datamesh.xr.toolkit.solvers.SurfaceMagnetism
+import com.datamesh.xr.toolkit.solvers.SurfaceMagnetismConfig
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.theme.XrType
+import com.datamesh.xr.toolkit.ui.XrDirectionalArrow
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+/** The simulation's step, milliseconds of scene time per tick. */
+private const val SolverStepMs = 16L
+
+/** One pass of the auto-play script, milliseconds. */
+internal const val SolversLoopMs = 12_000L
+
+/** The eye of every simulated head on this screen. */
+private val SolverEye = Vec3(0f, 1.6f, 0f)
+
+/** A label 0.2 m wide; its authored size is right at 1 m. */
+private const val LabelWidthM = 0.2f
+
+/**
+ * The Solvers screen's scene, plain state stepped on scene time: a label moving away (constant view size), a head
+ * turning away from a target (directional indicator), and a gaze ray sweeping over a floor, a table and a wall
+ * (surface magnetism on [InMemoryWorldAnchors]).
+ */
+internal class SolversScene {
+    val table = SimPlane(Vec3(0f, 0.75f, -1.6f), Vec3.UP, halfExtentM = 0.4f)
+    val wallZ = -3.5f
+    val anchors = InMemoryWorldAnchors(listOf(SimPlane(Vec3.ZERO, Vec3.UP), table, SimPlane(Vec3(0f, 0f, wallZ), Vec3(0f, 0f, 1f))))
+    val size = ConstantViewSize(ConstantViewSizeConfig(referenceDistanceM = 1f, minScale = 0.5f, maxScale = 5f))
+    val indicator = DirectionalIndicator()
+    val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(surfaceOffsetM = 0.02f, orientation = MagnetismOrientation.ALIGN_TO_SURFACE, halfLifeMs = 80f))
+
+    /** The target the indicator points at: 2 m straight ahead of the starting head. */
+    val target = Vec3(0f, 1.6f, -2f)
+
+    /** The moving label's distance from the eye, metres. */
+    var labelDistanceM = 1f
+
+    /** The indicator head's turn, degrees (left positive). */
+    var headYawDeg = 0f
+
+    /** The gaze ray's pitch, degrees (up positive). */
+    var gazePitchDeg = -60f
+
+    var timeMs = 0L
+        private set
+
+    var arrow: IndicatorState = indicator.update(head(), target)
+        private set
+
+    fun head(): Pose3 = Pose3(SolverEye, Quat.axisAngle(Vec3.UP, CardPlacement.rad(headYawDeg)))
+
+    fun gaze(): Ray3 {
+        val p = CardPlacement.rad(gazePitchDeg)
+        return Ray3.of(SolverEye, Vec3(0f, sin(p), -cos(p)))
+    }
+
+    fun labelPosition(): Vec3 = Vec3(0f, 1.6f, -labelDistanceM)
+
+    fun step() {
+        timeMs += SolverStepMs
+        size.update(SolverEye, labelPosition(), timeMs)
+        arrow = indicator.update(head(), target)
+        magnet.update(gaze(), timeMs)
+    }
+
+    /** Places everything for loop time [t] (ms). */
+    fun script(t: Long) {
+        val phase = (t % SolversLoopMs).toFloat() / SolversLoopMs
+        val wave = (1f - cos(2f * PI.toFloat() * phase)) / 2f // 0 -> 1 -> 0 over the loop
+        labelDistanceM = 1f + 3f * wave
+        // Turn right past the edge, back, then all the way round behind and back.
+        headYawDeg = when {
+            phase < 0.25f -> -80f * (phase / 0.25f)
+            phase < 0.45f -> -80f + 80f * ((phase - 0.25f) / 0.2f)
+            phase < 0.75f -> 175f * ((phase - 0.45f) / 0.3f)
+            else -> 175f * (1f - (phase - 0.75f) / 0.25f)
+        }
+        gazePitchDeg = -60f + 70f * wave
+    }
+
+    fun reset() {
+        timeMs = 0L
+        size.reset(); indicator.reset(); magnet.reset()
+        script(0)
+        step()
+    }
+}
+
+/** Runs the script from its start to [toMs], stepping the scene as the demo does. */
+internal fun SolversScene.runScript(toMs: Long) {
+    var t = 0L
+    while (t < toMs) { t += SolverStepMs; script(t); step() }
+}
+
+/**
+ * Solvers without a headset, three simulated views side by side: a label moving from 1 m to 4 m away beside one that
+ * keeps its size ([ConstantViewSize]); a head turning away from a target with the edge arrow
+ * ([DirectionalIndicator], [XrDirectionalArrow]); and a gaze ray sweeping down to up over a floor, a table and a wall
+ * with content snapping onto them ([SurfaceMagnetism]). It plays by itself for hands-free recording.
+ *
+ * @param startAtMs run the script this far before the first frame (used for screenshots).
+ * @param autoPlay whether to play.
+ */
+@Composable
+fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: Boolean = true) {
+    val scene = remember { SolversScene().also { it.reset(); it.runScript(startAtMs) } }
+    var auto by remember { mutableStateOf(autoPlay) }
+    var loopT by remember { mutableStateOf(startAtMs) }
+    var frame by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(scene) {
+        while (true) {
+            delay(SolverStepMs)
+            if (!auto) continue
+            loopT = (loopT + SolverStepMs) % SolversLoopMs
+            scene.script(loopT)
+            scene.step()
+            frame++
+        }
+    }
+
+    val colors = XrThemes.Additive.colors
+    // Reading the frame counter recomposes the panes every tick; the scene itself is plain state.
+    val tick = frame
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.solvers_intro), style = XrType.Meta, color = colors.meta)
+        OutlinedButton(onClick = { auto = !auto }) {
+            Text(stringResource(if (auto) R.string.placement_stop else R.string.placement_auto))
+        }
+        Pane(stringResource(R.string.solvers_size_title),
+            stringResource(R.string.solvers_size_status, scene.labelDistanceM, scene.size.scale)) {
+            Canvas(Modifier.fillMaxSize()) { drawSizes(scene, tick, colors.textHi, colors.accent) }
+            Text(stringResource(R.string.solvers_size_fixed), style = XrType.Meta, color = colors.meta,
+                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+            Text(stringResource(R.string.solvers_size_constant), style = XrType.Meta, color = colors.meta,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        }
+        val arrow = scene.arrow
+        Pane(stringResource(R.string.solvers_arrow_title),
+            stringResource(R.string.solvers_arrow_status,
+                if (scene.headYawDeg >= 0f) stringResource(R.string.solvers_turn_left, scene.headYawDeg)
+                else stringResource(R.string.solvers_turn_right, -scene.headYawDeg),
+                stringResource(if (arrow.outOfView) R.string.solvers_out_of_view else R.string.solvers_in_view))) {
+            Canvas(Modifier.fillMaxSize()) { drawView(arrow, tick, colors.accent) }
+            XrThemeProvider(XrThemes.Mrtk3Style) { XrDirectionalArrow(arrow, Modifier.fillMaxSize(), fadeMs = 0) }
+        }
+        val surface = scene.magnet.surface
+        val on = when {
+            surface == null -> stringResource(R.string.solvers_surface_none)
+            surface.normal.z > 0.5f -> stringResource(R.string.ro_wall)
+            surface.point.y > 0.5f -> stringResource(R.string.solvers_table)
+            else -> stringResource(R.string.solvers_floor)
+        }
+        Pane(stringResource(R.string.solvers_magnet_title), stringResource(R.string.solvers_magnet_status, on)) {
+            Canvas(Modifier.fillMaxSize()) { drawSide(scene, tick, colors.textHi, colors.accent) }
+        }
+    }
+}
+
+/** A titled, outlined pane with a status line and a drawing area. */
+@Composable
+private fun ColumnScope.Pane(title: String, status: String, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val colors = XrThemes.Additive.colors
+    Column(Modifier.fillMaxWidth().weight(1f).border(1.dp, colors.hairline).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = XrType.Body, color = colors.textHi)
+        Text(status, style = XrType.Meta, color = colors.text)
+        Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black), content = content)
+    }
+}
+
+/**
+ * Two labels as the eye sees them (pinhole projection): on the left one at its authored size, shrinking with distance;
+ * on the right one scaled by [ConstantViewSize], keeping its apparent size. [frame] only forces the redraw.
+ */
+private fun DrawScope.drawSizes(scene: SolversScene, @Suppress("UNUSED_PARAMETER") frame: Int, ink: Color, accent: Color) {
+    // At 1 m a 0.2 m label spans a quarter of the pane's width.
+    val focal = size.width * 0.25f / LabelWidthM
+    val d = scene.labelDistanceM
+    fun label(cx: Float, widthM: Float, colour: Color) {
+        val w = focal * widthM / d
+        val h = w * 0.45f
+        drawRoundRect(colour, Offset(cx - w / 2, size.height / 2 - h / 2), Size(w, h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.2f), style = Stroke(2.dp.toPx()))
+        drawLine(colour, Offset(cx - w * 0.3f, size.height / 2), Offset(cx + w * 0.3f, size.height / 2), strokeWidth = 2.dp.toPx())
+    }
+    label(size.width * 0.27f, LabelWidthM, ink)
+    label(size.width * 0.73f, LabelWidthM * scene.size.scale, accent)
+}
+
+/** The head's view (60 x 40 degrees): the target as a dot while in view. [frame] only forces the redraw. */
+private fun DrawScope.drawView(arrow: IndicatorState, @Suppress("UNUSED_PARAMETER") frame: Int, accent: Color) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+    drawRect(Color(0x5580E8FF), style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+    val o = arrow.offset
+    val x = -o.yaw / CardPlacement.OffViewYawDeg
+    val y = o.pitch / CardPlacement.OffViewPitchDeg
+    if (!arrow.outOfView && kotlin.math.abs(x) <= 1f && kotlin.math.abs(y) <= 1f) {
+        drawCircle(accent, radius = 10.dp.toPx(), center = Offset((x + 1f) / 2f * size.width, (1f - y) / 2f * size.height))
+    }
+}
+
+/**
+ * Seen from the side (-Z to the right, +Y up): floor, table, wall, the gaze ray, and the snapped content as a bar
+ * along its surface with a tick along its face normal. [frame] only forces the redraw.
+ */
+private fun DrawScope.drawSide(scene: SolversScene, @Suppress("UNUSED_PARAMETER") frame: Int, ink: Color, accent: Color) {
+    val s = minOf(size.width / 4.2f, size.height / 2.2f)
+    val ox = size.width / 2 - 1.85f * s
+    val oy = size.height / 2 + 1.0f * s
+    fun px(z: Float, y: Float) = Offset(ox - z * s, oy - y * s)
+    fun px(v: Vec3) = px(v.z, v.y)
+    val surfaceInk = Color(0xFF8899AA)
+    drawLine(surfaceInk, px(0.3f, 0f), px(scene.wallZ, 0f), strokeWidth = 3.dp.toPx())
+    drawLine(surfaceInk, px(scene.wallZ, 0f), px(scene.wallZ, 2.1f), strokeWidth = 3.dp.toPx())
+    val t = scene.table
+    drawLine(surfaceInk, px(t.centre.z + t.halfExtentM, t.centre.y), px(t.centre.z - t.halfExtentM, t.centre.y), strokeWidth = 3.dp.toPx())
+    drawLine(surfaceInk.copy(alpha = 0.5f), px(t.centre.z, 0f), px(t.centre.z, t.centre.y), strokeWidth = 2.dp.toPx())
+    val eye = px(SolverEye)
+    drawCircle(ink, radius = 7.dp.toPx(), center = eye)
+    val ray = scene.gaze()
+    val end = scene.magnet.surface?.point ?: ray.at(4f)
+    drawLine(Color(0xAAFFFFFF), eye, px(end), strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+    scene.magnet.pose?.let { p ->
+        drawLine(accent, px(p.transformPoint(Vec3(0f, -0.18f, 0f))), px(p.transformPoint(Vec3(0f, 0.18f, 0f))),
+            strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(accent, px(p.position), px(p.transformPoint(Vec3(0f, 0f, 0.15f))), strokeWidth = 2.dp.toPx())
+    }
+}
