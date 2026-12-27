@@ -6,6 +6,30 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-core**
+  - Pinch-drag stick, tracking grace, poke-or-pinch buttons and hold to confirm, extracted from an internal DataMesh
+    Godot app. All are opt-in; the existing recognizers and engines are unchanged.
+  - `PinchDragStick` (`PinchDragStickConfig`, `StickState`): a virtual joystick per hand. The pinch sets the anchor;
+    the drag gives axes -1..1 in a caller-given frame, with a dead zone, full travel, speed-adaptive smoothing, a
+    freeze while the fingers open, optional cross cones and a grace period for short tracking losses.
+  - `TrackingGrace`: a lost hand still counts as tracked for `graceMs` (300 ms).
+  - `PokeOrPinchButtons` (`NearPinchConfig`, `PokeOrPinchResult`): a panel's buttons pressed by a fingertip poke
+    (exactly `PokeStateMachine`) or by a pinch made at a button, with an aim grace for pinches that slide off.
+  - `HoldToConfirm` (`HoldConfig`, `HoldState`) in the `interaction` package: an action runs only after a 600 ms hold,
+    once per press. Its progress goes through `InteractionState.selectedness`, so components and `XrCommand` are
+    unchanged (see [interaction state](docs/interaction-state.md#hold-to-confirm)).
+  - `AdaptivePinchRelease` and a second `PinchRecognizer(config, adaptive)` constructor: an optional release distance
+    that follows the closest the fingers came. Off by default.
+- **Conformance**: fixtures in `conformance/` (24 cases: pinch, poke, stick, tracking grace, hold, poke-or-pinch, plus
+  Kotlin-only palm up, hand menu and far pointer) generated and verified by `ConformanceTest`; the Godot plugin
+  replays the same files. Regenerate with `-Pconformance.write=true` (see `conformance/README.md`).
+- **Docs**: [docs/spec](docs/spec/README.md), a formal page for the hand recording format (fields, units, frame, joint
+  order) and a table of every default threshold with a column for per-device starting values.
+- **Sample**: a **Stick** tab that plays a pinch-drag stick and a hold-to-confirm button by itself, with a screenshot
+  test.
+
 ### Changed
 
 - **Sample**
@@ -26,6 +50,9 @@ Before 1.0, minor versions may contain breaking API changes.
   except for that bar (now drawn 300 ms into its sweep) in the three controls shots and `manipulation-near.png`, which
   used to vary from run to run.
 - **README**: badges for the Maven Central version, CI status, licence and JitPack.
+- **Build**: `ArchitectureTest` checks that in toolkit-core, toolkit-solvers and toolkit-commands only the listed adapter
+  files (`ArCoreHandSource`, `EntityManipulation`, `ArCoreWorldAnchors`, `Commands`) import `android.*` or
+  `androidx.*`, so the pure logic stays portable.
 
 ## [0.3.0] - 2026-12-27
 

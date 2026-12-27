@@ -13,6 +13,10 @@ import org.junit.Test
  * follow the layering core <- solvers <- commands <- ui, with sim on core only, voice on commands (ui never
  * depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules they depend
  * on. Test-scope dependencies are not checked.
+ *
+ * The pure modules (core, solvers, commands) keep their logic free of Android, so it can be ported (the Godot plugin's
+ * C# core follows it) and tested on a plain JVM: only the adapter files listed in [androidAdapters] may import
+ * `android.*` or `androidx.*`.
  */
 class ArchitectureTest {
     private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }
@@ -39,6 +43,23 @@ class ArchitectureTest {
         "toolkit-voice" to setOf("voice"),
         // Package voice.vosk: the check reads only the first segment after "toolkit.", so it counts as "voice".
         "toolkit-voice-vosk" to emptySet(),
+    )
+
+    /**
+     * The files of the pure modules that may import Android: each adapts a Jetpack XR or Compose type and keeps it out of
+     * the rest of its module.
+     */
+    private val androidAdapters = mapOf(
+        // Reads hands and the head from a Jetpack XR Session (ARCore for Jetpack XR).
+        "toolkit-core" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/input/ArCoreHandSource.kt"),
+        "toolkit-solvers" to setOf(
+            // Writes manipulation results to (and reads them from) a SceneCore entity.
+            "src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulation.kt",
+            // Anchors through ARCore for Jetpack XR.
+            "src/main/kotlin/com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors.kt",
+        ),
+        // XrCommand.icon is a Compose ImageVector.
+        "toolkit-commands" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/commands/Commands.kt"),
     )
 
     private fun buildFile(module: String) = File(root, "$module/build.gradle.kts")
@@ -87,6 +108,19 @@ class ArchitectureTest {
                     .map { "${f.relativeTo(root).path} -> $it" }.toList()
             }.distinct()
             assertTrue("$module uses packages of modules it does not depend on: $offenders", offenders.isEmpty())
+        }
+    }
+
+    @Test fun onlyAdapterFilesImportAndroid() {
+        val import = Regex("""^\s*import\s+androidx?\.""", RegexOption.MULTILINE)
+        for ((module, adapters) in androidAdapters) {
+            val offenders = mainSources(module).filter { it.extension == "kt" || it.extension == "java" }
+                .filter { import.containsMatchIn(it.readText()) }
+                .map { it.relativeTo(File(root, module)).path }
+                .filter { it !in adapters }
+            assertTrue("$module: only adapter files may import android.* / androidx.* (see androidAdapters): $offenders", offenders.isEmpty())
+            val stale = adapters.filterNot { File(root, "$module/$it").isFile }
+            assertTrue("$module: listed adapters that no longer exist: $stale", stale.isEmpty())
         }
     }
 }

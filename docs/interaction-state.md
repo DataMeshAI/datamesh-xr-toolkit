@@ -82,6 +82,29 @@ val states = result.toInteractionStates(right)  // by button index
 result.clicked?.let(::run)
 ```
 
+## Hold to confirm
+
+`HoldToConfirm` (package `interaction`) makes a control run only after it has been held down for `HoldConfig.holdMs`
+(600 ms), once per press; letting go earlier cancels. It is a plain time state machine on your clock, fed with any
+"pressed" signal. Like dwell, its progress goes through `selectedness`, so no component needs a new parameter: a
+pressed button draws its selectedness as the fill of its face. Wrap the action instead of passing it as the click:
+
+```kotlin
+val hold = remember { HoldToConfirm() }
+// Every frame, with the button's merged state:
+val h = hold.update(pressed = state.pressed, timeMs = frame.timeMs)
+if (h.fired) eraseAll()
+Box(contentAlignment = Alignment.Center) {
+    PressableButton(command, state.copy(selectedness = h.progress))
+    if (h.progress > 0f) XrDwellRing(h.progress)
+}
+```
+
+`HoldState(progress, fired)`: `progress` is 0 on the first pressed frame and stays 1 after confirming until the press
+ends; `fired` is true on exactly one update per press. The command itself (`XrCommand`) does not change. Hold to
+confirm was extracted from an internal DataMesh Godot app; the Godot plugin follows the same rules (see
+[conformance/README.md](../conformance/README.md)). The sample's **Stick** tab shows it next to the pinch-drag stick.
+
 ## Registering your own controls
 
 `InteractionRegistry` holds the merged state of controls your app draws itself (a 3D object, a custom panel region).
