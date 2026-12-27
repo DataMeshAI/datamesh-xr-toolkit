@@ -32,7 +32,7 @@ components.
 | `NearMenu(commands, visuals, pinned, onPinnedChange, pinLabel, pinnedState, followingState)` | Hand-menu grid under a grab bar. With `onPinnedChange` the pin glyph is a switch (`Role.Switch`, a 48 dp target in the top-right corner, inside the panel; the grab bar grows from `GrabBarDp` to `PinGrabBarDp` to make room; your localised label and state texts); place the menu with `NearMenuPlacement` (see [placement](placement.md)) |
 | `XrDialog(title, body, actions, visuals)` | Up to three actions, 400 dp wide |
 
-Each of these (except the dialog) also has an `InteractionState` overload that draws the same; see
+Each of these also has an `InteractionState` overload that draws the same; see
 [interaction-state.md](interaction-state.md#components-that-take-a-state-toolkit-ui).
 | `XrSlate(title) { ... }` | A card with an optional title bar |
 | `XrTooltip(text, connectorDp)` | A label with an optional connector line |

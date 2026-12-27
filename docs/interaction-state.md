@@ -56,6 +56,7 @@ forms are unchanged, and both forms share the drawing code, so a state draws exa
 |---|---|---|
 | `PressableButton` | `PressableButton(command, state, modifier, size)` | Hover and press; `disabled` disables, `heard` shows the heard ring (as `XrCommand.enabled` / `heard`) |
 | `HandMenu`, `NearMenu` | `HandMenu(commands, state = { i -> ... })`, `NearMenu(commands, state = { i -> ... }, ...)` | Each button as `PressableButton` with a state |
+| `XrDialog` | `XrDialog(title, body, actions, state = { i -> ... })` | Each action as `PressableButton` with a state: disabled disables it, heard shows the heard ring; asked only for the (up to three) actions drawn |
 | `DockButton` | `DockButton(label, icon, style, state, width, height, onClick)` | `disabled` disables; `heard` or `hovered` shows the heard look (it also marks focus) |
 | `CommandDock` | `CommandDock(commands, cardWidth) { i -> ... }` | Each button as `DockButton` with a state |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch` | `XrToggleButton(label, state, onCheckedChange, ...)` and likewise | `toggled` is the checked state, `disabled` disables, hover and press glow |

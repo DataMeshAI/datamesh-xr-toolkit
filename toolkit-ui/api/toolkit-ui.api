@@ -395,6 +395,7 @@ public final class com/datamesh/xr/toolkit/ui/XrAppBarLayout {
 public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final field DialogWidthDp F
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrDirectionalArrowKt {
