@@ -6,8 +6,12 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
-Placement and anchoring aligned with Jetpack XR: the toolkit decides where, Jetpack XR anchors and renders. All API
-changes are additions.
+## [0.3.0] - 2026-12-27
+
+Placement and anchoring aligned with Jetpack XR (the toolkit decides where, Jetpack XR anchors and renders), eye gaze
+for dwell, and the move to compose-xr 1.0.0-rc02, SceneCore 1.0.1, Compose 1.13 and the Android Gradle Plugin 9. All
+API changes are additions; apps now need `compileSdk` 37.1, the Android Gradle Plugin 9.1 or later and Kotlin 2.2 or
+later (see Changed).
 
 ### Added
 
@@ -278,7 +282,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/releases/tag/0.1.0
