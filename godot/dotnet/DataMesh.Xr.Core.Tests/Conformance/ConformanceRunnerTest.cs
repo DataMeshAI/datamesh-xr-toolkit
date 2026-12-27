@@ -73,10 +73,10 @@ public class ConformanceRunnerTest
     [Fact]
     public void UnknownSubjectIsSkippedNotPassed()
     {
-        CaseResult r = Run(PinchScenario.Replace("\"pinch\"", "\"palm-up\""), PinchExpected);
+        CaseResult r = Run(PinchScenario.Replace("\"pinch\"", "\"two-hand-scale\""), PinchExpected);
         Assert.True(r.Skipped);
         Assert.False(r.Passed);
-        Assert.Contains("palm-up", r.Summary);
+        Assert.Contains("two-hand-scale", r.Summary);
     }
 
     [Fact]

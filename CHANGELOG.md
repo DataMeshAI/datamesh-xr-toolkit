@@ -18,6 +18,39 @@ Before 1.0, minor versions may contain breaking API changes.
     observed with TalkBack on the Android XR emulator.
 - **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
   release and placement.
+- **Godot plugin**
+  - Core (pure C#, same names and semantics as the Kotlin libraries): `PalmUpRecognizer` (`PalmUpConfig`,
+    `PalmUpState`), `HandMenuEngine` and `HandMenuLayout` with the system-gesture options `MenuSides`,
+    `PinchSuppressM` and the palm-up dwell, `HandRay` (`HandRayConfig`), `FarPointer` (`FarTarget`,
+    `FarPointerConfig`, `FarHit`, `FarPointerResult`), `PanelMapping` and `RectDp`.
+  - Solvers: `HandConstraintSolver` (`HandConstraintConfig`), `FollowSolver` (`FollowConfig`), `NearMenuPlacement`,
+    and solver chaining: `SolverFrame`, `PoseStep`, `PoseSteps` (follow target, fixed distance, face user) and
+    `SolverChain`. No surface step (the core has no world-anchor hit test).
+  - Voice: `CommandMatcher` and `SpeechResult` match transcripts supplied by the app to commands, with the Kotlin
+    rules (exact, then the longest contained phrase on word boundaries; unspaced scripts; NFKC; culture-aware lower
+    case). A command's phrases are its `XrCommand.EffectivePhrases` plus optional aliases.
+  - The conformance runner implements `palm-up`, `hand-menu` and `far-pointer`: the C# suite replays all 24 cases
+    with none skipped.
+  - An allocation guard (`AllocationTest`): pinch, tracking grace and the other value-returning paths allocate
+    nothing per frame; poke, poke-or-pinch, far pointer and hand menu have measured ceilings plus 10 %.
+  - Nodes: `XrHandMenu`, the palm-up hand menu: `XrCommand`s as buttons on a panel beside the palm, poked by the other
+    hand (pinches do nothing), optional far select, with system-gesture profiles (`XrHandMenuProfile`: one hand only,
+    pinch suppression, a longer dwell) chosen per headset family by `XrDevice` (Android XR, Meta Quest, Pico;
+    starting points to tune on each device).
+  - Nodes: `XrFarPointer`, a hand ray that selects `XrButtonGroup` buttons with a pinch (click on release); a group's
+    new `Bounds`, an `XrPanel` with the new `BlocksFarRay` and a shown hand menu stop the ray; near input wins within
+    7 cm of a panel.
+  - Nodes: `XrFollow`, `XrNearMenu`, `XrHandConstraint` and `XrSolverChain` place their content with the core's
+    solvers.
+  - Nodes: `XrVoiceCommands` runs commands from transcripts (`Submit`, for the app's own recognizer) and shows what was
+    heard on an `XrMessageBar`; `TextInput` adds a desktop text box. Speech recognition itself is not included.
+  - `XrHandSim`: a head tracker when none exists (`HeadTransform`), `HandPose.PalmUp` (key `P`), `AimAt` for the hand
+    ray; the index knuckle stays still while pinching; the keyboard is ignored while a text field has the focus.
+  - `XrHandSource` stores joints in an array-backed read-only map instead of a new `Dictionary` per hand per frame
+    (`HandFrame` unchanged), and shares one empty map for untracked hands.
+  - Demo: the hand menu, a far panel for the ray and a voice text box; headless tests `test_hand_menu`,
+    `test_far_pointer`, `test_voice`, `test_solvers`, and the `hand-menu` and `far-pointer` conformance cases replayed
+    through the nodes. `godot/tests/screenshots.sh` renders the documentation screenshots.
 
 ### Changed
 
