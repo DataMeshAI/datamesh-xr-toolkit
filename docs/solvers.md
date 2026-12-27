@@ -15,11 +15,77 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `NearMenuPlacement` | A near menu that follows (`FollowSolver`) or is pinned; `togglePin()`, `moveTo(pose)` pins where dropped |
 | `TapToPlace(anchors)` | Idle, placing (preview where a `Ray3` meets a surface, or at a fixed distance), placed (anchored). `TapToPlaceConfig(defaultDistanceM = 1.5, maxHitDistanceM = 8, surfaceOffsetM = 0.01, floorMaxTiltDeg = 30)` |
 | `WorldLock(WorldLockConfig)` | Holds content at an anchor's pose; eases small corrections, snaps big ones, holds the last pose while tracking is lost. `WorldLockConfig(halfLifeMs = 80, snapM = 0.25)` |
+| `ConstantViewSize(ConstantViewSizeConfig)` | Scales content in proportion to its distance from the eye so it keeps its apparent size, with clamps and smoothing. `ConstantViewSizeConfig(referenceDistanceM = 1, minScale = 0.5, maxScale = 4, halfLifeMs = 100)` |
+| `DirectionalIndicator(DirectionalIndicatorConfig)` | Whether a target is out of view (with hysteresis), where on the view edge an arrow goes and which way it points. `DirectionalIndicatorConfig(halfFovHorizontalDeg = 30, halfFovVerticalDeg = 20, hysteresisDeg = 3, edgeInset = 0.1)`. Draw it with `XrDirectionalArrow` (toolkit-ui) |
+| `SurfaceMagnetism(anchors, SurfaceMagnetismConfig)` | Snaps content onto the surface a ray meets, every frame, with an offset, an orientation (`AUTO`, `FACE_USER`, `KEEP_UPRIGHT`, `ALIGN_TO_SURFACE`) and smoothing. `SurfaceMagnetismConfig(surfaceOffsetM = 0.01, maxDistanceM = 8, missDistanceM = null, halfLifeMs = 60)` |
 
 Anchors (`com.datamesh.xr.toolkit.anchors`, same module): the `WorldAnchors` interface with `InMemoryWorldAnchors`
 (tests, no XR session) and `ArCoreWorldAnchors` (ARCore for Jetpack XR). See [placement](placement.md).
+
+Object manipulation (`com.datamesh.xr.toolkit.solvers.manipulation`, same module): `ObjectManipulator` (near and far
+grab, two-handed move, turn and scale), `BoundsControl` (scale and rotate handles), `ManipulationConstraints`,
+`AppBarPlacement` and a SceneCore adapter (`Entity.applyManipulation`). See [manipulation](manipulation.md).
 
 ```kotlin
 val pose = HandConstraintSolver.solve(palm, HandSide.LEFT, eye, menuWidthM = 0.11f, menuHeightM = 0.11f)
 smoothed = HandConstraintSolver.smooth(smoothed, pose, dtMs = 16)
 ```
+
+## Constant view size
+
+`ConstantViewSize` keeps labels, tooltips and cursors readable at any distance: the scale is the distance from the eye
+divided by `referenceDistanceM` (where the content has its authored size), clamped to `minScale .. maxScale`, and
+eased with a half-life. To keep content of a given width at a given angular size, derive the reference distance:
+
+```kotlin
+val size = ConstantViewSize(ConstantViewSizeConfig(referenceDistanceM = ConstantViewSize.referenceDistance(sizeM = 0.2f, angleDeg = 8f)))
+// Every frame:
+entity.setScale(size.update(head.position, entity.position, nowMs))
+```
+
+## Directional indicator
+
+`DirectionalIndicator` tells you whether a target is outside the view cone and where an arrow at the view edge goes.
+Angles are measured in the head's own frame (the arrow is head-locked, so it follows head roll) with
+`CardPlacement.offset`. A target counts as out of view beyond `halfFovHorizontalDeg` / `halfFovVerticalDeg` and as back
+in view only `hysteresisDeg` inside them. A target behind the wearer keeps the arrow on the side it was last on, so it
+does not jump between edges near 180 degrees.
+
+The result, `IndicatorState`, has the arrow's position normalised over the view (x -1 left .. 1 right, y -1 bottom .. 1
+top, inset by `edgeInset`) and its direction in degrees counter-clockwise from pointing right. `XrDirectionalArrow`
+(toolkit-ui) draws it as an overlay. For a delay before the arrow shows, a spoken hint or an earcon, feed
+`state.outOfView` into `OffViewWatch`.
+
+```kotlin
+val indicator = remember { DirectionalIndicator() }
+val state = indicator.update(head, target.position)
+XrDirectionalArrow(state, Modifier.fillMaxSize(), contentDescription = "Report panel")
+```
+
+The defaults (30 by 20 degrees) are a comfortable working area, not the display's field of view: tune them on a device.
+
+## Surface magnetism
+
+`SurfaceMagnetism` puts content where a ray (a head-gaze ray, a hand ray) meets a surface, every frame: a cursor that
+slides over tables, a label stuck to the wall you look at. Surfaces come from the anchors layer
+(`WorldAnchors.hitTest`): ARCore planes on a device, `InMemoryWorldAnchors` with `SimPlane`s in tests and the sample.
+The content sits `surfaceOffsetM` off the surface on the side the ray came from, turned by `orientation`:
+
+| `MagnetismOrientation` | On a floor or table | On a wall |
+|---|---|---|
+| `AUTO` (default) | Upright, facing the ray's origin (as `TapToPlace`) | Flat against the wall |
+| `FACE_USER` | Facing the ray's origin, tilted to look at it | Same |
+| `KEEP_UPRIGHT` | Facing the ray's origin, turned about +Y only | Same |
+| `ALIGN_TO_SURFACE` | Lying flat, its top away from the viewer | Flat against the wall |
+
+With no hit within `maxDistanceM`, the content stays where it was (`missDistanceM = null`) or floats that far along
+the ray. It makes no anchors: to fix content where it is, use `TapToPlace` or `WorldAnchors.create`.
+
+```kotlin
+val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(orientation = MagnetismOrientation.ALIGN_TO_SURFACE))
+// Every frame:
+val pose = magnet.update(Ray3.of(head.position, head.forward), nowMs) // null until the first hit
+```
+
+The sample's **Solvers** tab shows all three on simulated heads; in Device mode a label snaps where you look, keeps its
+apparent size, and once held, an arrow points back to it when you look away.

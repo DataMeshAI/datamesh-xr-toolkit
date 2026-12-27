@@ -13,6 +13,42 @@ Before 1.0, minor versions may contain breaking API changes.
     selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
     from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
     `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
+- **toolkit-solvers**
+  - Object manipulation (`solvers.manipulation`): `ObjectManipulator` and `ObjectManipulatorConfig` (near grab by a
+    pinch at the object, far grab along the hand ray with push and pull, two-handed move, turn and scale, handle
+    drags), the pure `ManipulationMath`, `ManipulationConstraints` (move, rotate, scale, keep upright, scale limits),
+    `BoundsControl` (corner scale and edge rotate handles, point and ray hit tests), `OrientedBox`,
+    `AppBarPlacement`, and a SceneCore adapter `Entity.applyManipulation` / `Entity.manipulationTransform`. See
+    docs/manipulation.md.
+- **toolkit-ui**
+  - `XrAppBar` and `XrAppBarLayout`: an object's app bar (Adjust / Done, optional Remove; caller labels).
+- **sample**
+  - A Manipulation tab that plays a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale),
+    and a Device-mode page holding a card on the device's hands.
+  - Hand recording and replay (`com.datamesh.xr.toolkit.input.recording`): `HandRecording`, a line-per-frame text
+    format (JSON Lines, positions in millimetres, quaternion rotations) with `toText` / `write` and `parse` / `read`,
+    and `frameAt` for exact, non-interpolated lookups; `HandRecorder` (records any `HandSource`, optional maximum
+    duration); `RecordedHandSource` (a `HandSource` replaying a recording on an injectable clock, with loop and speed,
+    and `tick()` for tests). See docs/recording.md.
+- **toolkit-sim**
+  - `SimulatedHandSource.play`, `stopPlayback` and `playing`: the simulated hands play a `HandRecording`.
+  - `SimRecordingCommand` (`record_start`, `record_stop`, `replay`, `replay_stop`) and `SimRecordings`, which runs them
+    with files in a directory you choose, for recording and replaying over adb.
+- **sample**
+  - A Replay tab (appended, index 7): a bundled text recording (palm up, then a poke) replayed on loop through the hand
+    menu, taking adb hand and recording commands while shown.
+- **toolkit-solvers**
+  - `ConstantViewSize`: scales content with its distance from the eye so it keeps its apparent size, with clamps and
+    smoothing.
+  - `DirectionalIndicator`: whether a target is out of view (with hysteresis), and where an arrow at the view edge goes
+    and which way it points; head-roll aware, stable for targets behind the wearer.
+  - `SurfaceMagnetism`: snaps content onto the surface a ray meets (through `WorldAnchors.hitTest`), with a surface
+    offset, four orientation modes and smoothing.
+- **toolkit-ui**
+  - `XrDirectionalArrow`: the edge-of-view arrow for a `DirectionalIndicator` result.
+- **sample**
+  - A Solvers tab (appended last): constant view size, the directional arrow and surface magnetism on simulated heads,
+    playing by itself; in Device mode a label snaps to the plane you look at and an arrow points back to it.
 - **toolkit-ui**
   - Audio feedback (`ui.audio`): `XrSound` (hover, press, release, toggle on and off) synthesised at runtime by
     `XrSoundSynth` (no audio files); `XrSoundPlayer` with `AudioTrackSoundPlayer` (`rememberXrSoundPlayer()`) and

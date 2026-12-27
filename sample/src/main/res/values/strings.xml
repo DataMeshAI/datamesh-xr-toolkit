@@ -9,6 +9,8 @@
     <string name="tab_placement">Placement</string>
     <string name="tab_far_pinch">Far pinch</string>
     <string name="tab_themes">Themes</string>
+    <string name="tab_manipulation">Manipulation</string>
+    <string name="tab_replay">Replay</string>
 
     <!-- Command labels. Each label is also the phrase that runs the command by voice. -->
     <string name="cmd_confirm">Confirm</string>
@@ -217,4 +219,32 @@
     <string name="themes_on_black">On black</string>
     <string name="themes_on_grey">On grey</string>
     <string name="themes_on_room">Over a room</string>
+    <!-- Manipulation demo -->
+    <string name="manip_intro">Simulated hands hold a cube at arm\'s reach: a pinch at the cube grabs it, and it moves and turns with the hand. The app bar\'s Adjust shows the bounds handles: drag a corner to scale, an edge to turn. Two hands move, turn and scale it between them.</string>
+    <string name="manip_auto">Auto-play</string>
+    <string name="manip_stop">Stop auto-play</string>
+    <string name="manip_reset">Reset</string>
+    <string name="manip_status">%1$s, scale %2$.2f</string>
+    <string name="manip_idle">Not held</string>
+    <string name="manip_near">Held by one hand</string>
+    <string name="manip_far">Held by a hand ray</string>
+    <string name="manip_two">Held by two hands</string>
+    <string name="manip_handle">Dragging a handle</string>
+    <string name="manip_adjust">Adjust</string>
+    <string name="manip_done">Done</string>
+    <string name="manip_remove">Remove</string>
+    <string name="manip_caption">simulated hands, object manipulation</string>
+    <string name="device_manip_intro">Real hands. Pinch the card about 0.6 m ahead (or point at it and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
+    <string name="device_manip_card">Grab me</string>
+    <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>
+    <!-- Replay demo -->
+    <string name="replay_intro">A recorded hand drives the hand-menu engine: the bundled text recording (a palm up, then a poke on the second button) plays on loop. While this tab is shown it also takes adb commands: hand commands, and record_start / record_stop / replay to record your own takes into the sample\'s files. See docs/recording.md.</string>
+    <string name="replay_play">Replay bundled</string>
+    <string name="replay_stop">Stop replay</string>
+    <string name="replay_playing">Replaying a recording</string>
+    <string name="replay_live">Simulated hands (not replaying)</string>
+    <string name="replay_recording">Recording to %1$s</string>
+    <string name="replay_command_done">Last command: %1$s (done)</string>
+    <string name="replay_command_failed">Last command: %1$s (failed)</string>
+    <string name="replay_caption">recorded hand</string>
 </resources>

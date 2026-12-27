@@ -12,6 +12,7 @@ import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HandSource
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.HeadPose
+import com.datamesh.xr.toolkit.input.recording.HandRecording
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
@@ -137,6 +138,9 @@ public class SimulatedHandSource(
     private val _frames = MutableStateFlow(HandsFrame.EMPTY)
     private val _availability = MutableStateFlow(HandAvailability.OFF)
     private var ticker: Job? = null
+    private var playback: Playback? = null
+
+    private class Playback(val recording: HandRecording, val loop: Boolean, val speed: Float, val startMs: Long)
 
     override val frames: StateFlow<HandsFrame> = _frames.asStateFlow()
     override val availability: StateFlow<HandAvailability> = _availability.asStateFlow()
@@ -236,6 +240,7 @@ public class SimulatedHandSource(
 
     /** Moves [side]'s hand by ([dx], [dy], [dz]) metres in the head frame (keyboard control); shows it pointing if hidden. */
     public fun nudge(side: HandSide, dx: Float, dy: Float, dz: Float): Unit = synchronized(lock) {
+        playback = null
         val h = hand(side); val now = clock()
         if (!h.shown) { h.gesture = Gesture.POINTING; h.moveTo(pointingPose(side, mirror(side, config.pointerAt), null), 0, now) }
         val t = h.target(now)!!
@@ -244,10 +249,29 @@ public class SimulatedHandSource(
         emitLocked()
     }
 
+    /**
+     * Plays [recording] instead of the posed hands, from its first frame, on this source's clock: every emitted frame
+     * is the recording's frame at the elapsed time times [speed] ([HandRecording.frameAt]) with the current time, and
+     * the recorded head pose when it has one. Without [loop] the posed hands come back after the last frame. Any hand
+     * control ([palmUp], [press], [nudge], ...) or [stopPlayback] ends the playback.
+     */
+    public fun play(recording: HandRecording, loop: Boolean = false, speed: Float = 1f): Unit = synchronized(lock) {
+        require(speed > 0f && speed.isFinite()) { "speed must be above 0" }
+        playback = Playback(recording, loop, speed, clock())
+        emitLocked()
+    }
+
+    /** Ends a [play] playback; the posed hands come back. */
+    public fun stopPlayback(): Unit = synchronized(lock) { playback = null; emitLocked() }
+
+    /** Whether a [play] playback is running. */
+    public val playing: Boolean get() = synchronized(lock) { playbackFrame(clock()) != null }
+
     /** Re-emits the current frame (the ticker does this; also handy in tests). */
     public fun tick(): Unit = synchronized(lock) { emitLocked() }
 
     private fun control(side: HandSide, gesture: Gesture, block: SimHand.(Long) -> Unit) = synchronized(lock) {
+        playback = null
         val h = hand(side)
         h.block(clock())
         h.gesture = gesture
@@ -299,8 +323,17 @@ public class SimulatedHandSource(
         return SimPose(Pose3(k - r.rotate(knuckleInPalm), r), FingerCurls.AIMING.copy(pinch = pinch))
     }
 
+    /** The playback's frame at [now], or null (ending the playback) when there is none or it is over. */
+    private fun playbackFrame(now: Long): HandsFrame? {
+        val p = playback ?: return null
+        val elapsed = ((now - p.startMs) * p.speed.toDouble()).toLong()
+        if (!p.loop && elapsed > p.recording.durationMs || p.recording.frames.isEmpty()) { playback = null; return null }
+        return p.recording.frameAt(elapsed, p.loop)
+    }
+
     private fun emitLocked() {
         val now = clock()
+        playbackFrame(now)?.let { f -> _frames.value = f.copy(head = f.head ?: head(), timeMs = now); return }
         val head = head()
         fun frame(side: HandSide): HandFrame {
             val h = hand(side)
