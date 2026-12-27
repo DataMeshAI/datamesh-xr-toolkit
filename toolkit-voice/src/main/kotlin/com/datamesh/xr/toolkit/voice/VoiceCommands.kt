@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
  * CommandDock(voice.mark(commands), cardWidth)
  * ```
  *
+ * To speak a confirmation when a command runs, use the constructor that takes a [SpokenFeedback].
+ *
  * @param engine where the speech comes from. Starting and stopping it stays with the caller.
  * @param matcher how text is matched to a command.
  * @param heardMs how long a matched command stays highlighted, ms.
@@ -32,6 +34,30 @@ public class VoiceCommands(
     private val matcher: CommandMatcher = CommandMatcher(),
     private val heardMs: Long = 1_500,
 ) {
+    private var spoken: SpokenFeedback = NoSpokenFeedback
+    private var confirmation: (XrCommand) -> String? = { null }
+
+    /**
+     * Like the primary constructor, and when a command runs, [spoken] says [confirmation] for it (your text, for example
+     * "Saved"; null says nothing).
+     *
+     * @param engine where the speech comes from.
+     * @param matcher how text is matched to a command.
+     * @param heardMs how long a matched command stays highlighted, ms.
+     * @param spoken what speaks the confirmations, for example [SystemTextToSpeech]. Closing it stays with the caller.
+     * @param confirmation the text to speak for a command that ran, or null for none.
+     */
+    public constructor(
+        engine: SpeechEngine,
+        matcher: CommandMatcher = CommandMatcher(),
+        heardMs: Long = 1_500,
+        spoken: SpokenFeedback,
+        confirmation: (XrCommand) -> String?,
+    ) : this(engine, matcher, heardMs) {
+        this.spoken = spoken
+        this.confirmation = confirmation
+    }
+
     private val _heard = MutableStateFlow<String?>(null)
 
     /** The label of the command matched last, until [heardMs] has passed; null otherwise. */
@@ -50,12 +76,14 @@ public class VoiceCommands(
 
     /**
      * Matches [result] (for example typed text wrapped in a [SpeechResult]) against [commands]; runs and marks the
-     * match. Returns the command that ran, or null. While [run] is active, the mark clears after [heardMs].
+     * match, and speaks its confirmation if one is set. Returns the command that ran, or null. While [run] is active,
+     * the mark clears after [heardMs].
      */
     public fun handle(result: SpeechResult, commands: List<XrCommand>): XrCommand? {
         val c = matcher.match(result, commands) ?: return null
         _heard.value = c.label
         c.onClick()
+        confirmation(c)?.let { spoken.speak(it) }
         return c
     }
 

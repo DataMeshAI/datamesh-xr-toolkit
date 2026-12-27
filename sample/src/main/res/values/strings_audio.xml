@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="voice_speak">Speak confirmations</string>
+    <string name="voice_sounds">Sounds</string>
+    <string name="voice_spoken">%1$s done</string>
+</resources>
