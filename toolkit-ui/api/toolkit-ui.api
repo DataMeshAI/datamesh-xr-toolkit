@@ -266,6 +266,51 @@ public final class com/datamesh/xr/toolkit/ui/DockLook$Companion {
 	public final fun of (Lcom/datamesh/xr/toolkit/commands/CommandStyle;)Lcom/datamesh/xr/toolkit/ui/DockLook;
 }
 
+public final class com/datamesh/xr/toolkit/ui/FlickConfig {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (JFFFFFF)V
+	public synthetic fun <init> (JFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun copy (JFFFFFF)Lcom/datamesh/xr/toolkit/ui/FlickConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/ui/FlickConfig;JFFFFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/FlickConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecayHalfLifeMs ()F
+	public final fun getMaxFlickVelocity ()F
+	public final fun getMaxOverscroll ()F
+	public final fun getMinFlickVelocity ()F
+	public final fun getOverscrollReturnMs ()F
+	public final fun getStopVelocity ()F
+	public final fun getVelocityWindowMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/FlickScroller {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/ui/FlickConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/ui/FlickConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun drag (FJ)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/ui/FlickConfig;
+	public final fun getDragging ()Z
+	public final fun getMoving ()Z
+	public final fun getOverscroll ()F
+	public final fun getVelocity ()F
+	public final fun press (FJ)V
+	public final fun release (J)V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/ui/FlickConfig;)V
+	public final fun step (JZZ)F
+	public static synthetic fun step$default (Lcom/datamesh/xr/toolkit/ui/FlickScroller;JZZILjava/lang/Object;)F
+	public final fun stop ()V
+}
+
 public final class com/datamesh/xr/toolkit/ui/GlassKt {
 	public static final fun xrGlass-M0xzIa8 (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;F)Landroidx/compose/ui/Modifier;
 	public static synthetic fun xrGlass-M0xzIa8$default (Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;Lcom/datamesh/xr/toolkit/theme/XrColors;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
@@ -290,6 +335,22 @@ public final class com/datamesh/xr/toolkit/ui/PressableButtonKt {
 public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final field DialogWidthDp F
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrFlickKt {
+	public static final fun rememberXrFlick (Landroidx/compose/foundation/lazy/LazyListState;Lcom/datamesh/xr/toolkit/ui/FlickConfig;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/ui/XrFlickState;
+	public static final fun xrFlickOverscroll (Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/XrFlickState;)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrFlickState {
+	public static final field $stable I
+	public final fun drag (FJ)V
+	public final fun feed (ZFJ)V
+	public final fun getList ()Landroidx/compose/foundation/lazy/LazyListState;
+	public final fun getOverscroll ()F
+	public final fun getScroller ()Lcom/datamesh/xr/toolkit/ui/FlickScroller;
+	public final fun press (FJ)V
+	public final fun release (J)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrListKt {
@@ -380,6 +441,18 @@ public final class com/datamesh/xr/toolkit/ui/XrTargetSizeKt {
 	public static synthetic fun xrMinTargetSize-3ABfNKs$default (Landroidx/compose/ui/Modifier;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrToggleCollectionKt {
+	public static final fun XrToggleCollection (Ljava/util/List;Ljava/lang/Integer;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/XrToggleLayout;ZLjava/util/List;Ljava/util/List;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrToggleLayout : java/lang/Enum {
+	public static final field RADIO Lcom/datamesh/xr/toolkit/ui/XrToggleLayout;
+	public static final field SEGMENTED Lcom/datamesh/xr/toolkit/ui/XrToggleLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/ui/XrToggleLayout;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/ui/XrToggleLayout;
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrTogglePhrases {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
@@ -395,6 +468,12 @@ public final class com/datamesh/xr/toolkit/ui/XrTogglePhrases {
 	public final fun getToggle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrToggleSelection {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/ui/XrToggleSelection;
+	public final fun next (Ljava/lang/Integer;IZ)Ljava/lang/Integer;
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrTogglesKt {
