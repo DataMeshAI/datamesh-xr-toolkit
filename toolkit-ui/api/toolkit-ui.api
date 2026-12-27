@@ -232,6 +232,12 @@ public final class com/datamesh/xr/toolkit/ui/CommandDockKt {
 	public static final fun CommandDock-ziNgDLE (Ljava/util/List;FLandroidx/compose/runtime/Composer;I)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/ComposableSingletons$FocusListKt {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/ui/ComposableSingletons$FocusListKt;
+	public fun <init> ()V
+	public final fun getLambda$1201427718$toolkit_ui ()Lkotlin/jvm/functions/Function5;
+}
+
 public final class com/datamesh/xr/toolkit/ui/ControlCommandsKt {
 	public static final fun listItemCommands (Ljava/util/List;Lkotlin/jvm/functions/Function1;Z)Ljava/util/List;
 	public static synthetic fun listItemCommands$default (Ljava/util/List;Lkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Ljava/util/List;
@@ -323,6 +329,11 @@ public final class com/datamesh/xr/toolkit/ui/FlickScroller {
 
 public final class com/datamesh/xr/toolkit/ui/FocusKt {
 	public static final fun xrFocusState (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/datamesh/xr/toolkit/ui/FocusListKt {
+	public static final fun XrFocusList (Ljava/util/List;Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
+	public static final fun XrFocusList (Ljava/util/List;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/GlassKt {

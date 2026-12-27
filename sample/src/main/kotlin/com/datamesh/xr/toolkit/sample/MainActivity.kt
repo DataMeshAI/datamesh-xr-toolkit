@@ -65,6 +65,7 @@ internal val SampleTabs: List<SampleTab> = listOf(
     SampleTab(R.string.tab_lists) { ListsDemo(it) },
     SampleTab(R.string.tab_feedback) { FeedbackDemo(it) },
     SampleTab(R.string.tab_stick) { StickDemo(it) },
+    SampleTab(R.string.tab_focus_list) { FocusListDemo(it) },
 )
 
 /**

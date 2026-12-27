@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.commands.XrCommand
 
+// tutorial:k1-commands begin
 /**
  * The commands of this app, defined once: the dock, the hand menu and voice all show this list, and each label is
  * also the voice phrase. [onRun] receives the label of the command that ran. At most one command is
@@ -27,3 +28,4 @@ fun appCommands(onRun: (String) -> Unit): List<XrCommand> {
         command(stringResource(R.string.cmd_back), Icons.Rounded.Close, CommandStyle.TEXT),
     )
 }
+// tutorial:k1-commands end
