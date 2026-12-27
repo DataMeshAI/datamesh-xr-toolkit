@@ -21,17 +21,21 @@ Two layers, both C#:
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
   `XrHandSim`; since 0.2 also `XrHandMenu` (palm-up hand menu of `XrCommand`s, with per-device system-gesture
   profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
-  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands).
+  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
+  also object manipulation: `XrObjectManipulator`, `XrBoundsControl` and `XrAppBar` (see
+  [Object manipulation](#object-manipulation)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
 ![Godot demo: the right hand's far ray presses a button on a panel a metre away](images/godot-far-ray.png)
 
+![Godot demo: a cube with its bounds handles shown, scaled by a corner handle, with its app bar showing Done and Remove](images/godot-manipulation.png)
+
 The screenshots come from the self-playing demo on the virtual clock: `godot/tests/screenshots.sh <godot binary>`
 renders them again (it needs a display).
 
 It builds on Godot's own OpenXR support (`XRHandTracker`, 26 joints in the same order as the toolkit's `HandJoint`).
-General pointers, pickup and locomotion are left to [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools);
+General pointers, physics pickup and locomotion are left to [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools);
 the nodes work alongside its `XROrigin3D` / `XRController3D` setup.
 
 Voice: Godot has no speech recognizer of its own, and **speech recognition is out of scope for the plugin in 0.2**:
@@ -69,6 +73,69 @@ Tutorials: [G1, a row of buttons](tutorials/g1-button-row.md),
 [G2, simulated hands and replay](tutorials/g2-simulated-hands-and-replay.md) and
 [G3, a hand menu](tutorials/g3-hand-menu.md).
 
+## Object manipulation
+
+`XrObjectManipulator` lets the hands grab, move, turn and scale any `Node3D` with the same rules as the Kotlin
+toolkit's `ObjectManipulator` (see [manipulation](manipulation.md)): a pinch that starts at the object holds it near,
+a pinch that starts while the hand ray points at it holds it from afar (it slides along the ray and comes nearer or
+goes farther as the hand pulls or pushes), and two hands move, turn and scale it between them. `XrBoundsControl` adds
+corner handles (scale) and edge handles (turn), and `XrAppBar` a row of buttons under the object: Adjust shows the
+handles, Done hides them, Remove asks the app to remove the object.
+
+```csharp
+var manipulator = new XrObjectManipulator { HalfExtents = new Vector3(0.05f, 0.05f, 0.05f) };
+cube.AddChild(manipulator);                       // moves its parent; or set Target
+manipulator.AddChild(new XrBoundsControl());
+var bar = new XrAppBar { AdjustText = "Adjust", DoneText = "Done", RemoveText = "Remove" };
+manipulator.AddChild(bar);
+bar.RemovePressed += () => cube.QueueFree();
+manipulator.TransformConstraints = new[] { TransformConstraints.MoveAxes(true, false, true) };   // keep the height
+```
+
+- **The object.** Any `Node3D`; no physics body is needed. Its bounds are a box of `HalfExtents` (unscaled, along
+  its local axes) centred on its origin, so centre the meshes on the origin. Its uniform scale is the manipulation's
+  scale; keep its parents unscaled. A transform your code sets while nothing holds the object is the new start.
+- **Settings.** `NearGrabM`, `NearHoverM`, `FarGrab`, `FarDistanceGain`, `MinFarDistanceM`, `AllowMove`,
+  `AllowRotate`, `AllowScale`, `KeepUpright`, `MinScale` and `MaxScale` are exported (the core's defaults, starting
+  points to tune on a device); `Config` holds them all, with the pinch and ray tuning. Signals `GrabStarted` and
+  `GrabEnded`; state `State` (`ManipulationState`), `IsGrabbed`, `Box`; `Release()`.
+- **Constraints.** `TransformConstraints` takes a list of the core's `TransformConstraint`s, run in order after the
+  settings above, on every kind of grab: `MoveAxes`, `RotationAxes`, `FaceUser`, `FixedDistance`,
+  `FixedRotationToUser`, `FixedRotationToWorld` and `OnlyIn(phases, constraint)`, or your own subclass. Give each
+  manipulator its own instances (they keep per-grab state).
+- **Handles.** `XrBoundsControl` draws the box and the handles the settings allow (no corners without scaling, no
+  edges without turning, only the vertical edges with `KeepUpright`) and makes them grabbable, near or with the ray.
+  The node's `Visible` is the switch. `NearRadiusM`, `FarRadiusM`, `ScaleHandles`, `RotateHandles`, `HandleSizeM`,
+  `EdgeWidthM`. The meshes are made at run time.
+- **App bar.** `XrAppBar` is an `XrButtonGroup` laid out by `XrAppBarLayout` and placed by `AppBarPlacement` just
+  under the object, on the side facing the user. The labels are yours (`AdjustText`, `DoneText`, `RemoveText`; the
+  plugin has no user-visible strings); `Removable`, `MetresPerDp` (half a card's 0.868 mm by default: buttons of
+  about 31 mm), `TextHeightM`, `GapM` (keep it wider than `NearGrabM`). Signals `AdjustPressed`, `DonePressed`,
+  `RemovePressed`; `Adjusting` sets the state from code. Remove removes nothing itself.
+- **With other input.** A hand that presses a button, or whose ray meets a button group, its `Bounds`, a panel with
+  `BlocksFarRay`, a shown hand menu or another manipulated object first, does not grab, and that pinch stays away
+  from the object until it opens. A grab claims its hand (`XrHandClaims`), so a stick on it lets go; the object stops
+  `XrFarPointer` rays, so a button behind it is not pressed. With several engines on one hand, set `Arbiter` (the
+  core's `InputArbiter`) and `ArbiterPriority`: the manipulator then claims a hand near the object or pointing at it,
+  and a hand another owner has is lost to it. Without `Arbiter` nothing changes.
+- **Not included.** Physics pickup, throwing and grab points: use Godot XR Tools' `function_pickup` for those. The
+  object is placed in the world; there is no system move as on Android XR.
+
+## Accessibility
+
+The plugin has no screen-reader support for 3D content yet, because Godot offers none to build on:
+
+- Godot 4.8's screen-reader support (AccessKit) is on `Control` nodes only: `accessibility_name`,
+  `accessibility_description`, `accessibility_live` and the relation properties. `Node3D` and its subclasses have
+  no accessibility members.
+- The lower-level `DisplayServer.accessibility_*` functions create elements inside a window. The headset's OpenXR
+  view is not a window the screen reader sees, so elements for 3D buttons would have nowhere to live.
+- Whether AccessKit works in a Godot app on Android at all has not been checked on a device.
+
+On the desktop, `Control` nodes (for example the `XrVoiceCommands` text box, or your own 2D menus) can use those
+properties as in any Godot app. The plugin will add descriptions and announcements for its 3D nodes once Godot has
+3D or XR accessibility support to attach them to.
+
 ## Simulated hands and replay
 
 `XrHandSim` registers fake `XRHandTracker`s with `XRServer.AddTracker`, so the read path is exactly the one a headset
@@ -91,13 +158,14 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_replay` | A scripted click recorded, written as text, read back and replayed (frame by frame and timed) clicks on the same frame; the `poke-or-pinch`, `pinch-drag-stick`, `hand-menu` and `far-pointer` conformance cases replayed through the nodes give the Kotlin clicks, stick activity and axes, menu visibility and side, and far pinches |
 | `test_hand_menu` | Palm up shows the menu beside the palm after the dwell, facing the eye; a poke clicks once and runs the command; a pinch at a menu button and a disabled button do nothing; it hides after the grace; the system-gesture profile limits it to the left hand, ignores a pinching palm, hides on a pinch and waits 500 ms; eight buttons at most; device families and their profiles |
 | `test_far_pointer` | Hover; pinch clicks once on release; a pinch held before reaching the button does nothing; leaving the button cancels; a far press never starts a stick; a group's bounds and a blocking panel stop the ray; a moving, rotated group still clicks; near input wins (a pinch at a button clicks once) |
+| `test_manipulation` | A near grab moves the cube and emits the grab signals once; a grab is not a stick; the app bar sits under the cube, Adjust shows the 20 handles and Done hides them, and pinching the bar never grabs the cube; a corner drag scales it about its centre; the cube stops a far pointer's ray (a button behind it is not clicked); a far grab follows the ray; a blocking panel stops a far grab, also after it goes away mid-pinch; two hands scale it; a transform set while idle is the new start; `MoveAxes` from code keeps the height; Remove only signals; an arbiter that gives the hand to another owner keeps the cube still |
 | `test_voice` | A transcript runs the matching command once and shows the app's heard text, which clears after the heard time; aliases; unmatched and disabled commands; the desktop text box submits through the same path; the simulated hands ignore the keyboard while it has the focus |
 | `test_solvers` | Follow rests ahead and below the gaze, stays inside the view cone and catches up after a turn; a pinned near menu stays, unpinned it follows; a solver chain places content and follows the head; the hand constraint holds content beside a raised palm (not the other one), hides when the palm goes down, follows a tracked hand without the palm-up rule |
 | `test_theme` | Additive for an additive display, Passthrough for alpha blend and opaque, Additive without XR; override; buttons paint with the theme in effect |
 | `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit; panel progress |
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
-| `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command |
+| `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before) |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
 the official Godot 4.8-stable .NET Linux build, checks it against the release's `SHA512-SUMS.txt`, caches it and runs
@@ -110,7 +178,9 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Core logic and conformance cases (Kotlin results) | Verified: `dotnet test`, CI |
 | Nodes on simulated hands, headless (Linux CI, macOS) | Verified: `run.sh`, CI |
 | Desktop rendering of the demo (buttons, hold fill, stick, RTL and CJK labels) | Checked by eye on macOS (Movie Maker frames) |
-| Desktop rendering of the hand menu and far ray | Checked by eye on macOS (`screenshots.sh`) |
+| Desktop rendering of the hand menu, far ray and manipulation (cube, handles, app bar) | Checked by eye on macOS (`screenshots.sh`) |
+| Object manipulation on a device (near, far, two hands, handles, app bar) | Pending: thresholds are the shared starting points |
+| Screen reader with a Godot app on Android | Pending: not checked (see [Accessibility](#accessibility)) |
 | Hand menu, far ray and system gestures on a device | Pending: the per-device profiles are starting points |
 | Device-family detection (OpenXR runtime and system names) | Pending: the names each runtime reports are not checked yet |
 | Android XR export and hands on a device | Pending: no device run yet |

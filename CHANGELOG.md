@@ -6,6 +6,22 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Godot plugin**
+  - Object manipulation nodes on the core's `ObjectManipulator`: `XrObjectManipulator` grabs, moves, turns and
+    scales any `Node3D` (near, with the hand ray, two hands), with exported settings, `TransformConstraints` from
+    code, an optional `Arbiter` (`InputArbiter`) and the signals `GrabStarted` / `GrabEnded`; `XrBoundsControl`
+    draws the bounds with scale and rotate handles (meshes made at run time) and makes them grabbable;
+    `XrAppBar` places Adjust / Done and Remove buttons under the object (labels from the app) with the signals
+    `AdjustPressed`, `DonePressed` and `RemovePressed`. Grabs give way to buttons and far-ray blockers. Physics
+    pickup and throwing stay with Godot XR Tools. See [docs/godot.md](docs/godot.md#object-manipulation).
+  - An object with an `XrObjectManipulator` stops `XrFarPointer` rays, like a blocking panel.
+  - The demo has a cube to grab, adjust and pull with the ray; new headless test `test_manipulation`; screenshot
+    `godot-manipulation.png` (the demo's other two screenshots now show the cube).
+  - docs/godot.md explains why there is no screen-reader support for 3D nodes yet
+    ([Accessibility](docs/godot.md#accessibility)).
+
 ## [0.5.0] - 2026-12-27
 
 Performance guards and fewer allocations per frame, manipulation constraints and solver chaining, input modality

@@ -28,6 +28,8 @@ public partial class Screenshots : Node3D
         // The hand menu while the right index finger pokes "Next", then the far ray on "Far B".
         await Shoot(372, $"{dir}/godot-hand-menu.png");
         await Shoot(510, $"{dir}/godot-far-ray.png");
+        // The cube scaled by its corner handle while the app bar shows Done.
+        await Shoot(840, $"{dir}/godot-manipulation.png");
         GetTree().Quit();
     }
 

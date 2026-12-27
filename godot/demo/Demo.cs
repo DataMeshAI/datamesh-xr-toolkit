@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using DataMesh.Xr.Commands;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Nodes;
+using DataMesh.Xr.Solvers.Manipulation;
 using Godot;
 using Action = System.Action;
 using Pose = DataMesh.Xr.Nodes.XrHandSim.HandPose;
@@ -14,8 +15,8 @@ namespace DataMesh.Xr.Demo;
 
 /// <summary>
 /// The add-on's demo: a button row (one needs holding), a pinch stick, a message bar, a right-to-left label and a CJK
-/// label, a palm-up hand menu, a far panel for the far ray and voice commands typed into a text box, driven by
-/// simulated hands. It plays itself until a key is pressed, then the keyboard drives the hands (see
+/// label, a palm-up hand menu, a far panel for the far ray, voice commands typed into a text box and a cube to grab,
+/// adjust (bounds handles from its app bar) and pull with the ray, driven by simulated hands. It plays itself until a key is pressed, then the keyboard drives the hands (see
 /// <see cref="XrHandSim"/>). With OpenXR enabled in the project settings and a headset running, real hands drive it.
 /// </summary>
 public partial class Demo : Node3D
@@ -55,6 +56,26 @@ public partial class Demo : Node3D
 
     /// <summary>Runs per command id (hand menu and voice).</summary>
     public Dictionary<string, int> CommandRuns { get; } = new();
+
+    /// <summary>The cube to grab, its manipulator, its handles and its app bar.</summary>
+    public Node3D Cube { get; private set; } = null!;
+
+    /// <summary>The cube's manipulator.</summary>
+    public XrObjectManipulator Manipulator { get; private set; } = null!;
+
+    /// <summary>The cube's bounds handles.</summary>
+    public XrBoundsControl CubeBounds { get; private set; } = null!;
+
+    /// <summary>The cube's app bar.</summary>
+    public XrAppBar AppBar { get; private set; } = null!;
+
+    /// <summary>Grabs of the cube so far, per phase they started in.</summary>
+    public Dictionary<ManipulationPhase, int> Grabs { get; } = new();
+
+    /// <summary>Where the cube starts (and returns to when the script starts over).</summary>
+    public static readonly Vector3 CubeHome = new(0.4f, -0.06f, -0.8f);
+
+    private Vector3 corner, outward;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -126,6 +147,8 @@ public partial class Demo : Node3D
         FarPointer = new XrFarPointer { Name = "FarPointer", Side = HandSide.Right };
         AddChild(FarPointer);
 
+        AddCube();
+
         Vector3 Btn(int i) => row.ToGlobal(Buttons[i].Position) + row.GlobalBasis.Z * 0.02f;
         Vector3 rest = new(0.22f, -0.22f, -0.4f), leftRest = new(-0.22f, -0.1f, -0.42f), palm = new(-0.34f, -0.2f, -0.36f);
         System.Func<Vector3> At(Vector3 v) => () => v;
@@ -153,6 +176,7 @@ public partial class Demo : Node3D
             // Voice: a transcript as a recogniser (or the text box) would deliver it.
             new Step(false, At(rest), Pose.Open, 1200, OnStart: () => Voice.Submit("go back")),
         });
+        AddCubeSteps(rest);
         sim.KeyboardEnabled = !AutoPlay;
     }
 
@@ -186,6 +210,92 @@ public partial class Demo : Node3D
         }
         if (current.Aim) sim.AimAt(current.Left, current.At(), current.Pose == Pose.Pinch);
         else sim.SetHand(current.Left, current.At(), current.Pose);
+    }
+
+    private void AddCube()
+    {
+        // A cube to grab (near, two hands or with the ray), with handles shown by its app bar's Adjust.
+        Cube = new Node3D { Name = "Cube", Position = CubeHome, RotationDegrees = new Vector3(0, 35, 0) };
+        AddChild(Cube);
+        var material = new StandardMaterial3D { AlbedoColor = new Color(0.35f, 0.55f, 0.75f), Roughness = 0.6f };
+        Cube.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.1f, 0.1f, 0.1f) }, MaterialOverride = material });
+        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-50, 30, 0) });
+        Manipulator = new XrObjectManipulator { Name = "Manipulator", HalfExtents = new Vector3(0.05f, 0.05f, 0.05f) };
+        Cube.AddChild(Manipulator);
+        CubeBounds = new XrBoundsControl { Name = "Bounds" };
+        Manipulator.AddChild(CubeBounds);
+        AppBar = new XrAppBar { Name = "AppBar", MetresPerDp = XrHandMenu.CardMetresPerDp, TextHeightM = 0.011f, AdjustText = "Adjust", DoneText = "Done", RemoveText = "Remove" };
+        Manipulator.AddChild(AppBar);
+        Manipulator.GrabStarted += () =>
+        {
+            ManipulationPhase phase = Manipulator.State?.Phase ?? ManipulationPhase.Idle;
+            Grabs[phase] = Grabs.GetValueOrDefault(phase) + 1;
+        };
+        AppBar.AdjustPressed += () => bar.Post("pressed", "Drag a corner to scale, an edge to turn", 0);
+        AppBar.DonePressed += () => bar.Post("pressed", "Done", 0);
+        AppBar.RemovePressed += () => Cube.Visible = false;
+    }
+
+    /// <summary>The cube's part of the script: near grab and move, Adjust, drag a corner, Done, far grab and pull.</summary>
+    private void AddCubeSteps(Vector3 rest)
+    {
+        System.Func<Vector3> At(Vector3 v) => () => v;
+        System.Func<Vector3> Face() => () => Cube.GlobalPosition + Cube.GlobalBasis.Z * 0.06f;
+        System.Func<Vector3> BarButton() => () => AppBar.AdjustButton!.GlobalPosition + AppBar.GlobalBasis.Z * 0.02f;
+        void Reset()
+        {
+            Manipulator.Release();
+            Cube.Visible = true;
+            Cube.Transform = new Transform3D(Basis.FromEuler(new Vector3(0, Mathf.DegToRad(35), 0)), CubeHome);
+            AppBar.Adjusting = false;
+        }
+        Vector3 grab = Vector3.Zero;
+        script.Add(new Step(false, Face(), Pose.Open, 400, OnStart: Reset));
+        script.Add(new Step(false, Face(), Pose.Pinch, 160, OnStart: () => grab = Face()()));
+        for (int i = 1; i <= 10; i++)
+        {
+            Vector3 to = new(-0.003f * i, 0.003f * i, 0.004f * i);
+            script.Add(new Step(false, () => grab + to, Pose.Pinch, 48));
+        }
+        script.Add(new Step(false, () => grab + new Vector3(-0.03f, 0.03f, 0.04f), Pose.Open, 320));
+        // Adjust on the app bar, then away for longer than a button's aim grace.
+        script.AddRange(new[]
+        {
+            new Step(false, BarButton(), Pose.Open, 320), new Step(false, BarButton(), Pose.Pinch, 160),
+            new Step(false, BarButton(), Pose.Open, 160), new Step(false, At(rest), Pose.Open, 320),
+        });
+        // Drag the top front right corner outward: the cube grows about its centre.
+        script.Add(new Step(false, () => corner, Pose.Open, 400, OnStart: () =>
+        {
+            Vector3 c = Cube.GlobalPosition;
+            corner = Cube.ToGlobal(new Vector3(0.05f, 0.05f, 0.05f));
+            outward = (corner - c).Normalized();
+        }));
+        script.Add(new Step(false, () => corner, Pose.Pinch, 160));
+        for (int i = 1; i <= 10; i++)
+        {
+            float k = 0.004f * i;
+            script.Add(new Step(false, () => corner + outward * k, Pose.Pinch, 48));
+        }
+        script.AddRange(new[]
+        {
+            new Step(false, () => corner + outward * 0.04f, Pose.Pinch, 480), new Step(false, () => corner + outward * 0.04f, Pose.Open, 240),
+            new Step(false, At(rest), Pose.Open, 320),
+            // Done hides the handles.
+            new Step(false, BarButton(), Pose.Open, 320), new Step(false, BarButton(), Pose.Pinch, 160),
+            new Step(false, BarButton(), Pose.Open, 160), new Step(false, At(rest), Pose.Open, 320),
+        });
+        // Far: aim at the cube, pinch, swing the ray to the right, let go.
+        Vector3 aim = Vector3.Zero;
+        script.Add(new Step(false, () => aim, Pose.Open, 480, Aim: true, OnStart: () => aim = Cube.GlobalPosition + new Vector3(0, 0.03f, 0)));
+        script.Add(new Step(false, () => aim, Pose.Pinch, 160, Aim: true));
+        for (int i = 1; i <= 10; i++)
+        {
+            Vector3 to = new(0.01f * i, -0.004f * i, 0);
+            script.Add(new Step(false, () => aim + to, Pose.Pinch, 48, Aim: true));
+        }
+        script.Add(new Step(false, () => aim + new Vector3(0.1f, -0.04f, 0), Pose.Open, 400, Aim: true));
+        script.Add(new Step(false, At(rest), Pose.Open, 800));
     }
 
     // tutorial:g1-add-button begin
