@@ -12,6 +12,7 @@ using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
 using DataMesh.Xr.Recording;
+using DataMesh.Xr.Solvers.Manipulation;
 
 namespace DataMesh.Xr.Tests.Conformance;
 
@@ -56,6 +57,7 @@ internal abstract class Subject
             "palm-up" => new PalmUpSubject(config),
             "hand-menu" => new HandMenuSubject(config, scene),
             "far-pointer" => new FarPointerSubject(Hand(), config, scene),
+            "object-manipulation" => new ManipulationSubject(config, scene),
             _ => null,
         };
     }
@@ -344,6 +346,115 @@ internal sealed class FarPointerSubject : Subject
             ["pinching"] = r.Pinching,
             ["clicked"] = r.Clicked is { } c ? new[] { c.Target, c.Button } : null,
             ["phase"] = Phases(r.Targets[0].Visuals),
+        };
+    }
+}
+
+internal sealed class ManipulationSubject : Subject
+{
+    private readonly ObjectManipulator manipulator;
+
+    public ManipulationSubject(JsonElement config, JsonElement scene)
+    {
+        if (scene.ValueKind != JsonValueKind.Object) throw new FormatException("object-manipulation needs a scene");
+        foreach (JsonProperty p in scene.EnumerateObject())
+        {
+            if (p.Name is not ("pose" or "halfExtents" or "constraints" or "bounds")) throw new FormatException($"unknown scene key \"{p.Name}\"");
+        }
+        float[] h = scene.GetProperty("halfExtents").EnumerateArray().Select(e => (float)e.GetDouble() / 1000f).ToArray();
+        if (h.Length != 3) throw new FormatException("halfExtents needs 3 numbers");
+        manipulator = new ObjectManipulator(new ManipulationTransform(ScenePose(scene, "pose"), 1f), new Vec3(h[0], h[1], h[2]),
+            ConfigBinder.Bind<ObjectManipulatorConfig>(config));
+        if (scene.TryGetProperty("constraints", out JsonElement list))
+            manipulator.TransformConstraints = list.EnumerateArray().Select(Constraint).ToArray();
+        if (scene.TryGetProperty("bounds", out JsonElement b) && b.GetBoolean()) manipulator.Bounds = new BoundsControl { Visible = true };
+    }
+
+    /// <summary>A scene constraint: an object with one key, the Kotlin TransformConstraints factory name, and its arguments.</summary>
+    private static TransformConstraint Constraint(JsonElement o)
+    {
+        JsonProperty[] entries = o.EnumerateObject().ToArray();
+        if (entries.Length != 1) throw new FormatException("a constraint is an object with one key");
+        string name = entries[0].Name;
+        JsonElement args = entries[0].Value;
+        bool[] Axes()
+        {
+            JsonElement[] a = args.EnumerateArray().ToArray();
+            if (!(a.Length == 3 || (a.Length == 4 && name == "moveAxes"))) throw new FormatException($"{name} takes [x, y, z]");
+            return a.Take(3).Select(e => e.GetBoolean()).ToArray();
+        }
+        bool Flag(string key, bool fallback, params string[] keys)
+        {
+            if (args.ValueKind != JsonValueKind.Object) return fallback;
+            foreach (JsonProperty p in args.EnumerateObject())
+                if (Array.IndexOf(keys, p.Name) < 0) throw new FormatException($"unknown key \"{p.Name}\" for {name}");
+            return args.TryGetProperty(key, out JsonElement v) ? v.GetBoolean() : fallback;
+        }
+        void NoArgs()
+        {
+            if (args.ValueKind == JsonValueKind.Object && args.EnumerateObject().Any()) throw new FormatException($"{name} takes no arguments");
+        }
+        switch (name)
+        {
+            case "moveAxes":
+            {
+                bool[] a = Axes();
+                JsonElement[] all = args.EnumerateArray().ToArray();
+                ConstraintSpace space = all.Length < 4 ? ConstraintSpace.World : all[3].GetString() switch
+                {
+                    "world" => ConstraintSpace.World,
+                    "local" => ConstraintSpace.Local,
+                    var other => throw new FormatException($"unknown moveAxes space \"{other}\""),
+                };
+                return TransformConstraints.MoveAxes(a[0], a[1], a[2], space);
+            }
+            case "rotationAxes":
+            {
+                bool[] a = Axes();
+                return TransformConstraints.RotationAxes(a[0], a[1], a[2]);
+            }
+            case "faceUser":
+                return TransformConstraints.FaceUser(Flag("yawOnly", true, "yawOnly", "back"), Flag("back", false, "yawOnly", "back"));
+            case "fixedDistance": NoArgs(); return TransformConstraints.FixedDistance();
+            case "fixedRotationToUser": NoArgs(); return TransformConstraints.FixedRotationToUser();
+            case "fixedRotationToWorld": NoArgs(); return TransformConstraints.FixedRotationToWorld();
+            case "onlyIn":
+            {
+                var phases = new HashSet<ManipulationPhase>(args.GetProperty("phases").EnumerateArray().Select(e => ParsePhase(e.GetString())));
+                return TransformConstraints.OnlyIn(phases, Constraint(args.GetProperty("constraint")));
+            }
+            default: throw new FormatException($"unknown constraint \"{name}\"");
+        }
+    }
+
+    /// <summary>The Kotlin name of a phase (IDLE, NEAR, FAR, TWO_HANDED, HANDLE).</summary>
+    internal static string PhaseName(ManipulationPhase p) => p switch
+    {
+        ManipulationPhase.Idle => "IDLE",
+        ManipulationPhase.Near => "NEAR",
+        ManipulationPhase.Far => "FAR",
+        ManipulationPhase.TwoHanded => "TWO_HANDED",
+        ManipulationPhase.Handle => "HANDLE",
+        _ => throw new ArgumentOutOfRangeException(nameof(p)),
+    };
+
+    private static ManipulationPhase ParsePhase(string? name) =>
+        Enum.GetValues<ManipulationPhase>().FirstOrDefault(p => PhaseName(p) == name, (ManipulationPhase)(-1)) is var p && (int)p >= 0
+            ? p : throw new FormatException($"unknown phase \"{name}\"");
+
+    public override string[] DiscreteKeys => new[] { "phase" };
+    public override string[] ContinuousKeys => new[] { "position", "rotation", "scale" };
+
+    public override Dictionary<string, object?> Step(HandsFrame f)
+    {
+        ManipulationState st = manipulator.Update(f);
+        Pose3 p = st.Transform.Pose;
+        return new()
+        {
+            ["phase"] = PhaseName(st.Phase),
+            ["position"] = V(p.Position),
+            ["rotation"] = new[] { p.Rotation.X, p.Rotation.Y, p.Rotation.Z, p.Rotation.W },
+            ["scale"] = st.Transform.Scale,
         };
     }
 }

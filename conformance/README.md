@@ -385,6 +385,63 @@ hitTest(ray, targets, maxDistanceM):                 // the nearest front-facing
       if button != null or target.bounds contains (p.x, p.y): best = (i, button, ray.origin + ray.direction * d, d)
 ```
 
+### `object-manipulation`
+
+`ObjectManipulator` (toolkit-solvers) on the frame: both hands and the head. The Godot plugin implements it since 0.3.
+Config: the `ObjectManipulatorConfig` keys `nearGrabM = 0.03`, `nearHoverM = 0.08`, `farGrab = true`,
+`farDistanceGain = 2`, `minFarDistanceM = 0.2`, `pinch` (a `PinchConfig` object) and `constraints` (a
+`ManipulationConstraints` object: `allowMove`, `allowRotate`, `allowScale`, `keepUpright = false`, `minScale = 0.25`,
+`maxScale = 4`); the hand ray uses the default `HandRayConfig` (as in `far-pointer`). Scene:
+
+| Key | Meaning |
+|---|---|
+| `pose` | The object's start pose (millimetres and quaternion); its scale starts at 1 |
+| `halfExtents` | The object's unscaled half size along its local x, y and z, millimetres |
+| `constraints` | Optional: the `TransformConstraints` list set on `transformConstraints`, in order (not the config's `constraints`) |
+| `bounds` | Optional: `true` sets a default `BoundsControl` with `visible = true` |
+
+Each entry of the scene's `constraints` is an object with one key, the Kotlin factory name, and its arguments:
+`{"moveAxes":[x, y, z]}` (booleans; a fourth element `"local"` or `"world"` picks the space, default world),
+`{"rotationAxes":[x, y, z]}`, `{"faceUser":{"yawOnly":true,"back":false}}` (both keys optional, these defaults),
+`{"fixedDistance":{}}`, `{"fixedRotationToUser":{}}`, `{"fixedRotationToWorld":{}}` and
+`{"onlyIn":{"phases":["TWO_HANDED"],"constraint":{...}}}`. An unknown name or key is an error.
+
+Output: `phase` (discrete: `IDLE`, `NEAR`, `FAR`, `TWO_HANDED` or `HANDLE`), `position` (continuous, the object's centre),
+`rotation` (continuous, the quaternion `[x, y, z, w]`) and `scale` (continuous), after each frame.
+
+Per hand and frame, in the order left, right:
+
+```
+ray = handRay.update(hand, head, t);  pinching = pinch.update(hand)   // fed every frame, also when not tracked
+justPinched = pinching and not wasPinching;  grip = pinch point turned like PALM (else WRIST), or none
+holding and (not pinching or grip none): let go (a handle drag ends)
+```
+
+A grab starts only on `justPinched`, by a hand not holding, and not while a handle is dragged. It is tested against the
+bounds before this frame (`OrientedBox` of the transform and `halfExtents * scale`), in this order:
+
+1. visible bounds and no hand holding: a handle within `nearRadiusM = 0.03` of the grip (the nearest), else one the ray
+   passes within `farRadiusM = 0.05` of (the nearest along the ray): drag it;
+2. the grip within `nearGrabM` of the box (0 inside): `NEAR`;
+3. `farGrab` and the ray enters the box (slab test; a ray starting inside hits at 0): `FAR`.
+
+Whenever the set of holding hands changes, the current transform and each holder's grip (and, for `FAR`, its ray and
+the distance along it where it enters the box, else the projection of the centre on the ray, at least 0) become the new
+start, and every scene constraint's `start` is called. The transform is then:
+
+- a handle: corners scale about the centre by the ratio of the grab point's distances from it; edges turn about their
+  axis by the angle the grab point swept round it (`BoundsControl.scaleDrag` and `rotateDrag`);
+- two hands: `ManipulationMath.twoHands` (follow the midpoint, turn with the line between the hands, scale with its
+  length, clamped);
+- one near hand: `ManipulationMath.oneHandNear` (move with the grip, turn with the palm about the grip point);
+- one far hand: `ManipulationMath.oneHandFar` with `farDistance` (`startDistance + gain * (|hand - eye| - |startHand -
+  eye|)`, at least `minFarDistanceM`); while the ray is hidden the object holds still;
+
+then, while a hand holds it, the scene constraints in list order (`ManipulationMath.applyConstraints`). The KDoc of each
+function is the reference for its formula. The cases: `manip-near` (a near grab carried and turned), `manip-near-constrained`
+(the same recording with `moveAxes` y locked and `faceUser`), `manip-far` (a far grab pulled closer), `manip-two-hands`
+(two-handed scale and turn, then one hand carries on) and `manip-handle` (a corner handle dragged out, `bounds: true`).
+
 ## Adding or changing a case
 
 1. Make the recording reproducibly (a test that scripts `SimulatedHandSource` on a virtual clock), or record real
