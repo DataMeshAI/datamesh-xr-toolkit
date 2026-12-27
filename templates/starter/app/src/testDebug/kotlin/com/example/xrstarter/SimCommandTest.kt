@@ -10,6 +10,7 @@ import org.junit.Test
 
 /** The adb commands the debug build takes, run on simulated hands with a virtual clock. */
 class SimCommandTest {
+    // tutorial:k4-sim-test begin
     @Test fun palmUpShowsTheMenuAndPokeButtonClicksThatButton() {
         val sim = SimHands(buttonCount = 3)
         assertFalse("no menu to poke yet", sim.command("poke_button:right:1"))
@@ -22,6 +23,7 @@ class SimCommandTest {
         sim.step(1_500)
         assertEquals(listOf(1), sim.clicks)
     }
+    // tutorial:k4-sim-test end
 
     @Test fun unknownCommandsAreRefused() {
         val sim = SimHands(buttonCount = 3)
