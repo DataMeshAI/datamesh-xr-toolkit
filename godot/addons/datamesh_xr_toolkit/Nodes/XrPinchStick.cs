@@ -163,7 +163,7 @@ public partial class XrPinchStick : Node3D
         {
             // The dot grows as the fingers close.
             float gap = PinchRecognizer.Distance(hand) ?? 0.06f;
-            float scale = stick.Pinching ? 1.3f : Mathf.Lerp(0.9f, 0.4f, Mathf.Clamp((gap - config.Pinch.PinchM) / 0.05f, 0, 1));
+            float scale = State.Active || gap < config.Pinch.PinchM ? 1.3f : Mathf.Lerp(0.9f, 0.4f, Mathf.Clamp((gap - config.Pinch.PinchM) / 0.05f, 0, 1));
             dot.GlobalTransform = new Transform3D(Basis.Identity.Scaled(Vector3.One * scale), lastPoint);
         }
         if (!stickShown) return;
