@@ -1,4 +1,4 @@
-// Copyright 2026 DataMesh Inc.
+// Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
 
 // Optional: Vosk offline speech recognition as a SpeechEngine. Brings Vosk's native libraries (about 9 MB per ABI);

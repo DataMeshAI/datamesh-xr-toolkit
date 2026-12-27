@@ -6,6 +6,10 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).
+
 ## [0.1.1] - 2026-12-27
 
 The libraries are unchanged from 0.1.0. This is the first version published to Maven Central.

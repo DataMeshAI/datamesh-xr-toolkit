@@ -1,4 +1,4 @@
-// Copyright 2026 DataMesh Inc.
+// Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
 
 // Compose components (pressable button, hand menu, near menu, dialog, slate, dock, controls) and the theme presets.

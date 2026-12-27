@@ -1,4 +1,4 @@
-// Copyright 2026 DataMesh Inc.
+// Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
 
 // Commands defined once and shown by a presenter (dock, hand menu, voice), the hand-menu engine and its layout.

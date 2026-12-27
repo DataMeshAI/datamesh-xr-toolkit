@@ -1,4 +1,4 @@
-// Copyright 2026 DataMesh Inc.
+// Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
 
 // Sample app: the component gallery, the hand-menu, placement and far-pinch demos (simulated hand and room, or the

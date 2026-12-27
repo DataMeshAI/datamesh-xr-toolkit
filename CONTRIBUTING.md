@@ -53,7 +53,7 @@ ui never depends on voice. Library modules never depend on the sample. `Architec
 Kotlin official code style, 120 columns. Every source file starts with the licence header:
 
 ```kotlin
-// Copyright 2026 DataMesh Inc.
+// Copyright 2026 DataMesh
 // SPDX-License-Identifier: Apache-2.0
 ```
 
