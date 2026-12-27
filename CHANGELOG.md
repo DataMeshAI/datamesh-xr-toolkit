@@ -6,14 +6,51 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
-### Changed
-
-- **toolkit-core**
-  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
-    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
-    are unchanged.
-
 ### Added
+
+- **toolkit-ui**
+  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
+    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
+    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
+    texts are the app's; the library has none.
+  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
+    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
+    observed with TalkBack on the Android XR emulator.
+- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
+  release and placement.
+- **Godot plugin**
+  - Core (pure C#, same names and semantics as the Kotlin libraries): `PalmUpRecognizer` (`PalmUpConfig`,
+    `PalmUpState`), `HandMenuEngine` and `HandMenuLayout` with the system-gesture options `MenuSides`,
+    `PinchSuppressM` and the palm-up dwell, `HandRay` (`HandRayConfig`), `FarPointer` (`FarTarget`,
+    `FarPointerConfig`, `FarHit`, `FarPointerResult`), `PanelMapping` and `RectDp`.
+  - Solvers: `HandConstraintSolver` (`HandConstraintConfig`), `FollowSolver` (`FollowConfig`), `NearMenuPlacement`,
+    and solver chaining: `SolverFrame`, `PoseStep`, `PoseSteps` (follow target, fixed distance, face user) and
+    `SolverChain`. No surface step (the core has no world-anchor hit test).
+  - Voice: `CommandMatcher` and `SpeechResult` match transcripts supplied by the app to commands, with the Kotlin
+    rules (exact, then the longest contained phrase on word boundaries; unspaced scripts; NFKC; culture-aware lower
+    case). A command's phrases are its `XrCommand.EffectivePhrases` plus optional aliases.
+  - The conformance runner implements `palm-up`, `hand-menu` and `far-pointer`: the C# suite replays all 24 cases
+    with none skipped.
+  - An allocation guard (`AllocationTest`): pinch, tracking grace and the other value-returning paths allocate
+    nothing per frame; poke, poke-or-pinch, far pointer and hand menu have measured ceilings plus 10 %.
+  - Nodes: `XrHandMenu`, the palm-up hand menu: `XrCommand`s as buttons on a panel beside the palm, poked by the other
+    hand (pinches do nothing), optional far select, with system-gesture profiles (`XrHandMenuProfile`: one hand only,
+    pinch suppression, a longer dwell) chosen per headset family by `XrDevice` (Android XR, Meta Quest, Pico;
+    starting points to tune on each device).
+  - Nodes: `XrFarPointer`, a hand ray that selects `XrButtonGroup` buttons with a pinch (click on release); a group's
+    new `Bounds`, an `XrPanel` with the new `BlocksFarRay` and a shown hand menu stop the ray; near input wins within
+    7 cm of a panel.
+  - Nodes: `XrFollow`, `XrNearMenu`, `XrHandConstraint` and `XrSolverChain` place their content with the core's
+    solvers.
+  - Nodes: `XrVoiceCommands` runs commands from transcripts (`Submit`, for the app's own recognizer) and shows what was
+    heard on an `XrMessageBar`; `TextInput` adds a desktop text box. Speech recognition itself is not included.
+  - `XrHandSim`: a head tracker when none exists (`HeadTransform`), `HandPose.PalmUp` (key `P`), `AimAt` for the hand
+    ray; the index knuckle stays still while pinching; the keyboard is ignored while a text field has the focus.
+  - `XrHandSource` stores joints in an array-backed read-only map instead of a new `Dictionary` per hand per frame
+    (`HandFrame` unchanged), and shares one empty map for untracked hands.
+  - Demo: the hand menu, a far panel for the ray and a voice text box; headless tests `test_hand_menu`,
+    `test_far_pointer`, `test_voice`, `test_solvers`, and the `hand-menu` and `far-pointer` conformance cases replayed
+    through the nodes. `godot/tests/screenshots.sh` renders the documentation screenshots.
 
 - **toolkit-commands**
   - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
@@ -30,20 +67,52 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
   `focus-list-<preset>.png` and `focus-list-demo.png`.
 
-### Added
-
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
   replay. Linked from the README, AGENTS.md, the skill and docs/godot.md.
-- **Docs**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table and
-  recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
 - **Build**: `scripts/check-snippets.py` checks that every code block in the tutorials equals the region of the
   starter, sample or Godot source it is copied from (marked `tutorial:<id> begin` / `end`); CI runs it next to the
   link check.
 - **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
   commands recorded to the text format and replayed through a fresh hand menu engine).
 - **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch.
+
+### Added
+
+- **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
+  and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
+- **toolkit-ui**: `HandMenu(commands, visuals: State<List<PressVisual>>)`: the hand menu skips recomposition until the
+  visuals change. The list form recomposes on every new list, and `HandMenuEngine` returns a new one on every frame.
+
+### Added
+
+- **toolkit-solvers**
+  - Manipulation constraints: `ObjectManipulator.transformConstraints` takes a list of `TransformConstraint`s that run
+    in order after `ManipulationConstraints`, on near, far, two-handed and handle drags (empty by default: no
+    change). Built in (`TransformConstraints`): `moveAxes(x, y, z, space)`, `rotationAxes(x, y, z)`,
+    `faceUser(yawOnly, back)`, `fixedDistance()`, `fixedRotationToUser()`, `fixedRotationToWorld()` and
+    `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
+    `ManipulationMath.applyConstraints` for running a list yourself. See
+    [manipulation](docs/manipulation.md#constraints).
+  - Solver chaining: `SolverChain(steps, halfLifeMs = 80)` runs `PoseStep`s in order on a `SolverFrame(head, nowMs)`
+    and smooths once at the end. Built-in steps (`PoseSteps`): `followTarget(config)`, `fixedDistance(distanceM)`,
+    `faceUser(yawOnly)` and `surface(anchors, config)`; `a then b` composes two steps. The existing solvers are
+    unchanged. See [solvers](docs/solvers.md#solver-chain).
+- **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
+  `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
+
+### Changed
+
+- **toolkit-core**
+  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
+    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
+    are unchanged.
+- **toolkit-core**, **toolkit-solvers**, **toolkit-commands**: fewer allocations per frame, with the same results (the
+  conformance fixtures and screenshots are unchanged). `PinchRecognizer` and `TrackingGrace` allocate nothing per
+  frame; `PalmUpRecognizer`, `PinchDragStick` and `HandMenuEngine` nothing while no hand is tracked; most other paths
+  about half or less. `InteractionRegistry.report` with unchanged contributions no longer rebuilds the merged states.
+  Before-and-after numbers are in [performance](docs/performance.md#baseline).
 
 ## [0.4.0] - 2026-12-27
 

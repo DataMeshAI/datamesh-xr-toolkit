@@ -244,6 +244,10 @@
     <string name="manip_done">Done</string>
     <string name="manip_remove">Remove</string>
     <string name="manip_caption">simulated hands, object manipulation</string>
+    <string name="manip_c_flat">Slide flat</string>
+    <string name="manip_c_upright">Turn upright</string>
+    <string name="manip_c_distance">Keep distance</string>
+    <string name="manip_c_face">Face me</string>
     <string name="device_manip_intro">Real hands. Pinch the card about 0.6 m ahead (or point at it and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
     <string name="device_manip_card">Grab me</string>
     <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>

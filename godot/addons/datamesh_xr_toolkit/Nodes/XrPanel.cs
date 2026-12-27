@@ -8,7 +8,8 @@ namespace DataMesh.Xr.Nodes;
 
 /// <summary>
 /// A flat rounded panel facing +Z: fill, border and an optional progress fill, drawn by a small unshaded shader on a
-/// quad. Used as the backing of buttons and the message bar; use it directly for any spatial card.
+/// quad. Used as the backing of buttons and the message bar; use it directly for any spatial card. Set
+/// <see cref="BlocksFarRay"/> on a card that should stop an <see cref="XrFarPointer"/>'s ray.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
@@ -17,7 +18,11 @@ public partial class XrPanel : MeshInstance3D
     /// <summary>The shader every panel uses.</summary>
     public const string ShaderPath = "res://addons/datamesh_xr_toolkit/Nodes/xr_panel.gdshader";
 
+    /// <summary>The panels in the tree with <see cref="BlocksFarRay"/> set.</summary>
+    internal static readonly System.Collections.Generic.List<XrPanel> Blockers = new();
+
     private static Shader? shader;
+    private bool blocksFarRay;
     private Vector2 size = new(0.12f, 0.05f);
     private float radius = 0.01f, borderWidth = 0.0015f, progress;
     private Color fill = new(0.04f, 0.05f, 0.07f, 0.8f), border = new(0.55f, 0.8f, 1f), progressColor = new(0.55f, 0.8f, 1f, 0.45f);
@@ -47,6 +52,24 @@ public partial class XrPanel : MeshInstance3D
     /// <summary>Fill the progress from the right, for right-to-left layouts.</summary>
     [Export] public bool Mirror { get => mirror; set { mirror = value; Apply(); } }
 
+    /// <summary>
+    /// Whether this panel stops far rays (<see cref="XrFarPointer"/>): a ray that hits it does not reach targets behind
+    /// it. Off by default; a button group's own backing is better given as <see cref="XrButtonGroup.Bounds"/>.
+    /// </summary>
+    [Export]
+    public bool BlocksFarRay
+    {
+        get => blocksFarRay;
+        set
+        {
+            if (value == blocksFarRay) return;
+            blocksFarRay = value;
+            if (!IsInsideTree()) return;
+            if (value) Blockers.Add(this);
+            else Blockers.Remove(this);
+        }
+    }
+
     /// <summary>The panel's material (created on first use).</summary>
     public ShaderMaterial Material
     {
@@ -67,6 +90,15 @@ public partial class XrPanel : MeshInstance3D
 
     /// <inheritdoc />
     public override void _Ready() => Apply();
+
+    /// <inheritdoc />
+    public override void _EnterTree()
+    {
+        if (blocksFarRay) Blockers.Add(this);
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree() => Blockers.Remove(this);
 
     private void Apply()
     {

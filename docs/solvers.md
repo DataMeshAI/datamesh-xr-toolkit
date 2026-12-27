@@ -18,6 +18,7 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `ConstantViewSize(ConstantViewSizeConfig)` | Scales content in proportion to its distance from the eye so it keeps its apparent size, with clamps and smoothing. `ConstantViewSizeConfig(referenceDistanceM = 1, minScale = 0.5, maxScale = 4, halfLifeMs = 100)` |
 | `DirectionalIndicator(DirectionalIndicatorConfig)` | Whether a target is out of view (with hysteresis), where on the view edge an arrow goes and which way it points. `DirectionalIndicatorConfig(halfFovHorizontalDeg = 30, halfFovVerticalDeg = 20, hysteresisDeg = 3, edgeInset = 0.1)`. Draw it with `XrDirectionalArrow` (toolkit-ui) |
 | `SurfaceMagnetism(anchors, SurfaceMagnetismConfig)` | Snaps content onto the surface a ray meets, every frame, with an offset, an orientation (`AUTO`, `FACE_USER`, `KEEP_UPRIGHT`, `ALIGN_TO_SURFACE`) and smoothing. `SurfaceMagnetismConfig(surfaceOffsetM = 0.01, maxDistanceM = 8, missDistanceM = null, halfLifeMs = 60)` |
+| `SolverChain(steps, halfLifeMs = 80)` | Runs `PoseStep`s in order and smooths once at the end: `PoseSteps.followTarget`, `fixedDistance`, `faceUser`, `surface` ([solver chain](#solver-chain)) |
 
 Follow: Compose for XR has a follow of its own, `Subspace(follow = FollowTarget...)` (it replaces the deprecated
 `FollowingSubspace`), still marked `ExperimentalFollowingSubspaceApi` in compose 1.0. `FollowSolver` stays the toolkit's
@@ -102,3 +103,35 @@ val pose = magnet.update(Ray3.of(head.position, head.forward), nowMs) // null un
 
 The sample's **Solvers** tab shows all three on simulated heads; in Device mode a label snaps where you look, keeps its
 apparent size, and once held, an arrow points back to it when you look away.
+
+## Solver chain
+
+`SolverChain` runs placement rules one after another, each on the previous one's goal pose, and smooths only the
+final result: for example "the follow rest spot, snapped onto the wall in that direction, facing the user". Smoothing
+once at the end avoids the extra lag that smoothing in every step would add up to.
+
+| `PoseSteps` | The goal after this step |
+|---|---|
+| `followTarget(config)` | `FollowSolver`'s rest spot for the head (`FollowSolver.target`); it ignores the goal so far |
+| `fixedDistance(distanceM)` | Moved along the line from the eye through the goal to `distanceM` from the eye; rotation kept |
+| `faceUser(yawOnly = true)` | Turned so its face (+Z) points at the eye; position kept |
+| `surface(anchors, config)` | Snapped onto the surface a ray from the eye toward the goal meets (`SurfaceMagnetism.target`); unchanged when nothing is hit within `maxDistanceM` |
+
+A step is a `fun interface` with no smoothing (`PoseStep { goal, frame -> ... }`), and `a then b` runs `a`, then `b`.
+`update(frame, start)` starts from the head pose unless given a `start`. The first update, and the first after
+`reset()`, snaps; after that the gap to the goal halves every `halfLifeMs` (0 snaps every frame).
+
+```kotlin
+val chain = SolverChain(listOf(
+    PoseSteps.followTarget(FollowConfig(distanceM = 1.2f, belowGazeDeg = 0f)),
+    PoseSteps.surface(anchors, SurfaceMagnetismConfig(orientation = MagnetismOrientation.ALIGN_TO_SURFACE)),
+    PoseSteps.faceUser(),
+))
+// Every frame:
+val pose = chain.update(SolverFrame(head, nowMs))
+```
+
+Order matters: `fixedDistance` then `surface` ends on the surface, `surface` then `fixedDistance` ends at the fixed
+distance. The existing solvers are unchanged and keep their own smoothing; use `FollowSolver` itself for the lazy
+follow (stay put until the content drifts out of view). `ConstantViewSize` returns a scale, not a pose, so call it on
+its own beside the chain. The Solvers tab's **Chained** button shows the example above on a turning head.

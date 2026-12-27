@@ -84,6 +84,8 @@ import com.datamesh.xr.toolkit.ui.audio.PressSoundEffect
 import com.datamesh.xr.toolkit.ui.audio.XrAudioFeedback
 import com.datamesh.xr.toolkit.ui.audio.XrSound
 import com.datamesh.xr.toolkit.ui.audio.XrSoundPlayer
+import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncerHost
+import com.datamesh.xr.toolkit.ui.feedback.rememberXrAnnouncer
 import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 import kotlin.math.atan2
@@ -369,9 +371,14 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     // The confirm sound's player (set below, once the card panel exists): it plays from the card, where the content lands.
     val sound = remember { arrayOfNulls<XrSoundPlayer>(1) }
 
+    // TalkBack: placing is announced; the card entity has a description (docs/accessibility.md).
+    val announcer = rememberXrAnnouncer()
+    val placedText = stringResource(R.string.a11y_placed)
+
     fun confirm(t: Long) {
         anchorFailed = !tap.confirm(t)
         if (!anchorFailed) sound[0]?.let { XrAudioFeedback().play(it, XrSound.PRESS) }
+        if (!anchorFailed) announcer.announce(placedText)
     }
 
     // A margin round the menu keeps the pin switch's whole touch target inside the panel (docs/placement.md).
@@ -443,6 +450,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
             Text(stringResource(if (pinned) R.string.device_unpin else R.string.device_pin))
         }
         OutlinedButton(onClick = { anchorFailed = false; tap.start() }) { Text(stringResource(R.string.device_place)) }
+        XrAnnouncerHost(announcer)
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { confirm(nowMs) }) { Text(stringResource(R.string.device_confirm)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { tap.cancel() }) { Text(stringResource(R.string.device_cancel)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACED, onClick = { tap.clear() }) { Text(stringResource(R.string.device_clear)) }
@@ -481,6 +489,8 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
             }
         }
     }
+    val cardDescription = stringResource(if (view.phase == TapToPlace.Phase.PLACED) R.string.a11y_place_card else R.string.a11y_place_preview)
+    LaunchedEffect(cardEntity, cardDescription) { cardEntity?.let { runCatching { it.contentDescription = cardDescription } } }
     val cardSound = rememberPanelSoundPlayer(device.session, cardEntity, "placed-card")
     SideEffect { sound[0] = cardSound }
 }

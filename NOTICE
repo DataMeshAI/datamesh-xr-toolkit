@@ -39,6 +39,11 @@ organization.
       an angular view cone and a distance band, move back once outside).
   toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/NearMenuPlacement.kt
       Pin and follow toggle after the MRTK3 near menu's pin behaviour.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint.kt
+      The set of manipulation constraints (move and rotation axis locks, face
+      user, fixed distance, fixed rotation to user or world) and the
+      move-axis lock relative to the rotation at grab start, after MRTK3's
+      Spatial Manipulation constraints.
   toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/TapToPlace.kt
       Placing phases and surface alignment (upright on floors, flat on walls,
       a fixed distance when nothing is hit) after MRTK3 TapToPlace.
@@ -59,6 +64,25 @@ organization.
   godot/addons/datamesh_xr_toolkit/Core/Themes/XrTheme.cs
       The MRTK3-style preset's colours after the MRTK3 UX theme, retuned for
       additive displays (the Kotlin preset's values in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/PalmUpRecognizer.cs
+      Palm-up detection after MRTK3 HandConstraintPalmUp (the Kotlin
+      PalmUpRecognizer re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/HandRay.cs
+      Hand ray from the index knuckle away from a dynamic shoulder pivot after
+      MRTK3 HandRay (the Kotlin HandRay re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Commands/HandMenuLayout.cs
+  godot/addons/datamesh_xr_toolkit/Core/Commands/HandMenuEngine.cs
+      Hand-menu button size and scale chosen to match MRTK3's 32 mm hand-menu
+      buttons (re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Solvers/HandConstraintSolver.cs
+      Ulnar safe-zone placement after MRTK3 HandConstraint / HandConstraintPalmUp
+      (re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Solvers/FollowSolver.cs
+      Lazy follow after MRTK3's Follow solver as near menus use it
+      (re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Solvers/NearMenuPlacement.cs
+      Pin and follow toggle after the MRTK3 near menu's pin behaviour
+      (re-implemented in C#).
 
 Other files mention MRTK3 only to name an equivalent concept (for example
 "hand menu", "near menu", "slate", "dialog", "follow solver", "input

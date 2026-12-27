@@ -31,4 +31,10 @@
     <string name="solvers_dwell_title">Head-gaze dwell</string>
     <string name="solvers_dwell_status">Looking at: %1$s · selected: %2$s</string>
     <string name="solvers_device_dwell">Dwell: %1$.0f%% · last selected: %2$s</string>
+    <string name="solvers_chain_show">Chained</string>
+    <string name="solvers_chain_back">All solvers</string>
+    <string name="solvers_chain_title">Solver chain: follow, snap to a wall, face the user</string>
+    <string name="solvers_chain_status">Head turned %1$s · %2$s</string>
+    <string name="solvers_chain_on_wall">on the wall it faces</string>
+    <string name="solvers_chain_ahead">no wall: 1.2 m ahead</string>
 </resources>
