@@ -104,16 +104,15 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
-  replay. Linked from the README, AGENTS.md, the skill and docs/godot.md.
+  replay, a hand menu. With toolkit 0.5: a constrained grab whose grab and release TalkBack announces. Linked from
+  the README, AGENTS.md, the skill and docs/godot.md.
 - **Build**: `scripts/check-snippets.py` checks that every code block in the tutorials equals the region of the
   starter, sample or Godot source it is copied from (marked `tutorial:<id> begin` / `end`); CI runs it next to the
   link check.
 - **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
   commands recorded to the text format and replayed through a fresh hand menu engine).
-- **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch.
-
-### Added
-
+- **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch, and
+  `ConstrainedGrabTest`, a far grab under `TransformConstraints` with `XrAnnouncer` announcements.
 - **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
   and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
 - **toolkit-ui**: `HandMenu(commands, visuals: State<List<PressVisual>>)`: the hand menu skips recomposition until the

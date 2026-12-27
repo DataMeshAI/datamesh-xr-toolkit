@@ -95,6 +95,7 @@ public partial class Demo : Node3D
         AddLabel("\u4F60\u597D", new Vector3(-0.12f, 0.1f, -0.5f), 0.02f, "zh_CN");
         XrText.UseCjkFallback("zh_CN");
 
+        // tutorial:g3-menu begin
         // The hand menu (left palm up) and voice share one set of commands.
         XrCommand Command(string id, string label) => new(id, label, () =>
         {
@@ -104,6 +105,7 @@ public partial class Demo : Node3D
         XrCommand[] commands = { Command("home", "Home"), Command("next", "Next"), Command("back", "Back"), Command("help", "Help") };
         Menu = new XrHandMenu { Name = "HandMenu", Commands = commands };
         AddChild(Menu);
+        // tutorial:g3-menu end
         Voice = new XrVoiceCommands { Name = "Voice", Commands = commands, MessageBar = bar, TextInput = true, HeardText = c => $"Heard: {c.Label}" };
         AddChild(Voice);
         if (Voice.TextBox is { } box) box.PlaceholderText = "Type a command and press Enter (home, next, back, help)";

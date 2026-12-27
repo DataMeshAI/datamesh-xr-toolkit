@@ -8,7 +8,8 @@ Every code block is copied from a marked region of a file in this repository (th
 Godot project), and CI checks that the two still match (`python3 scripts/check-snippets.py`). The file is named above
 each block, so you can open it to see the code around a snippet.
 
-The tutorials use the features of release 0.4.0 (Android) and the Godot plugin 0.1.0.
+K1 to K4, G1 and G2 use only the features of release 0.4.0 (Android) and the Godot plugin 0.1.0; K5 needs toolkit
+0.5 and G3 the Godot plugin 0.2.
 
 ## Kotlin (Android XR)
 
@@ -18,9 +19,10 @@ The tutorials use the features of release 0.4.0 (Android) and the Godot plugin 0
 | [K2: voice commands](k2-voice-commands.md) | The same commands, run by saying their labels | The voice test passes |
 | [K3: content on a wall](k3-content-on-a-wall.md) | A panel the wearer drops onto a wall, and 3D content placed on a wall by aiming and pinching | The wall placement test passes |
 | [K4: simulated hands and replay](k4-simulated-hands-and-replay.md) | Tests that drive the hand menu with simulated hands, record them and replay the recording | The simulation and replay tests pass |
+| [K5: a constrained grab that TalkBack hears](k5-constrained-grab.md) | An object that slides at its height and faces the wearer, with grab and release announced (0.5) | The constrained grab test passes |
 
 K1, K2 and K4 work in a project made from the [starter template](../../templates/starter/README.md). K3 uses Jetpack
-XR's SceneCore and the toolkit's sample app, since it places content in the room.
+XR's SceneCore and the toolkit's sample app, since it places content in the room; K5 is a test in the sample.
 
 ## Godot
 
@@ -28,8 +30,9 @@ XR's SceneCore and the toolkit's sample app, since it places content in the room
 |---|---|---|
 | [G1: a row of buttons](g1-button-row.md) | Poke-or-pinch buttons in a row, one of them hold to confirm | The headless demo test passes |
 | [G2: simulated hands and replay](g2-simulated-hands-and-replay.md) | Scripted hands, a recording written as text, and its replay | The headless replay test and the core tests pass |
+| [G3: a hand menu](g3-hand-menu.md) | A palm-up hand menu of commands, with the system-gesture profile (plugin 0.2) | The headless hand menu and demo tests pass |
 
-The Godot plugin 0.1 has no hand menu, voice or placement yet; see [the Godot page](../godot.md).
+What the Godot plugin has, and what it leaves out: [the Godot page](../godot.md).
 
 ## Writing a tutorial
 

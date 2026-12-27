@@ -25,6 +25,7 @@ public partial class HandMenuTest : XrTest
     /// <inheritdoc />
     protected override async Task Run()
     {
+        // tutorial:g3-setup begin
         sim = new XrHandSim { KeyboardEnabled = false };
         AddChild(sim);
         sim.FixedStepMs = 16;
@@ -48,22 +49,26 @@ public partial class HandMenuTest : XrTest
         sim.SetHand(true, new Vector3(-0.25f, -0.35f, -0.3f), Pose.Open);
         sim.SetHand(false, away, Pose.Open);
         await Frames(3);
+        // tutorial:g3-setup end
         Check("three buttons from three commands", menu.Buttons.Count == 3, menu.Buttons.Count);
         Check("hidden at first", !menu.IsShown && !menu.Visible);
         Check("disabled command, disabled button", !menu.Buttons[2].Enabled && menu.Buttons[0].Enabled);
 
+        // tutorial:g3-palm begin
         // Palm up: shown after the 300 ms dwell (about 19 frames), not before.
         sim.SetHand(true, leftPalm, Pose.PalmUp);
         await Frames(12);
         Check("not shown before the dwell", !menu.IsShown);
         await Frames(16);
         Check("palm up shows the menu", menu.IsShown && menu.Visible && menu.Side == HandSide.Left && shownSignals == 1, menu.State);
+        // tutorial:g3-palm end
         await Frames(20);
         // The left hand's menu sits on its ulnar side: to the user's right of the palm, facing the eye.
         Vector3 at = menu.GlobalPosition;
         Check("menu beside the palm, toward the body's centre", at.X > leftPalm.X + 0.03f && at.DistanceTo(leftPalm) < 0.2f, at);
         Check("menu faces the eye", menu.GlobalBasis.Z.Dot((Vector3.Zero - at).Normalized()) > 0.9f, menu.GlobalBasis.Z);
 
+        // tutorial:g3-poke begin
         // Poke button 0 with the right index finger: in through the face, then back out.
         Vector3 b0 = menu.ToGlobal(menu.Buttons[0].Position), n = menu.GlobalBasis.Z;
         for (float d = 0.04f; d >= -0.012f; d -= 0.004f) await Right(b0 + n * d, Pose.Point);
@@ -71,6 +76,7 @@ public partial class HandMenuTest : XrTest
         Check("no click while down", runs0 == 0);
         for (float d = -0.012f; d <= 0.04f; d += 0.004f) await Right(b0 + n * d, Pose.Point);
         Check("poke clicks once and runs the command", runs0 == 1 && runs1 == 0 && clickedSignals == 1, $"runs {runs0}/{runs1} signals {clickedSignals}");
+        // tutorial:g3-poke end
         await Right(away, Pose.Open, 10);
 
         // A pinch at button 1 does nothing (the menu is poked, not pinched).
@@ -101,6 +107,7 @@ public partial class HandMenuTest : XrTest
         sim.SetHand(false, away, Pose.Open);
         await Frames(40);
 
+        // tutorial:g3-profile begin
         // The system-gesture profile: left hand only, a pinching palm does not count, 500 ms dwell.
         menu.Profile = XrHandMenuProfile.SystemGesture;
         Check("setting a profile turns auto off", !menu.AutoProfile);
@@ -113,6 +120,7 @@ public partial class HandMenuTest : XrTest
         Check("system-gesture profile: no menu at 400 ms", !menu.IsShown);
         await Frames(10);
         Check("system-gesture profile: shown after 500 ms", menu.IsShown && menu.Side == HandSide.Left);
+        // tutorial:g3-profile end
         // Pinching with the menu hand hides it at once.
         sim.SetHand(true, leftPalm, Pose.PalmUp, 0.01f);
         await Frames(2);
@@ -183,9 +191,11 @@ public partial class HandMenuTest : XrTest
         Check("and changes with it", auto.Profile == XrHandMenuProfile.Default, auto.Profile);
     }
 
+    // tutorial:g3-right begin
     private async Task Right(Vector3 at, Pose pose, int frames = 1)
     {
         sim.SetHand(false, at, pose);
         await Frames(frames);
     }
+    // tutorial:g3-right end
 }

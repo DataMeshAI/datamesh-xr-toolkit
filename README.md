@@ -173,7 +173,8 @@ recognized phrase against `XrCommand.label`. `PresenterPolicy.decide(...)` picks
 back to the dock when hand tracking is unavailable. The [sample app](sample/) shows all three.
 
 Step by step, each with a check that it works: the [tutorials](docs/tutorials/README.md) (a hand menu, voice
-commands, content on a wall, simulated hands and replay; and for Godot, a button row and replay).
+commands, content on a wall, simulated hands and replay, a constrained grab with TalkBack announcements; and for
+Godot, a button row, replay and a hand menu).
 
 ## Components
 
