@@ -52,15 +52,6 @@ Before 1.0, minor versions may contain breaking API changes.
     `test_far_pointer`, `test_voice`, `test_solvers`, and the `hand-menu` and `far-pointer` conformance cases replayed
     through the nodes. `godot/tests/screenshots.sh` renders the documentation screenshots.
 
-### Changed
-
-- **toolkit-core**
-  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
-    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
-    are unchanged.
-
-### Added
-
 - **toolkit-commands**
   - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
     Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
@@ -75,8 +66,6 @@ Before 1.0, minor versions may contain breaking API changes.
     component, such as a Glimmer `Button`.
 - **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
   `focus-list-<preset>.png` and `focus-list-demo.png`.
-
-### Added
 
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
@@ -110,6 +99,13 @@ Before 1.0, minor versions may contain breaking API changes.
     unchanged. See [solvers](docs/solvers.md#solver-chain).
 - **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
   `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
+
+### Changed
+
+- **toolkit-core**
+  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
+    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
+    are unchanged.
 
 ## [0.4.0] - 2026-12-27
 
