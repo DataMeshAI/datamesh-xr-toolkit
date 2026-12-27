@@ -61,8 +61,7 @@ public readonly record struct StickState(bool Active, Vec3? Anchor, Vec3 Offset,
 /// </summary>
 public sealed class PinchDragStick
 {
-    private readonly PinchRecognizer pinch;
-    private readonly PinchDragStickConfig config;
+    private readonly PinchRecognizer pinch = new();
     private bool active;
     private bool mustOpen;
     private Vec3? anchor;
@@ -75,15 +74,11 @@ public sealed class PinchDragStick
     /// <summary>A stick with <paramref name="config"/> (default <see cref="PinchDragStickConfig"/>).</summary>
     public PinchDragStick(PinchDragStickConfig? config = null)
     {
-        this.config = config ?? new PinchDragStickConfig();
-        pinch = new PinchRecognizer(this.config.Pinch, this.config.Adaptive);
+        Config = config ?? new PinchDragStickConfig();
     }
 
-    /// <summary>The thresholds.</summary>
-    public PinchDragStickConfig Config => config;
-
-    /// <summary>Whether the hand is pinching, as last seen.</summary>
-    public bool Pinching => pinch.Pinching;
+    /// <summary>The thresholds; may be changed between updates (the pinch thresholds apply from the next update).</summary>
+    public PinchDragStickConfig Config { get; set; }
 
     /// <summary>
     /// Feeds <paramref name="hand"/>'s latest frame at <paramref name="timeMs"/>. <paramref name="frame"/> is the axes'
@@ -93,15 +88,16 @@ public sealed class PinchDragStick
     {
         if (!HandFrame.IsTracked(hand))
         {
-            if (active && lastT is long last && timeMs - last > config.LostGraceMs) Release();
+            if (active && lastT is long last && timeMs - last > Config.LostGraceMs) Release();
             // The pinch recognizer is not fed: it keeps its last state.
             return new StickState(active, anchor, active ? drag : Vec3.Zero, Vec3.Zero);
         }
         long dt = lastT is long prev ? timeMs - prev : 0L;
         lastT = timeMs;
         bool wasPinching = pinch.Pinching;
-        bool pinching = pinch.Update(hand);
+        PinchDragStickConfig config = Config;
         float d = PinchRecognizer.Distance(hand)!.Value;
+        bool pinching = pinch.Step(d, config.Pinch, config.Adaptive);
         Vec3 point = HandFrame.PinchPoint(hand)!.Value;
 
         if (!pinching)
@@ -157,12 +153,12 @@ public sealed class PinchDragStick
     }
 
     /// <summary>The smoothing factor for a cut-off of <paramref name="hz"/> over <paramref name="dtMs"/> milliseconds: <c>1 - exp(-2 PI hz dt)</c>.</summary>
-    public static float Blend(float hz, long dtMs) => 1f - MathF.Exp(-2f * MathF.PI * hz * dtMs / 1000f);
+    internal static float Blend(float hz, long dtMs) => 1f - MathF.Exp(-2f * MathF.PI * hz * dtMs / 1000f);
 
     /// <summary>
     /// <paramref name="v"/> mapped to -1..1: 0 inside <paramref name="dead"/>, 1 at <paramref name="travel"/>, linear
     /// in between (<c>sign(v) * clamp((|v| - dead) / max(travel - dead, 0.01), 0, 1)</c>).
     /// </summary>
-    public static float Shape(float v, float dead, float travel) =>
+    internal static float Shape(float v, float dead, float travel) =>
         MathF.Sign(v) * Math.Clamp((MathF.Abs(v) - dead) / MathF.Max(travel - dead, 0.01f), 0f, 1f);
 }

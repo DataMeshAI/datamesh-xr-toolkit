@@ -46,12 +46,14 @@ public sealed class PinchRecognizer
     public bool Pinching { get; private set; }
 
     /// <summary>The closest gap seen during the current pinch, metres (meaningful only while <see cref="Pinching"/>).</summary>
-    public float Closest { get; private set; }
+    internal float Closest { get; private set; }
 
     /// <summary>Feeds <paramref name="hand"/>'s latest frame and returns the pinch state after it.</summary>
-    public bool Update(HandFrame? hand)
+    public bool Update(HandFrame? hand) => Step(Distance(hand), config, adaptive);
+
+    /// <summary>One step with the gap <paramref name="gap"/> (null when not tracked) and the given thresholds.</summary>
+    internal bool Step(float? gap, PinchConfig config, AdaptivePinchRelease? adaptive)
     {
-        float? gap = Distance(hand);
         if (gap is not float d)
         {
             Pinching = false;
@@ -64,6 +66,7 @@ public sealed class PinchRecognizer
         else
         {
             Closest = MathF.Min(Closest, d);
+            // min/max rather than Math.Clamp, which throws when the lower bound is above the upper one.
             float limit = adaptive == null
                 ? config.ReleaseM
                 : MathF.Min(MathF.Max(Closest + adaptive.OpenM, config.PinchM + adaptive.MinAboveStartM), config.ReleaseM);
