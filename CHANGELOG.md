@@ -90,6 +90,17 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) where the script
   drags the ray off the third panel button, and the ray stops at it; new screenshot `far-pinch-system-panel.png`. The
   existing far-pinch screenshots render the page without the stand-in and are unchanged.
+  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
+    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
+    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
+    texts are the app's; the library has none.
+  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
+    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
+    observed with TalkBack on the Android XR emulator.
+- **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
+  `focus-list-<preset>.png` and `focus-list-demo.png`.
+- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
+  release and placement.
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
@@ -122,6 +133,7 @@ Before 1.0, minor versions may contain breaking API changes.
     unchanged. See [solvers](docs/solvers.md#solver-chain).
 - **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
   `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
+
 
 ### Changed
 
