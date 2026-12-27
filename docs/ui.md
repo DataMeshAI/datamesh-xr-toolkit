@@ -44,7 +44,7 @@ components.
 | `XrProgress(progress, label)` | Determinate or (null) indeterminate progress; `label` (required) names it for TalkBack |
 | `toggleCommands`, `sliderCommands`, `listItemCommands`, `listScrollCommands` | The controls' voice commands as `XrCommand`s, from phrases you pass |
 | `XrPokeTargets`, `Modifier.xrPokeTarget(targets, key)` | Records controls' bounds so `PokeStateMachine` can poke any panel |
-| `XrSoundPlayer`, `XrAudioFeedback`, `PressSoundEffect` | Synthesised hover, press, release and toggle sounds, plain or spatial; see [audio](audio.md) |
+| `XrSoundPlayer`, `XrAudioFeedback`, `PressSoundEffect`, `InteractionSoundEffect` | Synthesised hover, press, release and toggle sounds, plain or spatial; see [audio](audio.md) |
 
 Every interactive component sets TalkBack semantics, and buttons never draw below the minimum target size: see
 [accessibility.md](accessibility.md).

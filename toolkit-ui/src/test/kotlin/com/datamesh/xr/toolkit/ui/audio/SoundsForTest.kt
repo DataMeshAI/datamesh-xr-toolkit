@@ -5,6 +5,10 @@ package com.datamesh.xr.toolkit.ui.audio
 
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.Interactor
+import com.datamesh.xr.toolkit.interaction.InteractorKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -41,5 +45,18 @@ class SoundsForTest {
         XrAudioFeedback(hover = false).play(player, XrSound.HOVER)
         XrAudioFeedback.Off.play(player, XrSound.PRESS)
         assertEquals(listOf(XrSound.PRESS to 1f), played)
+    }
+
+    @Test fun interactionStateTransitions() {
+        val ray = Interactor(InteractorKind.FAR_RAY, HandSide.RIGHT)
+        val idle = InteractionState.IDLE
+        val hovered = InteractionState(hoveredBy = setOf(ray))
+        val pressed = hovered.copy(selectedBy = setOf(ray), pressed = true, selectedness = 1f)
+        assertEquals(listOf(XrSound.HOVER), soundsFor(idle, hovered))
+        assertEquals(listOf(XrSound.PRESS), soundsFor(hovered, pressed))
+        assertEquals(listOf(XrSound.RELEASE, XrSound.TOGGLE_ON), soundsFor(pressed, hovered.copy(toggled = true)))
+        assertEquals(listOf(XrSound.TOGGLE_OFF), soundsFor(hovered.copy(toggled = true), hovered))
+        assertEquals("disabled is silent", emptyList<XrSound>(), soundsFor(idle, hovered.copy(disabled = true)))
+        assertEquals(emptyList<XrSound>(), soundsFor(hovered, hovered.copy(proximity = 0.7f)))
     }
 }

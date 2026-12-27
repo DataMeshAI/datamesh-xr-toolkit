@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,5 +46,21 @@ class SoundPlayerTest {
         visual = PressVisual.IDLE
         rule.waitForIdle()
         assertEquals(listOf(XrSound.HOVER, XrSound.PRESS, XrSound.RELEASE), played)
+    }
+
+    @Test fun interactionSoundEffectPlaysToggles() {
+        val played = mutableListOf<XrSound>()
+        val player = object : XrSoundPlayer {
+            override fun play(sound: XrSound, volume: Float) { played += sound }
+            override fun release() {}
+        }
+        var state by mutableStateOf(InteractionState.IDLE)
+        rule.setContent { InteractionSoundEffect(state, player) }
+        rule.waitForIdle()
+        state = state.copy(toggled = true)
+        rule.waitForIdle()
+        state = state.copy(toggled = false)
+        rule.waitForIdle()
+        assertEquals(listOf(XrSound.TOGGLE_ON, XrSound.TOGGLE_OFF), played)
     }
 }

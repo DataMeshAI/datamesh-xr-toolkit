@@ -451,6 +451,7 @@ public final class com/datamesh/xr/toolkit/ui/audio/XrAudioFeedback$Companion {
 
 public final class com/datamesh/xr/toolkit/ui/audio/XrAudioFeedbackKt {
 	public static final fun soundsFor (Lcom/datamesh/xr/toolkit/input/PressVisual;Lcom/datamesh/xr/toolkit/input/PressVisual;)Ljava/util/List;
+	public static final fun soundsFor (Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lcom/datamesh/xr/toolkit/interaction/InteractionState;)Ljava/util/List;
 	public static final fun toggleSound (Z)Lcom/datamesh/xr/toolkit/ui/audio/XrSound;
 }
 
@@ -471,6 +472,7 @@ public abstract interface class com/datamesh/xr/toolkit/ui/audio/XrSoundPlayer {
 }
 
 public final class com/datamesh/xr/toolkit/ui/audio/XrSoundPlayerKt {
+	public static final fun InteractionSoundEffect (Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lcom/datamesh/xr/toolkit/ui/audio/XrSoundPlayer;Lcom/datamesh/xr/toolkit/ui/audio/XrAudioFeedback;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PressSoundEffect (Lcom/datamesh/xr/toolkit/input/PressVisual;Lcom/datamesh/xr/toolkit/ui/audio/XrSoundPlayer;Lcom/datamesh/xr/toolkit/ui/audio/XrAudioFeedback;Landroidx/compose/runtime/Composer;II)V
 	public static final fun rememberXrSoundPlayer (Landroidx/compose/runtime/Composer;I)Lcom/datamesh/xr/toolkit/ui/audio/XrSoundPlayer;
 }

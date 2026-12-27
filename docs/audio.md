@@ -38,12 +38,17 @@ val feedback = XrAudioFeedback(volume = 0.4f)
 PressSoundEffect(visual, player, feedback)
 PressableButton(command, visual)
 
-// A toggle:
+// Any control with an InteractionState (poke, ray, dwell, voice, touch): hover, press, release and toggle.
+InteractionSoundEffect(state, player, feedback)
+
+// A toggle by hand:
 XrSwitch(label, checked, { checked = it; feedback.play(player, toggleSound(it)) })
 ```
 
-`soundsFor(previous, current)` is the pure mapping behind `PressSoundEffect`: hover when the control starts to glow
-(not when it goes straight to pressed), press when it latches, release when it comes back up. It is unit-tested.
+`soundsFor(previous, current)` is the pure mapping behind both effects, for `PressVisual` and for `InteractionState`:
+hover when the control becomes hovered (not when it goes straight to pressed), press when it latches, release when it
+comes back up, and for `InteractionState` toggle on or off when `toggled` changes. A disabled control is silent. It is
+unit-tested.
 
 ## Device notes
 

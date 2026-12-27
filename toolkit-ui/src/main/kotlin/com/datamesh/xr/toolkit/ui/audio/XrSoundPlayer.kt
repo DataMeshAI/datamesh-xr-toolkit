@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 
 /** Plays [XrSound]s. Call from the main thread; [release] when done. */
 public interface XrSoundPlayer {
@@ -94,6 +95,23 @@ public fun PressSoundEffect(visual: PressVisual, player: XrSoundPlayer, feedback
         snapshotFlow { current.value }.collect { v ->
             soundsFor(previous, v).forEach { settings.value.play(player, it) }
             previous = v
+        }
+    }
+}
+
+/**
+ * Plays [feedback]'s sounds on [player] as a control's [state] changes ([soundsFor]): hover, press, release and toggle,
+ * from any input. Put it next to the control; it draws nothing.
+ */
+@Composable
+public fun InteractionSoundEffect(state: InteractionState, player: XrSoundPlayer, feedback: XrAudioFeedback = XrAudioFeedback()) {
+    val current = rememberUpdatedState(state)
+    val settings = rememberUpdatedState(feedback)
+    LaunchedEffect(player) {
+        var previous = current.value
+        snapshotFlow { current.value }.collect { s ->
+            soundsFor(previous, s).forEach { settings.value.play(player, it) }
+            previous = s
         }
     }
 }

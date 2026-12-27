@@ -5,6 +5,7 @@ package com.datamesh.xr.toolkit.ui.audio
 
 import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 
 /**
  * Audio feedback settings. Off-the-shelf values are starting points: on an open-ear headset quiet sounds carry far.
@@ -39,6 +40,16 @@ public fun soundsFor(previous: PressVisual, current: PressVisual): List<XrSound>
     SoundInput(previous.phase != PressPhase.IDLE, previous.phase == PressPhase.PRESSED),
     SoundInput(current.phase != PressPhase.IDLE, current.phase == PressPhase.PRESSED),
 )
+
+/**
+ * The sounds for a control going from [previous] to [current], whatever drives it: hover when it becomes hovered (not
+ * when it goes straight to pressed), press when it latches, release when it comes back up, toggle on or off when
+ * [InteractionState.toggled] changes. A disabled control makes no sound. Pure.
+ */
+public fun soundsFor(previous: InteractionState, current: InteractionState): List<XrSound> =
+    if (current.disabled) emptyList() else soundsFor(previous.toSoundInput(), current.toSoundInput())
+
+private fun InteractionState.toSoundInput() = SoundInput(hovered && !disabled, pressed && !disabled, toggled)
 
 /** The sound for a toggle (checkbox, switch, toggle button) turned to [on]. */
 public fun toggleSound(on: Boolean): XrSound = if (on) XrSound.TOGGLE_ON else XrSound.TOGGLE_OFF
