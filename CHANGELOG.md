@@ -6,6 +6,23 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-ui**
+  - `XrFocusRow(commands, modifier, initialFocus, requestFocus)` and a slot overload: the horizontal `XrFocusList`, a
+    row of equal-width commands for a touchpad or D-pad. Same rules as the list (one focus target, a remembered
+    index, disabled commands skipped, the confirm key runs once per press, the ends left to the screen) with left and
+    right (mirrored right-to-left); up and down are left to the screen. `requestFocus = false` leaves the first focus
+    to another control; the slot runs in a `RowScope`, so items can take `Modifier.weight`. See
+    [focus row](docs/commands.md#focus-row).
+
+### Changed
+
+- **toolkit-ui**: behaviour change: `XrSlider` is now in the keyboard, D-pad and touchpad focus order (not when
+  disabled, never in touch mode), drawn with the focus look. Left and right move the value one stop, or 5 % of the
+  range when continuous, and call `onValueChangeFinished` on key up; up and down are left to the screen. A screen that
+  moved focus past a slider with the D-pad now stops on it.
+
 ## [0.5.0] - 2026-12-27
 
 Performance guards and fewer allocations per frame, manipulation constraints and solver chaining, input modality

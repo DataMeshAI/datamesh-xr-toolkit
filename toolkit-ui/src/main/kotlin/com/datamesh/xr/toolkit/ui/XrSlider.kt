@@ -3,6 +3,7 @@
 
 package com.datamesh.xr.toolkit.ui
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +29,16 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -54,12 +64,21 @@ public object XrSliderDefaults {
     public val TrackHeight: Dp = XrTargetSize.Minimum
 }
 
+/** How far a left or right key moves a continuous slider, as a fraction of the range: a D-pad is coarse. */
+internal const val SliderKeyStepFraction: Float = 0.05f
+
 /**
  * A slider: [label] (and [valueText], when given) above a track with a thumb at [value]. Touch, the system pointer
  * (tap or drag) and TalkBack (`setProgress`) call [onValueChange] with a value snapped by [XrSliderMath]; [steps] is
  * the number of stops between the ends (0: continuous). [visual] (from poke or a far pointer) glows on the thumb; to
  * set the value by hand, map the fingertip or ray hit point with [XrSliderMath.valueAt] over the track's rectangle,
  * which [trackModifier] can register (for example with [xrPokeTarget]).
+ *
+ * Keyboard, D-pad and touchpad: the slider is a focus target (not when disabled), drawn with the toolkit's focus look
+ * (the thumb's full hover glow and an accent outline around the track). Left and right move the value one stop
+ * ([steps] > 0) or 5 % of the range (continuous), in the direction the key points (the track runs left to right in
+ * every layout direction), and [onValueChangeFinished] is called when the key is released. Up and down are left to
+ * the screen. Like the toolkit's buttons, it takes focus only outside touch mode.
  *
  * TalkBack: a slider named [label]; [valueText] is read as its state, otherwise the percentage.
  */
@@ -84,7 +103,12 @@ public fun XrSlider(
     // Two flags: the tap detector's press is cancelled once the drag detector takes over.
     var pressed by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
-    val v = controlVisual(visual, remember { MutableInteractionSource() }, enabled, pressed || dragging)
+    // Whether the slider took the key down of the left or right press now held: only then is its key up the slider's.
+    var keyStepping by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val focused = focusedOf(interaction, enabled)
+    val inputMode = LocalInputModeManager.current
+    val v = controlVisual(visual, interaction, enabled, pressed || dragging, focused)
     val glow = glowOf(v)
     val fraction = XrSliderMath.fractionOf(value, valueRange)
     val look = theme.controlLook(checked = true)
@@ -97,7 +121,28 @@ public fun XrSlider(
                 valueText?.let { stateDescription = it }
                 if (enabled) setProgress { target -> change(XrSliderMath.snap(target, valueRange, steps)); finished?.invoke(); true }
                 else disabled()
-            },
+            }
+            .onKeyEvent { e ->
+                if (!enabled || (e.key != Key.DirectionLeft && e.key != Key.DirectionRight)) return@onKeyEvent false
+                when (e.type) {
+                    KeyEventType.KeyDown -> {
+                        val stops = if (e.key == Key.DirectionRight) 1 else -1
+                        change(XrSliderMath.stepBy(value, stops, valueRange, steps, SliderKeyStepFraction))
+                        keyStepping = true
+                        true
+                    }
+                    KeyEventType.KeyUp -> {
+                        if (!keyStepping) return@onKeyEvent false
+                        keyStepping = false
+                        finished?.invoke()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            // As a clickable: focusable by keys, never in touch mode.
+            .focusProperties { canFocus = inputMode.inputMode != InputMode.Touch }
+            .focusable(enabled, interaction),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -106,6 +151,7 @@ public fun XrSlider(
         }
         Box(
             trackModifier.fillMaxWidth().height(XrSliderDefaults.TrackHeight)
+                .focusRing(focused, colors.accent, theme.button.ring, CornerSize(50))
                 .pointerInput(enabled, valueRange, steps) {
                     if (!enabled) return@pointerInput
                     val inset = XrSliderDefaults.ThumbInset.toPx()
