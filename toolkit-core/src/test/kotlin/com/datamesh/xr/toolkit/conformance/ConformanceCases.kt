@@ -17,6 +17,7 @@ import com.datamesh.xr.toolkit.solvers.ArPlacement
 import java.util.Locale
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.abs
 
 /*
  * The conformance cases: scripted recordings (HandShapeModel hands on a virtual clock, optional seeded joint noise and
@@ -263,8 +264,46 @@ internal object ConformanceCases {
         // Far pointer: the right hand aims at a panel placed where its ray points, pinches and releases.
         list += RecordingSpec("far-pointer", 900, listOf(ScriptedHand(R, Track.moves(0L to farPalm), rotation = farRotation,
             gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 600L to 0.006f, 700L to 0.045f))), head = head)
+
+        // Object manipulation. Near: the right hand pinches inside the box, carries it and turns it 30 degrees.
+        val nearPalm = grabPalm(R, mm(manipNearMm) + Vec3(0.02f, 0.01f, 0.02f))
+        list += RecordingSpec("manip-near", 1500, listOf(ScriptedHand(R, Track.moves(300L to nearPalm, 700L to nearPalm + Vec3(0.1f, 0.05f, -0.05f)),
+            gap = Track.gaps(150L to 0.045f, 300L to 0.008f, 1100L to 0.008f, 1300L to 0.045f),
+            rotationAt = { t -> Quat.axisAngle(Vec3.UP, (30.0 * PI / 180).toFloat() * ((t - 300L).coerceIn(0L, 400L) / 400f)) })), head = head)
+        // Far: the far-pointer hand's ray on a box 1.2 m out; pinch, pull the hand 8 cm toward the eye, release.
+        val towardEye = (head.position - farPalm).normalized()
+        list += RecordingSpec("manip-far", 1400, listOf(ScriptedHand(R,
+            Track.moves(500L to farPalm, 900L to farPalm + towardEye * 0.08f + Vec3(0.03f, 0f, 0f)), rotation = farRotation,
+            gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 1100L to 0.006f, 1200L to 0.045f))), head = head)
+        // Two hands: pinch either side of the box (right first), pull apart and turn, then let go right, then left.
+        val c2 = mm(manipNearMm)
+        val r2 = grabPalm(R, c2 + Vec3(0.06f, 0f, 0f)); val l2 = grabPalm(L, c2 - Vec3(0.06f, 0f, 0f))
+        val spread = Vec3(0.06f, 0.02f, -0.06f)
+        list += RecordingSpec("manip-two-hands", 1600, listOf(
+            ScriptedHand(R, Track.moves(550L to r2, 950L to r2 + spread), gap = Track.gaps(150L to 0.045f, 300L to 0.008f, 1100L to 0.008f, 1250L to 0.045f)),
+            ScriptedHand(L, Track.moves(550L to l2, 950L to l2 - spread), gap = Track.gaps(300L to 0.045f, 450L to 0.008f, 1300L to 0.008f, 1450L to 0.045f)),
+        ), head = head)
+        // A bounds scale handle: pinch at the top front right corner and drag it out by half its distance from the centre.
+        val corner = mm(manipHandleMm) + Vec3(0.06f, 0.06f, 0.06f)
+        val hPalm = grabPalm(R, corner)
+        list += RecordingSpec("manip-handle", 1300, listOf(ScriptedHand(R, Track.moves(400L to hPalm, 800L to hPalm + Vec3(0.03f, 0.03f, 0.03f)),
+            gap = Track.gaps(150L to 0.045f, 300L to 0.008f, 1000L to 0.008f, 1150L to 0.045f))), head = head)
         return list
     }
+
+    /** The PALM position that puts [side]'s pinch point (at the pinch threshold, 2 cm gap) at [at], palm not turned. */
+    private fun grabPalm(side: HandSide, at: Vec3): Vec3 {
+        val local = HandShapeModel.local(side, ScriptedHand.aimingFor(side, 0.02f))
+        return at - (local.getValue(HandJoint.THUMB_TIP).position + local.getValue(HandJoint.INDEX_TIP).position) * 0.5f
+    }
+
+    private fun mm(a: FloatArray) = Vec3(a[0] / 1000f, a[1] / 1000f, a[2] / 1000f)
+
+    /** The manipulated boxes: 1.25 m up, 0.4 m ahead (near and two hands); 1.2 m up, 0.45 m ahead (handle). */
+    private val manipNearMm = floatArrayOf(50f, 1250f, -400f, 0f, 0f, 0f, 1f)
+    private val manipHandleMm = floatArrayOf(0f, 1200f, -450f, 0f, 0f, 0f, 1f)
+    private fun manipScene(pose: FloatArray, halfMm: Float, extra: String = "") =
+        """{"pose":${pose(pose)},"halfExtents":[${num(halfMm, 1)},${num(halfMm, 1)},${num(halfMm, 1)}]$extra}"""
 
     private fun mapped(track: Track<Vec3>, f: (Vec3) -> Vec3): Track<Vec3> =
         Track((0L..2000L step 10).map { it to f(track.at(it)) }, eased = false) { a, b, u -> a + (b - a) * u }
@@ -398,7 +437,45 @@ internal object ConformanceCases {
             about = "A hand ray on the middle button of a far panel; pinch and release click it") {
             require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
         },
+        CaseSpec("manip-near", "manip-near.jsonl", "object-manipulation", null, scene = manipScene(manipNearMm, 50f),
+            about = "A pinch inside the box grabs it near: it moves and turns 30 degrees with the hand, and stays when let go") {
+            require(it.col("phase").contains("NEAR") && it.last()["phase"] == "IDLE")
+            val (p0, p1) = vec(it.first(), "position") to vec(it.last(), "position")
+            require(p0.indices.sumOf { k -> (p1[k] - p0[k]) * (p1[k] - p0[k]) } > 0.05 * 0.05 && p1[1] - p0[1] > 0.04) { "moved $p1" }
+            require(vec(it.last(), "rotation")[1] > 0.2) { "turned ${it.last()["rotation"]}" }
+        },
+        CaseSpec("manip-near-constrained", "manip-near.jsonl", "object-manipulation", null,
+            scene = manipScene(manipNearMm, 50f, ""","constraints":[{"moveAxes":[true,false,true]},{"faceUser":{"yawOnly":true}}]"""),
+            about = "The near recording with moveAxes (y locked) and faceUser: the box keeps its height and turns its face to the eye") {
+            require(it.col("phase").contains("NEAR"))
+            require(it.all { o -> abs(vec(o, "position")[1] - 1.25) < 1e-4 }) { "the height changed" }
+            val p = vec(it.last(), "position"); val q = vec(it.last(), "rotation")
+            val yaw = Math.atan2(-p[0], -p[2]) // the face (+Z) toward the eye at the origin: a turn about +Y by atan2(-x, -z)
+            require(abs(q[1] - Math.sin(yaw / 2)) < 0.01 && abs(q[0]) < 1e-3 && abs(q[2]) < 1e-3) { "not facing the eye: $q" }
+        },
+        CaseSpec("manip-far", "manip-far.jsonl", "object-manipulation", null, scene = manipScene(farPanelMm.copyOf(3) + floatArrayOf(0f, 0f, 0f, 1f), 100f),
+            about = "A pinch with the hand ray on a far box grabs it from afar; pulling the hand 8 cm in brings it nearer (gain 2)") {
+            require(it.col("phase").contains("FAR") && "NEAR" !in it.col("phase"))
+            val d0 = dist(vec(it.first(), "position")); val d1 = dist(vec(it.last(), "position"))
+            require(d0 - d1 in 0.1..0.25) { "pulled in ${d0 - d1}" }
+        },
+        CaseSpec("manip-two-hands", "manip-two-hands.jsonl", "object-manipulation", null, scene = manipScene(manipNearMm, 50f),
+            about = "Two hands either side of the box: near, then two-handed scale and turn as they pull apart, then the left hand carries on") {
+            val phases = it.col("phase")
+            require(phases.contains("TWO_HANDED") && phases.lastIndexOf("NEAR") > phases.indexOf("TWO_HANDED"))
+            require(it.maxOf { o -> o["scale"] as Double } > 1.8)
+            require(abs(vec(it.last(), "rotation")[1]) > 0.1)
+        },
+        CaseSpec("manip-handle", "manip-handle.jsonl", "object-manipulation", null, scene = manipScene(manipHandleMm, 60f, ""","bounds":true"""),
+            about = "Visible bounds: a pinch at a corner drags the scale handle out by half: scale 1.5 about the centre, no move") {
+            require(it.col("phase").contains("HANDLE") && "NEAR" !in it.col("phase"))
+            require((it.last()["scale"] as Double) in 1.4..1.6)
+            require(vec(it.last(), "position").let { p -> abs(p[0]) < 1e-4 && abs(p[1] - 1.2) < 1e-4 })
+        },
     )
+
+    private fun vec(o: Map<*, *>, key: String) = (o[key] as List<*>).map { it as Double }
+    private fun dist(p: List<Double>) = Math.sqrt(p[0] * p[0] + (p[1] - 1.6) * (p[1] - 1.6) + p[2] * p[2])
 
     /** Checks across cases. */
     fun crossChecks(outputs: Map<String, List<Map<*, *>>>) {

@@ -9,6 +9,20 @@ Before 1.0, minor versions may contain breaking API changes.
 ### Added
 
 - **Godot plugin**
+  - Object manipulation in the pure C# core (namespace `DataMesh.Xr.Solvers.Manipulation`), the same names, defaults
+    and semantics as toolkit-solvers: `ObjectManipulator` (`Config`, `Transform`, `HalfExtents`, `Bounds`,
+    `TransformConstraints`, `Box`, `Update(HandsFrame)`, `Release()`) with `ObjectManipulatorConfig`,
+    `ManipulationPhase`, `ManipulationState`, `ManipulationTransform`, `OrientedBox`, `ManipulationConstraints` and
+    `ManipulationMath`; `BoundsControl` with `BoundsControlConfig`, `BoundsHandle` and `BoundsHandleKind`;
+    `AppBarPlacement`; the constraints `TransformConstraint` (an abstract class: `Apply`, virtual `Start`),
+    `TransformConstraints` (`MoveAxes`, `RotationAxes`, `FaceUser`, `FixedDistance`, `FixedRotationToUser`,
+    `FixedRotationToWorld`, `OnlyIn`), `ConstraintContext` and `ConstraintSpace`. `XrAppBarLayout` (the app bar's
+    layout numbers) sits beside the themes in `DataMesh.Xr.Themes`. Allocation budgets: 623 and 625 B/frame (the state
+    record and the maps of rays and ray hits).
+  - Conformance subject `object-manipulation` (both hands and the head; scene: object pose, half extents, optional
+    transform constraints by factory name and visible bounds; output: phase, position, rotation, scale), with five
+    cases: near grab carried and turned, the same with `moveAxes` and `faceUser`, far grab pulled closer, two-handed
+    scale and turn, and a dragged scale handle; both implementations pass them. Existing cases are unchanged.
   - Object manipulation nodes on the core's `ObjectManipulator`: `XrObjectManipulator` grabs, moves, turns and
     scales any `Node3D` (near, with the hand ray, two hands), with exported settings, `TransformConstraints` from
     code, an optional `Arbiter` (`InputArbiter`) and the signals `GrabStarted` / `GrabEnded`; `XrBoundsControl`

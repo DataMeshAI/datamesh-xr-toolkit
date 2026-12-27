@@ -76,10 +76,13 @@ class ConformanceTest {
         val files = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.sortedBy { it.name }
         assertTrue("no expected files", files.isNotEmpty())
         val problems = mutableListOf<String>()
+        val skipped = mutableListOf<String>()
         for (file in files) {
             val lines = file.readLines().filter { it.isNotBlank() }
             val s = ConformanceRunner.Scenario.parse(lines.first())
-            val recording = HandRecording.parse(File(dir, s.recording).readText())
+            // The subject first: a case of a subject this runner does not know (which may read no recording) is skipped.
+            if (s.subject !in ConformanceRunner.continuousKeys) { skipped += "${file.name}: ${s.subject}"; continue }
+            val recording = HandRecording.parse(File(dir, s.recording!!).readText())
             val run = ConformanceRunner.run(s, recording.frames)
             val expected = lines.drop(1)
             if (expected.size != run.lines.size) { problems += "${file.name}: ${expected.size} expected lines for ${run.lines.size} frames"; continue }
@@ -91,12 +94,23 @@ class ConformanceTest {
             }
         }
         assertTrue(problems.take(30).joinToString("\n"), problems.isEmpty())
+        if (skipped.isNotEmpty()) println("skipped (subject not implemented): $skipped")
     }
 
     @Test fun everyExpectedFileHasACase() {
         val names = ConformanceCases.cases.map { it.name }.toSet()
         val files = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.map { it.name.removeSuffix(".expected.jsonl") }.toSet()
         assertEquals("expected files without a case (or cases without a file)", names, files)
+    }
+
+    @Test fun aScenarioWithoutARecordingParsesAndAnUnknownSubjectIsNotRun() {
+        val s = ConformanceRunner.Scenario.parse(
+            """{"format":"datamesh-xr-conformance","version":1,"recording":null,"script":[{"t":0}],"subject":"some-scripted-subject"}""",
+        )
+        assertEquals(null, s.recording)
+        // everyExpectedFileReplays looks at the subject before it reads a recording.
+        assertTrue(s.subject !in ConformanceRunner.continuousKeys)
+        assertTrue(runCatching { ConformanceRunner.run(s, emptyList()) }.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test fun marginGuardRefusesACloseCall() {
@@ -114,6 +128,10 @@ class ConformanceTest {
             "palm-up" to listOf("fingers open", "palm angle vs facing", "palm angle vs hide"),
             "hand-menu" to listOf("fingers open", "palm angle vs facing", "poke tip on button", "poke z vs start"),
             "far-pointer" to listOf("pinch gap vs start", "palm toward head", "palm up", "ray origin in front", "hit distance vs max", "ray on button"),
+            "manip-near" to listOf("right gap vs start", "right gap vs release", "right near grab distance"),
+            "manip-far" to listOf("right near grab distance", "palm toward head", "palm up", "right ray on box", "right ray box ahead"),
+            "manip-two-hands" to listOf("left gap vs start", "left near grab distance", "right near grab distance"),
+            "manip-handle" to listOf("right handle radius", "right handle tie"),
         )
         for ((name, labels) in expected) {
             val case = ConformanceCases.cases.single { it.name == name }
