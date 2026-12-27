@@ -376,6 +376,10 @@ public final class com/datamesh/xr/toolkit/ui/XrFlickState {
 	public final fun release (J)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrDwellRingKt {
+	public static final fun XrDwellRing-UuyPYSY (FLandroidx/compose/ui/Modifier;FFLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrListKt {
 	public static final fun XrList (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrListItem (Ljava/lang/String;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V

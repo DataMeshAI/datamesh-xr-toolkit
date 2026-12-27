@@ -37,6 +37,10 @@ Before 1.0, minor versions may contain breaking API changes.
 - **sample**
   - A Replay tab (appended, index 7): a bundled text recording (palm up, then a poke) replayed on loop through the hand
     menu, taking adb hand and recording commands while shown.
+  - Head-gaze dwell: `DwellTimer` (pure dwell timing over any keys, with grace and cool-down), `HeadGazeDwell` (the
+    head's forward ray over `FarTarget`s, giving the same `PokeResult`s as `FarPointer` with the dwell progress as the
+    depth) and `DwellConfig`. No eye tracking. Dwell is a `GAZE_DWELL` source of `InteractionState`:
+    `DwellResult.toInteractionStates()` and `DwellTimer.State.toInteractionState()` (selectedness = dwell progress).
 - **toolkit-solvers**
   - `ConstantViewSize`: scales content with its distance from the eye so it keeps its apparent size, with clamps and
     smoothing.
@@ -46,6 +50,7 @@ Before 1.0, minor versions may contain breaking API changes.
     offset, four orientation modes and smoothing.
 - **toolkit-ui**
   - `XrDirectionalArrow`: the edge-of-view arrow for a `DirectionalIndicator` result.
+  - `XrDwellRing`: a dwell progress ring.
 - **sample**
   - A Solvers tab (appended last): constant view size, the directional arrow and surface magnetism on simulated heads,
     playing by itself; in Device mode a label snaps to the plane you look at and an arrow points back to it.
@@ -65,6 +70,9 @@ Before 1.0, minor versions may contain breaking API changes.
     far-pinch drags. See docs/controls.md.
 - **sample**
   - A Lists tab that plays a loop: a simulated ray selecting segments, and a simulated drag flicking a list.
+  - A Solvers tab (appended last): constant view size, the directional arrow, surface magnetism and a dwell ring
+    filling on real buttons until they select, on simulated heads, playing by itself. In Device mode a label snaps to
+    the plane you look at, an arrow points back to it, and three buttons select by dwell.
 
 ### Changed
 

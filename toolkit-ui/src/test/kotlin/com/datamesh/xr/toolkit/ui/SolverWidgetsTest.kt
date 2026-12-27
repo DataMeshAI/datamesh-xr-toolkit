@@ -42,4 +42,9 @@ class SolverWidgetsTest {
         rule.setContent { XrDirectionalArrow(DirectionalIndicator.edge(CardPlacement.Offset(60f, 0f), true), Modifier.size(300.dp)) }
         rule.onAllNodesWithContentDescription("", substring = true).assertCountEquals(0)
     }
+
+    @Test fun dwellRingIsDecorative() {
+        rule.setContent { XrDwellRing(0.5f) }
+        rule.onAllNodesWithContentDescription("", substring = true).assertCountEquals(0)
+    }
 }

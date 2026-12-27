@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +38,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.anchors.InMemoryWorldAnchors
 import com.datamesh.xr.toolkit.anchors.SimPlane
+import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.input.DwellConfig
+import com.datamesh.xr.toolkit.input.DwellResult
+import com.datamesh.xr.toolkit.input.FarTarget
+import com.datamesh.xr.toolkit.input.HeadGazeDwell
+import com.datamesh.xr.toolkit.input.PokeButton
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.input.RectM
+import com.datamesh.xr.toolkit.interaction.toInteractionStates
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
@@ -50,7 +62,9 @@ import com.datamesh.xr.toolkit.solvers.SurfaceMagnetismConfig
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
+import com.datamesh.xr.toolkit.ui.PressableButton
 import com.datamesh.xr.toolkit.ui.XrDirectionalArrow
+import com.datamesh.xr.toolkit.ui.XrDwellRing
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -68,6 +82,19 @@ private val SolverEye = Vec3(0f, 1.6f, 0f)
 /** A label 0.2 m wide; its authored size is right at 1 m. */
 private const val LabelWidthM = 0.2f
 
+/** The dwell panel's three buttons: 72 dp faces 96 dp apart, drawn at 800 dp per metre, 1 m ahead of the eye. */
+private const val DwellDpPerM = 800f
+private const val DwellPitchM = 0.12f
+private const val DwellButtonDp = 72f
+private val DwellPanel = FarTarget(Pose3(Vec3(0f, 1.6f, -1f), Quat.IDENTITY), (-1..1).map { i ->
+    val c = i * DwellPitchM; val h = DwellButtonDp / DwellDpPerM / 2
+    PokeButton(RectM(c - h, -h, c + h, h))
+})
+
+/** The dwell gaze's path over the loop: (time ms, x on the panel in metres). Look, select, glance, select, look away. */
+private val DwellKeys = listOf(0L to -0.3f, 600L to -0.12f, 2_400L to -0.12f, 2_700L to 0f, 3_200L to 0f, 3_500L to 0.12f,
+    5_400L to 0.12f, 5_900L to 0.3f, 7_000L to 0.3f, 7_600L to 0f, 9_400L to 0f, 9_900L to -0.3f, 12_000L to -0.3f)
+
 /**
  * The Solvers screen's scene, plain state stepped on scene time: a label moving away (constant view size), a head
  * turning away from a target (directional indicator), and a gaze ray sweeping over a floor, a table and a wall
@@ -80,6 +107,17 @@ internal class SolversScene {
     val size = ConstantViewSize(ConstantViewSizeConfig(referenceDistanceM = 1f, minScale = 0.5f, maxScale = 5f))
     val indicator = DirectionalIndicator()
     val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(surfaceOffsetM = 0.02f, orientation = MagnetismOrientation.ALIGN_TO_SURFACE, halfLifeMs = 80f))
+    val dwell = HeadGazeDwell(DwellConfig())
+
+    /** Where the dwell gaze meets the panel, metres right of its centre. */
+    var gazeX = -0.3f
+
+    var dwellResult = DwellResult(emptyList())
+        private set
+
+    /** The last button dwell selected, or null. */
+    var selected: Int? = null
+        private set
 
     /** The target the indicator points at: 2 m straight ahead of the starting head. */
     val target = Vec3(0f, 1.6f, -2f)
@@ -113,7 +151,11 @@ internal class SolversScene {
         size.update(SolverEye, labelPosition(), timeMs)
         arrow = indicator.update(head(), target)
         magnet.update(gaze(), timeMs)
+        dwellResult = dwell.update(dwellRay(), listOf(DwellPanel), timeMs)
+        dwellResult.clicked?.let { selected = it.second }
     }
+
+    fun dwellRay(): Ray3 = Ray3.of(SolverEye, Vec3(gazeX, 0f, -1f))
 
     /** Places everything for loop time [t] (ms). */
     fun script(t: Long) {
@@ -128,11 +170,15 @@ internal class SolversScene {
             else -> 175f * (1f - (phase - 0.75f) / 0.25f)
         }
         gazePitchDeg = -60f + 70f * wave
+        val lt = t % SolversLoopMs
+        val i = DwellKeys.indexOfLast { it.first <= lt }.coerceAtLeast(0)
+        val a = DwellKeys[i]; val b = DwellKeys.getOrElse(i + 1) { a }
+        gazeX = if (b.first > a.first) a.second + (b.second - a.second) * (lt - a.first) / (b.first - a.first) else a.second
     }
 
     fun reset() {
         timeMs = 0L
-        size.reset(); indicator.reset(); magnet.reset()
+        size.reset(); indicator.reset(); magnet.reset(); dwell.reset(); selected = null
         script(0)
         step()
     }
@@ -145,10 +191,11 @@ internal fun SolversScene.runScript(toMs: Long) {
 }
 
 /**
- * Solvers without a headset, three simulated views side by side: a label moving from 1 m to 4 m away beside one that
+ * Solvers without a headset, four simulated views: a label moving from 1 m to 4 m away beside one that
  * keeps its size ([ConstantViewSize]); a head turning away from a target with the edge arrow
  * ([DirectionalIndicator], [XrDirectionalArrow]); and a gaze ray sweeping down to up over a floor, a table and a wall
- * with content snapping onto them ([SurfaceMagnetism]). It plays by itself for hands-free recording.
+ * with content snapping onto them ([SurfaceMagnetism]); and a head-gaze dwell ring filling on real buttons until they
+ * select ([HeadGazeDwell], [XrDwellRing]). It plays by itself for hands-free recording.
  *
  * @param startAtMs run the script this far before the first frame (used for screenshots).
  * @param autoPlay whether to play.
@@ -205,6 +252,32 @@ fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: B
         }
         Pane(stringResource(R.string.solvers_magnet_title), stringResource(R.string.solvers_magnet_status, on)) {
             Canvas(Modifier.fillMaxSize()) { drawSide(scene, tick, colors.textHi, colors.accent) }
+        }
+        val commands = sampleCommands().take(3)
+        val dwell = scene.dwellResult
+        Pane(stringResource(R.string.solvers_dwell_title), stringResource(R.string.solvers_dwell_status,
+            dwell.dwelling?.let { commands[it.second].label } ?: stringResource(R.string.solvers_surface_none),
+            scene.selected?.let { commands[it].label } ?: stringResource(R.string.ro_none))) {
+            DwellPanelView(commands, dwell, scene.gazeX)
+        }
+    }
+}
+
+/** The dwell panel: three real buttons drawn from the dwell result, a ring on the one looked at, and the gaze dot. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.DwellPanelView(commands: List<XrCommand>, dwell: DwellResult, gazeX: Float) {
+    // Through the shared interaction state (the GAZE_DWELL source) and back to what the buttons draw.
+    val visuals = dwell.toInteractionStates().firstOrNull().orEmpty().map { it.toPressVisual() }
+    XrThemeProvider(XrThemes.Mrtk3Style) {
+        Box(Modifier.align(Alignment.Center)) {
+            commands.forEachIndexed { i, c ->
+                val x = ((i - 1) * DwellPitchM * DwellDpPerM).dp
+                Box(Modifier.align(Alignment.Center).offset(x = x), contentAlignment = Alignment.Center) {
+                    PressableButton(c, visuals.getOrElse(i) { PressVisual.IDLE }, size = DwellButtonDp.dp)
+                    if (dwell.dwelling?.second == i) XrDwellRing(dwell.progress, size = (DwellButtonDp + 16f).dp)
+                }
+            }
+            Box(Modifier.align(Alignment.Center).offset(x = (gazeX * DwellDpPerM).dp).size(10.dp).background(Color.White, CircleShape))
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.DwellResult
+import com.datamesh.xr.toolkit.input.FarTarget
+import com.datamesh.xr.toolkit.input.HeadGazeDwell
+import com.datamesh.xr.toolkit.input.PokeButton
+import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
@@ -46,7 +53,9 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
+import com.datamesh.xr.toolkit.ui.PressableButton
 import com.datamesh.xr.toolkit.ui.XrDirectionalArrow
+import com.datamesh.xr.toolkit.ui.XrDwellRing
 import com.datamesh.xr.toolkit.ui.xrGlass
 import kotlin.math.tan
 
@@ -59,10 +68,25 @@ private const val LabelMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f
 private const val ArrowDp = 72f
 private const val ArrowDistanceM = 1f
 
+/** The dwell panel: three 72 dp buttons 96 dp apart, 1.2 m away, to the left of where the page starts. */
+private const val DwellDistanceM = 1.2f
+private const val DwellWidthDp = 320f
+private const val DwellHeightDp = 120f
+private const val DwellButtonDp = 72f
+private const val DwellPitchDp = 96f
+private val DwellMetresPerDp = ArPlacement.mmPerDp(DwellDistanceM) / 1000f
+
+/** The dwell panel's buttons in its local frame. */
+private val DwellButtons = (-1..1).map { i ->
+    val c = i * DwellPitchDp * DwellMetresPerDp; val h = DwellButtonDp / 2 * DwellMetresPerDp
+    PokeButton(RectM(c - h, -h, c + h, h))
+}
+
 /**
  * Solvers on the device's head pose and planes: a label snaps onto the surface the gaze meets ([SurfaceMagnetism] on
  * the device's anchors, floating 1.5 m ahead when no plane is hit) and keeps its apparent size ([ConstantViewSize]).
- * Hold it, look away, and an arrow at the edge of view points back to it ([DirectionalIndicator]).
+ * Hold it, look away, and an arrow at the edge of view points back to it ([DirectionalIndicator]). Three buttons to the
+ * left select by head-gaze dwell ([HeadGazeDwell], [XrDwellRing]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,10 +105,19 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     var arrow by remember { mutableStateOf<IndicatorState?>(null) }
     var arrowPose by remember { mutableStateOf<Pose3?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
+    val dwell = remember { HeadGazeDwell() }
+    var dwellPose by remember { mutableStateOf<Pose3?>(null) }
+    var dwellResult by remember { mutableStateOf(DwellResult(emptyList())) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val commands = sampleCommands(onRun = { selected = it }).take(DwellButtons.size)
+    val latest by rememberUpdatedState(commands)
 
     LaunchedEffect(device, magnet) {
         snapshotFlow { device.frame }.collect { f ->
             val head = f.head ?: return@collect
+            val panel = dwellPose ?: ahead(head, DwellDistanceM, rightM = -0.45f).also { dwellPose = it }
+            dwellResult = dwell.update(head, listOf(FarTarget(panel, DwellButtons)), f.timeMs)
+            dwellResult.clicked?.let { (_, b) -> latest.getOrNull(b)?.onClick?.invoke() }
             if (!holding) label = magnet.update(Ray3.of(head.position, head.forward), f.timeMs)
             val at = label ?: return@collect
             scale = size.update(head.position, at.position, f.timeMs)
@@ -105,6 +138,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
                 res.getString(R.string.ro_planes, device.planes.name.lowercase()),
                 res.getString(R.string.solvers_device_arrow, s.offset.yaw, s.offset.pitch,
                     res.getString(if (s.outOfView) R.string.solvers_out_of_view else R.string.solvers_in_view)),
+                res.getString(R.string.solvers_device_dwell, dwellResult.progress * 100f, selected ?: res.getString(R.string.ro_none)),
             )
         }
     }
@@ -113,6 +147,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.solvers_device_intro), style = XrType.Meta, color = colors.meta)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { dwellPose = null }) { Text(stringResource(R.string.device_recentre)) }
             OutlinedButton(onClick = { held = !held }) {
                 Text(stringResource(if (held) R.string.solvers_device_release else R.string.solvers_device_hold))
             }
@@ -137,6 +172,21 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             // The panel itself sits at the edge; the arrow is drawn at its centre, turned toward the label.
             if (a != null) XrDirectionalArrow(a.copy(x = 0f, y = 0f), Modifier.fillMaxSize(), size = 56.dp, fadeMs = 0)
+        }
+    }
+    // The dwell buttons are toolkit targets: the gaze selects them, the system's pointer is ignored on them.
+    val d = dwellResult
+    WorldPanel(device, dwellPose, DwellWidthDp, DwellHeightDp, DwellMetresPerDp, "solver-dwell", toolkitInput = true) {
+        XrThemeProvider(XrThemes.Mrtk3Style) {
+            val theme = LocalXrTheme.current
+            Box(Modifier.fillMaxSize().xrGlass(theme.colors.panel, RoundedCornerShape(16.dp), theme.colors)) {
+                commands.forEachIndexed { i, c ->
+                    Box(Modifier.align(Alignment.Center).offset(x = ((i - 1) * DwellPitchDp).dp), contentAlignment = Alignment.Center) {
+                        PressableButton(c.copy(onClick = {}), d.targets.firstOrNull()?.visuals?.getOrNull(i) ?: PressVisual.IDLE, size = DwellButtonDp.dp)
+                        if (d.dwelling?.second == i) XrDwellRing(d.progress, size = (DwellButtonDp + 16f).dp)
+                    }
+                }
+            }
         }
     }
 }
