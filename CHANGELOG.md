@@ -8,26 +8,6 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
-- **toolkit-ui**
-  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
-    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
-    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
-    texts are the app's; the library has none.
-  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
-    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
-    observed with TalkBack on the Android XR emulator.
-- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
-  release and placement.
-
-### Changed
-
-- **toolkit-core**
-  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
-    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
-    are unchanged.
-
-### Added
-
 - **toolkit-commands**
   - `Presenter.FOCUS_LIST`, a vertical list for touchpad and D-pad input on screens with no hands and no spatial UI.
     Source-level note: a `when` over `Presenter` that lists every constant (with no `else`) needs one more branch.
@@ -40,11 +20,17 @@ Before 1.0, minor versions may contain breaking API changes.
     focused one once per press; the focused command uses the 0.4 focus look. A slot overload
     `XrFocusList(commands, modifier, initialFocus) { command, focused, modifier -> }` draws the items with your own
     component, such as a Glimmer `Button`.
+  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
+    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
+    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
+    texts are the app's; the library has none.
+  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
+    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
+    observed with TalkBack on the Android XR emulator.
 - **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
   `focus-list-<preset>.png` and `focus-list-demo.png`.
-
-### Added
-
+- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
+  release and placement.
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
@@ -55,6 +41,13 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
   commands recorded to the text format and replayed through a fresh hand menu engine).
 - **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch.
+
+### Changed
+
+- **toolkit-core**
+  - Conformance fixtures: `palm-up`, `hand-menu` and `far-pointer` are now regular shared subjects, specified with
+    pseudocode in `conformance/README.md`, and the generator's 1e-4 margin guard covers them too. All 24 expected files
+    are unchanged.
 
 ## [0.4.0] - 2026-12-27
 
