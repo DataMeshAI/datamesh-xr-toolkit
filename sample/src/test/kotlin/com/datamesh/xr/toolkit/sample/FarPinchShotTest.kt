@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -39,11 +38,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w720dp-h900dp-hdpi")
 class FarPinchShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun panelAndHandMenu() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
+        val activity = activities.launch()
         activity.setContent { Box(Modifier.size(720.dp, 900.dp).background(Color.Black)) { FarPinchDemo() } }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()
@@ -55,10 +54,6 @@ class FarPinchShotTest {
         runTo(2_850); shoot(root, "far-pinch-demo.png")
         runTo(7_150); shoot(root, "far-pinch-hand-menu.png")
         runTo(8_700); shoot(root, "far-pinch-loop.png")
-        // Stop the simulator's ticker and let its last resumptions run, so no work is left in flight for the next test
-        // class in this JVM (a dispatch cut off by Robolectric's reset stalls later Compose effects).
-        controller.pause().stop().destroy()
-        repeat(5) { Thread.sleep(50); looper.idleFor(Duration.ofMillis(50)) }
     }
 
     private fun shoot(root: View, name: String) {

@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,9 +19,9 @@ import com.datamesh.xr.toolkit.theme.XrThemes
 import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -37,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w1500dp-h2300dp-hdpi")
 class GalleryShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun bothThemesOnBlack() = shoot("gallery.png") { ComponentGallery() }
@@ -50,7 +50,7 @@ class GalleryShotTest {
     }
 
     private fun shoot(name: String, settleMs: Long = 0, crop: Boolean = true, content: @Composable () -> Unit) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val activity = activities.launch()
         activity.setContent { content() }
         val looper = shadowOf(Looper.getMainLooper())
         looper.idle()

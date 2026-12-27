@@ -3,7 +3,6 @@
 
 package com.datamesh.xr.toolkit.sample
 
-import androidx.activity.ComponentActivity
 import com.datamesh.xr.toolkit.input.HandAvailability
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
@@ -12,9 +11,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -22,8 +21,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class DeviceModeTest {
+    @get:Rule val activities = ShotActivities()
     @Test fun withoutTheXrSpatialApiThereIsNoSessionAndTheSampleStaysSimulated() {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val activity = activities.launch()
         val device = DeviceXr(activity)
         assertFalse(device.xrCapable)
         var ready = false

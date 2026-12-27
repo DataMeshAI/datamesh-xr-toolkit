@@ -26,9 +26,8 @@ android {
     testOptions.unitTests {
         isIncludeAndroidResources = true
         all { test ->
-            // One JVM per test class: a Compose effect or simulator ticker left running by one screenshot test must not
-            // stall or shift the next one, so every screenshot comes out the same from run to run.
-            test.forkEvery = 1
+            // The test classes share one JVM: each screenshot test tears its activities down (ShotActivities), so no
+            // Compose effect or simulator ticker is left to stall or shift the next one.
             // Gallery screenshots (Robolectric, native graphics) are written to build/screenshots, or to -Pscreenshots=<dir>.
             test.systemProperty("screenshots.dir", project.findProperty("screenshots")?.toString()
                 ?: layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)

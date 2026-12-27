@@ -71,7 +71,9 @@ import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.XrAppBar
 import com.datamesh.xr.toolkit.ui.XrAppBarLayout
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** The simulation's step, milliseconds of scene time per tick. */
 private const val ManipStepMs = 16L
@@ -270,17 +272,21 @@ fun ManipulationDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPl
     var tick by remember { mutableIntStateOf(0) }
     var removed by remember { mutableStateOf(false) }
 
+    // Stepped on the main thread's handler (Dispatchers.Main), like the simulator's ticker (startSimHands): real time
+    // on a device, the looper's virtual time in the screenshot tests, so a shot shows exactly the moment it asks for.
     LaunchedEffect(scene) {
-        while (true) {
-            delay(ManipStepMs)
-            if (auto) {
-                val next = (loopT + ManipStepMs) % ManipLoopMs
-                scene.script(loopT, next)
-                if (next < loopT) removed = false
-                loopT = next
+        withContext(Dispatchers.Main) {
+            while (true) {
+                delay(ManipStepMs)
+                if (auto) {
+                    val next = (loopT + ManipStepMs) % ManipLoopMs
+                    scene.script(loopT, next)
+                    if (next < loopT) removed = false
+                    loopT = next
+                }
+                scene.step()
+                tick++
             }
-            scene.step()
-            tick++
         }
     }
 

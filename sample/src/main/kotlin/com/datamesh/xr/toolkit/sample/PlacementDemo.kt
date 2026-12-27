@@ -53,7 +53,9 @@ import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.NearMenu
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** The simulation's step, milliseconds of scene time per tick. */
 private const val StepMs = 16L
@@ -172,16 +174,20 @@ fun PlacementDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay:
     var frame by remember { mutableIntStateOf(0) }
     var lost by remember { mutableStateOf(false) }
 
+    // Stepped on the main thread's handler (Dispatchers.Main), like the simulator's ticker (startSimHands): real time
+    // on a device, the looper's virtual time in the screenshot tests, so a shot shows exactly the moment it asks for.
     LaunchedEffect(scene) {
-        while (true) {
-            delay(StepMs)
-            if (auto) {
-                val next = (loopT + StepMs) % LoopMs
-                scene.script(loopT, next)
-                loopT = next
+        withContext(Dispatchers.Main) {
+            while (true) {
+                delay(StepMs)
+                if (auto) {
+                    val next = (loopT + StepMs) % LoopMs
+                    scene.script(loopT, next)
+                    loopT = next
+                }
+                scene.step()
+                frame++
             }
-            scene.step()
-            frame++
         }
     }
 

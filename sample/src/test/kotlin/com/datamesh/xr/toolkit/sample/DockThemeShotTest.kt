@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,9 +51,9 @@ import com.datamesh.xr.toolkit.ui.glass
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -69,6 +68,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w800dp-h400dp-hdpi")
 class DockThemeShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     /** Every style, plus a heard and a disabled button. */
@@ -101,7 +101,7 @@ class DockThemeShotTest {
         Box(Modifier.background(Color(0xFF808080)).padding(16.dp)) { content() }
 
     private fun render(save: String? = null, content: @Composable () -> Unit): Bitmap {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val activity = activities.launch()
         activity.setContent { content() }
         shadowOf(Looper.getMainLooper()).idle()
         val root: View = activity.findViewById(android.R.id.content)

@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,9 +26,9 @@ import com.datamesh.xr.toolkit.ui.diagnostics.XrDiagnostics
 import com.datamesh.xr.toolkit.ui.diagnostics.XrDiagnosticsPanel
 import java.io.File
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -44,12 +43,12 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w720dp-h900dp-hdpi")
 class DiagnosticsShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
     private val mb = 1024L * 1024L
 
     @Test fun panelInEveryPreset() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
+        val activity = activities.launch()
         activity.setContent {
             val labels = sampleDiagnosticsLabels()
             Column(Modifier.size(720.dp, 900.dp).background(Color.Black).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -76,6 +75,5 @@ class DiagnosticsShotTest {
         for (y in 0 until bmp.height step 8) for (x in 0 until bmp.width step 8) if (bmp.getPixel(x, y) and 0xFFFFFF > 0x202020) lit++
         assertTrue("diagnostics panel rendered nothing", lit > 100)
         File(dir, "diagnostics-panel.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        controller.pause().stop().destroy()
     }
 }

@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,15 +21,17 @@ import com.datamesh.xr.toolkit.math.RectDp
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.theme.XrThemes
 import java.io.File
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 /**
  * Renders [ControlsGallery] (every control in every state, both presets) to `controls.png` on the JVM, as
@@ -40,6 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w1500dp-h2300dp-hdpi")
 class ControlsShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun everyControlInBothThemes() = shoot("controls.png") { ControlsGallery() }
@@ -64,15 +66,28 @@ class ControlsShotTest {
     }
 
     private fun shoot(name: String, content: @Composable () -> Unit) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        // The indeterminate progress bar animates forever. With the choreographer running free, idle() kept drawing
+        // frames for hours of virtual time (minutes of real time per shot); paused, frames run only as the test moves
+        // the clock, and the bar is drawn [SweepMs] into its sweep.
+        ShadowChoreographer.setPaused(true)
+        val activity = activities.launch()
         activity.setContent { content() }
-        shadowOf(Looper.getMainLooper()).idle()
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idle()
+        // The short sleep lets Compose's work on other threads keep up with the clock, as in FeedbackShotTest.
+        var t = 0L
+        while (t < SweepMs) { Thread.sleep(5); looper.idleFor(Duration.ofMillis(10)); t += 10 }
         val root: View = activity.findViewById(android.R.id.content)
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         val out = cropToContent(bmp)
         assertTrue("the controls rendered nothing", out.width > 600 && out.height > 600)
         File(dir, name).outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private companion object {
+        /** How far into its 1.4 s sweep the indeterminate progress bar is drawn. */
+        const val SweepMs = 300L
     }
 
     /** The gallery wraps its content; cut off the empty (transparent) rest of the window. */

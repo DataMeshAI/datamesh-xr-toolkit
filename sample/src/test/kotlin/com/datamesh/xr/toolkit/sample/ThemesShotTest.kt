@@ -7,16 +7,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import com.datamesh.xr.toolkit.theme.XrTheme
 import com.datamesh.xr.toolkit.theme.XrThemes
 import java.io.File
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -31,6 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w800dp-h2300dp-hdpi")
 class ThemesShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun additive() = shoot(XrThemes.Additive, backdrop = 0)
@@ -41,7 +41,7 @@ class ThemesShotTest {
     private fun shoot(theme: XrTheme, backdrop: Int) = render("theme-${theme.name}.png") { ThemeOnBackdrop(theme, backdrop) }
 
     private fun render(name: String, content: @Composable () -> Unit) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val activity = activities.launch()
         activity.setContent { content() }
         shadowOf(Looper.getMainLooper()).idle()
         val root: View = activity.findViewById(android.R.id.content)

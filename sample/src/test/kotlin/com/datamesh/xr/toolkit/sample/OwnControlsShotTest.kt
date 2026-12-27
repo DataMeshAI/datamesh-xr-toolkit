@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -17,9 +16,9 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -30,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w800dp-h900dp-hdpi")
 class OwnControlsShotTest {
+    @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
     @Test fun theLoopPokesHoversPinchesAndSpeaks() {
@@ -62,7 +62,7 @@ class OwnControlsShotTest {
     @Test fun pinchMoment() = shoot("own-controls-pinch.png", 2_800)
 
     private fun shoot(name: String, atMs: Long) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val activity = activities.launch()
         activity.setContent { OwnControlsDemo(Modifier.size(800.dp, 900.dp), atMs = atMs) }
         shadowOf(Looper.getMainLooper()).idle()
         val root: View = activity.findViewById(android.R.id.content)
