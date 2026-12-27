@@ -6,14 +6,16 @@
 [![JitPack](https://jitpack.io/v/DataMeshAI/datamesh-xr-toolkit.svg)](https://jitpack.io/#DataMeshAI/datamesh-xr-toolkit)
 
 Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpack Compose, Jetpack XR): hand input
-and gesture recognizers (palm up, poke, far pinch), placement (follow, pin, world anchors, tap to place), a hand menu,
-pressable buttons, controls, near menus, dialogs, a pluggable voice layer and themes, plus a hand simulator so all of
-it can be developed and tested without a headset. The design is inspired by
+and gesture recognizers (palm up, poke, far pinch, head-gaze dwell), one shared interaction state for every input,
+placement (follow, pin, tap to place on Jetpack XR anchors), object manipulation with bounds and an app bar, a hand
+menu, controls, near menus and dialogs, a pluggable voice layer with "Say it" hints and heard feedback, synthesised
+audio cues and themes, plus a hand simulator and hand recording/replay so all of it can be developed and tested
+without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.1 (pre-release).** The API may change between 0.x versions. Default thresholds are starting points:
-> tune them on your device.
+> **Status: 0.3 (pre-release).** The API may change between 0.x versions (so far every release has only added API).
+> Default thresholds are starting points: tune them on your device.
 
 ![Component gallery: the Additive and MRTK3-style presets side by side](docs/images/gallery.png)
 
@@ -288,32 +290,31 @@ uses the system's pointer as usual.
 
 Feedback decides the order.
 
-**New in 0.2** (see the [changelog](CHANGELOG.md)):
-
-- A shared interaction state (`InteractionState`, `InteractionRegistry`): poke, hand ray, gaze dwell, voice and touch
-  feed one state per control, and your own controls can register with it.
-- Hand recording and replay: a text recording format, `RecordedHandSource`, and adb commands to record and replay in
-  the simulator.
-- Head-gaze dwell to select, with a progress ring.
-- Hand coach, "Say 'X'" hints and a "Heard: X" chip, synthesised audio feedback and optional spoken confirmations.
-- Solvers: constant view size, a directional indicator for off-screen targets, and surface magnetism.
-- Object manipulation for SceneCore entities (near grab, far grab, two-handed move, turn and scale), bounds handles
-  and an app bar.
-- Controls: a toggle collection (radio and segmented groups) and flick scrolling for lists.
-- A diagnostics overlay (frame rate, frame time, memory, thermal status).
-
-As before, everything is verified with unit tests and the simulator, and thresholds still need tuning on devices.
-
-**Next (0.3, in progress on main)**: a clear split with Jetpack XR, so the toolkit adds only what the platform lacks.
+**New in 0.3** (see the [changelog](CHANGELOG.md)): a clear split with Jetpack XR, so the toolkit adds only what the
+platform lacks.
 
 - Placement: tap to place decides where; the content is rendered on Jetpack XR's anchor (`ArCoreWorldAnchors.anchorSpace`).
-  Panels on real surfaces use Jetpack XR's anchorable placement; the docs say when to use which.
+  Panels on real surfaces use Jetpack XR's anchorable placement; [placement](docs/placement.md) says when to use which.
 - Hand menu: options to stay clear of the system's palm-and-pinch gesture (one hand only, hide while pinching).
-- Eye gaze for dwell and the interaction state: `EyeGazeSource` is in; an ARCore for Jetpack XR adapter (`Eye`,
-  permission-gated, on devices with eye tracking) is planned after checking it on such a device.
+- `EyeGazeSource` for dwell and the interaction state, falling back to head gaze.
+- Toolchain: Compose 1.13 (BOM 2026.12), Android Gradle Plugin 9, `compileSdk` 37.1, Kotlin 2.2.
+
+**New in 0.2**: a shared interaction state (`InteractionState`, `InteractionRegistry`); hand recording and replay;
+head-gaze dwell; hand coach, "Say 'X'" hints, a "Heard: X" chip, synthesised audio and optional spoken confirmations;
+constant view size, a directional indicator and surface magnetism; object manipulation with bounds handles and an app
+bar; a toggle collection and flick scrolling; a diagnostics overlay.
+
+Everything is verified with unit tests and the simulator; thresholds still need tuning on devices.
+
+**Next**
+
+- Tune the default thresholds on devices (palm up, poke, pinch, dwell, follow) and publish the values.
+- An ARCore for Jetpack XR eye-tracking adapter for `EyeGazeSource` (`Eye`, permission-gated), after checking it on a
+  device with eye tracking.
 - Follow: delegate `FollowSolver` to Compose for XR's follow (`Subspace(follow = ...)`) once it is no longer
   experimental.
 - Panels: switch the docs and sample to Compose for XR's `SubspaceModifier.anchorable` once it is public.
+- Remove empty anchor spaces once SceneCore offers a public way to dispose of entities.
 
 **Later, on demand**
 
