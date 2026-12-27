@@ -9,9 +9,12 @@ import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.manipulation.ConstraintContext
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationMath
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import com.datamesh.xr.toolkit.testing.Allocations.assertAtMost
 import com.datamesh.xr.toolkit.testing.Allocations.perFrame
 import com.datamesh.xr.toolkit.testing.Recordings
@@ -51,5 +54,25 @@ class SolverAllocationTest {
         require(far().run { Recordings.frames("far-pointer").map { f -> update(f).phase } }.contains(ManipulationPhase.FAR)) { "the workload never grabs" }
         assertAtMost("ObjectManipulator.update, far grab", perFrame(Recordings.frames("far-pointer"), far) { m, f -> sink = m.update(f) }, 1211.0)
         assertAtMost("ObjectManipulator.update, no hand", perFrame(noHands, near) { m, f -> sink = m.update(f) }, 168.0)
+    }
+
+    @Test fun solverChain() {
+        val frames = heads.map { (t, h) -> SolverFrame(h, t) }
+        val chain = { SolverChain(listOf(PoseSteps.followTarget(), PoseSteps.fixedDistance(1.2f), PoseSteps.faceUser())) }
+        assertAtMost("SolverChain.update, follow + fixed distance + face user", perFrame(frames, chain) { c, f -> sink = c.update(f) }, 712.0)
+    }
+
+    @Test fun transformConstraints() {
+        // The stick recording's hand drags an object; four constraints limit each proposed transform.
+        val head = Pose3(Vec3(0f, 1.6f, 0f))
+        val proposals = Recordings.frames("stick-drag-right").map { f -> ManipulationTransform(f.right!!.get(HandJoint.PALM)!!) }
+        val context = ConstraintContext(head, ManipulationPhase.NEAR)
+        val constraints = {
+            listOf(
+                TransformConstraints.moveAxes(x = true, y = false, z = true), TransformConstraints.rotationAxes(x = false, y = true, z = false),
+                TransformConstraints.fixedDistance(), TransformConstraints.faceUser(),
+            ).onEach { it.start(proposals[0], context) }
+        }
+        assertAtMost("ManipulationMath.applyConstraints, 4 constraints", perFrame(proposals, constraints) { c, t -> sink = ManipulationMath.applyConstraints(t, c, context) }, 792.0)
     }
 }

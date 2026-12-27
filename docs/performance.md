@@ -82,6 +82,8 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `FollowSolver.update` | head turning 60 degrees and back | 755 | 561 | 280 ns | 221 ns | 618 |
 | `NearMenuPlacement.update` | the same | 755 | 561 | 256 ns | 227 ns | 618 |
 | `HandConstraintSolver.solve` | palm-up | 368 | 368 | 108 ns | 107 ns | 405 |
+| `SolverChain.update` (follow, fixed distance, face user) | head turning 60 degrees and back | new | 647 | new | 183 ns | 712 |
+| `ManipulationMath.applyConstraints` (move axes, rotation axes, fixed distance, face user) | stick-drag-right | new | 720 | new | 197 ns | 792 |
 | `ObjectManipulator.update`, near grab | stick-drag-right | 1,210 | 397 | 480 ns | 229 ns | 437 |
 | `ObjectManipulator.update`, far grab | far-pointer | 2,703 | 1,101 | 1,083 ns | 1,207 ns | 1,211 |
 | `ObjectManipulator.update`, no hand | no hands | 584 | 152 | 197 ns | 54 ns | 168 |
@@ -107,6 +109,23 @@ screenshots are unchanged, and a unit test checks that the written-out maths giv
   `PokeOrPinchButtons`, `ObjectManipulator`); `ObjectManipulator` returns shared constant sets of hands.
 - `InteractionRegistry.report` with the same contributions as last time does nothing (it rebuilt every control's
   merged state, then emitted nothing because the result was equal).
+
+## Godot plugin (C#)
+
+The plugin's core library has the same guard: `AllocationTest` in `godot/dotnet/DataMesh.Xr.Core.Tests` replays the
+conformance recordings and counts the bytes the test thread allocates per frame with
+`GC.GetAllocatedBytesForCurrentThread()`. The maths types there are structs, so more paths reach 0.
+
+| Path | Bytes/frame | Ceiling |
+|---|---:|---:|
+| `PinchRecognizer`, `TrackingGrace`, `HoldToConfirm`, `PalmUpRecognizer`, `HandRay`, `PinchDragStick`, `FollowSolver`, `SolverChain`, `HandConstraintSolver` | 0 | 0 |
+| `PokeStateMachine` | 96 | 106 |
+| `PokeOrPinchButtons` | 352 | 388 |
+| `FarPointer` | 216 | 238 |
+| `HandMenuEngine` | 296 | 326 |
+
+The `HandMenuEngine` figure is an average over the sample's hand-menu recording: frames with the menu hidden allocate
+nothing, because the hidden state is cached.
 
 ## Recompositions
 
