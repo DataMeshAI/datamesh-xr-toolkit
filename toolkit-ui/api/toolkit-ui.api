@@ -355,6 +355,10 @@ public final class com/datamesh/xr/toolkit/ui/NearMenuKt {
 	public static final fun NearMenu (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/PointerModalityKt {
+	public static final fun toInputModality-uerMTgs (I)Lcom/datamesh/xr/toolkit/input/InputModality;
+}
+
 public final class com/datamesh/xr/toolkit/ui/PressableButtonKt {
 	public static final fun PressableButton--jt2gSs (Lcom/datamesh/xr/toolkit/commands/XrCommand;Lcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun PressableButton--jt2gSs (Lcom/datamesh/xr/toolkit/commands/XrCommand;Lcom/datamesh/xr/toolkit/interaction/InteractionState;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V

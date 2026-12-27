@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.commands
 
 import com.datamesh.xr.toolkit.input.HandAvailability
+import com.datamesh.xr.toolkit.input.InputModality
 
 /**
  * Which presenter shows a screen's commands, and why the hand menu fell back to the dock.
@@ -17,6 +18,8 @@ import com.datamesh.xr.toolkit.input.HandAvailability
  * - An explicit dock request (`dockRequested`) shows the dock in hand mode until the hand menu next opens.
  * - Focus only (the overload with `focusOnly`): with no hands and no spatial UI, for example on a monocular display
  *   driven by a touchpad or D-pad, the [Presenter.FOCUS_LIST], whatever the mode.
+ * - The active input modality (the overload with `modality`): while a controller or mouse is in use, the hand menu
+ *   gives way to the dock.
  */
 public object PresenterPolicy {
     /** The default for how long no hand may be seen after entering the hand menu before the dock comes back. */
@@ -93,4 +96,33 @@ public object PresenterPolicy {
         noHandMs: Long = NoHandMs,
     ): Decision =
         if (focusOnly) Decision(Presenter.FOCUS_LIST) else decide(mode, availability, handSeen, sinceModeMs, dockRequested, noHandMs)
+
+    /**
+     * The `focusOnly` [decide], also following the active input [modality] (from an
+     * [com.datamesh.xr.toolkit.input.InputModalityTracker]): when the result would be the hand menu but the user is on
+     * an [InputModality.CONTROLLER] or [InputModality.MOUSE], the dock instead, with no fallback (the reason is the
+     * modality, which the caller knows). Any other modality, or null (not known yet), changes nothing, so with
+     * `modality = null` the result is exactly the `focusOnly` overload's.
+     *
+     * @param handSeen a tracked hand has been seen since the hand menu was chosen.
+     * @param sinceModeMs time since the hand menu was chosen (or tracking started in it).
+     * @param dockRequested the user asked for the dock and the hand menu has not opened since.
+     * @param focusOnly the screen takes focus input only (no hands, no spatial UI).
+     * @param modality the active input modality, or null when not known.
+     * @param noHandMs how long without any hand before falling back to the dock.
+     */
+    public fun decide(
+        mode: MenuMode,
+        availability: HandAvailability,
+        handSeen: Boolean,
+        sinceModeMs: Long,
+        dockRequested: Boolean,
+        focusOnly: Boolean,
+        modality: InputModality?,
+        noHandMs: Long = NoHandMs,
+    ): Decision {
+        val d = decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs)
+        val pointerInHand = modality == InputModality.CONTROLLER || modality == InputModality.MOUSE
+        return if (d.presenter == Presenter.HAND_MENU && pointerInHand) Decision(Presenter.DOCK) else d
+    }
 }

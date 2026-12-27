@@ -119,8 +119,10 @@ public final class com/datamesh/xr/toolkit/commands/PresenterPolicy {
 	public static final field NoHandMs J
 	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJ)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZJ)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZLcom/datamesh/xr/toolkit/input/InputModality;J)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZLcom/datamesh/xr/toolkit/input/InputModality;JILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 }
 
 public final class com/datamesh/xr/toolkit/commands/PresenterPolicy$Decision {

@@ -380,6 +380,10 @@ public final class com/datamesh/xr/toolkit/solvers/IndicatorState {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/InputSourceModalityKt {
+	public static final fun toInputModality (Landroidx/xr/scenecore/InputEvent$Source;)Lcom/datamesh/xr/toolkit/input/InputModality;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/MagnetismOrientation : java/lang/Enum {
 	public static final field ALIGN_TO_SURFACE Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
 	public static final field AUTO Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
