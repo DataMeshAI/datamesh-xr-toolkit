@@ -126,4 +126,32 @@ public class ConformanceRunnerTest
         expected[0] = Line(0, false, anchor);
         Assert.Contains("case.expected.jsonl frame 0 key anchor: expected [0.1,1.1925,-0.4], actual null", Run(stick, expected).Mismatches);
     }
+
+    private const string ModalityScenario = "{\"format\":\"datamesh-xr-conformance\",\"version\":1,\"recording\":null,\"subject\":\"input-modality\",\"config\":{\"holdMs\":100},"
+        + "\"script\":[{\"t\":0,\"report\":\"HAND_POKE\"},{\"t\":10,\"report\":\"MOUSE\"},{\"t\":110,\"report\":\"MOUSE\"}]}";
+
+    [Fact]
+    public void ScriptCasesCompareOneLinePerStep()
+    {
+        string[] expected = { "{\"i\":0,\"t\":0,\"active\":\"HAND_POKE\"}", "{\"i\":1,\"t\":10,\"active\":\"HAND_POKE\"}", "{\"i\":2,\"t\":110,\"active\":\"MOUSE\"}" };
+        CaseResult r = Run(ModalityScenario, expected);
+        Assert.True(r.Passed, string.Join("\n", r.Mismatches));
+        Assert.Equal(3, r.Frames);
+        expected[2] = expected[2].Replace("\"MOUSE\"", "null");
+        Assert.Equal(new[] { "case.expected.jsonl step 2 key active: expected null, actual \"MOUSE\"" }, Run(ModalityScenario, expected).Mismatches);
+    }
+
+    [Fact]
+    public void AnUnknownScriptSubjectIsSkippedWithoutReadingARecording()
+    {
+        // recording null, and a recording that does not exist: neither is opened for an unknown subject.
+        CaseResult r = Run(ModalityScenario.Replace("input-modality", "future-script"), "{\"i\":0,\"t\":0,\"x\":1}");
+        Assert.True(r.Skipped);
+        r = Run(PinchScenario.Replace("gaps.jsonl", "missing.jsonl").Replace("\"pinch\"", "\"future-subject\""), PinchExpected);
+        Assert.True(r.Skipped);
+    }
+
+    [Fact]
+    public void ScriptConfigKeysAreChecked() =>
+        Assert.Throws<FormatException>(() => Run(ModalityScenario.Replace("holdMs", "holdMillis"), "{}"));
 }

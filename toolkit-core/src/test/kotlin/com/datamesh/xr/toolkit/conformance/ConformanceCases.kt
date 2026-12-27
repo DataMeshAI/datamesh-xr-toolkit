@@ -132,19 +132,22 @@ internal class RecordingSpec(
  */
 internal class CaseSpec(
     val name: String,
-    val recording: String,
+    val recording: String?,
     val subject: String,
     val hand: String?,
     val config: String = "{}",
     val scene: String? = null,
+    val script: String? = null,
     val about: String,
     val check: (List<Map<*, *>>) -> Unit = {},
 ) {
     fun scenarioLine(): String = buildString {
-        append("""{"format":"datamesh-xr-conformance","version":1,"recording":"$recording","subject":"$subject"""")
+        val rec = if (recording == null) "null" else "\"$recording\""
+        append("""{"format":"datamesh-xr-conformance","version":1,"recording":$rec,"subject":"$subject"""")
         if (hand != null) append(""","hand":"$hand"""")
         append(""","config":$config""")
         if (scene != null) append(""","scene":$scene""")
+        if (script != null) append(""","script":$script""")
         append(""","tolerance":0.001}""")
     }
 }
@@ -303,7 +306,7 @@ internal object ConformanceCases {
     private fun offset(o: Map<*, *>) = (o["offset"] as List<*>).map { (it as Double) }
 
     private fun stickCase(name: String, recording: String, hand: String, about: String, config: String = "{}", frame: String? = null, check: (List<Map<*, *>>) -> Unit) =
-        CaseSpec(name, "$recording.jsonl", "pinch-drag-stick", hand, config, frame?.let { """{"frame":$it}""" }, about, check)
+        CaseSpec(name, "$recording.jsonl", "pinch-drag-stick", hand, config, frame?.let { """{"frame":$it}""" }, about = about, check = check)
 
     /** The largest |axis k| while active. */
     private fun List<Map<*, *>>.peak(k: Int) = filter { it["active"] == true }.maxOf { kotlin.math.abs(axes(it)[k]) }
@@ -397,6 +400,81 @@ internal object ConformanceCases {
             scene = scene(farPanelMm, buttonsMm),
             about = "A hand ray on the middle button of a far panel; pinch and release click it") {
             require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
+        },
+    ) + scriptCases()
+
+    // ---- Script cases (no recording) ----
+
+    private fun steps(vararg steps: String) = steps.joinToString(",", "[", "]")
+    private fun report(t: Int, m: String) = """{"t":$t,"report":"$m"}"""
+    private fun override(t: Int, m: String?) = """{"t":$t,"override":${m?.let { "\"$it\"" } ?: "null"}}"""
+    private fun claim(t: Int, side: String, owner: String, priority: Int, distanceM: String, engaged: Boolean = false) =
+        """{"t":$t,"claim":{"side":"$side","owner":"$owner","priority":$priority,"distanceM":$distanceM,"engaged":$engaged}}"""
+    private fun release(t: Int, side: String, owner: String) = """{"t":$t,"release":{"side":"$side","owner":"$owner"}}"""
+    private fun frameFor(t: Int, owner: String) = """{"t":$t,"frameFor":"$owner"}"""
+    private fun modalityCase(name: String, about: String, config: String = "{}", script: String, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, null, "input-modality", null, config, script = script, about = about, check = check)
+    private fun arbiterCase(name: String, about: String, script: String, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, null, "input-arbiter", null, script = script, about = about, check = check)
+
+    private fun scriptCases(): List<CaseSpec> = listOf(
+        modalityCase("modality-hold-short", "The mouse keeps coming for 799 ms only: the hand stays active",
+            script = steps(report(0, "HAND_POKE"), report(16, "HAND_POKE"), report(100, "MOUSE"), report(500, "MOUSE"), report(899, "MOUSE"))) {
+            require(it.all { o -> o["active"] == "HAND_POKE" })
+        },
+        modalityCase("modality-hold-switch", "The mouse for 800 ms takes over; a hand report cancels its next change, which starts over",
+            script = steps(
+                report(0, "HAND_POKE"), report(100, "MOUSE"), report(500, "MOUSE"), report(900, "MOUSE"),
+                report(1000, "HAND_RAYCAST"), report(1200, "MOUSE"), report(1900, "HAND_RAYCAST"), report(2000, "HAND_RAYCAST"),
+                report(2700, "HAND_RAYCAST"),
+            )) {
+            require(it.col("active") == listOf("HAND_POKE", "HAND_POKE", "HAND_POKE", "MOUSE", "MOUSE", "MOUSE", "MOUSE", "MOUSE", "HAND_RAYCAST"))
+        },
+        modalityCase("modality-disabled", "Only the hand modalities enabled, hold 300 ms: the mouse is ignored, even first",
+            config = """{"enabled":["HAND_POKE","HAND_RAYCAST"],"holdMs":300,"useHeadForGaze":false}""",
+            script = steps(
+                report(0, "MOUSE"), report(10, "HAND_POKE"), report(100, "MOUSE"), report(900, "MOUSE"),
+                report(1000, "HAND_RAYCAST"), report(1299, "HAND_RAYCAST"), report(1300, "HAND_RAYCAST"),
+            )) {
+            require(it.first()["active"] == null && it.last()["active"] == "HAND_RAYCAST" && "MOUSE" !in it.col("active"))
+        },
+        modalityCase("modality-override", "An override wins over reports, which still switch underneath; null returns to the automatic choice",
+            script = steps(
+                report(0, "HAND_POKE"), override(10, "CONTROLLER"), report(100, "MOUSE"), report(900, "MOUSE"),
+                override(950, null), override(1000, "VOICE"), report(1100, "HAND_POKE"), override(1200, null),
+            )) {
+            require(it.col("active") == listOf("HAND_POKE", "CONTROLLER", "CONTROLLER", "CONTROLLER", "MOUSE", "VOICE", "VOICE", "MOUSE"))
+        },
+        arbiterCase("arbiter-priority", "The hand menu (priority 10) takes the hand from an object hovered first, whatever the distances",
+            script = steps(
+                claim(0, "right", "object", 0, "1.5"), claim(1, "right", "menu", 10, "2.0"), claim(2, "right", "object", 0, "0.1"),
+                frameFor(3, "object"), frameFor(4, "menu"),
+            )) {
+            require(it.col("result") == listOf(true, true, false, listOf("left"), listOf("left", "right")))
+        },
+        arbiterCase("arbiter-distance", "At equal priority the nearer target wins; a tie keeps the owner",
+            script = steps(
+                claim(0, "left", "far", 0, "2.0"), claim(1, "left", "near", 0, "1.2"), claim(2, "left", "far", 0, "2.0"),
+                claim(3, "left", "far", 0, "1.2"), frameFor(4, "far"),
+            )) {
+            require(it.col("result") == listOf(true, true, false, false, listOf("right")) && it.last()["left"] == "near")
+        },
+        arbiterCase("arbiter-engaged", "An engaged owner keeps the hand against a higher priority until it claims again not engaged",
+            script = steps(
+                claim(0, "right", "object", 0, "1.5", engaged = true), claim(1, "right", "menu", 10, "0.3"),
+                claim(2, "right", "object", 0, "1.5", engaged = true), claim(3, "right", "menu", 10, "0.3"),
+                claim(4, "right", "object", 0, "1.5"), claim(5, "right", "menu", 10, "0.3"),
+            )) {
+            require(it.col("result") == listOf(true, false, true, false, true, true) && it.last()["right"] == "menu")
+        },
+        arbiterCase("arbiter-release-reset", "Release frees only the owner's hand; each hand has its own owner; reset frees both",
+            script = steps(
+                claim(0, "right", "object", 0, "1", engaged = true), release(1, "right", "menu"), release(2, "right", "object"),
+                claim(3, "right", "menu", -5, "9"), claim(4, "left", "object", 0, "1"), frameFor(5, "object"),
+                """{"t":6,"reset":true}""", frameFor(7, "object"),
+            )) {
+            require(it.col("right") == listOf("object", "object", null, "menu", "menu", "menu", null, null))
+            require(it[5]["result"] == listOf("left") && it[7]["result"] == listOf("left", "right"))
         },
     )
 

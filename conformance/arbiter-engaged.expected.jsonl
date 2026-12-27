@@ -1,0 +1,7 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"input-arbiter","config":{},"script":[{"t":0,"claim":{"side":"right","owner":"object","priority":0,"distanceM":1.5,"engaged":true}},{"t":1,"claim":{"side":"right","owner":"menu","priority":10,"distanceM":0.3,"engaged":false}},{"t":2,"claim":{"side":"right","owner":"object","priority":0,"distanceM":1.5,"engaged":true}},{"t":3,"claim":{"side":"right","owner":"menu","priority":10,"distanceM":0.3,"engaged":false}},{"t":4,"claim":{"side":"right","owner":"object","priority":0,"distanceM":1.5,"engaged":false}},{"t":5,"claim":{"side":"right","owner":"menu","priority":10,"distanceM":0.3,"engaged":false}}],"tolerance":0.001}
+{"i":0,"t":0,"result":true,"left":null,"right":"object"}
+{"i":1,"t":1,"result":false,"left":null,"right":"object"}
+{"i":2,"t":2,"result":true,"left":null,"right":"object"}
+{"i":3,"t":3,"result":false,"left":null,"right":"object"}
+{"i":4,"t":4,"result":true,"left":null,"right":"object"}
+{"i":5,"t":5,"result":true,"left":null,"right":"menu"}

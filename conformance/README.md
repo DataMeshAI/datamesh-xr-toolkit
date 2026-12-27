@@ -395,3 +395,63 @@ hitTest(ray, targets, maxDistanceM):                 // the nearest front-facing
    `./gradlew :toolkit-core:testDebugUnitTest --tests '*ConformanceTest*' -Pconformance.write=true` rewrites every
    recording and expected file, and the same command without the property verifies them.
 3. Run both suites. Review the expected diff like code.
+
+## Script cases
+
+Two subjects read no hands: `input-modality` and `input-arbiter`. Their scenario line has `"recording": null` and a
+`script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
+line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
+Every output key is discrete. A runner reads the subject before anything else, so a script case whose subject it does
+not implement is reported as skipped, like any other unknown subject; the spec version stays 1.
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"input-modality","config":{},
+ "script":[{"t":0,"report":"HAND_POKE"},{"t":100,"report":"MOUSE"}],"tolerance":0.001}
+```
+
+Modality and side names are written as in Kotlin (`HAND_POKE`, `left`).
+
+### `input-modality`
+
+`InputModalityTracker` with `ModalityConfig` (`enabled` = every modality, `useHeadForGaze = true`, `holdMs = 800`) and
+a clock that returns the current step's `t`. Config: `enabled` (a list of modality names), `useHeadForGaze`, `holdMs`.
+Steps: `{"t":..,"report":"<modality>"}` or `{"t":..,"override":"<modality>"}` / `{"t":..,"override":null}`.
+Output: `active` (the modality name, or `null`).
+
+```
+state: automatic = null, overridden = null, candidate = null, candidateSince
+report(m, t):
+  if m not in enabled: return
+  if automatic == null: switch(m)
+  else if m == automatic: candidate = null
+  else if m != candidate: if holdMs == 0: switch(m) else: candidate = m; candidateSince = t
+  else if t - candidateSince >= holdMs: switch(m)
+switch(m): automatic = m; candidate = null
+override(m): overridden = m
+active = overridden ?: automatic
+```
+
+### `input-arbiter`
+
+`InputArbiter` with owners compared by name. The frame for `frameFor` has both hands. Config: none. Steps (each with
+`t`, which the arbiter does not use):
+
+| Step | Call | `result` |
+|---|---|---|
+| `{"claim":{"side":"left","owner":"menu","priority":10,"distanceM":0.3,"engaged":false}}` | `claim` (`engaged` defaults to false) | the boolean it returns |
+| `{"release":{"side":"left","owner":"menu"}}` | `release` | `null` |
+| `{"frameFor":"menu"}` | `frameFor` on a frame with both hands | the hands that remain, a list of `left` / `right` |
+| `{"reset":true}` | `reset` | `null` |
+
+Output: `result`, and `left`, `right` (the owner of each hand after the step, or `null`).
+
+```
+claim(side, owner, priority, distanceM, engaged):
+  wins = owner[side] == null or owner[side] == owner
+         or (not engaged[side] and (priority > priority[side] or (priority == priority[side] and distanceM < distance[side])))
+  if wins: owner[side] = owner; priority[side] = priority; distance[side] = distanceM; engaged[side] = engaged
+  return wins
+release(side, owner): if owner[side] == owner: owner[side] = null; engaged[side] = false
+frameFor(owner, frame): drops each hand whose owner is set and is not `owner`
+reset(): every owner null, engaged false
+```
