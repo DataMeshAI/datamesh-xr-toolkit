@@ -25,6 +25,12 @@ Before 1.0, minor versions may contain breaking API changes.
   disabled, never in touch mode), drawn with the focus look. Left and right move the value one stop, or 5 % of the
   range when continuous, and call `onValueChangeFinished` on key up; up and down are left to the screen. A screen that
   moved focus past a slider with the D-pad now stops on it.
+- **toolkit-ui**: a Compose compiler stability configuration (`toolkit-ui/compose-stability.conf`) declares
+  `kotlin.collections.List`, `PressVisual` and `XrCommand` stable, so components compare such parameters with `equals`:
+  `HandMenu(commands, visuals)` handed a new but equal visuals list on every frame (as `HandMenuEngine` returns) no
+  longer recomposes (120 of 120 frames before, 0 now). The same holds for every `List` parameter with stable elements.
+  No signature changes; the drawing is the same. Commands rebuilt with new `onClick` lambdas still recompose, and a
+  list changed in place still does not (pass a new list).
 
 ## [0.5.0] - 2026-12-27
 
