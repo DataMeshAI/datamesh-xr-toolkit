@@ -77,8 +77,10 @@ On a keyboard, forward key-down events to `SimKeyboard.handle(keyCode, hands)` (
 
 ### Device mode on the emulator
 
-The toolkit's sample has a Device mode that runs on the device's head pose, planes and anchors. On the Android XR
-emulator it exercises placement on the emulator's simulated room (hands still come from the simulator):
+The toolkit's sample has a Device mode that runs on the device's hands, head pose, planes and anchors. On the
+Android XR emulator it exercises placement on the emulator's simulated room: with no hand seen, Placement aims with
+gaze and places with its **Confirm** button. If hand tracking is refused or unsupported, the sample switches back to
+Simulated mode.
 
 ```bash
 ./gradlew :sample:installDebug

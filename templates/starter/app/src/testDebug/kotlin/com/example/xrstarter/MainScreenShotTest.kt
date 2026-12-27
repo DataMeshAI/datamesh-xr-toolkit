@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,7 +51,7 @@ class MainScreenShotTest {
     @Composable
     private fun Screen(menu: HandMenuEngine.HandMenuState) {
         // A dark backdrop for viewing the image only; the app itself draws no full-screen background.
-        Box(Modifier.background(Color(0xFF202020))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF202020))) {
             StarterTheme {
                 MainScreen(appCommands {}, menu, status = null, listening = false, voiceAvailable = true, onListen = {})
             }

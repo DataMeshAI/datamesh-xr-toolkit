@@ -48,11 +48,11 @@ find . -type f \
     ! -path './.git/*' ! -path '*/build/*' ! -path './.gradle/*' ! -path './.kotlin/*' ! -path './.idea/*' \
     ! -name '*.jar' ! -name 'new-app.sh' -print | while IFS= read -r file; do
     if grep -Iq -e "$OLD_PACKAGE" -e "$OLD_NAME" -e "$OLD_PROJECT" "$file"; then
-        # sed to a temporary file, then copy it back over the original, which keeps the file's permissions.
+        # sed into a copy that keeps the file's permissions, then move the copy over the original.
         tmp="$file.new-app.tmp"
+        cp -p "$file" "$tmp"
         sed "$SED_SCRIPT" "$file" > "$tmp"
-        cat "$tmp" > "$file"
-        rm -f "$tmp"
+        mv "$tmp" "$file"
         echo "updated $file"
     fi
 done

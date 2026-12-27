@@ -25,6 +25,8 @@ import com.datamesh.xr.toolkit.voice.CommandMatcher
 import com.datamesh.xr.toolkit.voice.SpeechState
 import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
 import com.datamesh.xr.toolkit.voice.VoiceCommands
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.plus
 
 /** The hand menu's real scale: a card's metres per dp at 1 m, times the suggested hand-menu scale. */
 const val MenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale
@@ -57,7 +59,9 @@ fun StarterApp() {
     var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
     val hands = rememberAppHands(menu = { menu }, buttonCount = commands.size)
     LaunchedEffect(hands) {
-        hands.start(this)
+        // The sources tick on the main thread's handler: real time on a device, the looper's virtual time in
+        // Robolectric tests (which keeps them deterministic).
+        hands.start(this + Dispatchers.Main)
         try {
             hands.frames.collect { frame ->
                 val cmds = latest

@@ -50,7 +50,7 @@ The toolkit version is `xrToolkitVersion` in [gradle.properties](gradle.properti
 | `app/src/main/.../StarterTheme.kt` | The theme preset |
 | `app/src/debug/.../AppHands.kt` | Debug builds: `SimulatedHandSource` and the adb receiver |
 | `app/src/release/.../AppHands.kt` | Release builds: no hand tracking yet (`NoHandSource`); replace with `ArCoreHandSource` |
-| `app/src/testDebug/...` | The screenshot test and a test of the adb commands, both on simulated hands with a virtual clock |
+| `app/src/testDebug/...` | A screenshot test, a test of the adb commands (simulated hands on a virtual clock), and a test that starts the app and raises the hand menu over its receiver |
 
 ## Simulated hands over adb (debug builds)
 
