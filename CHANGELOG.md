@@ -6,16 +6,15 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+Godot parity for object manipulation, input modality and arbitration, a horizontal focus row, a focusable slider,
+fewer recompositions for equal lists, and an agent skill that is complete on its own and checked against the public API.
+All API changes are additions. Two behaviour changes are listed under Changed. The Godot plugin 0.3.0 is released
+alongside (see **Godot plugin**).
+
 ### Added
 
-- **Documentation**: the agent skill has a project setup reference (repositories, plugins, the compileSdk 37.1
-  syntax, test options and known-good versions from the starter template), states the current toolkit version and
-  where to find newer ones, and gives complete wiring and test examples (imports, the hand menu's scale, starting and
-  stopping the hands on the main thread, and a unit test that pokes a hand menu button).
-- **Build**: `scripts/check-skill.py` checks that the agent skill (SKILL.md and its references) names only public
-  API: every type, member and `com.datamesh.xr` import must be in the `api/` dumps (or the Godot plugin's C#
-  sources), every module named must exist, and the stated toolkit version must equal `VERSION_NAME`. CI runs it, with
-  its self-test, next to the link and snippet checks.
 - **toolkit-ui**
   - `XrFocusRow(commands, modifier, initialFocus, requestFocus)` and a slot overload: the horizontal `XrFocusList`, a
     row of equal-width commands for a touchpad or D-pad. Same rules as the list (one focus target, a remembered
@@ -29,8 +28,19 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Sample**: the Focus list tab adds a focus row of step commands above the list (with `requestFocus = false`); the
   scripted D-pad moves up from the list onto the row, along it, runs a command and comes back. Screenshots
   `focus-row-<preset>.png`, `focus-row-demo.png` and `slider-focused.png`.
-
-- **Godot plugin**
+- **Documentation**: the agent skill has a project setup reference (repositories, plugins, the compileSdk 37.1
+  syntax, test options and known-good versions from the starter template), states the current toolkit version and
+  where to find newer ones, and gives complete wiring and test examples (imports, the hand menu's scale, starting and
+  stopping the hands on the main thread, and a unit test that pokes a hand menu button).
+- **Build**: `scripts/check-skill.py` checks that the agent skill (SKILL.md and its references) names only public
+  API: every type, member and `com.datamesh.xr` import must be in the `api/` dumps (or the Godot plugin's C#
+  sources), every module named must exist, and the stated toolkit version must equal `VERSION_NAME`. CI runs it, with
+  its self-test, next to the link and snippet checks.
+- **Build and tests**
+  - Conformance: script cases (`"recording": null` and a `script` of steps, one expected line per step) for the new
+    subjects `input-modality` and `input-arbiter`, eight cases, run by the Kotlin and C# runners. Both runners read
+    the subject before the recording, so an unknown script case is skipped. Existing cases are unchanged.
+- **Godot plugin** (0.3.0)
   - Object manipulation in the pure C# core (namespace `DataMesh.Xr.Solvers.Manipulation`), the same names, defaults
     and semantics as toolkit-solvers: `ObjectManipulator` (`Config`, `Transform`, `HalfExtents`, `Bounds`,
     `TransformConstraints`, `Box`, `Update(HandsFrame)`, `Release()`) with `ObjectManipulatorConfig`,
@@ -66,10 +76,6 @@ Before 1.0, minor versions may contain breaking API changes.
     `godot-manipulation.png` (the demo's other two screenshots now show the cube).
   - docs/godot.md explains why there is no screen-reader support for 3D nodes yet
     ([Accessibility](docs/godot.md#accessibility)).
-- **Build and tests**
-  - Conformance: script cases (`"recording": null` and a `script` of steps, one expected line per step) for the new
-    subjects `input-modality` and `input-arbiter`, eight cases, run by the Kotlin and C# runners. Both runners read
-    the subject before the recording, so an unknown script case is skipped. Existing cases are unchanged.
 
 ### Changed
 
@@ -622,7 +628,9 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.4.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.5.0...0.6.0
+[0.5.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.3.0...0.4.0
 [godot-0.1.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/releases/tag/godot-0.1.0
 [0.3.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.2.0...0.3.0

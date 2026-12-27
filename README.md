@@ -108,7 +108,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.5.0"
+    val xrToolkit = "0.6.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -320,7 +320,18 @@ uses the system's pointer as usual.
 
 Feedback decides the order.
 
-**New in 0.5** (see the [changelog](CHANGELOG.md)): performance, constraints, input modality, focus lists and
+**New in 0.6** (see the [changelog](CHANGELOG.md)): Godot parity and finer focus.
+
+- `XrFocusRow`, the horizontal focus list, for a row of commands on a D-pad or touchpad; `XrSlider` takes focus and
+  moves with left and right.
+- Equal lists no longer recompose `HandMenu` and the other components; `XrDialog` takes an `InteractionState` per
+  action.
+- The agent skill is complete on its own (project setup, versions, a test that pokes a hand-menu button), and CI checks
+  that it names only public API.
+- Godot plugin 0.3: object manipulation (near, far, two hands, bounds handles), manipulation constraints and the app
+  bar; input modality tracking and `InputArbiter`, with conformance cases shared with Kotlin.
+
+**New in 0.5**: performance, constraints, input modality, focus lists and
 tutorials.
 
 - Allocation budgets for every per-frame path, held by unit tests, and fewer allocations per frame
