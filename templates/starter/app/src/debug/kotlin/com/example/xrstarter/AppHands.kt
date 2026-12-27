@@ -42,7 +42,9 @@ const val SimLogTag: String = "XrStarterSim"
 @Composable
 fun rememberAppHands(menu: () -> HandMenuEngine.HandMenuState, buttonCount: Int): HandSource {
     val context = LocalContext.current
+    // tutorial:k1-sim-hands begin
     val hands = remember { SimulatedHandSource(headPose = { HeadPose.DEFAULT }, clock = SystemClock::uptimeMillis) }
+    // tutorial:k1-sim-hands end
     val count by rememberUpdatedState(buttonCount)
     val currentMenu by rememberUpdatedState(menu)
     DisposableEffect(hands) {
@@ -67,6 +69,7 @@ fun runSimCommand(
     menu: HandMenuEngine.HandMenuState,
     buttonCount: Int,
 ): Boolean {
+    // tutorial:k4-poke-button begin
     val command = SimCommand.parse(text) ?: return false
     if (command !is SimCommand.PokeButton) return command.apply(hands)
     val pose = menu.pose ?: return false
@@ -78,4 +81,5 @@ fun runSimCommand(
     if (ms != null) hands.press(command.side, centre, normal, durationMs = ms)
     else hands.press(command.side, centre, normal)
     return true
+    // tutorial:k4-poke-button end
 }

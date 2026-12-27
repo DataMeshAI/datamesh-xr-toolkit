@@ -30,6 +30,19 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Sample**: a **Focus list** tab that plays a scripted D-pad on `XrFocusList`; new screenshots
   `focus-list-<preset>.png` and `focus-list-demo.png`.
 
+### Added
+
+- **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
+  menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
+  content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
+  replay. Linked from the README, AGENTS.md, the skill and docs/godot.md.
+- **Build**: `scripts/check-snippets.py` checks that every code block in the tutorials equals the region of the
+  starter, sample or Godot source it is copied from (marked `tutorial:<id> begin` / `end`); CI runs it next to the
+  link check.
+- **Starter template**: a voice test (a final speech result runs the command it names) and a replay test (the adb
+  commands recorded to the text format and replayed through a fresh hand menu engine).
+- **Sample**: `WallPlacementTest`, 3D content placed on a simulated wall by a hand ray and a pinch.
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose
