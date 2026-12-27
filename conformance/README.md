@@ -70,11 +70,12 @@ of them), as listed per subject.
 
 Kotlin computes in `Float`, so the C# core computes in `float` too. Even so, `exp` and rounding can differ in the last
 bit, so a threshold crossing could move by a frame. The Kotlin generator therefore refuses to write a case where a
-discrete decision depends on a value within `1e-4` of its threshold; recordings are made with a clear margin.
+discrete decision depends on a value within `1e-4` of its threshold; recordings are made with a clear margin. The
+guard covers every subject.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
-failed. The Godot plugin 0.1 implements `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
-`poke-or-pinch`.
+failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
+`poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2.
 
 ## Shared definitions
 
@@ -227,30 +228,162 @@ pressed = pinchPressed, else the index of a PRESSED poke visual, else null
 A changed button list cancels both a poke and a pinch press. Output: as `poke`, plus `pressed` and `aimed` (discrete,
 index or `null`).
 
-### Kotlin-only subjects
+### `palm-up`
 
-The Kotlin suite may also check subjects the Godot plugin does not have yet (`palm-up`, `hand-menu`, `far-pointer`).
-Each is documented here when it is added, with the same rules. A runner without them reports them as skipped. The
-generator's margin guard does not apply to them (only the Kotlin implementation runs them).
+`PalmUpRecognizer` on the frame (both hands and the head). Config: the `PalmUpConfig` keys (`facingAngleDeg = 45`,
+`hideAngleDeg = 60`, `openDistanceM = 0.07`, `dwellMs = 300`, `graceMs = 500`). In the cases both hands may show
+(`sides` = both) and the pinch check is off (`pinchSuppressM = 0`).
+Output: `shown` (discrete, boolean), `side` (discrete, `left`, `right` or `null`).
 
-#### `palm-up`
+`eye` is the head pose's position. Hands are tried in the order `left`, `right`. Here "tracked" is the hand's own
+`tracked` flag, not the shared **Tracked** definition (which also needs both tips).
 
-`PalmUpRecognizer` on the frame (both hands and the head). Config: the `PalmUpConfig` keys. Output: `shown`
-(discrete, boolean), `side` (discrete, `left`, `right` or `null`).
+```
+palmIfUp(hand, maxAngleDeg):                  // the PALM pose, or none
+  none if hand == null, not hand.tracked, no head, or no PALM joint
+  none if any of INDEX_TIP, MIDDLE_TIP, RING_TIP is missing
+  open = mean of |tip - palm.position| over those three tips
+  none if not (open > openDistanceM)  or  pinching(hand)
+  normal = palm.rotation.rotate([0, -1, 0])          // the palm faces -Y of the PALM joint
+  angle  = degrees(acos(clamp(normal . normalize(eye - palm.position), -1, 1)))
+  return angle < maxAngleDeg ? palm : none
+pinching(hand) = pinchSuppressM > 0 and hand tracked with both tips and |THUMB_TIP - INDEX_TIP| < pinchSuppressM
 
-#### `hand-menu`
+update(frame, t):
+  if shownSide != null:
+      if shownSide not in sides or pinching(hand(shownSide)): shownSide = null; lastPalm = null; candidate = null; return
+      palm = palmIfUp(hand(shownSide), hideAngleDeg)
+      if palm: lastPalm = palm; lastGoodT = t; return               // still shown
+      if hand(shownSide) is tracked and has PALM: lastPalm = its PALM
+      if t - lastGoodT < graceMs: return                           // grace: still shown
+      shownSide = null; lastPalm = null; candidate = null
+  order = [candidate] (if not null), then the other sides in the order left, right
+  next = the first side of order in sides with palmIfUp(hand(side), facingAngleDeg) != none, else null
+  if next != candidate: candidate = next; candidateSinceT = t
+  if next != null and t - candidateSinceT >= dwellMs: shownSide = next; lastGoodT = t; lastPalm = hand(next).PALM
+result: shown = shownSide != null, side = shownSide, palm = lastPalm
+```
 
-`HandMenuEngine` (poke only, default configs) on the frame. Scene: `buttonCount` (integer, every button enabled) and
-`metresPerDp` (the menu's scale). Config: none. Output: `shown` (discrete), `side` (discrete, `left`, `right` or
-`null`), `clicked` (discrete, index or `null`), `phase` (discrete, list per button), `position` (continuous, the menu
-panel's centre, or `null` while hidden). The case replays the sample's bundled recording
+### `hand-menu`
+
+`HandMenuEngine` (poke only, default configs: `PalmUpConfig()`, `PokeConfig()`, `HandConstraintConfig(palmHalfWidthM =
+0.04, gapM = 0.03, raiseM = 0.02)`, `smoothingHalfLifeMs = 60`) on the frame. Scene: `buttonCount` (integer, every
+button enabled) and `metresPerDp` (the menu's scale). Config: none. Output: `shown` (discrete), `side` (discrete,
+`left`, `right` or `null`), `clicked` (discrete, index or `null`), `phase` (discrete, list per button), `position`
+(continuous, the menu panel's centre, or `null` while hidden). The case replays the sample's bundled recording
 (`../sample/src/main/assets/recordings/hand-menu-poke.jsonl`).
 
-#### `far-pointer`
+The layout (`HandMenuLayout`, dp, origin top-left, y down): `ButtonDp = 96`, `GapDp = 8`, `PaddingDp = 12`, at most
+`MaxButtons = 8` buttons; `columns(n) = n <= 4 ? 2 : 3`, `rows(n) = ceil(n / columns(n))`;
+`width(n) = 2 * PaddingDp + columns * ButtonDp + (columns - 1) * GapDp`, `height(n)` likewise with rows (`2 * PaddingDp`
+for no buttons). Button `i` is at column `i % columns`, row `i / columns`: left `PaddingDp + column * (ButtonDp +
+GapDp)`, top `PaddingDp + row * (ButtonDp + GapDp)`, `ButtonDp` square. A dp rectangle maps to the panel's local frame
+(`PanelMapping`) by `x_m = (x_dp - width / 2) * metresPerDp`, `y_m = (height / 2 - y_dp) * metresPerDp`.
+
+The hand constraint (`HandConstraintSolver`), for a palm pose on `side`, the `eye` and a menu `wM` wide:
+
+```
+solve(palm, side, eye, wM):
+  right   = normalize((palm.position - eye) x [0, 1, 0]);  if right == 0: right = [1, 0, 0]
+  lateral = side == left ? right : -right
+  centre  = palm.position + lateral * (palmHalfWidthM + gapM + wM / 2) + [0, raiseM, 0]
+  return Pose(centre, lookRotation(centre - eye, up = [0, 1, 0]))     // -Z toward the menu, so +Z faces the eye
+smooth(prev, next, dtMs, halfLifeMs):
+  if prev == null or halfLifeMs <= 0: return next
+  if dtMs <= 0: return prev
+  k = 1 - 0.5 ^ (dtMs / halfLifeMs)
+  return Pose(prev.position + (next.position - prev.position) * k, nlerp(prev.rotation, next.rotation, k))
+nlerp(a, b, k): s = (a . b < 0) ? -1 : 1;  q = a + (b * s - a) * k;  return |q| < 1e-6 ? b : q / |q|
+```
+
+`lookRotation(forward, up)` is the rotation whose -Z is `normalize(forward)` and whose +Y is as close to `up` as it can
+be (the axes `z = -forward`, `x = normalize(up x z)`, `y = z x x`, converted to a quaternion).
+
+```
+update(frame, n = min(buttonCount, MaxButtons)):
+  up = palmUp.update(frame)                          // the palm-up subject's recognizer
+  if not up.shown or up.palm == null or frame.head == null or n == 0:
+      pose = null; poke.reset(); return hidden (shown false, side null, every button IDLE, no click, no pose)
+  w = width(n); h = height(n)
+  target = solve(up.palm, up.side, head.position, w * metresPerDp)
+  dt = clamp(t - lastT, 0, 200); lastT = t           // lastT starts at 0 and is updated only on shown frames
+  pose = smooth(pose, target, dt, smoothingHalfLifeMs)
+  other = the hand on the other side
+  tip = other != null and other.tracked (the flag) and it has INDEX_TIP ? pose.inverseTransformPoint(INDEX_TIP) : null
+  result = poke.update(tip, PanelMapping(w, h, metresPerDp) of the layout's buttons, t)   // the poke subject's machine
+  return shown true, side, pose, result.visuals, result.clicked
+```
+
+The engine also has the system-gesture options of its recognizer (`menuSides`, `pinchSuppressM`) and an optional far
+select; the case uses neither.
+
+### `far-pointer`
 
 `FarPointer` (default config) on one hand and the frame's head, with one `FarTarget` built from the scene: `panel` and
 `buttons` as for `poke` (no bounds). Config: none. Output: `pinching` (discrete), `clicked` (discrete, `[target,
 button]` or `null`), `phase` (discrete, list per button of the target).
+
+The default `FarPointerConfig`: `maxDistanceM = 10`, `debounceMs = 250`, `pinch = PinchConfig()` and `ray =
+HandRayConfig(pivotBaseX = 0.03, pivotGainX = 0.65, pivotMinX = 0.08, pivotMaxX = 0.15, pivotBaseY = -0.1, pivotGainY =
+0.65, pivotMinY = -0.6, pivotMaxY = -0.2, pivotAheadM = 0.08, palmTowardHeadMax = 0.5, palmUpMax = 0.8,
+smoothingHalfLifeMs = 10)`.
+
+The hand ray (`HandRay`), raw:
+
+```
+compute(hand, head):                               // a ray or none
+  none if hand == null or not hand.tracked            // the flag, not the shared Tracked definition
+  origin = INDEX_PROXIMAL position, else PALM position, else none
+  none if head == null
+  if hand has PALM:                                  // the palm turned toward the user or up hides the ray
+      normal = PALM.rotation.rotate([0, -1, 0])
+      none if palmTowardHeadMax >= 0 and normal . (-head.forward) > palmTowardHeadMax
+      none if palmUpMax >= 0 and normal . [0, 1, 0] > palmUpMax
+  h = head.inverseTransformPoint(origin)
+  y = clamp(pivotBaseY + min(pivotGainY * h.y, 0), pivotMinY, pivotMaxY)
+  x = right hand: clamp(pivotBaseX + pivotGainX * h.x, pivotMinX, pivotMaxX)
+      left hand:  clamp(-pivotBaseX + pivotGainX * h.x, -pivotMaxX, -pivotMinX)
+  direction = normalize(origin - head.transformPoint([x, y, -pivotAheadM]));  none if zero
+```
+
+`head.forward` is the head pose's -Z. Smoothed, per update:
+
+```
+update(hand, head, t):
+  raw = compute(hand, head);  if raw is none: forget origin and direction; return none
+  if no previous origin or smoothingHalfLifeMs <= 0: origin = raw.origin; direction = raw.direction
+  else: dt = clamp(t - lastT, 0, 200)
+        keep = 0.5 ^ (dt / smoothingHalfLifeMs)       (computed in double, then to float)
+        origin = raw.origin + (origin - raw.origin) * keep
+        direction = normalize(raw.direction + (direction - raw.direction) * keep), or raw.direction if that is zero
+  lastT = t;  return Ray(origin, direction)
+```
+
+The pointer, per update with `ray = handRay.update(hand, head, t)` and `pinching = pinch.update(hand)` (a
+`PinchRecognizer` with `config.pinch`, fed every frame):
+
+```
+state: wasPinching = true (so a pinch held at the first update must be released first), pressed = null, lastClickT = null
+if the targets' button lists differ from the last update's: pressed = null
+if ray is none: pressed = null; wasPinching = pinching; return every button IDLE, no click
+hit = hitTest(ray, targets, maxDistanceM)
+on = (hit.target, hit.button) if hit has a button and that button is enabled, else null
+started = pinching and not wasPinching;  released = not pinching and wasPinching;  wasPinching = pinching
+if pressed != null:
+    if on != pressed: pressed = null                                   // the ray left: cancel, no click
+    else if released: clicked = pressed; pressed = null; lastClickT = t
+else if started and on != null and not (lastClickT != null and t - lastClickT < debounceMs): pressed = on
+visuals: every button IDLE, except `on`: PRESSED (proximity 1, depth 1) if pressed == on, else NEAR (proximity 1, depth 0)
+
+hitTest(ray, targets, maxDistanceM):                 // the nearest front-facing hit
+  for each target i, in order:
+      local = the ray in the target pose's frame (origin by inverseTransformPoint, direction by the inverse rotation)
+      skip unless local.origin.z > 0 and local.direction.z < 0
+      d = -local.origin.z / local.direction.z;  skip if d > maxDistanceM or (a hit was found and d >= its distance)
+      p = local.origin + local.direction * d
+      button = the first button whose rect contains (p.x, p.y), else null
+      if button != null or target.bounds contains (p.x, p.y): best = (i, button, ray.origin + ray.direction * d, d)
+```
 
 ## Adding or changing a case
 

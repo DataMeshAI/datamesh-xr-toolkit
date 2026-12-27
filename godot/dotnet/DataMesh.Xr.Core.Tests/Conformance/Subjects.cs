@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using DataMesh.Xr.Commands;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
@@ -52,6 +53,9 @@ internal abstract class Subject
             "tracking-grace" => new GraceSubject(Hand(), config),
             "hold" => new HoldSubject(Hand(), config),
             "poke-or-pinch" => new PokeOrPinchSubject(Hand(), config, scene),
+            "palm-up" => new PalmUpSubject(config),
+            "hand-menu" => new HandMenuSubject(config, scene),
+            "far-pointer" => new FarPointerSubject(Hand(), config, scene),
             _ => null,
         };
     }
@@ -76,6 +80,19 @@ internal abstract class Subject
             return new PokeButton(new RectM(r[0] / 1000f, r[1] / 1000f, r[2] / 1000f, r[3] / 1000f), enabled);
         }).ToArray();
     }
+
+    protected static void NoConfig(JsonElement config, string subject)
+    {
+        if (config.ValueKind != JsonValueKind.Object) return;
+        foreach (JsonProperty p in config.EnumerateObject()) throw new FormatException($"unknown config key \"{p.Name}\" for {subject}");
+    }
+
+    protected static double SceneNumber(JsonElement scene, string key) =>
+        scene.ValueKind == JsonValueKind.Object && scene.TryGetProperty(key, out JsonElement v) ? v.GetDouble() : throw new FormatException($"scene has no \"{key}\"");
+
+    protected static string? SideName(HandSide? side) => side switch { HandSide.Left => "left", HandSide.Right => "right", _ => null };
+
+    protected static string[] Phases(IReadOnlyList<PressVisual> visuals) => visuals.Select(v => v.Phase.ToString().ToUpperInvariant()).ToArray();
 
     protected static float[] V(Vec3 v) => new[] { v.X, v.Y, v.Z };
 
@@ -254,5 +271,79 @@ internal sealed class PokeOrPinchSubject : Subject
         o["pressed"] = r.Pressed;
         o["aimed"] = r.Aimed;
         return o;
+    }
+}
+
+internal sealed class PalmUpSubject : Subject
+{
+    private readonly PalmUpRecognizer recognizer;
+
+    public PalmUpSubject(JsonElement config) => recognizer = new PalmUpRecognizer(ConfigBinder.Bind<PalmUpConfig>(config));
+
+    public override string[] DiscreteKeys => new[] { "shown", "side" };
+    public override string[] ContinuousKeys => Array.Empty<string>();
+
+    public override Dictionary<string, object?> Step(HandsFrame f)
+    {
+        PalmUpState s = recognizer.Update(f);
+        return new() { ["shown"] = s.Shown, ["side"] = SideName(s.Side) };
+    }
+}
+
+internal sealed class HandMenuSubject : Subject
+{
+    private readonly HandMenuEngine engine = new();
+    private readonly int count;
+    private readonly float metresPerDp;
+
+    public HandMenuSubject(JsonElement config, JsonElement scene)
+    {
+        NoConfig(config, "hand-menu");
+        count = (int)SceneNumber(scene, "buttonCount");
+        metresPerDp = (float)SceneNumber(scene, "metresPerDp");
+    }
+
+    public override string[] DiscreteKeys => new[] { "shown", "side", "clicked", "phase" };
+    public override string[] ContinuousKeys => new[] { "position" };
+
+    public override Dictionary<string, object?> Step(HandsFrame f)
+    {
+        HandMenuEngine.HandMenuState m = engine.Update(f, count, _ => true, metresPerDp);
+        return new()
+        {
+            ["shown"] = m.Shown,
+            ["side"] = SideName(m.Side),
+            ["clicked"] = m.Clicked,
+            ["phase"] = Phases(m.Visuals),
+            ["position"] = m.Pose is Pose3 p ? V(p.Position) : null,
+        };
+    }
+}
+
+internal sealed class FarPointerSubject : Subject
+{
+    private readonly HandSide side;
+    private readonly FarTarget[] targets;
+    private readonly FarPointer pointer = new();
+
+    public FarPointerSubject(HandSide side, JsonElement config, JsonElement scene)
+    {
+        NoConfig(config, "far-pointer");
+        this.side = side;
+        targets = new[] { new FarTarget(ScenePose(scene, "panel"), SceneButtons(scene)) };
+    }
+
+    public override string[] DiscreteKeys => new[] { "pinching", "clicked", "phase" };
+    public override string[] ContinuousKeys => Array.Empty<string>();
+
+    public override Dictionary<string, object?> Step(HandsFrame f)
+    {
+        FarPointerResult r = pointer.Update(f.Hand(side), f.Head, targets, f.TimeMs);
+        return new()
+        {
+            ["pinching"] = r.Pinching,
+            ["clicked"] = r.Clicked is { } c ? new[] { c.Target, c.Button } : null,
+            ["phase"] = Phases(r.Targets[0].Visuals),
+        };
     }
 }
