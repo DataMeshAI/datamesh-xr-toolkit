@@ -74,26 +74,26 @@ public partial class XrHandSource : Node, IHandSource
         return new HandsFrame(ReadHand(HandSide.Left, world), ReadHand(HandSide.Right, world), head, timeMs);
     }
 
-    /// <summary>One hand in world space, or null when no tracker is registered for it.</summary>
+    /// <summary>
+    /// One hand in world space, or null when no tracker is registered for it. An untracked hand shares one empty joint
+    /// map, so a lost hand allocates no joints.
+    /// </summary>
     public static HandFrame? ReadHand(HandSide side, Transform3D world)
     {
         if (XRServer.GetTracker(side == HandSide.Left ? LeftName : RightName) is not XRHandTracker t) return null;
-        bool tracked = t.HasTrackingData;
+        if (!t.HasTrackingData) return new HandFrame(side, false, HandJointMap.Empty);
         var joints = new HandJointMap();
-        if (tracked)
+        const XRHandTracker.HandJointFlags present = XRHandTracker.HandJointFlags.PositionValid | XRHandTracker.HandJointFlags.PositionTracked;
+        // The core's joints follow OpenXR's order, as Godot's do.
+        for (int i = 0; i < (int)XRHandTracker.HandJoint.Max; i++)
         {
-            const XRHandTracker.HandJointFlags present = XRHandTracker.HandJointFlags.PositionValid | XRHandTracker.HandJointFlags.PositionTracked;
-            // The core's joints follow OpenXR's order, as Godot's do.
-            for (int i = 0; i < (int)XRHandTracker.HandJoint.Max; i++)
-            {
-                var joint = (XRHandTracker.HandJoint)i;
-                XRHandTracker.HandJointFlags flags = t.GetHandJointFlags(joint);
-                if ((flags & present) != present) continue;
-                Transform3D local = t.GetHandJointTransform(joint);
-                if ((flags & XRHandTracker.HandJointFlags.OrientationValid) == 0) local.Basis = Basis.Identity;
-                joints.Set((HandJoint)i, (world * local).ToXr());
-            }
+            var joint = (XRHandTracker.HandJoint)i;
+            XRHandTracker.HandJointFlags flags = t.GetHandJointFlags(joint);
+            if ((flags & present) != present) continue;
+            Transform3D local = t.GetHandJointTransform(joint);
+            if ((flags & XRHandTracker.HandJointFlags.OrientationValid) == 0) local.Basis = Basis.Identity;
+            joints.Set((HandJoint)i, (world * local).ToXr());
         }
-        return new HandFrame(side, tracked, joints);
+        return new HandFrame(side, true, joints);
     }
 }

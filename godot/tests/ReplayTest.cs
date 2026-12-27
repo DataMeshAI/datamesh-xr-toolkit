@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using DataMesh.Xr.Commands;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Nodes;
@@ -31,8 +32,9 @@ public partial class FrameLog : Node
 
 /// <summary>
 /// Recording and replay through the simulated trackers: a scripted click is recorded, written as text, read back and
-/// replayed (frame by frame and on the clock) with the same result. Conformance cases for the button and stick subjects
-/// (clicks; stick activity and axes) are replayed through the node path too, when the fixtures exist in <c>conformance/</c>.
+/// replayed (frame by frame and on the clock) with the same result. Conformance cases for the button, stick, hand-menu
+/// and far-pointer subjects (clicks; stick activity and axes; menu shown, side and clicks; far pinching and clicks) are
+/// replayed through the node path too, when the fixtures exist in <c>conformance/</c>.
 /// </summary>
 public partial class ReplayTest : XrTest
 {
@@ -141,7 +143,7 @@ public partial class ReplayTest : XrTest
             using JsonDocument scenario = JsonDocument.Parse(lines[0]);
             JsonElement s = scenario.RootElement;
             string subject = s.GetProperty("subject").GetString()!;
-            if (subject is not ("poke-or-pinch" or "pinch-drag-stick")) continue;
+            if (subject is not ("poke-or-pinch" or "pinch-drag-stick" or "hand-menu" or "far-pointer")) continue;
             string name = Path.GetFileName(path);
             JsonElement config = s.TryGetProperty("config", out JsonElement c) ? c : default;
             if (config.ValueKind == JsonValueKind.Object && config.EnumerateObject().Any(p => !StickKeys.Contains(p.Name) || subject != "pinch-drag-stick"))
@@ -150,17 +152,24 @@ public partial class ReplayTest : XrTest
                 continue;
             }
             JsonElement scene = s.TryGetProperty("scene", out JsonElement sc) ? sc : default;
-            HandSide side = s.GetProperty("hand").GetString() == "left" ? HandSide.Left : HandSide.Right;
+            bool oneHand = s.TryGetProperty("hand", out JsonElement handProperty);
+            HandSide side = oneHand && handProperty.GetString() == "left" ? HandSide.Left : HandSide.Right;
             HandRecording recording = HandRecording.Parse(File.ReadAllText(Path.Combine(dir, s.GetProperty("recording").GetString()!)));
-            // The subject reads one hand: hide the other so it cannot press anything.
-            var frames = recording.Frames.Select(f => side == HandSide.Left ? f with { Right = null } : f with { Left = null }).ToList();
+            // A subject that reads one hand: hide the other so it cannot press anything.
+            var frames = recording.Frames.Select(f => !oneHand ? f : side == HandSide.Left ? f with { Right = null } : f with { Left = null }).ToList();
             var expected = lines.Skip(1).Select(l => JsonDocument.Parse(l).RootElement).ToList();
             var outputs = new List<string>();
             var actual = new List<string>();
             var axes = new List<Vector3>();
             float tolerance = s.TryGetProperty("tolerance", out JsonElement tol) ? tol.GetSingle() : 0.001f;
             var log = new FrameLog();
-            Node3D root = subject == "poke-or-pinch" ? BuildPanel(scene, outputs) : BuildStick(scene, config, side, actual, axes);
+            Node3D root = subject switch
+            {
+                "poke-or-pinch" => BuildPanel(scene, outputs),
+                "hand-menu" => BuildMenu(scene, outputs),
+                "far-pointer" => BuildFar(scene, side, outputs),
+                _ => BuildStick(scene, config, side, actual, axes),
+            };
             AddChild(root);
             AddChild(log);
             await Frames(1);
@@ -173,8 +182,14 @@ public partial class ReplayTest : XrTest
             int mismatches = 0;
             for (int i = 0; i < expected.Count && i < frames.Count; i++)
             {
-                string want = subject == "poke-or-pinch" ? Discrete(expected[i], "clicked") : Discrete(expected[i], "active");
-                string got = subject == "poke-or-pinch" ? (outputs.Count > i ? outputs[i] : "?") : (actual.Count > i ? actual[i] : "?");
+                string want = subject switch
+                {
+                    "poke-or-pinch" => Discrete(expected[i], "clicked"),
+                    "hand-menu" => $"{Discrete(expected[i], "shown")} {Discrete(expected[i], "side")} {Discrete(expected[i], "clicked")}",
+                    "far-pointer" => $"{Discrete(expected[i], "pinching")} {Discrete(expected[i], "clicked").Replace(" ", "")}",
+                    _ => Discrete(expected[i], "active"),
+                };
+                string got = subject == "pinch-drag-stick" ? (actual.Count > i ? actual[i] : "?") : (outputs.Count > i ? outputs[i] : "?");
                 if (subject == "pinch-drag-stick" && axes.Count > i)
                 {
                     float[] w = expected[i].GetProperty("axes").EnumerateArray().Select(e => e.GetSingle()).ToArray();
@@ -191,7 +206,7 @@ public partial class ReplayTest : XrTest
             log.QueueFree();
             run++;
         }
-        GD.Print($"conformance through the nodes: {run} case(s) run{(run == 0 ? " (no button or stick fixtures in conformance/)" : "")}");
+        GD.Print($"conformance through the nodes: {run} case(s) run{(run == 0 ? " (no button, stick, hand-menu or far-pointer fixtures in conformance/)" : "")}");
     }
 
     private static string Discrete(JsonElement line, string key) =>
@@ -223,6 +238,37 @@ public partial class ReplayTest : XrTest
         }
         group.AddChild(recorder);
         return group;
+    }
+
+    /// <summary>A hand menu with the scene's button count and scale (default profile); records shown, side and clicked per frame.</summary>
+    private static Node3D BuildMenu(JsonElement scene, List<string> outputs)
+    {
+        int count = scene.GetProperty("buttonCount").GetInt32();
+        var menu = new XrHandMenu
+        {
+            Commands = Enumerable.Range(0, count).Select(i => new XrCommand($"{i}", $"{i}")).ToArray(),
+            MetresPerDp = scene.GetProperty("metresPerDp").GetSingle(),
+            Profile = XrHandMenuProfile.Default,
+        };
+        var recorder = new ClickRecorder(outputs) { Describe = c => $"{(menu.IsShown ? "true" : "false")} {(menu.Side is HandSide h ? $"\"{h.ToString().ToLowerInvariant()}\"" : "null")} {c}" };
+        menu.CommandClicked += id => recorder.Clicked = int.Parse(id);
+        var root = new Node3D();
+        root.AddChild(menu);
+        root.AddChild(recorder);
+        return root;
+    }
+
+    /// <summary>A group at the scene's panel pose and a far pointer for <paramref name="side"/>; records pinching and clicked per frame.</summary>
+    private static Node3D BuildFar(JsonElement scene, HandSide side, List<string> outputs)
+    {
+        Node3D group = BuildPanel(scene, outputs);
+        var pointer = new XrFarPointer { Side = side, ShowRay = false };
+        ClickRecorder recorder = group.GetChildren().OfType<ClickRecorder>().First();
+        recorder.Describe = c => $"{(pointer.Result?.Pinching == true ? "true" : "false")} {(c == "null" ? "null" : $"[0,{c}]")}";
+        var root = new Node3D();
+        root.AddChild(group);
+        root.AddChild(pointer);
+        return root;
     }
 
     private static readonly string[] StickKeys = { "travelM", "deadZoneM", "crossConeX", "crossConeY", "smoothingHz", "lostGraceMs" };
@@ -261,6 +307,9 @@ public partial class ClickRecorder : Node
     /// <summary>The button clicked in this frame, set by the buttons' signal.</summary>
     public int? Clicked;
 
+    /// <summary>Formats a frame's output from the clicked index text (default: the index text itself).</summary>
+    public System.Func<string, string> Describe = c => c;
+
     /// <summary>A recorder appending to <paramref name="outputs"/>.</summary>
     public ClickRecorder(List<string> outputs)
     {
@@ -274,7 +323,7 @@ public partial class ClickRecorder : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        outputs.Add(Clicked?.ToString() ?? "null");
+        outputs.Add(Describe(Clicked?.ToString() ?? "null"));
         Clicked = null;
     }
 }

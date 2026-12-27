@@ -21,14 +21,24 @@ internal sealed class HandJointMap : IReadOnlyDictionary<HandJoint, Pose3>
     /// <summary>The number of joints (OpenXR's 26).</summary>
     public const int JointCount = 26;
 
-    private readonly Pose3[] poses = new Pose3[JointCount];
+    /// <summary>A map with no joints, shared (never call <see cref="Set"/> on it).</summary>
+    public static readonly HandJointMap Empty = new(0);
+
+    private readonly Pose3[] poses;
     private uint present;
+
+    /// <summary>An empty map, ready for <see cref="Set"/>.</summary>
+    public HandJointMap() : this(JointCount)
+    {
+    }
+
+    private HandJointMap(int capacity) => poses = new Pose3[capacity];
 
     /// <summary>Stores <paramref name="pose"/> for <paramref name="joint"/>.</summary>
     public void Set(HandJoint joint, Pose3 pose)
     {
         int i = (int)joint;
-        if ((uint)i >= JointCount) throw new ArgumentOutOfRangeException(nameof(joint));
+        if ((uint)i >= poses.Length) throw new ArgumentOutOfRangeException(nameof(joint));
         poses[i] = pose;
         present |= 1u << i;
     }

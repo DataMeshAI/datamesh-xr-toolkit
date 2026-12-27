@@ -13,12 +13,16 @@ namespace DataMesh.Xr.Nodes;
 /// The panel a row of <see cref="XrButton3D"/>s sits on: one poke-or-pinch state machine per hand for all of them, so
 /// a pinch between two neighbours presses one button, never both. Its local frame is the panel's: buttons lie in its
 /// XY plane, their faces toward +Z (the user). A button without a group ancestor acts as its own one-button group.
-/// Keep the group unscaled; size buttons with <see cref="XrButton3D.Size"/>.
+/// Keep the group unscaled; size buttons with <see cref="XrButton3D.Size"/>. An <see cref="XrFarPointer"/> selects a
+/// group's buttons from a distance; give the group <see cref="Bounds"/> so the panel behind the buttons stops the ray.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrButtonGroup : Node3D
 {
+    /// <summary>The groups in the tree, for far pointers.</summary>
+    internal static readonly List<XrButtonGroup> All = new();
+
     private readonly ButtonPanel panel = new();
 
     /// <summary>Creates the group; buttons update before sticks so they can claim the hand.</summary>
@@ -30,35 +34,71 @@ public partial class XrButtonGroup : Node3D
     /// <summary>Pinch-at-button thresholds (the core's defaults; tune per device).</summary>
     public NearPinchConfig NearPinch { get => panel.NearPinch; set => panel.NearPinch = value; }
 
+    /// <summary>
+    /// The panel's face in the group's XY plane, metres (for example the backing card the buttons sit on), or an empty
+    /// rectangle (the default) for none. A far ray that hits the face between buttons stops there instead of reaching
+    /// targets behind it.
+    /// </summary>
+    [Export] public Rect2 Bounds { get; set; }
+
     /// <summary>The buttons this group drives, in tree order.</summary>
     public IReadOnlyList<XrButton3D> Buttons => panel.Buttons;
+
+    internal ButtonPanel Panel => panel;
+
+    /// <inheritdoc />
+    public override void _EnterTree() => All.Add(this);
+
+    /// <inheritdoc />
+    public override void _ExitTree() => All.Remove(this);
 
     /// <inheritdoc />
     public override void _Process(double delta)
     {
+        Prepare();
+        panel.Step(this, XrHandSource.Shared);
+    }
+
+    /// <summary>Collects the buttons and their rectangles once per process frame (far pointers call it first).</summary>
+    internal void Prepare()
+    {
+        if (!panel.NeedsPrepare) return;
         panel.Buttons.Clear();
         Collect(this);
-        panel.Step(this, XrHandSource.Shared);
+        panel.Prepare(this);
     }
 
     private void Collect(Node node)
     {
-        foreach (Node child in node.GetChildren())
+        for (int i = 0, n = node.GetChildCount(); i < n; i++)
         {
-            if (child is XrButtonGroup) continue;
+            Node child = node.GetChild(i);
+            if (child is XrButtonGroup or XrHandMenu) continue;
             if (child is XrButton3D b) panel.Buttons.Add(b);
             Collect(child);
         }
     }
 }
 
-/// <summary>The shared logic of a group: feeds both hands to a <see cref="PokeOrPinchButtons"/> each and updates the buttons.</summary>
+/// <summary>
+/// The shared logic of a group: feeds both hands to a <see cref="PokeOrPinchButtons"/> each, merges what far pointers
+/// reported for this frame and updates the buttons.
+/// </summary>
 internal sealed class ButtonPanel
 {
     private PokeOrPinchButtons left = new(), right = new();
     private PokeConfig poke = new();
     private NearPinchConfig nearPinch = new();
     private readonly List<PokeButton> rects = new();
+    private ulong preparedFrame = ulong.MaxValue;
+    private readonly PokeResult?[] far = new PokeResult?[2];
+    private readonly ulong[] farFrame = { ulong.MaxValue, ulong.MaxValue };
+
+    /// <summary>The buttons' rectangles in the panel's frame, as of the last <see cref="Prepare"/>.</summary>
+    public IReadOnlyList<PokeButton> Rects => rects;
+
+    /// <summary>Whether <see cref="Prepare"/> has not run in this process frame yet.</summary>
+    public bool NeedsPrepare => preparedFrame != Engine.GetProcessFrames();
 
     public readonly List<XrButton3D> Buttons = new();
 
@@ -72,28 +112,63 @@ internal sealed class ButtonPanel
         right = new PokeOrPinchButtons(poke, nearPinch);
     }
 
-    public void Step(Node3D frame, HandsFrame hands)
+    /// <summary>
+    /// Builds the buttons' rectangles in <paramref name="frame"/>'s local frame. The positions come from the local
+    /// transforms between each button and the frame, not from global transforms, so a moving panel gives exactly the
+    /// same rectangles every frame (a changed layout would cancel a far press).
+    /// </summary>
+    public void Prepare(Node3D frame)
     {
+        preparedFrame = Engine.GetProcessFrames();
         rects.Clear();
-        Transform3D inverse = frame.GlobalTransform.AffineInverse();
         foreach (XrButton3D b in Buttons)
         {
-            Vector3 c = inverse * b.GlobalPosition;
+            Vector3 c = Vector3.Zero;
+            for (Node3D? n = b; n != null && n != frame; n = n.GetParent() as Node3D) c = n.Transform * c;
             Vector2 half = b.Size / 2;
             rects.Add(new PokeButton(new RectM(c.X - half.X, c.Y - half.Y, c.X + half.X, c.Y + half.Y), b.Enabled && b.IsVisibleInTree()));
         }
+    }
+
+    /// <summary>A far pointer's result for this panel's buttons in the current process frame.</summary>
+    public void SetFar(HandSide side, PokeResult result)
+    {
+        far[(int)side] = result;
+        farFrame[(int)side] = Engine.GetProcessFrames();
+    }
+
+    public void Step(Node3D frame, HandsFrame hands)
+    {
+        if (NeedsPrepare) Prepare(frame);
         Pose3 pose = frame.GlobalTransform.ToXr();
         PokeOrPinchResult l = left.Update(hands.Left, pose, rects, hands.TimeMs);
         PokeOrPinchResult r = right.Update(hands.Right, pose, rects, hands.TimeMs);
         if (l.Pressed != null) XrHandClaims.Claim(HandSide.Left);
         if (r.Pressed != null) XrHandClaims.Claim(HandSide.Right);
+        ulong now = Engine.GetProcessFrames();
+        PokeResult? fl = farFrame[0] == now ? far[0] : null, fr = farFrame[1] == now ? far[1] : null;
+        if (fl != null && fl.Visuals.Count != Buttons.Count) fl = null;
+        if (fr != null && fr.Visuals.Count != Buttons.Count) fr = null;
         for (int i = 0; i < Buttons.Count; i++)
         {
-            Buttons[i].Apply(Strongest(l.Visuals[i], r.Visuals[i]), l.Pressed == i || r.Pressed == i, l.Clicked == i || r.Clicked == i,
-                l.Pressed == i ? HandSide.Left : HandSide.Right, hands.TimeMs);
+            PressVisual v = Strongest(l.Visuals[i], r.Visuals[i]);
+            bool leftDown = l.Pressed == i, rightDown = r.Pressed == i, clicked = l.Clicked == i || r.Clicked == i;
+            if (fl != null)
+            {
+                v = Strongest(v, fl.Visuals[i]);
+                leftDown |= fl.Visuals[i].Phase == PressPhase.Pressed;
+                clicked |= fl.Clicked == i;
+            }
+            if (fr != null)
+            {
+                v = Strongest(v, fr.Visuals[i]);
+                rightDown |= fr.Visuals[i].Phase == PressPhase.Pressed;
+                clicked |= fr.Clicked == i;
+            }
+            Buttons[i].Apply(v, leftDown || rightDown, clicked, leftDown ? HandSide.Left : HandSide.Right, hands.TimeMs);
         }
     }
 
-    private static PressVisual Strongest(PressVisual a, PressVisual b) =>
+    internal static PressVisual Strongest(PressVisual a, PressVisual b) =>
         a.Phase != b.Phase ? (a.Phase > b.Phase ? a : b) : (a.Proximity >= b.Proximity ? a : b);
 }

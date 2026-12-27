@@ -59,6 +59,9 @@ public class HandJointMapTest
         Assert.False(map.ContainsKey((HandJoint)26));
         Assert.False(map.TryGetValue((HandJoint)(-1), out _));
         Assert.Throws<ArgumentOutOfRangeException>(() => map.Set((HandJoint)26, PoseOf(0)));
+        Assert.Equal(0, HandJointMap.Empty.Count);
+        Assert.False(HandJointMap.Empty.ContainsKey(HandJoint.Palm));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HandJointMap.Empty.Set(HandJoint.Palm, PoseOf(0)));
     }
 
     [Fact]
