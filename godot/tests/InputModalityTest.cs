@@ -30,6 +30,42 @@ public partial class InputModalityTest : XrTest
         sim.FixedStepMs = 16;
         await Events();
         await Arbiter();
+        await Menu();
+    }
+
+    private async Task Menu()
+    {
+        var arbiter = new InputArbiter();
+        var menu = new XrHandMenu { Commands = new[] { new XrCommand("one", "One") }, Profile = XrHandMenuProfile.Default, Arbiter = arbiter };
+        AddChild(menu);
+        var stick = new XrPinchStick { Side = HandSide.Right, FollowCamera = false, Arbiter = arbiter };
+        AddChild(stick);
+        int starts = 0;
+        stick.Started += () => starts++;
+        var away = new Vector3(0.25f, -0.35f, -0.3f);
+        sim.SetHand(false, away, Pose.Open);
+        sim.SetHand(true, new Vector3(-0.1f, -0.12f, -0.35f), Pose.PalmUp);
+        await Frames(40);
+        Check("menu up on the left palm", menu.IsShown && menu.Side == HandSide.Left, menu.State);
+        Vector3 b0 = menu.ToGlobal(menu.Buttons[0].Position), n = menu.GlobalBasis.Z;
+        sim.SetHand(false, b0 + n * 0.03f, Pose.Open);
+        await Frames(3);
+        Check("a fingertip over the menu: the menu owns the right hand", arbiter.Owner(HandSide.Right) == menu && arbiter.Owner(HandSide.Left) == null,
+            arbiter.Owner(HandSide.Right));
+        sim.SetHand(false, b0 + n * 0.03f, Pose.Pinch);
+        await Frames(4);
+        Check("a pinch over the menu places no stick", !stick.Active && starts == 0, stick.State);
+        sim.SetHand(false, away, Pose.Open);
+        await Frames(3);
+        Check("away from the menu: released", arbiter.Owner(HandSide.Right) == null, arbiter.Owner(HandSide.Right));
+        sim.SetHand(false, away, Pose.Pinch);
+        await Frames(3);
+        Check("a pinch away from the menu places the stick", stick.Active && starts == 1 && arbiter.Owner(HandSide.Right) == stick, arbiter.Owner(HandSide.Right));
+        sim.SetHand(false, away, Pose.Open);
+        await Frames(2);
+        menu.QueueFree();
+        stick.QueueFree();
+        await Frames(1);
     }
 
     private async Task Events()
@@ -69,7 +105,7 @@ public partial class InputModalityTest : XrTest
         Check("headset gamepad names", XrDevice.IsHeadsetGamepad("XREAL One Pro") && XrDevice.IsHeadsetGamepad("xreal") && !XrDevice.IsHeadsetGamepad("Xbox Controller") && !XrDevice.IsHeadsetGamepad(null));
 
         // A poke near a button reports HandPoke; a hand driven by a controller reports Controller.
-        modality.Config = new ModalityConfig(holdMs: 0);
+        modality.Config = new ModalityConfig(HoldMs: 0);
         var group = new XrButtonGroup { Position = new Vector3(0, 0, -0.4f) };
         AddChild(group);
         var button = new XrButton3D { Text = "A", Sounds = false };

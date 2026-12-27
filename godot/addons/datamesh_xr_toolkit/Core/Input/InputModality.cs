@@ -51,13 +51,16 @@ public sealed record ModalityConfig
 
     private readonly long holdMs = 800L;
 
-    /// <summary>The settings, with <paramref name="enabled"/> null for every modality.</summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="holdMs"/> is negative.</exception>
-    public ModalityConfig(IReadOnlySet<InputModality>? enabled = null, bool useHeadForGaze = true, long holdMs = 800L)
+    /// <summary>The settings, with <paramref name="Enabled"/> null for every modality.</summary>
+    /// <param name="Enabled">The modalities the tracker may switch to, or null for <see cref="All"/>.</param>
+    /// <param name="UseHeadForGaze">See <see cref="UseHeadForGaze"/>.</param>
+    /// <param name="HoldMs">See <see cref="HoldMs"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="HoldMs"/> is negative.</exception>
+    public ModalityConfig(IReadOnlySet<InputModality>? Enabled = null, bool UseHeadForGaze = true, long HoldMs = 800L)
     {
-        Enabled = enabled ?? All;
-        UseHeadForGaze = useHeadForGaze;
-        HoldMs = holdMs;
+        this.Enabled = Enabled ?? All;
+        this.UseHeadForGaze = UseHeadForGaze;
+        this.HoldMs = HoldMs;
     }
 
     /// <summary>The modalities the tracker may switch to; reports of the others are ignored. Default: <see cref="All"/>.</summary>

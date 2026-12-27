@@ -3,6 +3,7 @@
 
 #nullable enable
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
 using Godot;
@@ -30,7 +31,9 @@ internal interface IXrArbitrated
 internal static class XrArbitration
 {
     private static readonly List<IXrArbitrated> Members = new();
-    private static readonly Dictionary<InputArbiter, ulong> Settled = new();
+    private sealed class Stamp { public ulong Frame = ulong.MaxValue; }
+
+    private static readonly ConditionalWeakTable<InputArbiter, Stamp> Settled = new();
 
     public static void Join(IXrArbitrated node)
     {
@@ -49,9 +52,10 @@ internal static class XrArbitration
     {
         if (node.Arbiter is not { } arbiter) return hands;
         ulong frame = Engine.GetProcessFrames();
-        if (!Settled.TryGetValue(arbiter, out ulong last) || last != frame)
+        Stamp stamp = Settled.GetValue(arbiter, _ => new Stamp());
+        if (stamp.Frame != frame)
         {
-            Settled[arbiter] = frame;
+            stamp.Frame = frame;
             object? left = arbiter.Owner(HandSide.Left), right = arbiter.Owner(HandSide.Right);
             for (int i = 0; i < Members.Count; i++)
             {

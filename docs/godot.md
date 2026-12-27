@@ -14,14 +14,16 @@ Two layers, both C#:
   format; since 0.2 also palm up (`PalmUpRecognizer`), the hand menu's logic (`HandMenuEngine`, `HandMenuLayout`), the
   hand ray and far pointer (`HandRay`, `FarPointer`), the solvers a hand menu and a near menu need
   (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
-  command matching (`CommandMatcher`). Time is always the caller's millisecond timestamp.
+  command matching (`CommandMatcher`); since 0.3 also input modality tracking (`InputModalityTracker`) and hand
+  arbitration (`InputArbiter`). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md) against the Kotlin results (all subjects; none skipped).
 - **Nodes** (`Nodes/`): `XrHandSource` (OpenXR hand trackers to `HandsFrame`), `XrButton3D` / `XrButtonGroup`,
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
   `XrHandSim`; since 0.2 also `XrHandMenu` (palm-up hand menu of `XrCommand`s, with per-device system-gesture
   profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
-  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands).
+  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
+  also `XrInputModality` (the active input modality).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -109,7 +111,8 @@ Events the engine emulates (mouse from touch, touch from mouse) are skipped. A h
 gamepad (`XrDevice.IsHeadsetGamepad`, XREAL) and the hand-interaction profile (hands shown as controller trackers) are
 not counted as controllers. A hand tracker whose `HandTrackingSource` is `Controller` (joints made up from a
 controller) reports `Controller` instead of a hand modality. Report anything else with `Report`; `Override` fixes the
-choice until `Override(null)`. `HoldMs` (800) and `Config` are the tracker's settings; the clock is
+choice until `Override(null)`. While an `XrHandSim` drives hands from the keyboard, key events are not counted as
+focus input (its Tab and Space are also `ui_*` keys). `HoldMs` (800) and `Config` are the tracker's settings; the clock is
 `XrHandSource.Clock`, so the simulator's virtual clock applies too. Without the node the add-on's nodes report
 nothing and behave as before.
 
@@ -153,7 +156,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit; panel progress |
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
-| `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before |
+| `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads

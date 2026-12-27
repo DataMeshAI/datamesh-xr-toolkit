@@ -21,7 +21,7 @@ namespace DataMesh.Xr.Nodes;
 /// <see cref="InputModality.SurfaceTouch"/>. Events the engine emulates from the other (mouse from touch, touch from
 /// mouse) are ignored.</item>
 /// <item>Keys bound to a <c>ui_*</c> action (arrows, Tab, Enter, Escape, ...) and the gamepad D-pad:
-/// <see cref="InputModality.Focus"/>.</item>
+/// <see cref="InputModality.Focus"/>, except while an <see cref="XrHandSim"/> drives hands from the keyboard.</item>
 /// <item>Other gamepad buttons and sticks, and the buttons of an XR controller tracker:
 /// <see cref="InputModality.Controller"/>. A headset that registers itself as a gamepad
 /// (<see cref="XrDevice.IsHeadsetGamepad"/>) and the hand-interaction profile (hands seen as controllers) are not
@@ -124,7 +124,8 @@ public partial class XrInputModality : Node
             case InputEventScreenTouch or InputEventScreenDrag:
                 return e.Device == InputEvent.DeviceIdEmulation ? null : InputModality.SurfaceTouch;
             case InputEventKey key:
-                if (!key.Pressed) return null;
+                // The simulator's keys (Tab, Space, ...) move simulated hands: they are not focus input.
+                if (!key.Pressed || XrHandSim.DrivesKeyboard) return null;
                 for (int i = 0; i < FocusActions.Length; i++)
                     if (InputMap.HasAction(FocusActions[i]) && key.IsAction(FocusActions[i])) return InputModality.Focus;
                 return null;
