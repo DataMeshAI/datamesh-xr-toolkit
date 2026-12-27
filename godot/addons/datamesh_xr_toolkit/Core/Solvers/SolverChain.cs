@@ -56,10 +56,14 @@ public static class PoseSteps
     public static PoseStep FaceUser(bool yawOnly = true) => (goal, frame) =>
         FaceToward(goal.Position, frame.Head.Position, yawOnly) is Quat r ? new Pose3(goal.Position, r) : goal;
 
-    /// <summary>The rotation whose face (+Z) points at <paramref name="eye"/> from <paramref name="position"/>, or null when at the eye.</summary>
-    internal static Quat? FaceToward(Vec3 position, Vec3 eye, bool yawOnly)
+    /// <summary>
+    /// The rotation whose face (+Z) points at <paramref name="eye"/> from <paramref name="position"/> (with
+    /// <paramref name="back"/>, away from it), or null when at the eye.
+    /// </summary>
+    internal static Quat? FaceToward(Vec3 position, Vec3 eye, bool yawOnly, bool back = false)
     {
-        float dx = position.X - eye.X, dy = yawOnly ? 0f : position.Y - eye.Y, dz = position.Z - eye.Z;
+        float s = back ? -1f : 1f;
+        float dx = (position.X - eye.X) * s, dy = yawOnly ? 0f : (position.Y - eye.Y) * s, dz = (position.Z - eye.Z) * s;
         if (dx * dx + dy * dy + dz * dz < MinM * MinM) return null;
         return Quat.LookRotation(new Vec3(dx, dy, dz));
     }

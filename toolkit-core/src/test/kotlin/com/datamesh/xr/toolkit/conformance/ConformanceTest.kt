@@ -78,8 +78,10 @@ class ConformanceTest {
         val files = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.sortedBy { it.name }
         assertTrue("no expected files", files.isNotEmpty())
         val problems = mutableListOf<String>()
-        for (file in files) problems += replay(file) ?: listOf("${file.name}: subject not implemented")
+        val skipped = mutableListOf<String>()
+        for (file in files) { val r = replay(file); if (r == null) skipped += file.name else problems += r }
         assertTrue(problems.take(30).joinToString("\n"), problems.isEmpty())
+        if (skipped.isNotEmpty()) println("skipped (subject not implemented): $skipped")
     }
 
     @Test fun anUnknownSubjectIsSkippedBeforeItsRecordingIsRead() {
@@ -118,6 +120,16 @@ class ConformanceTest {
         assertEquals("expected files without a case (or cases without a file)", names, files)
     }
 
+    @Test fun aScenarioWithoutARecordingParsesAndAnUnknownSubjectIsNotRun() {
+        val s = ConformanceRunner.Scenario.parse(
+            """{"format":"datamesh-xr-conformance","version":1,"recording":null,"script":[{"t":0}],"subject":"some-scripted-subject"}""",
+        )
+        assertEquals(null, s.recording)
+        // everyExpectedFileReplays looks at the subject before it reads a recording.
+        assertTrue(s.subject !in ConformanceRunner.continuousKeys)
+        assertTrue(runCatching { ConformanceRunner.run(s, emptyList()) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
     @Test fun marginGuardRefusesACloseCall() {
         val hand = { gap: Float ->
             HandFrame(HandSide.RIGHT, true, mapOf(HandJoint.THUMB_TIP to Pose3(Vec3(0f, 1f, 0f)), HandJoint.INDEX_TIP to Pose3(Vec3(gap, 1f, 0f))))
@@ -133,6 +145,10 @@ class ConformanceTest {
             "palm-up" to listOf("fingers open", "palm angle vs facing", "palm angle vs hide"),
             "hand-menu" to listOf("fingers open", "palm angle vs facing", "poke tip on button", "poke z vs start"),
             "far-pointer" to listOf("pinch gap vs start", "palm toward head", "palm up", "ray origin in front", "hit distance vs max", "ray on button"),
+            "manip-near" to listOf("right gap vs start", "right gap vs release", "right near grab distance"),
+            "manip-far" to listOf("right near grab distance", "palm toward head", "palm up", "right ray on box", "right ray box ahead"),
+            "manip-two-hands" to listOf("left gap vs start", "left near grab distance", "right near grab distance"),
+            "manip-handle" to listOf("right handle radius", "right handle tie"),
         )
         for ((name, labels) in expected) {
             val case = ConformanceCases.cases.single { it.name == name }

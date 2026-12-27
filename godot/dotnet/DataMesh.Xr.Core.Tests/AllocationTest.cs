@@ -13,6 +13,7 @@ using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
 using DataMesh.Xr.Recording;
 using DataMesh.Xr.Solvers;
+using DataMesh.Xr.Solvers.Manipulation;
 using DataMesh.Xr.Tests.Conformance;
 using Xunit;
 using Xunit.Abstractions;
@@ -115,19 +116,35 @@ public class AllocationTest
         var menu = new HandMenuEngine();
         Func<int, bool> all = _ => true;
         double menuB = Measure("HandMenuEngine", Looped("../sample/src/main/assets/recordings/hand-menu-poke.jsonl"), f => menu.Update(f, 8, all, 0.0003472f));
+        var manip = new ObjectManipulator(new ManipulationTransform(new Pose3(new Vec3(0.05f, 1.25f, -0.4f)), 1f), new Vec3(0.05f, 0.05f, 0.05f));
+        manip.TransformConstraints = new[] { TransformConstraints.MoveAxes(true, false, true), TransformConstraints.FaceUser() };
+        double manipB = Measure("ObjectManipulator", Looped("manip-two-hands.jsonl"), f => manip.Update(f));
+        var handles = new ObjectManipulator(new ManipulationTransform(new Pose3(new Vec3(0f, 1.2f, -0.45f)), 1f), new Vec3(0.06f, 0.06f, 0.06f))
+        {
+            Bounds = new BoundsControl { Visible = true },
+        };
+        double handlesB = Measure("ObjectManipulator with bounds", Looped("manip-handle.jsonl"), f => handles.Update(f));
         // Ceilings: measured + 10 % (see the class summary).
+        Assert.InRange(manipB, 0, Ceiling.ObjectManipulator);
+        Assert.InRange(handlesB, 0, Ceiling.ObjectManipulatorBounds);
         Assert.InRange(pokeB, 0, Ceiling.Poke);
         Assert.InRange(popB, 0, Ceiling.PokeOrPinch);
         Assert.InRange(farB, 0, Ceiling.FarPointer);
         Assert.InRange(menuB, 0, Ceiling.HandMenu);
     }
 
-    /// <summary>Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame.</summary>
+    /// <summary>
+    /// Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566 (two hands,
+    /// two constraints) and 568 (visible bounds, the handle recording looped) B/frame: its state record plus the per-frame maps of rays
+    /// and ray hits.
+    /// </summary>
     private static class Ceiling
     {
         public const double Poke = 106;
         public const double PokeOrPinch = 388;
         public const double FarPointer = 238;
         public const double HandMenu = 326;
+        public const double ObjectManipulator = 623;
+        public const double ObjectManipulatorBounds = 625;
     }
 }

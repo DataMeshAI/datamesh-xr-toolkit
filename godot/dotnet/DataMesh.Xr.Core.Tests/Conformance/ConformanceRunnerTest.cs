@@ -80,6 +80,36 @@ public class ConformanceRunnerTest
     }
 
     [Fact]
+    public void UnknownSubjectIsSkippedBeforeTheRecordingIsRead()
+    {
+        // No recording at all (a scripted input this runner does not know): skipped, not a crash.
+        CaseResult r = Run(PinchScenario.Replace("\"recording\":\"gaps.jsonl\"", "\"recording\":null,\"script\":[{\"t\":0}]")
+            .Replace("\"pinch\"", "\"some-scripted-subject\""), "{\"i\":0,\"t\":0}");
+        Assert.True(r.Skipped);
+        Assert.Contains("some-scripted-subject", r.Summary);
+    }
+
+    private const string ManipulationScenario = "{\"format\":\"datamesh-xr-conformance\",\"version\":1,\"recording\":\"gaps.jsonl\","
+        + "\"subject\":\"object-manipulation\",\"config\":{},\"scene\":{\"pose\":[100,1200,-400,0,0,0,1],\"halfExtents\":[50,50,50],"
+        + "\"constraints\":[{\"moveAxes\":[true,false,true]}]}}";
+
+    [Fact]
+    public void ManipulationSceneIsReadAndAnIdleObjectStaysPut()
+    {
+        string[] idle = Enumerable.Range(0, 5).Select(i =>
+            $"{{\"i\":{i},\"t\":{i * 100},\"phase\":\"IDLE\",\"position\":[0.1,1.2,-0.4],\"rotation\":[0,0,0,1],\"scale\":1}}").ToArray();
+        CaseResult r = Run(ManipulationScenario, idle);
+        Assert.True(r.Passed, string.Join("\n", r.Mismatches));
+    }
+
+    [Fact]
+    public void UnknownManipulationConstraintIsAnError()
+    {
+        Assert.Throws<FormatException>(() => Run(ManipulationScenario.Replace("moveAxes", "lockAxes"), "{\"i\":0,\"t\":0}"));
+        Assert.Throws<FormatException>(() => Run(ManipulationScenario.Replace("{\"moveAxes\":[true,false,true]}", "{\"faceUser\":{\"yawonly\":true}}"), "{\"i\":0,\"t\":0}"));
+    }
+
+    [Fact]
     public void NewerSpecVersionIsRefused() =>
         Assert.Throws<FormatException>(() => Run(PinchScenario.Replace("\"version\":1", "\"version\":2"), PinchExpected));
 

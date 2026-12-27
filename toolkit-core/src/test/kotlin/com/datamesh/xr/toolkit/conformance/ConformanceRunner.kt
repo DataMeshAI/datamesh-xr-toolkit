@@ -36,6 +36,17 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
+import com.datamesh.xr.toolkit.solvers.manipulation.ConstraintSpace
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationMath
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraint
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import java.util.Locale
 import kotlin.math.abs
 
@@ -46,7 +57,7 @@ import kotlin.math.abs
  */
 internal object ConformanceRunner {
     /** Subjects the Godot plugin implements too: the margin guard applies to these (every subject, since Godot 0.2). */
-    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer") +
+    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer", "object-manipulation") +
         ScriptSubjects.names
 
     /** Keys holding continuous values, per subject; every other key is discrete. */
@@ -60,6 +71,7 @@ internal object ConformanceRunner {
         "palm-up" to emptySet(),
         "hand-menu" to setOf("position"),
         "far-pointer" to emptySet(),
+        "object-manipulation" to setOf("position", "rotation", "scale"),
     ) + ScriptSubjects.names.associateWith { emptySet<String>() }
 
     /** A value a decision compared with a threshold on frame [frame]. */
@@ -111,6 +123,7 @@ internal object ConformanceRunner {
             "palm-up" -> palmUp(s, margins)
             "hand-menu" -> handMenu(s, margins)
             "far-pointer" -> farPointer(s, margins)
+            "object-manipulation" -> objectManipulation(s, margins)
             else -> throw IllegalArgumentException("unknown subject ${s.subject}")
         }
         val lines = frames.mapIndexed { i, f -> linkedMapOf<String, Any?>("i" to i, "t" to f.timeMs) + step(i, f) }
@@ -256,6 +269,52 @@ internal object ConformanceRunner {
         }
     }
 
+    private fun objectManipulation(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        val config = manipulatorConfig(s.config)
+        s.scene.only("pose", "halfExtents", "constraints", "bounds")
+        val half = (s.scene["halfExtents"] as List<*>).map { (it as Double).toFloat() / 1000f }.let { Vec3(it[0], it[1], it[2]) }
+        val m = ObjectManipulator(ManipulationTransform(pose(s.scene["pose"])), half, config)
+        m.transformConstraints = (s.scene["constraints"] as List<*>? ?: emptyList<Any>()).map { constraint(it) }
+        if (s.scene["bounds"] == true) m.bounds = BoundsControl().also { it.visible = true }
+        val shadows = HandSide.entries.map { GuardedPinch(config.pinch, null, it.name.lowercase(Locale.ROOT)) }
+        var holding = emptySet<HandSide>()
+        return { i, f ->
+            val box = m.box // the bounds a new grab is tested against: the transform before this frame
+            val wasHolding = holding
+            val just = HandSide.entries.filterIndexed { k, side ->
+                val was = shadows[k].pinching
+                shadows[k].update(i, f.hand(side), margins) && !was
+            }
+            val st = m.update(f)
+            holding = st.grabbing
+            for (side in HandSide.entries) {
+                val hand = f.hand(side)
+                val name = side.name.lowercase(Locale.ROOT)
+                val ray = st.rays[side]
+                if (side in just && side !in wasHolding) {
+                    val grip = ManipulationMath.grip(hand)
+                    val b = m.bounds
+                    if (grip != null && b != null && b.visible && wasHolding.isEmpty()) handleMargins(i, name, b, box, grip.position, config.constraints, margins)
+                    val near = grip?.let { box.distanceTo(it.position) }
+                    if (near != null) margins += Margin(i, "$name near grab distance", near, config.nearGrabM)
+                    if (near == null || near > config.nearGrabM) {
+                        if (hand != null && hand.tracked && f.head != null) rayMargins(i, hand, f.head!!, config.ray, margins)
+                        if (ray != null) slabMargins(i, name, box, ray, margins)
+                    }
+                }
+                // A far grab holds still while its ray is hidden: the palm checks must be clear while it holds.
+                if (st.phase == ManipulationPhase.FAR && side in st.grabbing && hand != null && hand.tracked && f.head != null) {
+                    rayMargins(i, hand, f.head!!, config.ray, margins)
+                }
+            }
+            val p = st.transform.pose
+            linkedMapOf(
+                "phase" to st.phase.name, "position" to p.position.list(),
+                "rotation" to listOf(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w), "scale" to st.transform.scale,
+            )
+        }
+    }
+
     // ---- Margins ----
 
     /** A [PinchRecognizer] fed like the subject's, recording how close each decision came to its threshold. */
@@ -355,6 +414,30 @@ internal object ConformanceRunner {
         buttons.forEachIndexed { k, b -> rectMargins(i, "ray on button $k", p.x, p.y, b.rect, 0f, margins) }
     }
 
+    /** A pinch at [point]: the handles within reach (and how far the nearest is from the next one). */
+    private fun handleMargins(i: Int, name: String, b: BoundsControl, box: OrientedBox, point: Vec3, c: ManipulationConstraints, margins: MutableList<Margin>) {
+        val d = b.handles(box, c).map { it.position.distanceTo(point) }.sorted()
+        for (k in d.indices.take(3)) margins += Margin(i, "$name handle radius", d[k], b.config.nearRadiusM)
+        if (d.size > 1 && d[0] <= b.config.nearRadiusM) margins += Margin(i, "$name handle tie", d[1], d[0])
+    }
+
+    /** The slab test of [ray] against [box]: how far the ray's entry is before its exit (a hit needs both >= 0). */
+    private fun slabMargins(i: Int, name: String, box: OrientedBox, ray: Ray3, margins: MutableList<Margin>) {
+        val local = ray.toLocal(box.pose)
+        val o = listOf(local.origin.x, local.origin.y, local.origin.z)
+        val d = listOf(local.direction.x, local.direction.y, local.direction.z)
+        val h = listOf(box.halfExtents.x, box.halfExtents.y, box.halfExtents.z)
+        var near = Float.NEGATIVE_INFINITY
+        var far = Float.POSITIVE_INFINITY
+        for (a in 0..2) {
+            if (abs(d[a]) < 1e-8f) { margins += Margin(i, "$name ray on box (parallel)", abs(o[a]), h[a]); continue }
+            val t1 = (-h[a] - o[a]) / d[a]; val t2 = (h[a] - o[a]) / d[a]
+            near = maxOf(near, minOf(t1, t2)); far = minOf(far, maxOf(t1, t2))
+        }
+        margins += Margin(i, "$name ray on box", far - near, 0f)
+        margins += Margin(i, "$name ray box ahead", far, 0f)
+    }
+
     // ---- Config and scene ----
 
     private fun Map<*, *>.only(vararg keys: String) {
@@ -411,6 +494,49 @@ internal object ConformanceRunner {
             openingFreezeSpeed = m.float("openingFreezeSpeed", d.openingFreezeSpeed),
             openingFreezeMs = m.long("openingFreezeMs", d.openingFreezeMs), lostGraceMs = m.long("lostGraceMs", d.lostGraceMs),
         )
+    }
+
+    private fun manipulatorConfig(m: Map<*, *>): ObjectManipulatorConfig {
+        m.only("constraints", "nearGrabM", "nearHoverM", "farGrab", "farDistanceGain", "minFarDistanceM", "pinch")
+        val d = ObjectManipulatorConfig()
+        val c = m.obj("constraints").also { it.only("allowMove", "allowRotate", "allowScale", "keepUpright", "minScale", "maxScale") }
+        val dc = ManipulationConstraints()
+        return ObjectManipulatorConfig(
+            constraints = ManipulationConstraints(
+                c["allowMove"] as Boolean? ?: dc.allowMove, c["allowRotate"] as Boolean? ?: dc.allowRotate,
+                c["allowScale"] as Boolean? ?: dc.allowScale, c["keepUpright"] as Boolean? ?: dc.keepUpright,
+                c.float("minScale", dc.minScale), c.float("maxScale", dc.maxScale),
+            ),
+            nearGrabM = m.float("nearGrabM", d.nearGrabM), nearHoverM = m.float("nearHoverM", d.nearHoverM),
+            farGrab = m["farGrab"] as Boolean? ?: d.farGrab, farDistanceGain = m.float("farDistanceGain", d.farDistanceGain),
+            minFarDistanceM = m.float("minFarDistanceM", d.minFarDistanceM),
+            pinch = pinchConfig(m.obj("pinch").also { it.only("pinchM", "releaseM") }),
+        )
+    }
+
+    /** A scene constraint: an object with one key, a [TransformConstraints] factory name, and its arguments. */
+    private fun constraint(v: Any?): TransformConstraint {
+        val o = v as Map<*, *>
+        require(o.size == 1) { "a constraint is an object with one key: $o" }
+        val (name, args) = o.entries.single()
+        fun axes(): List<Boolean> = (args as List<*>).let { a -> require(a.size == 3 || (a.size == 4 && name == "moveAxes")) { "$name takes [x, y, z]" }; a.take(3).map { it as Boolean } }
+        fun obj(vararg keys: String): Map<*, *> = (args as Map<*, *>? ?: emptyMap<Any, Any>()).also { it.only(*keys) }
+        return when (name) {
+            "moveAxes" -> axes().let { a ->
+                val space = when ((args as List<*>).getOrNull(3)) { null, "world" -> ConstraintSpace.WORLD; "local" -> ConstraintSpace.LOCAL; else -> throw IllegalArgumentException("moveAxes space") }
+                TransformConstraints.moveAxes(a[0], a[1], a[2], space)
+            }
+            "rotationAxes" -> axes().let { a -> TransformConstraints.rotationAxes(a[0], a[1], a[2]) }
+            "faceUser" -> obj("yawOnly", "back").let { a -> TransformConstraints.faceUser(a["yawOnly"] as Boolean? ?: true, a["back"] as Boolean? ?: false) }
+            "fixedDistance" -> obj().let { TransformConstraints.fixedDistance() }
+            "fixedRotationToUser" -> obj().let { TransformConstraints.fixedRotationToUser() }
+            "fixedRotationToWorld" -> obj().let { TransformConstraints.fixedRotationToWorld() }
+            "onlyIn" -> obj("phases", "constraint").let { a ->
+                val phases = (a["phases"] as List<*>).map { ManipulationPhase.valueOf(it as String) }.toSet()
+                TransformConstraints.onlyIn(phases, constraint(a["constraint"]))
+            }
+            else -> throw IllegalArgumentException("unknown constraint $name")
+        }
     }
 
     /** A scene pose: x, y, z in millimetres and the quaternion x, y, z, w. */
