@@ -17,7 +17,8 @@ issues and pull requests on working days, and aim to give a first response withi
 
 ## Development
 
-Requirements: JDK 17 or newer, and the Android SDK (API 36). Then:
+Requirements: JDK 17 or newer, and the Android SDK (API 37.1; the build downloads it if your SDK licences are
+accepted). Then:
 
 ```bash
 ./gradlew testDebugUnitTest      # unit tests (pure Kotlin: recognizers, solvers, simulator) + gallery screenshots
@@ -30,7 +31,9 @@ Gallery screenshots are rendered on the JVM by Robolectric into `sample/build/sc
 
 ### Public API
 
-The library modules use Kotlin's explicit API mode and the binary-compatibility validator.
+The library modules use Kotlin's explicit API mode and the binary-compatibility validator's API dumps (the root
+`build.gradle.kts` runs its dump on each library's release classes, since the validator plugin does not see the Android
+Gradle Plugin's built-in Kotlin).
 
 - Every public declaration needs an explicit visibility and KDoc. Keep implementation details `internal`.
 - If you change the public API on purpose, run `./gradlew apiDump` and commit the updated `api/*.api` files.

@@ -79,6 +79,8 @@ an app built with it is an ordinary Android app.
 ### Scope
 
 - Android XR only (Jetpack XR 1.0, `minSdk` 30). No Unity, Godot or other platforms.
+- Apps need `compileSdk` 37.1 (Compose 1.12 and later require it), the Android Gradle Plugin 9.1 or later, and Kotlin
+  2.2 or later.
 - Input and placement the system already provides, such as ray and pinch on 2D panels, or dragging a panel onto a
   wall or table, is not re-implemented. Tap to place decides *where*; Jetpack XR's anchors hold and render the content
   (see [placement](docs/placement.md#jetpack-xr-or-the-toolkit)). The toolkit adds what

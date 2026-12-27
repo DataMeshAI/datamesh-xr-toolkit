@@ -4,7 +4,6 @@
 // Commands defined once and shown by a presenter (dock, hand menu, voice), the hand-menu engine and its layout.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
 }

@@ -4,7 +4,6 @@
 // Simulated hands for the emulator and tests. Add it as debugImplementation: it is not meant for release builds.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)

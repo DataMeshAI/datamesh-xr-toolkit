@@ -35,6 +35,19 @@ changes are additions.
 
 ### Changed
 
+- **Dependencies**: compose-xr 1.0.0-rc02 (was rc01) and SceneCore 1.0.1 (was 1.0.0); ARCore for Jetpack XR and the XR
+  runtime stay at 1.0.0, the versions both require. Compose BOM 2026.12.00 (Compose 1.13.1, Material 3 1.5.0; was
+  2024.12.01: Compose 1.7.6, Material 3 1.3.1). Kotlin 2.2.20 (was 2.1.0). Built with the Android Gradle Plugin 9.5.3
+  (built-in Kotlin) and Gradle 9.6.1 (were 8.13.2 and 8.13), `compileSdk` 37.1 (was 36); `minSdk` stays 30.
+- **Apps using the toolkit** now need `compileSdk` 37.1, the Android Gradle Plugin 9.1 or later and Kotlin 2.2 or later:
+  Compose 1.12 and later require the first two. The public API is unchanged (interfaces keep their `DefaultImpls`
+  form), so no code changes are needed.
+- **Look**: toolkit components render as before (the gallery, theme, dock and own-controls screenshots are
+  pixel-identical). Material 3 1.5 draws `OutlinedButton` with an `onSurfaceVariant` label and an `outlineVariant`
+  edge (Material 3 1.3: `primary` and `outline`); in the sample this changes only the simulator's control buttons.
+- **Build**: `apiCheck` and `apiDump` keep the binary-compatibility validator's format and `api/` files; the root build
+  runs its dump on each library's release classes, as the validator plugin does not see the Android Gradle Plugin's
+  built-in Kotlin. CI and the release workflow install the Android SDK platform 37.1.
 - **toolkit-solvers**: SceneCore is now an `api` dependency (`ArCoreWorldAnchors.anchorSpace` returns an
   `AnchorSpace`). KDoc and docs of `SurfaceMagnetism`, `ConstantViewSize` and `FollowSolver` point to the Jetpack XR
   equivalents and say when to use which.

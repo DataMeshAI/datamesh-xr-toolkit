@@ -1,7 +1,7 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.1.0"
-composeBom = "2024.12.01"
+agp = "9.5.3"
+kotlin = "2.2.20"
+composeBom = "2026.12.00"
 activityCompose = "1.9.3"
 coroutines = "1.9.0"
 junit = "4.13.2"
@@ -11,10 +11,12 @@ xrCompose = "1.0.0-rc02"
 xrScenecore = "1.0.1"
 xrArcore = "1.0.0"
 binaryCompatibilityValidator = "0.18.1"
-mavenPublish = "0.35.0"
-dokka = "2.0.0"
+mavenPublish = "0.37.0"
+dokka = "2.3.1"
 vosk = "0.3.47"
 json = "20231013"
+# Read by the API dump (apiBuild): the version the binary-compatibility-validator loads.
+asm = "9.6"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -34,6 +36,8 @@ xr-compose = { module = "androidx.xr.compose:compose", version.ref = "xrCompose"
 xr-scenecore = { module = "androidx.xr.scenecore:scenecore", version.ref = "xrScenecore" }
 xr-arcore = { module = "androidx.xr.arcore:arcore", version.ref = "xrArcore" }
 vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
+asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
 json = { module = "org.json:json", version.ref = "json" }
 
 [plugins]

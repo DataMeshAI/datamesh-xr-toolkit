@@ -4,7 +4,6 @@
 // Voice: a pluggable speech-engine interface, the platform SpeechRecognizer adapter, and matching phrases to commands.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
 }

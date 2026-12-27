@@ -4,7 +4,6 @@
 // Hand input (sources, recognizers, poke) and the small vector maths everything else builds on.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
 }

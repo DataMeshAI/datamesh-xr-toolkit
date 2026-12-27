@@ -5,7 +5,6 @@
 // the app downloads a model, none is bundled.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
 }

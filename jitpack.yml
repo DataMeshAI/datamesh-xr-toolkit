@@ -1,4 +1,5 @@
-# JitPack builds a tag with: ./gradlew publishToMavenLocal (JDK 17, the minimum for the Android Gradle Plugin 8).
+# JitPack builds a tag with: ./gradlew publishToMavenLocal (JDK 17, the minimum for the Android Gradle Plugin 9 and
+# Gradle 9). The Android SDK platform 37.1 is downloaded by the build when missing.
 # Consumers: maven("https://jitpack.io") and com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>.
 jdk:
   - openjdk17

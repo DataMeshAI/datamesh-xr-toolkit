@@ -5,13 +5,12 @@
 // device's hands, head pose and anchors in Device mode on Android XR), and a voice-command demo.
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.datamesh.xr.toolkit.sample"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.datamesh.xr.toolkit.sample"
         minSdk = 30
