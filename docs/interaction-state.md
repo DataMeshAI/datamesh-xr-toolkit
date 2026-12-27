@@ -43,6 +43,31 @@ Clicks are events, not state. Read them from `PokeResult.clicked`, `FarPointerRe
 
 So `v.toInteractionState(i).toPressVisual() == v` for every visual, and the existing APIs keep working unchanged.
 
+## Components that take a state (toolkit-ui)
+
+Every interactive component has an `InteractionState` overload next to its `PressVisual` form. The `PressVisual`
+forms are unchanged, and both forms share the drawing code, so a state draws exactly like its `toPressVisual()`.
+
+| Component | State overload | What the state drives |
+|---|---|---|
+| `PressableButton` | `PressableButton(command, state, modifier, size)` | Hover and press; `disabled` disables, `heard` shows the heard ring (as `XrCommand.enabled` / `heard`) |
+| `HandMenu`, `NearMenu` | `HandMenu(commands, state = { i -> ... })`, `NearMenu(commands, state = { i -> ... }, ...)` | Each button as `PressableButton` with a state |
+| `DockButton` | `DockButton(label, icon, style, state, width, height, onClick)` | `disabled` disables; `heard` or `hovered` shows the heard look (it also marks focus) |
+| `CommandDock` | `CommandDock(commands, cardWidth) { i -> ... }` | Each button as `DockButton` with a state |
+| `XrToggleButton`, `XrCheckbox`, `XrSwitch` | `XrToggleButton(label, state, onCheckedChange, ...)` and likewise | `toggled` is the checked state, `disabled` disables, hover and press glow |
+| `XrSlider` | `XrSlider(label, value, onValueChange, state, ...)` | `disabled` disables, the thumb's glow |
+| `XrListItem` | `XrListItem(label, state, onClick, ...)` | `toggled` is the selected state, `disabled` disables, glow and press |
+
+The menus and the dock take a function from index to state (not a list), so existing calls such as
+`HandMenu(commands, emptyList())` still resolve to the `PressVisual` form. With a registry, pass
+`{ i -> registry.state(keys[i]) }`.
+
+Voice: report a `VOICE` interactor in `selectedBy` while a spoken command is handled (see below). `heard` is then true,
+and buttons, menus and the dock draw their heard look.
+
+The sample's **Own controls** tab shows three lamps the app draws itself and a `PressableButton`, all fed by one
+registry: a fingertip, a hand ray and a spoken command take turns, and a disabled lamp ignores the ray.
+
 ## From poke and far pointing
 
 `PokeResult.toInteractionStates(interactor)` gives one state per button. `FarPointerResult.toInteractionStates(interactor)`

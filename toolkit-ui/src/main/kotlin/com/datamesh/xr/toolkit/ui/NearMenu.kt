@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.HandMenuLayout
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 
 /**
@@ -95,6 +96,27 @@ public fun NearMenu(
                 })
         }
     }
+}
+
+/**
+ * [NearMenu] driven by an [InteractionState] per command: [state] gives the state of the command at an index. A
+ * disabled state disables its button and a heard state shows the heard ring. The other parameters are as for the
+ * [PressVisual] form.
+ */
+@Composable
+public fun NearMenu(
+    commands: List<XrCommand>,
+    state: (index: Int) -> InteractionState,
+    modifier: Modifier = Modifier,
+    pinned: Boolean = false,
+    onPinnedChange: ((Boolean) -> Unit)? = null,
+    pinLabel: String = "",
+    pinnedState: String = "",
+    followingState: String = "",
+) {
+    val states = commands.indices.map(state)
+    NearMenu(commands.withStates(states), states.map { it.toPressVisual() }, modifier, pinned, onPinnedChange, pinLabel,
+        pinnedState, followingState)
 }
 
 /** The pin glyph: a ring with a dot while following, a filled disc while pinned. */

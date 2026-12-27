@@ -13,6 +13,14 @@ Before 1.0, minor versions may contain breaking API changes.
     selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
     from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
     `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
+- **toolkit-ui**
+  - `InteractionState` overloads for `PressableButton`, `HandMenu`, `NearMenu`, `DockButton`, `CommandDock`,
+    `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider` and `XrListItem`. The `PressVisual` forms are unchanged and
+    both draw the same (the sample's screenshots are pixel-identical). `toggled`, `disabled` and `heard` map to the
+    checked / selected, enabled and heard looks.
+- **sample**
+  - An **Own controls** tab (appended): app-drawn controls and a toolkit button fed by one `InteractionRegistry`, with a
+    scripted fingertip, hand ray and spoken command. The Controls and Gallery screens now use the state overloads.
 
 ### Changed
 

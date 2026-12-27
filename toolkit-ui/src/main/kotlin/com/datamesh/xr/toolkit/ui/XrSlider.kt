@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 
@@ -152,3 +153,22 @@ public fun XrSlider(
         )
     }
 }
+
+/**
+ * [XrSlider] driven by an [InteractionState]: disabled while [InteractionState.disabled], and the thumb's glow drawn from
+ * [InteractionState.toPressVisual]. The other parameters are as for the [PressVisual] form.
+ */
+@Composable
+public fun XrSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    state: InteractionState,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    valueText: String? = null,
+    onValueChangeFinished: (() -> Unit)? = null,
+    trackModifier: Modifier = Modifier,
+): Unit = XrSlider(label, value, onValueChange, modifier, valueRange, steps, !state.disabled, valueText, state.toPressVisual(),
+    onValueChangeFinished, trackModifier)

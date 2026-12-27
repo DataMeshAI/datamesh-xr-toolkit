@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.CommandBar
 import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.interaction.InteractionState
 
 /**
  * The dock presenter: [commands] as the fixed command bar. Every button is the same size, a fifth of [cardWidth] wide
@@ -16,11 +17,24 @@ import com.datamesh.xr.toolkit.commands.XrCommand
  * ([com.datamesh.xr.toolkit.theme.LocalXrTheme]; the Additive preset by default).
  */
 @Composable
-public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp) {
+public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp): Unit = CommandDock(commands, cardWidth) { InteractionState.IDLE }
+
+/**
+ * [CommandDock] driven by an [InteractionState] per command: [state] gives the state of the command at an index. Each
+ * button is a [DockButton], disabled when the command or its state is, and drawn heard when the command is heard or
+ * its state is heard or hovered.
+ */
+@Composable
+public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp, state: (index: Int) -> InteractionState) {
     val labels = commands.map { it.label }
     val width = CommandBar.buttonWidth(cardWidth.value).dp
     val height = CommandBar.buttonHeight(labels, cardWidth.value).dp
     Dock(cardWidth) {
-        commands.forEach { c -> DockButton(c.label, c.icon, c.style, c.enabled, c.heard, width = width, height = height, onClick = c.onClick) }
+        commands.forEachIndexed { i, c ->
+            val s = state(i)
+            DockButton(c.label, c.icon, c.style, c.enabled && !s.disabled, c.heard || s.heard || s.hovered, width = width, height = height,
+                onClick = c.onClick)
+        }
     }
 }
+

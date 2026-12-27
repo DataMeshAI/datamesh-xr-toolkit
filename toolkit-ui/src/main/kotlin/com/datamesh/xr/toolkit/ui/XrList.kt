@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.input.PressVisual
+import com.datamesh.xr.toolkit.interaction.InteractionState
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 
@@ -116,5 +117,19 @@ public fun XrListItem(
         }
     }
 }
+
+/**
+ * [XrListItem] driven by an [InteractionState]: selected while [InteractionState.toggled], disabled while
+ * [InteractionState.disabled], and the glow and press drawn from [InteractionState.toPressVisual].
+ */
+@Composable
+public fun XrListItem(
+    label: String,
+    state: InteractionState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    icon: ImageVector? = null,
+): Unit = XrListItem(label, onClick, modifier, supporting, icon, state.toggled, !state.disabled, state.toPressVisual())
 
 private val ItemCorner = CornerSize(12.dp)
