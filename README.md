@@ -182,6 +182,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrDialog` | Title, body and up to three actions |
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
+| `XrFocusList` | Commands as a vertical list for a touchpad or D-pad on screens with no hands and no spatial UI ([commands](docs/commands.md#focus-list)) |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
 | `XrToggleCollection` | One choice from several, segmented or radio, optionally none ([controls](docs/controls.md)) |
 | `rememberXrFlick`, `XrList(flick = ...)` | Flick scrolling of lists by poke or far-pinch drags, with glide and spring back ([controls](docs/controls.md#flick-scrolling)) |
