@@ -669,5 +669,148 @@ public final class com/datamesh/xr/toolkit/ui/audio/XrSoundSynth {
 	public final fun durationMs (Lcom/datamesh/xr/toolkit/ui/audio/XrSound;)I
 	public final fun pcm (Lcom/datamesh/xr/toolkit/ui/audio/XrSound;I)[S
 	public static synthetic fun pcm$default (Lcom/datamesh/xr/toolkit/ui/audio/XrSoundSynth;Lcom/datamesh/xr/toolkit/ui/audio/XrSound;IILjava/lang/Object;)[S
+public final class com/datamesh/xr/toolkit/ui/diagnostics/AndroidDiagnosticsProbe : com/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe {
+	public static final field $stable I
+	public fun <init> (Landroid/content/Context;)V
+	public fun memory ()Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public fun start ()V
+	public fun stop ()V
+	public fun thermal ()Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe {
+	public abstract fun memory ()Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public abstract fun start ()V
+	public abstract fun stop ()V
+	public abstract fun thermal ()Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe$DefaultImpls {
+	public static fun start (Lcom/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe;)V
+	public static fun stop (Lcom/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe;)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/FrameStats {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (IJ)V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (J)V
+	public final fun reset ()V
+	public final fun snapshot ()Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/FrameTimes {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (FFFFI)V
+	public synthetic fun <init> (FFFFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()I
+	public final fun copy (FFFFI)Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;FFFFIILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFps ()F
+	public final fun getFrames ()I
+	public final fun getMaxFrameMs ()F
+	public final fun getMeanFrameMs ()F
+	public final fun getP95FrameMs ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/MemoryStats {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (JJLjava/lang/Long;)V
+	public synthetic fun <init> (JJLjava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun copy (JJLjava/lang/Long;)Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;JJLjava/lang/Long;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJavaHeapMaxBytes ()J
+	public final fun getJavaHeapUsedBytes ()J
+	public final fun getNativeHeapBytes ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel : java/lang/Enum {
+	public static final field CRITICAL Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field Companion Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel$Companion;
+	public static final field EMERGENCY Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field LIGHT Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field MODERATE Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field NONE Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field SEVERE Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field SHUTDOWN Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static final field UNKNOWN Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel$Companion {
+	public final fun fromPowerManager (I)Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/XrDiagnostics {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public final fun copy (Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;)Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnostics;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnostics;Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnostics;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrames ()Lcom/datamesh/xr/toolkit/ui/diagnostics/FrameTimes;
+	public final fun getMemory ()Lcom/datamesh/xr/toolkit/ui/diagnostics/MemoryStats;
+	public final fun getThermal ()Lcom/datamesh/xr/toolkit/ui/diagnostics/ThermalLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsLabels {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsLabels;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsLabels;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsLabels;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollapsed ()Ljava/lang/String;
+	public final fun getExpanded ()Ljava/lang/String;
+	public final fun getFps ()Ljava/lang/String;
+	public final fun getFrame ()Ljava/lang/String;
+	public final fun getHeap ()Ljava/lang/String;
+	public final fun getMegabytes ()Ljava/lang/String;
+	public final fun getMilliseconds ()Ljava/lang/String;
+	public final fun getNative ()Ljava/lang/String;
+	public final fun getP95 ()Ljava/lang/String;
+	public final fun getThermal ()Ljava/lang/String;
+	public final fun getThermalLevel ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsPanelKt {
+	public static final fun XrDiagnosticsPanel (Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnostics;Lcom/datamesh/xr/toolkit/ui/diagnostics/XrDiagnosticsLabels;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberXrDiagnostics (Lcom/datamesh/xr/toolkit/ui/diagnostics/DiagnosticsProbe;JILandroidx/compose/runtime/Composer;II)Landroidx/compose/runtime/State;
 }
 

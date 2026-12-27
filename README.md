@@ -166,6 +166,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrSayIt`, `XrHeardChip` | See-it-Say-it: the voice phrase above a hovered control; a chip confirming a heard command ([voice feedback](docs/voice-feedback.md)) |
 | `XrSoundPlayer`, `XrAudioFeedback` | Hover, press, release and toggle sounds synthesised at runtime, plain or spatial ([audio](docs/audio.md)) |
 | `XrThemes.HighContrast`, `XrThemes.Passthrough` | High contrast (WCAG AAA text, thicker edges) and video see-through presets; see [themes](docs/themes.md) |
+| `XrDiagnosticsPanel`, `rememberXrDiagnostics` | Frame rate, frame time (mean, p95), heap and thermal status overlay; see [diagnostics](docs/diagnostics.md) |
 | Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric

@@ -269,4 +269,24 @@
     <string name="lists_low">Low</string>
     <string name="lists_high">High</string>
     <string name="lists_row">Room %1$d</string>
+    <!-- Diagnostics overlay -->
+    <string name="diag_switch">Diagnostics</string>
+    <string name="diag_fps">FPS</string>
+    <string name="diag_frame">Frame</string>
+    <string name="diag_p95">p95</string>
+    <string name="diag_heap">Heap</string>
+    <string name="diag_native">Native</string>
+    <string name="diag_thermal">Thermal</string>
+    <string name="diag_ms">ms</string>
+    <string name="diag_mb">MB</string>
+    <string name="diag_expanded">all values</string>
+    <string name="diag_collapsed">frame rate only</string>
+    <string name="diag_thermal_unknown">unknown</string>
+    <string name="diag_thermal_none">none</string>
+    <string name="diag_thermal_light">light</string>
+    <string name="diag_thermal_moderate">moderate</string>
+    <string name="diag_thermal_severe">severe</string>
+    <string name="diag_thermal_critical">critical</string>
+    <string name="diag_thermal_emergency">emergency</string>
+    <string name="diag_thermal_shutdown">shutdown</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,6 +80,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var device: DeviceXr
     private var mode by mutableStateOf(SampleMode.SIMULATED)
 
+    /** Whether the diagnostics readout is drawn over every tab (the Diagnostics switch). */
+    private var diagnostics by mutableStateOf(false)
+
     /** Why the sample left Device mode on its own (a string resource), if it did. */
     private var fellBack by mutableStateOf<Int?>(null)
 
@@ -108,10 +112,13 @@ class MainActivity : ComponentActivity() {
                                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) })
                             }
                         }
-                        val t = SampleTabs[tab.coerceIn(SampleTabs.indices)]
-                        val deviceContent = t.device
-                        if (mode == SampleMode.DEVICE && deviceContent != null && device.session != null) deviceContent(Modifier.fillMaxSize(), device)
-                        else t.content(Modifier.fillMaxSize())
+                        Box(Modifier.fillMaxSize()) {
+                            val t = SampleTabs[tab.coerceIn(SampleTabs.indices)]
+                            val deviceContent = t.device
+                            if (mode == SampleMode.DEVICE && deviceContent != null && device.session != null) deviceContent(Modifier.fillMaxSize(), device)
+                            else t.content(Modifier.fillMaxSize())
+                            if (diagnostics) SampleDiagnosticsOverlay(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                        }
                     }
                 }
             }
@@ -137,6 +144,8 @@ class MainActivity : ComponentActivity() {
                 label = { Text(stringResource(R.string.mode_simulated)) })
             FilterChip(selected = mode == SampleMode.DEVICE, enabled = device.session != null, onClick = { fellBack = null; enterDevice() },
                 label = { Text(stringResource(R.string.mode_device)) })
+            FilterChip(selected = diagnostics, onClick = { diagnostics = !diagnostics },
+                label = { Text(stringResource(R.string.diag_switch)) })
             Text(status, style = XrType.Meta, color = AdditiveColors.scheme.onSurface)
         }
     }
