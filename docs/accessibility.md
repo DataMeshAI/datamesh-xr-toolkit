@@ -58,6 +58,10 @@ To drive your own controls, or to feed an `InteractionRegistry`, use `Modifier.x
 `FocusTest` in toolkit-ui moves focus with key input and checks clicks and looks; the sample's `FocusShotTest`
 renders `focus-<preset>.png`.
 
+The one exception to "nothing asks for focus" is `XrFocusList`, the presenter for screens driven only by a touchpad
+or D-pad: it takes focus as soon as it appears (in touch mode too) and shows it on its initial command. See
+[commands](commands.md#focus-list).
+
 ## Labels are voice phrases
 
 A command's label is also what the user says (see [voice](voice.md)), so labels never shrink below 14 sp: they wrap

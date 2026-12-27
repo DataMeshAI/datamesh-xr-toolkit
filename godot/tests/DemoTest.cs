@@ -14,6 +14,7 @@ public partial class DemoTest : XrTest
     /// <inheritdoc />
     protected override async Task Run()
     {
+        // tutorial:g1-test begin
         var demo = GD.Load<PackedScene>("res://demo/demo.tscn").Instantiate<Demo>();
         AddChild(demo);
         await Frames(1);
@@ -22,5 +23,6 @@ public partial class DemoTest : XrTest
         Check("a button was pressed", demo.Presses.GetValueOrDefault("Start") >= 1, string.Join(",", demo.Presses));
         Check("the stick was used", demo.StickUsed);
         Check("the hold completed", demo.Presses.GetValueOrDefault("Hold to reset") >= 1, string.Join(",", demo.Presses));
+        // tutorial:g1-test end
     }
 }

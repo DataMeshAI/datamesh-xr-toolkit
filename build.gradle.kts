@@ -54,6 +54,20 @@ subprojects {
             }
         }
     }
+    // Allocation budget tests (docs/performance.md): a shared test-only helper, never published, and unit-test JVMs
+    // without escape analysis, which would hide short-lived objects that ART still allocates.
+    if (name in setOf("toolkit-core", "toolkit-solvers", "toolkit-commands", "toolkit-ui")) {
+        pluginManager.withPlugin("com.android.library") {
+            extensions.configure<LibraryExtension> {
+                sourceSets.getByName("test").kotlin.srcDir(rootProject.file("toolkit-core/src/sharedTest/kotlin"))
+                testOptions.unitTests.all { test ->
+                    test.jvmArgs("-XX:-DoEscapeAnalysis")
+                    // The budget tests replay the conformance recordings.
+                    test.inputs.dir(rootProject.file("conformance")).withPropertyName("allocationWorkload")
+                }
+            }
+        }
+    }
     // Built-in Kotlin (AGP 9): the `kotlin` extension comes with the Android plugin.
     pluginManager.withPlugin("com.android.base") {
         extensions.configure<KotlinAndroidProjectExtension> {

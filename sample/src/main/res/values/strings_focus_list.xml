@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="tab_focus_list">Focus list</string>
+    <string name="focus_list_intro">The focus-list presenter, for screens with no hands and no spatial UI such as a monocular display: D-pad up and down (or a touchpad swipe) move focus, skipping the disabled command; Enter, the D-pad centre or a tap runs the focused one. It plays on its own; stop it to use your own keys.</string>
+    <string name="focus_list_presenter">Presenter: %1$s</string>
+    <string name="focus_list_ran">Ran: %1$s</string>
+    <string name="focus_list_auto_on">Stop auto play</string>
+    <string name="focus_list_auto_off">Auto play</string>
+</resources>

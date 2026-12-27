@@ -33,6 +33,9 @@ Allocation: the core's per-frame paths that return a value (pinch, tracking grac
 follow, hand constraint, solver chain) allocate nothing per frame; paths that return a result object (poke,
 poke-or-pinch, far pointer, hand menu) stay within the ceilings checked by `AllocationTest`.
 
+Tutorials: [G1, a row of buttons](tutorials/g1-button-row.md) and
+[G2, simulated hands and replay](tutorials/g2-simulated-hands-and-replay.md).
+
 ## Simulated hands and replay
 
 `XrHandSim` registers fake `XRHandTracker`s with `XRServer.AddTracker`, so the read path is exactly the one a headset

@@ -15,6 +15,8 @@ import com.datamesh.xr.toolkit.input.HandAvailability
  *   seen do NOT bring the dock back, however long they stay down: hands down means "don't show the menu". An explicit
  *   request (for example an "open menu" voice command) brings the dock.
  * - An explicit dock request (`dockRequested`) shows the dock in hand mode until the hand menu next opens.
+ * - Focus only (the overload with `focusOnly`): with no hands and no spatial UI, for example on a monocular display
+ *   driven by a touchpad or D-pad, the [Presenter.FOCUS_LIST], whatever the mode.
  */
 public object PresenterPolicy {
     /** The default for how long no hand may be seen after entering the hand menu before the dock comes back. */
@@ -69,4 +71,26 @@ public object PresenterPolicy {
             else -> Decision(Presenter.HAND_MENU)
         }
     }
+
+    /**
+     * [decide], or the [Presenter.FOCUS_LIST] (with no fallback) when [focusOnly]: the screen has no hands and no
+     * spatial UI, so one-dimensional focus (touchpad or D-pad) and voice are the only inputs. The menu mode does not
+     * apply then. With [focusOnly] false the result is exactly [decide]'s.
+     *
+     * @param handSeen a tracked hand has been seen since the hand menu was chosen.
+     * @param sinceModeMs time since the hand menu was chosen (or tracking started in it).
+     * @param dockRequested the user asked for the dock and the hand menu has not opened since.
+     * @param focusOnly the screen takes focus input only (no hands, no spatial UI).
+     * @param noHandMs how long without any hand before falling back to the dock.
+     */
+    public fun decide(
+        mode: MenuMode,
+        availability: HandAvailability,
+        handSeen: Boolean,
+        sinceModeMs: Long,
+        dockRequested: Boolean,
+        focusOnly: Boolean,
+        noHandMs: Long = NoHandMs,
+    ): Decision =
+        if (focusOnly) Decision(Presenter.FOCUS_LIST) else decide(mode, availability, handSeen, sinceModeMs, dockRequested, noHandMs)
 }
