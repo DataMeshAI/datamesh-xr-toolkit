@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>DataMesh.Xr.Demo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The pure C# test projects build on their own; Godot ignores the folder (.gdignore). -->
+    <Compile Remove="dotnet/**" />
+  </ItemGroup>
+</Project>
