@@ -34,8 +34,8 @@ public fun CommandDock(commands: List<XrCommand>, cardWidth: Dp, state: (index: 
     Dock(cardWidth) {
         commands.forEachIndexed { i, c ->
             val s = state(i)
-            DockButton(c.label, c.icon, c.style, c.enabled && !s.disabled, c.heard || s.heard || s.hovered, width = width, height = height,
-                onClick = c.onClick)
+            DockButtonFace(c.label, c.icon, c.style, c.enabled && !s.disabled, c.heard || s.heard || s.hovered, width = width,
+                height = height, onClick = c.onClick, focusedState = s.focused())
         }
     }
 }

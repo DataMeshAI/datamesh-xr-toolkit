@@ -18,7 +18,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
@@ -146,6 +148,27 @@ class FocusTest {
         assertNotEquals("key focus shows no outline", idle, rule.onNodeWithTag("button").captureToImage().pixels())
     }
 
+    /** Outside touch mode (after a key) a touch or mouse click on another button clicks it without moving focus there. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun pointerClicksDoNotTakeFocus() {
+        var clicks = 0
+        rule.setContent {
+            view = LocalView.current
+            Column {
+                PressableButton(XrCommand("Alpha", null, CommandStyle.TONAL) {}, PressVisual.IDLE)
+                PressableButton(XrCommand("Beta", null, CommandStyle.TONAL) { clicks++ }, PressVisual.IDLE)
+                DockButton("Gamma", null, CommandStyle.TONAL, enabled = true, heard = false, width = 96.dp, height = 64.dp) { clicks++ }
+            }
+        }
+        keyboardMode()
+        rule.onNodeWithText("Alpha").assertIsFocused()
+        rule.onNodeWithText("Beta").performClick()
+        rule.onNodeWithText("Gamma").performMouseInput { click() }
+        rule.waitForIdle()
+        assertEquals(2, clicks)
+        rule.onNodeWithText("Alpha").assertIsFocused()
+    }
+
     /** A FOCUS state passed to the InteractionState overload looks like the button's own focus. */
     @Test fun focusStateLooksLikeOwnFocus() {
         val cmd = XrCommand("Alpha", null, CommandStyle.TONAL) {}
@@ -166,6 +189,19 @@ class FocusTest {
         // The same look, up to a few anti-aliased edge pixels; far from the idle look.
         assertTrue("own focus and FOCUS state differ in ${diff(own, state)} pixels", diff(own, state) < own.size / 200)
         assertTrue(diff(own, idle) > own.size / 10)
+    }
+
+    /** DockButton with a FOCUS state draws focus (the ring in the accent), not just the hovered heard look. */
+    @Test fun dockFocusStateUsesTheAccentRing() {
+        val ray = InteractionState(hoveredBy = setOf(com.datamesh.xr.toolkit.interaction.Interactor(InteractorKind.FAR_RAY)))
+        rule.setContent {
+            view = LocalView.current
+            Column {
+                Box(Modifier.testTag("ray")) { DockButton("Go", null, CommandStyle.TONAL, ray, 96.dp, 64.dp) {} }
+                Box(Modifier.testTag("focus")) { DockButton("Go", null, CommandStyle.TONAL, FocusedState, 96.dp, 64.dp) {} }
+            }
+        }
+        assertNotEquals(rule.onNodeWithTag("ray").captureToImage().pixels(), rule.onNodeWithTag("focus").captureToImage().pixels())
     }
 
     @Test fun xrFocusStateReportsFocus() {

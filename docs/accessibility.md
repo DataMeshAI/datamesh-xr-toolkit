@@ -44,12 +44,14 @@ For your own elements, `Modifier.xrMinTargetSize()` grows the hit area without c
 The toolkit's buttons and controls are Compose clickables, so a keyboard, D-pad or touchpad focuses them and Enter or
 the D-pad centre clicks them, once per press. Focus draws the hovered look plus a full accent outline in the glow
 ring: `PressableButton` (also in the hand menu, near menu, dialog and app bar), `DockButton` and `CommandDock` (the
-heard look, its ring in the accent), `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrListItem` and
-`XrToggleCollection`. In `CommandDock` left and right move between the enabled buttons; disabled ones are skipped.
+heard look, its ring in the accent), `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrListItem`, `XrToggleCollection`
+and the near menu's pin switch. In `CommandDock` left and right move between the enabled buttons; disabled ones are skipped.
 
 The outline appears only with real focus. Compose lets a clickable take focus only outside touch mode, so touch never
 shows it, and no component asks for focus on its own: with nothing focused everything draws exactly as before. On a
-device the first key press leaves touch mode and focuses the first control. `XrSlider` does not take focus yet.
+device the first key press leaves touch mode and focuses the first control; a touch or mouse click does not move
+focus. `XrSlider` does not take focus yet; the hand coach's dismiss target and the diagnostics panel's header take
+focus with the default Material indication, without the outline.
 
 To drive your own controls, or to feed an `InteractionRegistry`, use `Modifier.xrFocusState` (a state hovered by
 `InteractorKind.FOCUS`); the `InteractionState` forms of `PressableButton` and `DockButton` draw that state as focus.

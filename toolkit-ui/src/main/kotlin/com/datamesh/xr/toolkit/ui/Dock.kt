@@ -106,6 +106,20 @@ public fun DockButton(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
+): Unit = DockButtonFace(label, icon, style, enabled, heard, width, height, onClick, focusedState = false)
+
+/** [DockButton]'s drawing; [focusedState] (a FOCUS state from the caller) draws as the button's own focus. */
+@Composable
+internal fun DockButtonFace(
+    label: String,
+    icon: ImageVector?,
+    style: CommandStyle,
+    enabled: Boolean,
+    heard: Boolean,
+    width: Dp,
+    height: Dp,
+    onClick: () -> Unit,
+    focusedState: Boolean,
 ) {
     val theme = LocalXrTheme.current
     val colors = theme.colors
@@ -114,7 +128,7 @@ public fun DockButton(
     val ring = theme.button.ring
     val min = XrTargetSize.Minimum + ring * 2
     val interaction = remember { MutableInteractionSource() }
-    val focused = focusedOf(interaction, enabled)
+    val focused = focusedOf(interaction, enabled, focusedState)
     val lit = heard || focused
     Box(Modifier.width(width.coerceAtLeast(min)).height(height.coerceAtLeast(min))
         .then(if (lit) Modifier.border(ring, if (focused) colors.accent else colors.nearGlow, theme.shapes.buttonRing) else Modifier)
@@ -143,8 +157,9 @@ public fun DockButton(
 
 /**
  * [DockButton] driven by an [InteractionState]: disabled when [state] is, and drawn heard (the inner outline, pressed
- * fill and glow ring) while [state] is heard or hovered (including by
- * [com.datamesh.xr.toolkit.interaction.InteractorKind.FOCUS]). The button's own input focus shows without a state.
+ * fill and glow ring) while [state] is heard or hovered. Hovered by
+ * [com.datamesh.xr.toolkit.interaction.InteractorKind.FOCUS] (see [xrFocusState]) it draws as the button's own focus,
+ * the ring in the accent. The button's own input focus shows without a state.
  */
 @Composable
 public fun DockButton(
@@ -155,8 +170,8 @@ public fun DockButton(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
-): Unit = DockButton(label, icon, style, enabled = !state.disabled, heard = state.heard || state.hovered, width = width,
-    height = height, onClick = onClick)
+): Unit = DockButtonFace(label, icon, style, enabled = !state.disabled, heard = state.heard || state.hovered, width = width,
+    height = height, onClick = onClick, focusedState = state.focused())
 
 /**
  * The Additive preset's dock look for each [CommandStyle], the same as `XrThemes.Additive.buttonLook(style)`.

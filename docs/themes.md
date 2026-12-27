@@ -111,7 +111,7 @@ Checks before shipping a theme:
   about `#6F7C8A` for anything that must be read.
 - Labels stay at 14 sp or more; the components wrap them rather than shrink.
 
-## Material 3 and Glimmer
+## Material 3 and display glasses
 
 Material components (Material XR's spatial components, a Material `Button` or `Card`) read `MaterialTheme`; the
 toolkit's read `LocalXrTheme`. `XrMaterialTheme(theme) { ... }` provides both from one `XrTheme`, so the two kinds look
