@@ -54,6 +54,7 @@ Each of these (except the dialog) also has an `InteractionState` overload that d
 | `XrDwellRing(progress, size, strokeWidth)` | A dwell progress ring (accent arc over a faint track) for `HeadGazeDwell`; decorative, the button under it carries the semantics. See [dwell](dwell.md) |
 | `XrHandCoach`, `HandCoachPolicy` | An animated hand showing a gesture to new users, and when to show it; see [hand coach](hand-coach.md) |
 | `XrSayIt`, `XrSayItHint`, `XrHeardChip` | The voice phrase above a hovered control, and a chip confirming a heard command; see [voice feedback](voice-feedback.md) |
+| `XrSoundPlayer`, `XrAudioFeedback`, `PressSoundEffect`, `InteractionSoundEffect` | Synthesised hover, press, release and toggle sounds, plain or spatial; see [audio](audio.md) |
 
 Every interactive component sets TalkBack semantics, and buttons never draw below the minimum target size: see
 [accessibility.md](accessibility.md).

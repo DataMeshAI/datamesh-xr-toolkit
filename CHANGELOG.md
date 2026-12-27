@@ -84,6 +84,17 @@ Before 1.0, minor versions may contain breaking API changes.
 - **sample**
   - A Feedback tab (appended): the hand coach, See-it-Say-it hints and the heard chip, played on a loop by a simulated
     hand and a scripted voice command.
+- **toolkit-ui**
+  - Audio feedback (`ui.audio`): `XrSound` (hover, press, release, toggle on and off) synthesised at runtime by
+    `XrSoundSynth` (no audio files); `XrSoundPlayer` with `AudioTrackSoundPlayer` (`rememberXrSoundPlayer()`) and
+    `SpatialSoundPlayer` (a SceneCore point source); `XrAudioFeedback` settings; `soundsFor`, `toggleSound` and
+    `PressSoundEffect` / `InteractionSoundEffect` mapping a control's `PressVisual` or `InteractionState` changes to
+    sounds. toolkit-ui now depends on SceneCore (implementation). See docs/audio.md.
+- **toolkit-voice**
+  - Spoken confirmations: `SpokenFeedback`, `SystemTextToSpeech` (the platform `TextToSpeech`) and `NoSpokenFeedback`.
+    A new `VoiceCommands` constructor takes a `SpokenFeedback` and a confirmation per command. See docs/voice.md.
+- **sample**
+  - Voice tab: "Speak confirmations" and "Sounds" switches.
 
 ### Changed
 

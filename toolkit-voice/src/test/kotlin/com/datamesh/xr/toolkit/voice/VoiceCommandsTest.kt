@@ -64,4 +64,25 @@ class VoiceCommandsTest {
         assertEquals(listOf("Back"), ran)
         assertEquals("Back", voice.heard.value)
     }
+
+    @Test fun speaksTheConfirmationOfACommandThatRan() {
+        val said = mutableListOf<String>()
+        val spoken = object : SpokenFeedback {
+            override fun speak(text: String) { said += text }
+            override fun stop() {}
+            override fun close() {}
+        }
+        val voice = VoiceCommands(FakeEngine(), spoken = spoken, confirmation = { if (it.label == "Confirm") "Confirmed" else null })
+        voice.handle(SpeechResult(listOf(SpeechAlternative("confirm")), isFinal = true), commands)
+        voice.handle(SpeechResult(listOf(SpeechAlternative("back")), isFinal = true), commands)
+        voice.handle(SpeechResult(listOf(SpeechAlternative("nothing")), isFinal = true), commands)
+        assertEquals(listOf("Confirm", "Back"), ran)
+        assertEquals(listOf("Confirmed"), said)
+    }
+
+    @Test fun noSpokenFeedbackByDefault() {
+        val voice = VoiceCommands(FakeEngine())
+        assertEquals("Confirm", voice.handle(SpeechResult(listOf(SpeechAlternative("confirm")), isFinal = true), commands)?.label)
+        NoSpokenFeedback.speak("ignored")
+    }
 }

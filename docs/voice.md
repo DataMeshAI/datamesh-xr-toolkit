@@ -91,6 +91,33 @@ CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on 
 `voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
 talk button, a wake word) stays with your app. The sample's Voice tab shows the whole flow.
 
+## Spoken confirmations: SpokenFeedback
+
+`SpokenFeedback` speaks short confirmations; `SystemTextToSpeech` is the platform `TextToSpeech` behind it and
+`NoSpokenFeedback` says nothing. `VoiceCommands` can speak a confirmation, your text, when a command runs:
+
+```kotlin
+val tts = remember { SystemTextToSpeech(context) }           // or SystemTextToSpeech(context, Locale.JAPAN)
+DisposableEffect(tts) { onDispose { tts.close() } }
+val voice = remember {
+    VoiceCommands(engine, matcher, spoken = tts, confirmation = { cmd -> context.getString(R.string.done_x, cmd.label) })
+}
+```
+
+- `confirmation` returns null for commands that need no answer.
+- The engine starts asynchronously; text spoken before it is ready is kept (only the latest) and spoken once it is.
+  Each new text replaces what is still being spoken. If the engine or the language is unavailable it says nothing.
+- On API 30 and later, declare the engine's service in your manifest (package visibility), as for the recognizer:
+
+```xml
+<queries>
+    <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+</queries>
+```
+
+Keep confirmations short and use them where the user cannot see the result (a command run while looking away); the
+heard chip (`XrHeardChip`, [voice feedback](voice-feedback.md)) covers the rest silently.
+
 ## Vosk (offline)
 
 toolkit-voice-vosk wraps Vosk's Android library (`com.alphacephei:vosk-android`, which brings JNA as an AAR). It adds

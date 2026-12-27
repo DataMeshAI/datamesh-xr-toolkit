@@ -23,6 +23,8 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
+    // SpatialSoundPlayer: SceneCore spatial audio (a point source on an AudioTrack).
+    implementation(libs.xr.scenecore)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

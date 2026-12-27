@@ -40,17 +40,23 @@ import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.CommandDock
 import com.datamesh.xr.toolkit.ui.HandMenu
+import com.datamesh.xr.toolkit.ui.XrSwitch
+import com.datamesh.xr.toolkit.ui.audio.XrAudioFeedback
+import com.datamesh.xr.toolkit.ui.audio.rememberXrSoundPlayer
+import com.datamesh.xr.toolkit.ui.audio.toggleSound
 import com.datamesh.xr.toolkit.voice.CommandMatcher
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
 import com.datamesh.xr.toolkit.voice.SpeechResult
 import com.datamesh.xr.toolkit.voice.SpeechState
 import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
+import com.datamesh.xr.toolkit.voice.SystemTextToSpeech
 import com.datamesh.xr.toolkit.voice.VoiceCommands
 
 /**
  * Voice-first commands with no backend: the same [XrCommand] list feeds the dock, the hand menu and voice. Spoken
  * phrases come from the platform recognizer ([SystemSpeechEngine]) when the device has one; otherwise type the phrase.
- * [VoiceCommands] runs the command a phrase names ([sampleMatcher]) and highlights it ("heard") in every presenter.
+ * [VoiceCommands] runs the command a phrase names ([sampleMatcher]) and highlights it ("heard") in every presenter, and
+ * with "Speak confirmations" on, says that it ran ([SystemTextToSpeech]). The switches click with synthesised sounds.
  */
 @Composable
 fun VoiceDemo(modifier: Modifier = Modifier) {
@@ -58,8 +64,18 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
     var status by remember { mutableStateOf<String?>(null) }
     var typed by remember { mutableStateOf("") }
     val engine = remember { SystemSpeechEngine(context) }
-    val voice = remember { VoiceCommands(engine, sampleMatcher) }
-    DisposableEffect(engine) { onDispose { engine.close() } }
+    // Spoken confirmations (platform text to speech) and interaction sounds, each behind a switch.
+    var speak by remember { mutableStateOf(false) }
+    var sounds by remember { mutableStateOf(true) }
+    val tts = remember { SystemTextToSpeech(context) }
+    val player = rememberXrSoundPlayer()
+    val feedback = if (sounds) XrAudioFeedback() else XrAudioFeedback.Off
+    val spokenFormat by rememberUpdatedState(stringResource(R.string.voice_spoken))
+    val speakNow by rememberUpdatedState(speak)
+    val voice = remember {
+        VoiceCommands(engine, sampleMatcher, spoken = tts, confirmation = { if (speakNow) spokenFormat.format(it.label) else null })
+    }
+    DisposableEffect(engine) { onDispose { engine.close(); tts.close() } }
     val state by engine.state.collectAsState()
     val heard by voice.heard.collectAsState()
 
@@ -93,6 +109,10 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
             Button(onClick = { if (typed.isNotBlank()) runTyped(typed) }) {
                 Text(stringResource(R.string.voice_run))
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            XrSwitch(stringResource(R.string.voice_speak), speak, { speak = it; feedback.play(player, toggleSound(it)) })
+            XrSwitch(stringResource(R.string.voice_sounds), sounds, { sounds = it; XrAudioFeedback().play(player, toggleSound(it)) })
         }
         status?.let { Text(it, style = XrType.Body, color = XrThemes.Additive.colors.textHi) }
         // The dock is as wide as a 560 dp card: let it scroll on narrow phone screens.

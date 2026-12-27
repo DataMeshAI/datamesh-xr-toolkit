@@ -10,6 +10,13 @@ public final class com/datamesh/xr/toolkit/voice/CommandMatcher {
 	public final fun phrases (Ljava/util/List;)Ljava/util/List;
 }
 
+public final class com/datamesh/xr/toolkit/voice/NoSpokenFeedback : com/datamesh/xr/toolkit/voice/SpokenFeedback {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/voice/NoSpokenFeedback;
+	public fun close ()V
+	public fun speak (Ljava/lang/String;)V
+	public fun stop ()V
+}
+
 public final class com/datamesh/xr/toolkit/voice/SpeechAlternative {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Float;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -68,6 +75,12 @@ public final class com/datamesh/xr/toolkit/voice/SpeechState : java/lang/Enum {
 	public static fun values ()[Lcom/datamesh/xr/toolkit/voice/SpeechState;
 }
 
+public abstract interface class com/datamesh/xr/toolkit/voice/SpokenFeedback {
+	public abstract fun close ()V
+	public abstract fun speak (Ljava/lang/String;)V
+	public abstract fun stop ()V
+}
+
 public final class com/datamesh/xr/toolkit/voice/SystemSpeechEngine : com/datamesh/xr/toolkit/voice/SpeechEngine {
 	public fun <init> (Landroid/content/Context;Ljava/util/Locale;ZI)V
 	public synthetic fun <init> (Landroid/content/Context;Ljava/util/Locale;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -79,9 +92,19 @@ public final class com/datamesh/xr/toolkit/voice/SystemSpeechEngine : com/datame
 	public fun stop ()V
 }
 
+public final class com/datamesh/xr/toolkit/voice/SystemTextToSpeech : com/datamesh/xr/toolkit/voice/SpokenFeedback {
+	public fun <init> (Landroid/content/Context;Ljava/util/Locale;)V
+	public synthetic fun <init> (Landroid/content/Context;Ljava/util/Locale;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun speak (Ljava/lang/String;)V
+	public fun stop ()V
+}
+
 public final class com/datamesh/xr/toolkit/voice/VoiceCommands {
 	public fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/CommandMatcher;J)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/CommandMatcher;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/CommandMatcher;JLcom/datamesh/xr/toolkit/voice/SpokenFeedback;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/CommandMatcher;JLcom/datamesh/xr/toolkit/voice/SpokenFeedback;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getHeard ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun handle (Lcom/datamesh/xr/toolkit/voice/SpeechResult;Ljava/util/List;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public final fun mark (Ljava/util/List;)Ljava/util/List;
