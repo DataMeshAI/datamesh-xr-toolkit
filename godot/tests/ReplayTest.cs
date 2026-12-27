@@ -1,0 +1,280 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+#nullable enable
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using DataMesh.Xr.Geometry;
+using DataMesh.Xr.Input;
+using DataMesh.Xr.Nodes;
+using DataMesh.Xr.Recording;
+using Godot;
+using Pose = DataMesh.Xr.Nodes.XrHandSim.HandPose;
+
+namespace DataMesh.Xr.Demo.Tests;
+
+/// <summary>Collects the frames the nodes saw, after every node has processed.</summary>
+public partial class FrameLog : Node
+{
+    /// <summary>The frames, one per process frame.</summary>
+    public readonly List<HandsFrame> Frames = new();
+
+    /// <summary>Runs after the add-on's nodes.</summary>
+    public FrameLog() => ProcessPriority = 100;
+
+    /// <inheritdoc />
+    public override void _Process(double delta) => Frames.Add(XrHandSource.Shared);
+}
+
+/// <summary>
+/// Recording and replay through the simulated trackers: a scripted click is recorded, written as text, read back and
+/// replayed (frame by frame and on the clock) with the same result. Conformance cases for the button and stick subjects
+/// (clicks; stick activity and axes) are replayed through the node path too, when the fixtures exist in <c>conformance/</c>.
+/// </summary>
+public partial class ReplayTest : XrTest
+{
+    private XrHandSim sim = null!;
+
+    /// <inheritdoc />
+    protected override int MaxFrames => 20000;
+
+    /// <inheritdoc />
+    protected override async Task Run()
+    {
+        sim = new XrHandSim { KeyboardEnabled = false };
+        AddChild(sim);
+        sim.FixedStepMs = 16;
+        var button = new XrButton3D { Text = "Replay", Position = new Vector3(0, 0, -0.4f), Sounds = false };
+        AddChild(button);
+        var clicks = new List<int>();
+        var log = new FrameLog();
+        AddChild(log);
+        button.Pressed += () => clicks.Add(log.Frames.Count);
+        sim.SetHand(true, new Vector3(-0.3f, -0.3f, -0.3f), Pose.Open);
+        Vector3 at = button.GlobalPosition + new Vector3(0, 0, 0.02f);
+        sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);
+        await Frames(3);
+        log.Frames.Clear();
+        foreach ((Vector3 p, Pose pose, int n) in new[] { (at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open, 3), (at, Pose.Open, 3), (at, Pose.Pinch, 5), (at, Pose.Open, 4) })
+        {
+            sim.SetHand(false, p, pose);
+            await Frames(n);
+        }
+        Check("scripted click", clicks.Count == 1, clicks.Count);
+        int clickFrame = clicks.FirstOrDefault();
+        var recording = new HandRecording(log.Frames.ToList());
+        string text = recording.ToText();
+        HandRecording back = HandRecording.Parse(text);
+        Check("text round trip keeps every frame", back.Frames.Count == recording.Frames.Count && back.ToText() == text, back.Frames.Count);
+
+        // Frame by frame: each recorded frame once, with its own time.
+        clicks.Clear();
+        log.Frames.Clear();
+        sim.PlayFrameByFrame(back);
+        while (!sim.ReplayFinished) await Frames(1);
+        Check("frame-by-frame replay clicks on the same frame", clicks.Count == 1 && clicks[0] == clickFrame, string.Join(",", clicks));
+        long shift = log.Frames[0].TimeMs - back.Frames[0].TimeMs;
+        Check("replayed frames keep the recorded spacing", shift > 0
+            && log.Frames.Take(back.Frames.Count).Select(f => f.TimeMs - shift).SequenceEqual(back.Frames.Select(f => f.TimeMs)), shift);
+        bool samePositions = true;
+        for (int i = 0; i < back.Frames.Count; i++)
+        {
+            Vec3? want = HandFrame.Tip(back.Frames[i].Right), got = HandFrame.Tip(log.Frames[i].Right);
+            samePositions &= want is Vec3 w && got is Vec3 g && w.DistanceTo(g) < 1e-4f;
+        }
+        Check("replayed joints match the recording", samePositions);
+
+        // On the clock (16 ms steps, same as recorded).
+        sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);
+        await Frames(5);
+        clicks.Clear();
+        sim.Play(back);
+        while (!sim.ReplayFinished) await Frames(1);
+        await Frames(2);
+        Check("timed replay clicks once", clicks.Count == 1, clicks.Count);
+        sim.StopReplay();
+        RemoveChild(button);
+        button.QueueFree();
+
+        await Conformance();
+    }
+
+    /// <summary>Replays the button and stick conformance cases through the nodes and compares the discrete outputs.</summary>
+    private async Task Conformance()
+    {
+        string dir = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "conformance"));
+        string[] cases = Directory.Exists(dir) ? Directory.GetFiles(dir, "*.expected.jsonl").OrderBy(f => f).ToArray() : System.Array.Empty<string>();
+        int run = 0;
+        foreach (string path in cases)
+        {
+            string[] lines = File.ReadAllLines(path).Where(l => l.Trim() != "").ToArray();
+            using JsonDocument scenario = JsonDocument.Parse(lines[0]);
+            JsonElement s = scenario.RootElement;
+            string subject = s.GetProperty("subject").GetString()!;
+            if (subject is not ("poke-or-pinch" or "pinch-drag-stick")) continue;
+            string name = Path.GetFileName(path);
+            JsonElement config = s.TryGetProperty("config", out JsonElement c) ? c : default;
+            if (config.ValueKind == JsonValueKind.Object && config.EnumerateObject().Any(p => !StickKeys.Contains(p.Name) || subject != "pinch-drag-stick"))
+            {
+                GD.Print($"conformance {name}: skipped (its config overrides are checked by the core tests)");
+                continue;
+            }
+            JsonElement scene = s.TryGetProperty("scene", out JsonElement sc) ? sc : default;
+            HandSide side = s.GetProperty("hand").GetString() == "left" ? HandSide.Left : HandSide.Right;
+            HandRecording recording = HandRecording.Parse(File.ReadAllText(Path.Combine(dir, s.GetProperty("recording").GetString()!)));
+            // The subject reads one hand: hide the other so it cannot press anything.
+            var frames = recording.Frames.Select(f => side == HandSide.Left ? f with { Right = null } : f with { Left = null }).ToList();
+            var expected = lines.Skip(1).Select(l => JsonDocument.Parse(l).RootElement).ToList();
+            var outputs = new List<string>();
+            var actual = new List<string>();
+            var axes = new List<Vector3>();
+            float tolerance = s.TryGetProperty("tolerance", out JsonElement tol) ? tol.GetSingle() : 0.001f;
+            var log = new FrameLog();
+            Node3D root = subject == "poke-or-pinch" ? BuildPanel(scene, outputs) : BuildStick(scene, config, side, actual, axes);
+            AddChild(root);
+            AddChild(log);
+            await Frames(1);
+            log.Frames.Clear();
+            outputs.Clear();
+            actual.Clear();
+            axes.Clear();
+            sim.PlayFrameByFrame(new HandRecording(frames));
+            while (!sim.ReplayFinished) await Frames(1);
+            int mismatches = 0;
+            for (int i = 0; i < expected.Count && i < frames.Count; i++)
+            {
+                string want = subject == "poke-or-pinch" ? Discrete(expected[i], "clicked") : Discrete(expected[i], "active");
+                string got = subject == "poke-or-pinch" ? (outputs.Count > i ? outputs[i] : "?") : (actual.Count > i ? actual[i] : "?");
+                if (subject == "pinch-drag-stick" && axes.Count > i)
+                {
+                    float[] w = expected[i].GetProperty("axes").EnumerateArray().Select(e => e.GetSingle()).ToArray();
+                    if (Mathf.Abs(w[0] - axes[i].X) > tolerance || Mathf.Abs(w[1] - axes[i].Y) > tolerance || Mathf.Abs(w[2] - axes[i].Z) > tolerance)
+                        got += $" axes {axes[i]} vs [{string.Join(",", w)}]";
+                }
+                if (want == got) continue;
+                if (mismatches++ < 5) GD.PrintErr($"conformance {name} frame {i}: expected {want}, got {got}");
+            }
+            Check($"conformance {name}", mismatches == 0, $"{mismatches} mismatches");
+            RemoveChild(root);
+            root.QueueFree();
+            RemoveChild(log);
+            log.QueueFree();
+            run++;
+        }
+        GD.Print($"conformance through the nodes: {run} case(s) run{(run == 0 ? " (no button or stick fixtures yet)" : "")}");
+    }
+
+    private static string Discrete(JsonElement line, string key) =>
+        line.TryGetProperty(key, out JsonElement v) ? v.ValueKind switch { JsonValueKind.Null => "null", _ => v.GetRawText() } : "missing";
+
+    private static Transform3D ScenePose(JsonElement pose)
+    {
+        float[] v = pose.EnumerateArray().Select(e => e.GetSingle()).ToArray();
+        return new Transform3D(new Basis(new Quaternion(v[3], v[4], v[5], v[6])), new Vector3(v[0], v[1], v[2]) / 1000f);
+    }
+
+    /// <summary>A group at the scene's panel pose with one button per rectangle; records the clicked index per frame.</summary>
+    private static Node3D BuildPanel(JsonElement scene, List<string> outputs)
+    {
+        var group = new XrButtonGroup { Transform = ScenePose(scene.GetProperty("panel")) };
+        var recorder = new ClickRecorder(outputs);
+        int index = 0;
+        foreach (JsonElement b in scene.GetProperty("buttons").EnumerateArray())
+        {
+            float[] r = b.GetProperty("rect").EnumerateArray().Select(e => e.GetSingle() / 1000f).ToArray();
+            var button = new XrButton3D
+            {
+                Size = new Vector2(r[2] - r[0], r[3] - r[1]), Position = new Vector3((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0),
+                Enabled = !b.TryGetProperty("enabled", out JsonElement e) || e.GetBoolean(), Sounds = false,
+            };
+            int i = index++;
+            button.Pressed += () => recorder.Clicked = i;
+            group.AddChild(button);
+        }
+        group.AddChild(recorder);
+        return group;
+    }
+
+    private static readonly string[] StickKeys = { "travelM", "deadZoneM", "crossConeX", "crossConeY", "smoothingHz", "lostGraceMs" };
+
+    private static Node3D BuildStick(JsonElement scene, JsonElement config, HandSide side, List<string> actual, List<Vector3> axes)
+    {
+        var stick = new XrPinchStick { Side = side, FollowCamera = false, ShowVisuals = false };
+        if (config.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty p in config.EnumerateObject())
+            {
+                switch (p.Name)
+                {
+                    case "travelM": stick.TravelM = p.Value.GetSingle(); break;
+                    case "deadZoneM": stick.DeadZoneM = p.Value.GetSingle(); break;
+                    case "crossConeX": stick.CrossConeX = p.Value.GetSingle(); break;
+                    case "crossConeY": stick.CrossConeY = p.Value.GetSingle(); break;
+                    case "smoothingHz": stick.SmoothingHz = p.Value.GetSingle(); break;
+                    case "lostGraceMs": stick.LostGraceMs = p.Value.GetInt64(); break;
+                }
+            }
+        }
+        if (scene.ValueKind == JsonValueKind.Object && scene.TryGetProperty("frame", out JsonElement frame)) stick.Transform = new Transform3D(ScenePose(frame).Basis, Vector3.Zero);
+        var root = new Node3D();
+        root.AddChild(stick);
+        root.AddChild(new StickRecorder(stick, actual, axes));
+        return root;
+    }
+}
+
+/// <summary>Writes the clicked button index (or null) once per frame, after the buttons.</summary>
+public partial class ClickRecorder : Node
+{
+    private readonly List<string> outputs;
+
+    /// <summary>The button clicked in this frame, set by the buttons' signal.</summary>
+    public int? Clicked;
+
+    /// <summary>A recorder appending to <paramref name="outputs"/>.</summary>
+    public ClickRecorder(List<string> outputs)
+    {
+        this.outputs = outputs;
+        ProcessPriority = 100;
+    }
+
+    /// <summary>For the engine.</summary>
+    public ClickRecorder() : this(new List<string>()) { }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        outputs.Add(Clicked?.ToString() ?? "null");
+        Clicked = null;
+    }
+}
+
+/// <summary>Writes the stick's active flag and axes once per frame, after the stick.</summary>
+public partial class StickRecorder : Node
+{
+    private readonly XrPinchStick? stick;
+    private readonly List<string> actual;
+    private readonly List<Vector3> axes;
+
+    /// <summary>A recorder of <paramref name="stick"/> appending to <paramref name="actual"/> and <paramref name="axes"/>.</summary>
+    public StickRecorder(XrPinchStick stick, List<string> actual, List<Vector3> axes)
+    {
+        this.stick = stick;
+        this.actual = actual;
+        this.axes = axes;
+        ProcessPriority = 100;
+    }
+
+    /// <summary>For the engine.</summary>
+    public StickRecorder() : this(null!, new List<string>(), new List<Vector3>()) { }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        actual.Add(stick?.Active == true ? "true" : "false");
+        axes.Add(stick?.Axes ?? Vector3.Zero);
+    }
+}
