@@ -1,0 +1,5 @@
+# Godot editor cache and .NET build output
+.godot/
+bin/
+obj/
+*.user
