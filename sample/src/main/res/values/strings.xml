@@ -257,6 +257,7 @@
 
     <!-- Own controls (InteractionRegistry) -->
     <string name="own_intro">Controls the app draws itself, registered with an InteractionRegistry. A fingertip pokes the desk lamp, the hand ray hovers and pinches the hall lamp and then hovers the porch lamp (declared disabled, so nothing happens), and a spoken \"All off\" selects the toolkit button. Each control draws the merged InteractionState. Touch toggles the lamps too.</string>
+    <string name="own_voice_hint">Say or type a control: Desk, Hall, All off</string>
     <string name="own_desk">Desk</string>
     <string name="own_hall">Hall</string>
     <string name="own_porch">Porch</string>

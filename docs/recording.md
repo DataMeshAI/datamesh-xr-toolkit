@@ -89,7 +89,10 @@ replay:<file>[:loop]             play <file> through the simulated hands, once o
 replay_stop                      end the playback
 ```
 
-The sample's **Replay** tab (index 8) listens while it is shown, with files under `files/recordings` in the sample's data directory:
+The sample's **Replay** tab (index 8) reads its bundled recording from the assets with `HandRecording.read` and replays
+it with a `RecordedHandSource`. It listens to these commands while it is shown, with files under `files/recordings` in
+the sample's data directory. There, `replay:<file>` loads the file and replays it with a `RecordedHandSource` too, and
+recording takes the simulated hands:
 
 ```bash
 A=com.datamesh.xr.toolkit.sample

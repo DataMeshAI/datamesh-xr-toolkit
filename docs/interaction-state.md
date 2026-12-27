@@ -66,7 +66,9 @@ Voice: report a `VOICE` interactor in `selectedBy` while a spoken command is han
 and buttons, menus and the dock draw their heard look.
 
 The sample's **Own controls** tab shows three lamps the app draws itself and a `PressableButton`, all fed by one
-registry: a fingertip, a hand ray and a spoken command take turns, and a disabled lamp ignores the ray.
+registry: a fingertip, a hand ray and a spoken command take turns, and a disabled lamp ignores the ray. Saying or
+typing a control's name there runs it through `VoiceCommands`, and `reportHeardTo` lights its heard state in the same
+registry.
 
 ## From poke and far pointing
 

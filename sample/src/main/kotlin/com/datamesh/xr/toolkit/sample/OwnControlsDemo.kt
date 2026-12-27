@@ -3,6 +3,10 @@
 
 package com.datamesh.xr.toolkit.sample
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -19,16 +23,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.FarPointer
@@ -58,7 +70,13 @@ import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.PressableButton
 import com.datamesh.xr.toolkit.ui.xrMinTargetSize
+import com.datamesh.xr.toolkit.voice.SpeechAlternative
+import com.datamesh.xr.toolkit.voice.SpeechResult
+import com.datamesh.xr.toolkit.voice.SpeechState
+import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
+import com.datamesh.xr.toolkit.voice.VoiceCommands
 import com.datamesh.xr.toolkit.voice.heardContribution
+import com.datamesh.xr.toolkit.voice.reportHeardTo
 import kotlinx.coroutines.delay
 
 /** The demo's controls: three lamps the app draws itself and one toolkit button. */
@@ -89,6 +107,7 @@ internal class OwnControlsScript {
     private val voice = Interactor(InteractorKind.VOICE)
     private val pokeMachine = PokeStateMachine()
     private val pointer = FarPointer()
+    private var speaking = false
     private val lampButton = listOf(PokeButton(RectM(-0.03f, -0.03f, 0.03f, 0.03f)))
     private val eye = Vec3(0f, 1.6f, 0f)
     // The hall and porch lamps as far targets 1.5 m ahead, side by side.
@@ -126,13 +145,28 @@ internal class OwnControlsScript {
 
         // "All off" heard from 4.8 s; it runs when the voice selection ends at 5.4 s. heardContribution is the mapping
         // VoiceCommands.reportHeardTo applies to a real VoiceCommands.heard: the heard command's control, selected by VOICE.
-        if (t in 4_800 until 5_400) registry.report(voice, heardContribution(OwnControls.AllOff) { it })
-        else if (registry.state(OwnControls.AllOff).heard) { registry.clear(voice); allOff() }
+        if (t in 4_800 until 5_400) { registry.report(voice, heardContribution(OwnControls.AllOff) { it }); speaking = true }
+        else if (speaking) { speaking = false; registry.clear(voice); allOff() }
     }
 
     fun toggle(key: String) = registry.setToggled(key, !registry.state(key).toggled)
 
     fun allOff() = listOf(OwnControls.Desk, OwnControls.Hall).forEach { registry.setToggled(it, false) }
+
+    /**
+     * One voice command per control, labelled by [label] (the visible text): saying a lamp toggles it, "All off"
+     * turns both lamps off; the disabled porch lamp's command is disabled too. [keyOf] maps a heard label back to its key.
+     */
+    fun voiceCommands(label: (String) -> String): List<XrCommand> = listOf(
+        XrCommand(label(OwnControls.Desk), null, CommandStyle.TONAL) { toggle(OwnControls.Desk) },
+        XrCommand(label(OwnControls.Hall), null, CommandStyle.TONAL) { toggle(OwnControls.Hall) },
+        XrCommand(label(OwnControls.Porch), null, CommandStyle.TONAL, enabled = false) { toggle(OwnControls.Porch) },
+        XrCommand(label(OwnControls.AllOff), null, CommandStyle.TONAL) { allOff() },
+    )
+
+    /** The control key whose [voiceCommands] label is [heard], or null. */
+    fun keyOf(heard: String, label: (String) -> String): String? =
+        listOf(OwnControls.Desk, OwnControls.Hall, OwnControls.Porch, OwnControls.AllOff).firstOrNull { label(it) == heard }
 }
 
 /**
@@ -153,6 +187,26 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
     }
     fun state(key: String) = states[key] ?: InteractionState.IDLE
 
+    // Voice: a spoken (or typed) control name runs its command, and reportHeardTo lights that control's heard state in
+    // the registry for a moment, next to the scripted sources. No per-control plumbing: the registry merges it.
+    val context = LocalContext.current
+    val labels = mapOf(
+        OwnControls.Desk to stringResource(R.string.own_desk), OwnControls.Hall to stringResource(R.string.own_hall),
+        OwnControls.Porch to stringResource(R.string.own_porch), OwnControls.AllOff to stringResource(R.string.own_all_off),
+    )
+    val label = { key: String -> labels.getValue(key) }
+    val engine = remember { SystemSpeechEngine(context) }
+    DisposableEffect(engine) { onDispose { engine.close() } }
+    val voice = remember { VoiceCommands(engine) }
+    val voiceCommands = script.voiceCommands(label)
+    val latestCommands by rememberUpdatedState(voiceCommands)
+    val latestLabel by rememberUpdatedState(label)
+    LaunchedEffect(voice) { voice.run(commands = { latestCommands }) }
+    LaunchedEffect(voice) { voice.reportHeardTo(script.registry) { heard -> script.keyOf(heard, latestLabel) } }
+    var typed by remember { mutableStateOf("") }
+    val speech by engine.state.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) engine.start() }
+
     XrThemeProvider(XrThemes.Additive) {
         val colors = LocalXrTheme.current.colors
         Column(modifier.fillMaxSize().background(colors.backplate.copy(alpha = 1f)).verticalScroll(rememberScrollState()).padding(24.dp),
@@ -165,6 +219,21 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
             }
             PressableButton(XrCommand(stringResource(R.string.own_all_off), Icons.Rounded.Close, CommandStyle.TONAL) { script.allOff() },
                 state(OwnControls.AllOff))
+            // Voice input while the loop plays (not in the still moments the screenshots render).
+            if (atMs == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(typed, { typed = it }, label = { Text(stringResource(R.string.own_voice_hint)) }, singleLine = true,
+                    modifier = Modifier.weight(1f))
+                Button(onClick = {
+                    if (typed.isNotBlank()) voice.handle(SpeechResult(listOf(SpeechAlternative(typed)), isFinal = true), latestCommands)
+                }) { Text(stringResource(R.string.voice_run)) }
+                if (speech != SpeechState.UNAVAILABLE) Button(enabled = speech != SpeechState.LISTENING, onClick = {
+                    // Asking for the recording permission is up to the app, not the engine.
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) engine.start()
+                    else permission.launch(Manifest.permission.RECORD_AUDIO)
+                }) {
+                    Text(stringResource(R.string.voice_listen))
+                }
+            }
         }
     }
 }

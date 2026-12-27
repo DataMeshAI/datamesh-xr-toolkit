@@ -24,7 +24,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -78,6 +80,10 @@ import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.HandMenu
 import com.datamesh.xr.toolkit.ui.NearMenu
 import com.datamesh.xr.toolkit.ui.PinGrabBarDp
+import com.datamesh.xr.toolkit.ui.audio.PressSoundEffect
+import com.datamesh.xr.toolkit.ui.audio.XrAudioFeedback
+import com.datamesh.xr.toolkit.ui.audio.XrSound
+import com.datamesh.xr.toolkit.ui.audio.XrSoundPlayer
 import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 import kotlin.math.atan2
@@ -240,10 +246,11 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
         OutlinedButton(onClick = { panelPose = null; fromHead = false }) { Text(stringResource(R.string.device_recentre)) }
     }
     val hit = result.hit?.point
-    WorldPanel(device, panelPose, FarPanel.WidthDp, FarPanel.HeightDp, FarPanel.MetresPerDp, "far-target", toolkitInput = true) {
+    val visuals = result.targets.firstOrNull()?.visuals.orEmpty()
+    val farEntity = WorldPanel(device, panelPose, FarPanel.WidthDp, FarPanel.HeightDp, FarPanel.MetresPerDp, "far-target", toolkitInput = true) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             Box(Modifier.size(FarPanel.WidthDp.dp, FarPanel.HeightDp.dp)) {
-                FarPanelContent(inert(commands), result.targets.firstOrNull()?.visuals.orEmpty())
+                FarPanelContent(inert(commands), visuals)
                 // The system draws no ray for toolkit targets, so the cursor is drawn here, at the toolkit's hit point.
                 val pose = panelPose
                 if (hit != null && pose != null) {
@@ -257,6 +264,9 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
             }
         }
     }
+    // The buttons' press and release sounds come from the target panel (a SceneCore point source).
+    val sound = rememberPanelSoundPlayer(device.session, farEntity, "far-target")
+    visuals.forEachIndexed { i, v -> key(i) { PressSoundEffect(v, sound, XrAudioFeedback(hover = false)) } }
 }
 
 /** The hand menu on real hands: [HandMenuEngine] (palm up, hand constraint, poke) drawn in a panel at its pose. */
@@ -356,8 +366,13 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     val tapConfig = TapToPlaceConfig()
     // The latest frame time, for the buttons' confirm.
     var nowMs by remember { mutableStateOf(0L) }
+    // The confirm sound's player (set below, once the card panel exists): it plays from the card, where the content lands.
+    val sound = remember { arrayOfNulls<XrSoundPlayer>(1) }
 
-    fun confirm(t: Long) { anchorFailed = !tap.confirm(t) }
+    fun confirm(t: Long) {
+        anchorFailed = !tap.confirm(t)
+        if (!anchorFailed) sound[0]?.let { XrAudioFeedback().play(it, XrSound.PRESS) }
+    }
 
     // A margin round the menu keeps the pin switch's whole touch target inside the panel (docs/placement.md).
     val nearW = HandMenuLayout.width(commands.size) + 2 * NearMarginDp
@@ -448,7 +463,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     val lift = Pose3(Vec3(0f, CardHeightDp * CardMetresPerDp / 2, 0f))
     val onAnchor = space
     val card = if (onAnchor != null) lift else view.cardPose?.compose(lift)
-    WorldPanel(device, card, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true, parent = onAnchor) {
+    val cardEntity = WorldPanel(device, card, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true, parent = onAnchor) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val placed = view.phase == TapToPlace.Phase.PLACED
@@ -464,4 +479,6 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
             }
         }
     }
+    val cardSound = rememberPanelSoundPlayer(device.session, cardEntity, "placed-card")
+    SideEffect { sound[0] = cardSound }
 }

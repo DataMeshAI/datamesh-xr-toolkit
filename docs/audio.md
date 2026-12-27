@@ -24,6 +24,10 @@ at silence and peaks well below full scale. Use it to feed your own player.
 | `SpatialSoundPlayer(session, entity)` | The same sounds coming from a SceneCore `Entity` (for example the panel), as a point source through Jetpack XR spatial audio. Where the device cannot spatialise, the system plays them unspatialised |
 | Your own `XrSoundPlayer` | `play(sound, volume)` and `release()` |
 
+In the sample's Device mode, the Far pinch buttons' sounds come from the target panel and the Placement confirm sound
+from the placed card through `SpatialSoundPlayer`; it falls back to `AudioTrackSoundPlayer` until the panel exists or
+when the session has no `SpatialCapability.SPATIAL_AUDIO` (see `PanelSound.kt`).
+
 Call players on the main thread.
 
 ## Settings and hooks

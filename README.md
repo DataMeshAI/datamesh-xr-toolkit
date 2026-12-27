@@ -221,11 +221,12 @@ Tabs, with the index that `--ei tab N` takes:
 - **6 Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
 - **7 Manipulation**: simulated hands grab, move and turn a cube, drag its bounds handles from the app bar's Adjust,
   and scale it with two hands ([manipulation](docs/manipulation.md)).
-- **8 Replay**: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu; adb commands
-  record and replay your own takes ([recording](docs/recording.md)).
+- **8 Replay**: a bundled text recording (palm up, then a poke) read from the sample's assets and replayed on loop by a
+  `RecordedHandSource` through the hand menu; adb commands record and replay your own takes
+  ([recording](docs/recording.md)).
 - **9 Solvers**: constant view size, the directional arrow, surface magnetism and a dwell ring on simulated heads.
 - **10 Own controls**: controls the app draws itself, fed by an `InteractionRegistry` from a fingertip, a hand ray and
-  a spoken command.
+  a spoken command; say or type a control's name and `VoiceCommands.reportHeardTo` lights its heard state.
 - **11 Lists**: a toggle collection selected by a simulated ray, and a list flicked by a simulated drag.
 - **12 Feedback**: the hand coach, See-it-Say-it hints and the heard chip.
 
@@ -235,7 +236,9 @@ The Placement, Far pinch, Manipulation, Replay, Solvers, Own controls, Lists and
 own, so they can be recorded hands-free.
 
 On an Android XR device the sample also has a **Device** mode (the switch above the tabs): the Hand menu, Placement,
-Far pinch, Manipulation and Solvers screens then run on the device's own hands, head pose, planes and anchors. See
+Far pinch, Manipulation and Solvers screens then run on the device's own hands, head pose, planes and anchors. Far
+pinch plays its button sounds from the target panel, and Placement its confirm sound from the placed card, through
+`SpatialSoundPlayer` (plain sounds where spatial audio is not available). See
 [Testing on a device](#testing-on-a-device).
 
 ## Testing on a device

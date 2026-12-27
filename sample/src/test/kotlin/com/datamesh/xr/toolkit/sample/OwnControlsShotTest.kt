@@ -12,7 +12,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.interaction.InteractorKind
+import com.datamesh.xr.toolkit.voice.SpeechAlternative
+import com.datamesh.xr.toolkit.voice.SpeechEngine
+import com.datamesh.xr.toolkit.voice.SpeechError
+import com.datamesh.xr.toolkit.voice.SpeechResult
+import com.datamesh.xr.toolkit.voice.SpeechState
+import com.datamesh.xr.toolkit.voice.VoiceCommands
+import com.datamesh.xr.toolkit.voice.reportHeardTo
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,6 +70,30 @@ class OwnControlsShotTest {
         assertFalse("all off", r.state(OwnControls.Desk).toggled || r.state(OwnControls.Hall).toggled)
         s.advanceTo(OwnControls.LoopMs + 1_700)
         assertTrue("the loop repeats", r.state(OwnControls.Desk).toggled)
+    }
+
+    @Test fun aTypedControlNameLightsItsHeardStateThroughTheRegistry() = runBlocking {
+        val s = OwnControlsScript()
+        val label = { key: String -> key.replaceFirstChar { it.uppercase() } }
+        val voice = VoiceCommands(NoSpeech)
+        val reporting = launch(Dispatchers.Unconfined) { voice.reportHeardTo(s.registry) { s.keyOf(it, label) } }
+        voice.handle(SpeechResult(listOf(SpeechAlternative("desk")), isFinal = true), s.voiceCommands(label))
+        assertTrue(s.registry.state(OwnControls.Desk).heard)
+        assertTrue("the command ran", s.registry.state(OwnControls.Desk).toggled)
+        assertEquals(null, voice.handle(SpeechResult(listOf(SpeechAlternative("porch")), isFinal = true), s.voiceCommands(label)))
+        assertFalse("disabled", s.registry.state(OwnControls.Porch).heard)
+        reporting.cancelAndJoin()
+        assertFalse("cleared when reporting stops", s.registry.state(OwnControls.Desk).heard)
+    }
+
+    /** A speech engine that never hears anything: the test types its phrases. */
+    private object NoSpeech : SpeechEngine {
+        override val state: StateFlow<SpeechState> = MutableStateFlow(SpeechState.UNAVAILABLE)
+        override val error: SpeechError? = null
+        override val results: Flow<SpeechResult> = emptyFlow()
+        override fun start() = Unit
+        override fun stop() = Unit
+        override fun close() = Unit
     }
 
     @Test fun pokeMoment() = shoot("own-controls-poke.png", 800)

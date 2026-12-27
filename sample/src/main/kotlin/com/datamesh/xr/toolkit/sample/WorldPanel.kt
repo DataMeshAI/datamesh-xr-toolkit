@@ -52,7 +52,11 @@ import com.datamesh.xr.toolkit.math.Pose3
  *
  * [placeOnce]: [pose] is applied only the first time it is not null, and the parent is left alone after that, for
  * panels the system moves ([components], for example an anchorable `MovableComponent`).
+ *
+ * Returns the panel's entity (for example as a sound source), or null without a session or if it could not be made.
+ * It is named as the panel it places, not as a value it computes, hence the suppressed naming check.
  */
+@Suppress("ComposableNaming")
 @Composable
 internal fun WorldPanel(
     device: DeviceXr,
@@ -66,8 +70,8 @@ internal fun WorldPanel(
     placeOnce: Boolean = false,
     components: (Session) -> List<Component> = { emptyList() },
     content: @Composable () -> Unit,
-) {
-    val session = device.session ?: return
+): Entity? {
+    val session = device.session ?: return null
     val composition = rememberCompositionContext()
     val latest by rememberUpdatedState(content)
     val size by rememberUpdatedState(widthDp to heightDp)
@@ -103,6 +107,7 @@ internal fun WorldPanel(
             e.setEnabled(pose != null || (placeOnce && placed[0]))
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not updated", it) }
     }
+    return entity
 }
 
 /** [content] laid out at [widthDp] x [heightDp] and scaled to fill the space it gets. */

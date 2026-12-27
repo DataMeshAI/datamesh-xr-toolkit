@@ -99,6 +99,19 @@ class BundledRecordingTest {
         assertEquals(List(loops) { PressedButton }, clicks(frames.take(steps)))
     }
 
+    /** The Replay tab's path: the asset read as a file, replayed by a [RecordedHandSource] at 30 Hz, twice over. */
+    @Test fun replayingTheFileIsDeterministic() {
+        fun replay(): List<HandsFrame> {
+            val recording = asset.bufferedReader().use { HandRecording.read(it) }
+            var now = 1_000L
+            val source = RecordedHandSource(recording, clock = { now }, loop = true, tickMs = StepMs)
+            return List((recording.loopPeriodMs * 2 / StepMs).toInt()) { source.tick(); source.frames.value.also { now += StepMs } }
+        }
+        val first = replay()
+        assertEquals(first, replay())
+        assertEquals(List(2) { PressedButton }, clicks(first.asSequence()))
+    }
+
     private companion object {
         const val StepMs = 33L
         const val ButtonCount = 8
