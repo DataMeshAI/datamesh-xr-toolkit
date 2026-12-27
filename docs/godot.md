@@ -14,14 +14,16 @@ Two layers, both C#:
   format; since 0.2 also palm up (`PalmUpRecognizer`), the hand menu's logic (`HandMenuEngine`, `HandMenuLayout`), the
   hand ray and far pointer (`HandRay`, `FarPointer`), the solvers a hand menu and a near menu need
   (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
-  command matching (`CommandMatcher`). Time is always the caller's millisecond timestamp.
+  command matching (`CommandMatcher`); since 0.3 also input modality tracking (`InputModalityTracker`) and hand
+  arbitration (`InputArbiter`). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md) against the Kotlin results (all subjects; none skipped).
 - **Nodes** (`Nodes/`): `XrHandSource` (OpenXR hand trackers to `HandsFrame`), `XrButton3D` / `XrButtonGroup`,
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
   `XrHandSim`; since 0.2 also `XrHandMenu` (palm-up hand menu of `XrCommand`s, with per-device system-gesture
   profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
-  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands).
+  `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
+  also `XrInputModality` (the active input modality).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -78,6 +80,63 @@ or frame by frame with the recorded times (the conformance rule). `FixedStepMs` 
 runs. It also registers a `head` tracker when there is none (the palm-up gesture and the hand ray need a head pose),
 poses a palm-up hand (`HandPose.PalmUp`) and aims a hand's ray at a point (`AimAt`).
 
+## Input modality and arbitration
+
+The core has the Kotlin toolkit's `InputModality`, `ModalityConfig`, `InputModalityTracker` and `InputArbiter`, with
+the same rules and defaults (see [input modality](input-modality.md) and
+[far interaction](far-interaction.md#several-engines-on-one-hand-inputarbiter)). The only difference in shape: the
+tracker's `active` is a `StateFlow` in Kotlin and an `Active` property plus an `ActiveChanged` event in C#, which fires
+only when the value changes. The clock is the caller's, as in Kotlin: `new InputModalityTracker(config, clock)`.
+
+**`XrInputModality`** feeds a tracker from Godot's input and from the add-on's nodes. Add one to the scene and read
+`Active`, or connect `ActiveChanged` (an `int`: the `InputModality`, or -1 for none):
+
+```csharp
+var modality = new XrInputModality();
+AddChild(modality);
+modality.ActiveChanged += m => dock.Visible = m == (int)InputModality.Controller || m == (int)InputModality.Mouse;
+```
+
+| Source | Modality |
+|---|---|
+| Mouse buttons and motion | `Mouse` |
+| Screen touches and drags | `SurfaceTouch` |
+| Keys bound to `ui_*` actions, the gamepad D-pad | `Focus` |
+| Other gamepad buttons and sticks, XR controller tracker buttons | `Controller` |
+| `XrButtonGroup` and `XrHandMenu` buttons a hand is near or pressing | `HandPoke` |
+| `XrFarPointer` ray on a target | `HandRaycast` |
+| `XrVoiceCommands.Submit` | `Voice` |
+
+Events the engine emulates (mouse from touch, touch from mouse) are skipped. A headset that registers itself as a
+gamepad (`XrDevice.IsHeadsetGamepad`, XREAL) and the hand-interaction profile (hands shown as controller trackers) are
+not counted as controllers. A hand tracker whose `HandTrackingSource` is `Controller` (joints made up from a
+controller) reports `Controller` instead of a hand modality. Report anything else with `Report`; `Override` fixes the
+choice until `Override(null)`. While an `XrHandSim` drives hands from the keyboard, key events are not counted as
+focus input (its Tab and Space are also `ui_*` keys). `HoldMs` (800) and `Config` are the tracker's settings; the clock is
+`XrHandSource.Clock`, so the simulator's virtual clock applies too. Without the node the add-on's nodes report
+nothing and behave as before.
+
+**Arbiter.** `XrHandMenu`, `XrFarPointer` and `XrPinchStick` have an optional `Arbiter` property (an `InputArbiter`)
+and an exported `ArbiterPriority` (10, 0 and -10). Set the same arbiter on the nodes, and use it from your own code
+for your own engines. Once per frame, before the first of them updates, each node claims or releases its hand from the
+whole frame and its previous result (the current owners first, as the Kotlin recipe asks): the menu claims the
+selecting hand while it is over the menu (or, with `FarSelect`, while its ray is on it) and keeps it while it presses;
+the far pointer claims while its ray is on a button group (distance: the hit's) and keeps it while it presses or while
+the hand it owns pinches; a placed stick holds its hand until it ends. Each node then sees the hands another owner
+has as lost. Without an arbiter (the default) nothing changes.
+
+```csharp
+var arbiter = new InputArbiter();
+pointer.Arbiter = arbiter;
+stick.Arbiter = arbiter;
+// Your own object, grabbed by the right hand: the pointer and the stick no longer see that hand.
+if (arbiter.Claim(HandSide.Right, myObject, priority: 5, distanceM: hitM, engaged: grabbing)) { /* use the hand */ }
+```
+
+`XrHandClaims` stays as it is and is a different thing: a same-frame convention between the add-on's own nodes (a
+pressed button makes a pinch stick let go). `InputArbiter` is the app-level owner, with a priority and a distance,
+across engines (the add-on's nodes and your own).
+
 ## Tests
 
 `godot/tests/run.sh <godot binary>` builds the project, imports it and runs every `godot/tests/test_*.tscn` headless.
@@ -97,6 +156,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit; panel progress |
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
+| `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
@@ -116,6 +176,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Android XR export and hands on a device | Pending: no device run yet |
 | Meta Quest export and hands on a device | Pending |
 | Pico export and hands on a device | Pending |
+| Input modality from real controllers, gamepads and touch screens; arbiter with real hands | Pending: headless with synthetic events and simulated hands only |
 | Thresholds per device (pinch, poke depth, aim margin, stick travel) | Pending: defaults are the shared starting points |
 
 ## Devices

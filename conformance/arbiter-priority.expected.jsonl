@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"input-arbiter","config":{},"script":[{"t":0,"claim":{"side":"right","owner":"object","priority":0,"distanceM":1.5,"engaged":false}},{"t":1,"claim":{"side":"right","owner":"menu","priority":10,"distanceM":2.0,"engaged":false}},{"t":2,"claim":{"side":"right","owner":"object","priority":0,"distanceM":0.1,"engaged":false}},{"t":3,"frameFor":"object"},{"t":4,"frameFor":"menu"}],"tolerance":0.001}
+{"i":0,"t":0,"result":true,"left":null,"right":"object"}
+{"i":1,"t":1,"result":true,"left":null,"right":"menu"}
+{"i":2,"t":2,"result":false,"left":null,"right":"menu"}
+{"i":3,"t":3,"result":["left"],"left":null,"right":"menu"}
+{"i":4,"t":4,"result":["left","right"],"left":null,"right":"menu"}

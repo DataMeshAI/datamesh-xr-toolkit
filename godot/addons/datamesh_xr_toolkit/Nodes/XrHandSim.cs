@@ -209,9 +209,18 @@ public partial class XrHandSim : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        if (KeyboardEnabled && Active && !ReplayActive) Keyboard((float)delta);
+        if (KeyboardEnabled && Active && !ReplayActive)
+        {
+            keyboardFrame = Engine.GetProcessFrames();
+            Keyboard((float)delta);
+        }
         ReplayStep();
     }
+
+    private static ulong keyboardFrame = ulong.MaxValue;
+
+    /// <summary>Whether a simulator read the keyboard in this or the previous process frame (its keys are not focus input).</summary>
+    internal static bool DrivesKeyboard => keyboardFrame != ulong.MaxValue && Engine.GetProcessFrames() - keyboardFrame <= 1;
 
     private void Keyboard(float delta)
     {

@@ -96,6 +96,14 @@ public static class XrDevice
         if (Has("android xr") || Has("androidxr") || Has("android_xr")) return XrDeviceFamily.AndroidXr;
         return XrDeviceFamily.Unknown;
     }
+
+    /// <summary>
+    /// Whether a gamepad with this name (<c>Input.GetJoyName</c>) is a headset registering itself as a gamepad rather
+    /// than a real controller: XREAL devices do (case does not matter). <see cref="XrInputModality"/> ignores such
+    /// devices; skip them too when you decide whether a controller is connected.
+    /// </summary>
+    public static bool IsHeadsetGamepad(string? joypadName) =>
+        joypadName != null && joypadName.Contains("xreal", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

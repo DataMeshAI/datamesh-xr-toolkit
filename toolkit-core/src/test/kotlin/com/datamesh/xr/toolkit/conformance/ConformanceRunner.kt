@@ -46,7 +46,8 @@ import kotlin.math.abs
  */
 internal object ConformanceRunner {
     /** Subjects the Godot plugin implements too: the margin guard applies to these (every subject, since Godot 0.2). */
-    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer")
+    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer") +
+        ScriptSubjects.names
 
     /** Keys holding continuous values, per subject; every other key is discrete. */
     val continuousKeys = mapOf(
@@ -59,7 +60,7 @@ internal object ConformanceRunner {
         "palm-up" to emptySet(),
         "hand-menu" to setOf("position"),
         "far-pointer" to emptySet(),
-    )
+    ) + ScriptSubjects.names.associateWith { emptySet<String>() }
 
     /** A value a decision compared with a threshold on frame [frame]. */
     data class Margin(val frame: Int, val what: String, val value: Float, val threshold: Float) {
@@ -68,7 +69,10 @@ internal object ConformanceRunner {
 
     /** The parsed scenario line. */
     class Scenario(val raw: Map<*, *>) {
-        val recording: String = raw["recording"] as String
+        /** The recording, or null for a script case. */
+        val recording: String? = raw["recording"] as String?
+        /** The steps of a script case (`recording` null), else null. */
+        val script: List<*>? = raw["script"] as List<*>?
         val subject: String = raw["subject"] as String
         val hand: HandSide? = (raw["hand"] as String?)?.let { HandSide.valueOf(it.uppercase(Locale.ROOT)) }
         val config: Map<*, *> = raw["config"] as Map<*, *>? ?: emptyMap<Any, Any>()
@@ -87,6 +91,13 @@ internal object ConformanceRunner {
 
     /** The output of one run: one line (key to value, Kotlin types) per frame, and the margins. */
     class Run(val lines: List<Map<String, Any?>>, val margins: List<Margin>)
+
+    /** Whether this runner implements [subject]. Check it before reading the case's recording. */
+    fun implements(subject: String): Boolean = subject in continuousKeys
+
+    /** Runs a case: a script subject over its steps, any other subject over the recording [frames] returns. */
+    fun run(s: Scenario, frames: () -> List<HandsFrame>): Run =
+        if (s.subject in ScriptSubjects.names) ScriptSubjects.run(s) else run(s, frames())
 
     fun run(s: Scenario, frames: List<HandsFrame>): Run {
         val margins = mutableListOf<Margin>()
