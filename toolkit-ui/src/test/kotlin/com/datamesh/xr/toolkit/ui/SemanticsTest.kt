@@ -6,6 +6,10 @@ package com.datamesh.xr.toolkit.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.test.hasContentDescription
+import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncer
+import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncerHost
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -140,6 +144,14 @@ class SemanticsTest {
         rule.setContent { Box { NearMenu(listOf(cmd("One")), emptyList(), Modifier.testTag("menu")) } }
         rule.onNodeWithTag("menu").assertHeightIsEqualTo((HandMenuLayout.height(1) + GrabBarDp).dp)
         assertEquals(XrTargetSize.Minimum.value, PinGrabBarDp + HandMenuLayout.PaddingDp)
+    }
+
+    @Test fun announcerHostReadsTheAnnouncementPolitely() {
+        val announcer = XrAnnouncer()
+        rule.setContent { XrAnnouncerHost(announcer) }
+        rule.runOnIdle { announcer.announce("Placed on the wall") }
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        rule.onNode(polite and hasContentDescription("Placed on the wall")).assertExists()
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String, n: Int) =

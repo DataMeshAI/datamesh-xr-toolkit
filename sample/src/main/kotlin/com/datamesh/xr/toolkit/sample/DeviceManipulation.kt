@@ -47,6 +47,8 @@ import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.XrAppBar
 import com.datamesh.xr.toolkit.ui.XrAppBarLayout
+import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncerHost
+import com.datamesh.xr.toolkit.ui.feedback.rememberXrAnnouncer
 import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 
@@ -75,6 +77,8 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val hud = remember { Hud() }
+    // TalkBack: grab and release are announced; the card entity has a description (docs/accessibility.md).
+    val announcer = rememberXrAnnouncer()
 
     LaunchedEffect(device) {
         snapshotFlow { device.frame }.collect { f ->
@@ -83,6 +87,8 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             manipulator.bounds?.visible = adjusting
             val s = manipulator.update(f)
             state = s
+            if (s.started) announcer.announce(res.getString(R.string.a11y_manip_grabbed))
+            if (s.ended) announcer.announce(res.getString(R.string.a11y_manip_released))
             hudPose = hud.update(f)
             val p = s.transform.pose.position
             lines = handLines(res, f) + res.getString(R.string.ro_manip, s.phase.name.lowercase(Locale.ROOT), s.transform.scale,
@@ -92,11 +98,12 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
 
     DevicePage(device, modifier, stringResource(R.string.device_manip_intro), lines, hudPose) {
         OutlinedButton(onClick = { placed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
+        XrAnnouncerHost(announcer)
     }
     val s = state ?: return
     val scale = s.transform.scale
     val wDp = ObjWidthDp + 2 * ObjMarginDp; val hDp = ObjHeightDp + 2 * ObjMarginDp
-    WorldPanel(device, s.transform.pose.takeIf { placed }, wDp, hDp, ObjMetresPerDp * scale, "manipulated", toolkitInput = true) {
+    val card = WorldPanel(device, s.transform.pose.takeIf { placed }, wDp, hDp, ObjMetresPerDp * scale, "manipulated", toolkitInput = true) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val held = s.phase != ManipulationPhase.IDLE
@@ -119,6 +126,9 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             }
         }
     }
+    val cardDescription = stringResource(R.string.a11y_manip_card)
+    // Set once per entity and text, not every frame: SceneCore keeps an accessibility view per entity.
+    LaunchedEffect(card, cardDescription) { card?.let { runCatching { it.contentDescription = cardDescription } } }
     val barPose = AppBarPlacement.pose(s.bounds, device.frame.head?.position ?: HeadPose.DEFAULT.position)
     val count = XrAppBarLayout.count(removable = false)
     WorldPanel(device, barPose.takeIf { placed }, XrAppBarLayout.widthDp(count), XrAppBarLayout.heightDp, AppBarMpd, "app-bar", toolkitInput = false) {

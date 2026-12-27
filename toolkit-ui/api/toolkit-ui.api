@@ -822,6 +822,17 @@ public final class com/datamesh/xr/toolkit/ui/feedback/HeardChipTiming {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/ui/feedback/XrAnnouncer {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun announce (Ljava/lang/String;)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/feedback/XrAnnouncerKt {
+	public static final fun XrAnnouncerHost (Lcom/datamesh/xr/toolkit/ui/feedback/XrAnnouncer;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberXrAnnouncer (Landroidx/compose/runtime/Composer;I)Lcom/datamesh/xr/toolkit/ui/feedback/XrAnnouncer;
+}
+
 public final class com/datamesh/xr/toolkit/ui/feedback/XrHeardChipKt {
 	public static final fun XrHeardChip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/feedback/HeardChipTiming;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)V
 }
