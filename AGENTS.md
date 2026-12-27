@@ -26,6 +26,7 @@ JDK 17 or newer (CI runs 17: use no JDK API newer than 17) and the Android SDK p
 ./gradlew testDebugUnitTest lintDebug apiCheck :sample:assembleDebug publishToMavenLocal   # what CI runs
 python3 scripts/check-links.py                                               # Markdown links and anchors
 python3 scripts/check-snippets.py                                            # tutorial code equals its source
+python3 scripts/check-skill.py                                               # skill names only existing API
 ```
 
 - **Screenshots.** The sample's Robolectric tests render PNGs into `sample/build/screenshots/` (or
@@ -41,6 +42,10 @@ python3 scripts/check-snippets.py                                            # t
 - **Tutorials** in [docs/tutorials](docs/tutorials/README.md) copy their code from regions of the starter, the
   sample and the Godot project marked `tutorial:<id> begin` / `end`. When you change marked code, update the
   tutorial's block too; `check-snippets.py` fails on any difference.
+- **The skill** in [skills/datamesh-xr-toolkit](skills/datamesh-xr-toolkit/SKILL.md) may name only public API:
+  `check-skill.py` fails on a name, import or artifact it cannot find in `*/api/*.api` (or the Godot C# sources) and
+  on a toolkit version other than `VERSION_NAME`. After renaming a public symbol, update the skill too; a release
+  that changes `VERSION_NAME` updates the version stated in SKILL.md and references/project-setup.md.
 
 ## Public API
 
@@ -72,7 +77,7 @@ Read [Public API](CONTRIBUTING.md#public-api) before changing anything public.
 
 Run these before the full CI line; they take seconds to a minute:
 
-1. `python3 scripts/check-links.py` and `python3 scripts/check-snippets.py`
+1. `python3 scripts/check-links.py`, `python3 scripts/check-snippets.py` and `python3 scripts/check-skill.py`
 2. `./gradlew apiCheck` (after `apiDump` if you meant to change the API)
 3. The unit tests of the modules you touched, for example `./gradlew :toolkit-commands:testDebugUnitTest`
 4. `git diff --check` for whitespace errors, and `git log -1 --format='%an <%ae>%n%b'` for the sign-off

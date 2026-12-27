@@ -44,14 +44,21 @@ displays, and a hand simulator. Every public symbol has KDoc and each module has
 
 ## Setup
 
+The current version is 0.5.0. All `com.datamesh.xr` modules are released together: use one version for all of them
+(newer releases: [Maven Central metadata](https://repo1.maven.org/maven2/com/datamesh/xr/toolkit-core/maven-metadata.xml)).
+
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    implementation("com.datamesh.xr:toolkit-ui:<version>")      // brings commands, solvers and core
-    implementation("com.datamesh.xr:toolkit-voice:<version>")   // optional: speech to commands
-    debugImplementation("com.datamesh.xr:toolkit-sim:<version>") // simulated hands: never in release builds
+    val xrToolkit = "0.5.0"
+    implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
+    implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
+    debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
 }
 ```
+
+The plugins, repositories, compileSdk syntax, test options and known-good versions of Compose, JUnit and Robolectric
+are in [references/project-setup.md](references/project-setup.md).
 
 For a new app, start from the [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter):
 it has a theme, commands, a dock, a hand menu, voice, debug-only simulated hands with an adb receiver, and a
@@ -87,28 +94,70 @@ simulated hands and replay), each ending with a test that shows it works.
 ## The usual wiring
 
 ```kotlin
-val commands = listOf(
-    XrCommand("Confirm", Icons.Rounded.Check, CommandStyle.FILLED) { confirm() },
-    XrCommand("Back", Icons.Rounded.Close, CommandStyle.TEXT) { back() },
-)
-val engine = remember { HandMenuEngine() }
-var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
-LaunchedEffect(hands) {                       // hands: ArCoreHandSource on a device, SimulatedHandSource in debug
-    hands.start(this)
-    hands.frames.collect { f ->
-        menu = engine.update(f, commands.size, { commands[it].enabled }, metresPerDp)
-        menu.clicked?.let { commands[it].onClick() }
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.commands.CommandBar
+import com.datamesh.xr.toolkit.commands.CommandStyle
+import com.datamesh.xr.toolkit.commands.HandMenuEngine
+import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.solvers.ArPlacement
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.ui.CommandDock
+import com.datamesh.xr.toolkit.ui.HandMenu
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.plus
+
+/** The hand menu's scale: a card's metres per dp at 1 m, times the suggested hand-menu scale. */
+const val MenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale
+
+@Composable
+fun MainScreen(hands: HandSource, confirm: () -> Unit, back: () -> Unit) {
+    // hands: ArCoreHandSource on a device, SimulatedHandSource in debug builds (from src/debug)
+    val commands = listOf(
+        XrCommand("Confirm", Icons.Rounded.Check, CommandStyle.FILLED) { confirm() },
+        XrCommand("Back", Icons.Rounded.Close, CommandStyle.TEXT) { back() },
+    )
+    val latest by rememberUpdatedState(commands)
+    val engine = remember { HandMenuEngine() }
+    var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
+    LaunchedEffect(hands) {
+        // Tick on the main thread: real time on a device, Robolectric's virtual time in tests.
+        hands.start(this + Dispatchers.Main)
+        try {
+            hands.frames.collect { frame ->
+                val cmds = latest
+                menu = engine.update(frame, cmds.size, { cmds[it].enabled }, MenuMetresPerDp)
+                menu.clicked?.let { cmds.getOrNull(it)?.onClick?.invoke() }
+            }
+        } finally {
+            hands.stop()
+        }
     }
-}
-XrThemeProvider(XrThemes.Additive) {
-    CommandDock(voice.mark(commands), CommandBar.CardWidth.dp)
-    if (menu.shown) HandMenu(commands, menu.visuals)   // on a headset: in a spatial panel at menu.pose
+    XrThemeProvider(XrThemes.Additive) {
+        Row {
+            CommandDock(commands, CommandBar.CardWidth.dp)
+            if (menu.shown) HandMenu(commands, menu.visuals)   // on a headset: in a spatial panel at menu.pose
+        }
+    }
 }
 ```
 
 `PresenterPolicy.decide(...)` chooses the dock or the hand menu and falls back to the dock without hand tracking.
-Voice: `VoiceCommands(SystemSpeechEngine(context), CommandMatcher())`, then `voice.run(commands = { latest })`; the
-app asks for `RECORD_AUDIO` itself. Details and the device-side session code: [references/docs.md](references/docs.md).
+Voice: `VoiceCommands(SystemSpeechEngine(context), CommandMatcher())`, then `voice.run(commands = { latest })`, and
+`CommandDock(voice.mark(commands), ...)` to show which command was heard; the app asks for `RECORD_AUDIO` itself.
+Details and the device-side session code: [references/docs.md](references/docs.md).
 
 ## Verify every change
 

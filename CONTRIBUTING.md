@@ -67,7 +67,9 @@ add a header line, for example `// Portions adapted from MRTK3 (MixedRealityTool
 
 [AGENTS.md](AGENTS.md) condenses these rules for AI coding assistants working on the repository. App developers'
 assistants use the skill in [skills/datamesh-xr-toolkit](skills/datamesh-xr-toolkit/SKILL.md). Check links with
-`python3 scripts/check-links.py` after editing Markdown.
+`python3 scripts/check-links.py` after editing Markdown, and run `python3 scripts/check-skill.py` after renaming
+public API or changing the skill: it checks that every API name, import and module the skill mentions exists and that
+its toolkit version equals `VERSION_NAME`.
 
 ## Developer Certificate of Origin (DCO)
 
