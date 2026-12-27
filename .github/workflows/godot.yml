@@ -1,0 +1,30 @@
+name: Godot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The Godot plugin's pure C# core and the shared conformance fixtures. No Gradle and no Godot editor: a minute or so,
+  # so it runs on every change (a Kotlin change can change a fixture).
+  godot-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Core unit tests and conformance fixtures
+        run: dotnet test godot/dotnet/DataMesh.Xr.Core.Tests -c Release --logger "console;verbosity=normal"
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+          DOTNET_NOLOGO: 1
