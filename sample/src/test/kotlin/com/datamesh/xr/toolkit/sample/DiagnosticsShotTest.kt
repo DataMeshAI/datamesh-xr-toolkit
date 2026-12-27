@@ -52,7 +52,8 @@ class DiagnosticsShotTest {
         activity.setContent {
             val labels = sampleDiagnosticsLabels()
             Column(Modifier.size(720.dp, 900.dp).background(Color.Black).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                XrThemes.all.forEachIndexed { i, theme ->
+                // The four presets this shot has always shown (one thermal level each).
+                listOf(XrThemes.Additive, XrThemes.Mrtk3Style, XrThemes.HighContrast, XrThemes.Passthrough).forEachIndexed { i, theme ->
                     val d = XrDiagnostics(
                         FrameTimes(fps = 89.6f - i * 15, meanFrameMs = 11.2f + i * 2, p95FrameMs = 14.9f + i * 4, maxFrameMs = 40f, frames = 120),
                         MemoryStats(javaHeapUsedBytes = (38 + i) * mb, javaHeapMaxBytes = 512 * mb, nativeHeapBytes = 61 * mb),

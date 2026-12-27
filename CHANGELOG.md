@@ -6,6 +6,22 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-ui**
+  - Material 3 interop: `XrTheme.toColorScheme()` (any theme as a dark `ColorScheme`: accent to `primary`, `textHi` to
+    `onSurface`, `meta` to `onSurfaceVariant`, `fail` to `error`, `edge` to `outlineVariant`, the panel made opaque),
+    `XrThemes.fromColorScheme(scheme, base, name)` (the other way; panel, shapes, pass and warn from `base`; a light
+    scheme gives only its accent and a readable error) and `XrMaterialTheme(theme) { }`, which provides both
+    `LocalXrTheme` and `MaterialTheme`. `AdditiveColors.scheme` is now `XrThemes.Additive.toColorScheme()`, with the
+    same colours as before.
+  - `XrThemes.DisplayGlasses`: a preset for display glasses in a style close to Jetpack Compose Glimmer (not its
+    tokens, no dependency): opaque `#262626` surfaces on transparent black, no outline, a light blue accent, green and
+    red status colours, AA on its surfaces. `XrThemes.all` now lists five presets.
+- **Sample**: the Themes tab offers the Display-glasses preset and a "Beside Material" view (Material `Button`,
+  `OutlinedButton` and `Card` next to a `PressableButton`, themed by `XrMaterialTheme`). New shots
+  `theme-display-glasses.png`, `theme-material.png` and `dock-display-glasses.png`; the existing shots are unchanged.
+
 ### Changed
 
 - **Sample**

@@ -15,9 +15,11 @@ XrThemeProvider(XrThemes.HighContrast) { HandMenu(commands, visuals) }
 | `XrThemes.Mrtk3Style` | Optical see-through | MRTK3's slate-and-button look, kept dark so it does not fog; the pressed face sinks | Apps that want the MRTK3 look |
 | `XrThemes.HighContrast` | Any | Opaque black plates and button faces, white text, solid white 2.5 dp edge, button outlines twice as thick, bright cyan accent | Low vision, very bright surroundings, or a user setting |
 | `XrThemes.Passthrough` | Video see-through | Dark blue-grey plates at 94 %, hairline edges, every button on its own plate | Passthrough headsets, where black is black and a camera feed is behind the panels |
+| `XrThemes.DisplayGlasses` | Additive display glasses | Opaque `#262626` surfaces on transparent black, no outline, light blue accent, green and red status | Next to Jetpack Compose Glimmer components, or for its look |
 
-`XrThemes.all` lists them. The sample's Themes tab shows each preset on black, on grey and over a stand-in room;
-`ThemesShotTest` renders one image per preset (`theme-<name>.png`).
+`XrThemes.all` lists them. The sample's Themes tab shows each preset on black, on grey and over a stand-in room, and
+beside Material 3 components; `ThemesShotTest` renders one image per preset (`theme-<name>.png`) and
+`theme-material.png` (Material `Button`, `OutlinedButton` and `Card` beside a `PressableButton`, in every preset).
 
 | High contrast, on black | Passthrough, over a stand-in room |
 |---|---|
@@ -63,10 +65,11 @@ AAA 7:1.
 | Passthrough, black feed | 14.9 | 12.1 | 8.1 | 9.7 | 7.4 | 6.6 | 8.7 | 7.9 | 5.9 |
 | Additive, black | 17.6 | 14.3 | 9.6 | 11.4 | 7.1 | 8.5 | 12.8 | 9.6 | 6.2 |
 | MRTK3-style, black | 17.2 | 14.0 | 9.4 | 10.0 | 6.9 | 7.6 | 11.3 | 9.4 | 6.0 |
+| Display glasses, black | 13.9 | 11.8 | 8.1 | 8.1 | 5.4 | 8.9 | 11.8 | 11.2 | 6.7 |
 
 Text columns are on the panel; button columns are the label on its face (on the backplate; for Passthrough the
 lower of on the backplate and floating alone). High contrast is AAA over black, grey and white, as its plates and
-faces are opaque; Passthrough is AA or better over any feed. `CommandDock` / `Dock` / `DockButton` follow the theme
+faces are opaque; Passthrough is AA or better over any feed; Display glasses is AA or better over black. `CommandDock` / `Dock` / `DockButton` follow the theme
 too (backplate, button looks and shapes); under the default Additive preset they look exactly as before. Additive and MRTK3-style are meant to be seen over black; over a white wall they drop to about 4.9:1 for
 `meta`, which is why they are not offered for passthrough. Disabled controls (38 % or 50 % opacity) are exempt in
 WCAG and are not measured. On an additive display the real contrast also depends on the room's brightness, which no
@@ -108,5 +111,48 @@ Checks before shipping a theme:
   about `#6F7C8A` for anything that must be read.
 - Labels stay at 14 sp or more; the components wrap them rather than shrink.
 
-`AdditiveColors.scheme` is a Material 3 dark scheme matching the Additive preset, for Material components inside XR
-panels.
+## Material 3 and Glimmer
+
+Material components (Material XR's spatial components, a Material `Button` or `Card`) read `MaterialTheme`; the
+toolkit's read `LocalXrTheme`. `XrMaterialTheme(theme) { ... }` provides both from one `XrTheme`, so the two kinds look
+alike in the same panel. The conversions behind it:
+
+| XrTheme token | Material 3 role |
+|---|---|
+| `accent` | `primary` (also `surfaceTint`, `onPrimaryContainer`) |
+| `textHi` | `onSurface`, `onBackground` |
+| `meta` | `onSurfaceVariant` |
+| `fail` | `error`, `onErrorContainer` |
+| `edge` | `outlineVariant`, `surfaceVariant` |
+| `text` | `onSecondaryContainer` |
+| `faint` | `outline` |
+| `panel`, made opaque | `surface`, `background`, `surfaceContainer`, `surfaceContainerHigh`, `onPrimary` |
+
+- `theme.toColorScheme()` gives a dark `ColorScheme`. The presets' panels are translucent while Material surfaces are
+  opaque, so it writes the panel colour at full opacity. Roles with no token keep fixed neutral values.
+  `AdditiveColors.scheme` is `XrThemes.Additive.toColorScheme()`.
+- `XrThemes.fromColorScheme(scheme, base, name)` goes the other way, for an app that already has a Material scheme. It
+  takes the five mapped roles in the first rows above, and the proximity glow and pressed fill follow the new accent
+  (as `withAccent`). The panel, backplate, shapes and the pass and warn colours always come from `base` (Additive by
+  default): Material has no role for pass or warn, and a Material surface is not an additive panel. From a light scheme
+  it keeps `base`'s dark panel and text and takes only the accent (from `inversePrimary`, Material's primary for dark
+  surfaces) and `error` if that reaches 4.5:1 on the panel. On an additive display a light surface is a bright, opaque
+  block and dark text reads as holes.
+
+`XrThemes.DisplayGlasses` is a style close to Google's
+[Jetpack Compose Glimmer](https://developer.android.com/jetpack/androidx/releases/xr-glimmer), the design language for
+display glasses. It is not Glimmer's official tokens, and the toolkit does not depend on Glimmer (an alpha library whose
+defaults still change). Its colours follow the table in Google's public
+[Glimmer skill](https://github.com/android/skills/tree/main/xr/display-glasses-with-jetpack-compose-glimmer) (checked
+2026-12-27): primary `#9BBFFF`, positive `#7AD48F`, negative `#F57082`, surface `#262626` on a `#000000` background.
+Glimmer's own `Colors` defaults in androidx 1.0.0-alpha24 differ (primary `#79ACFE`, positive `#58FFA5`, negative
+`#FF8981`, surface `#303030`). To make Glimmer components match a toolkit theme instead, pass its colours to
+`GlimmerTheme` (parameter names as in androidx `Colors`, checked 2026-12-27):
+
+```kotlin
+val c = LocalXrTheme.current.colors
+GlimmerTheme(colors = Colors(
+    primary = c.accent, positive = c.pass, negative = c.fail,
+    background = Color.Black, surface = c.panel.copy(alpha = 1f),
+)) { /* Glimmer components */ }
+```

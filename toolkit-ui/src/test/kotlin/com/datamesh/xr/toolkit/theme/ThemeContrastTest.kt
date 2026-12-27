@@ -50,6 +50,16 @@ class ThemeContrastTest {
         check(XrThemes.HighContrast, white, "white", 7f)
     }
 
+    /** Display glasses are additive: black is transparent, so black is what is behind the surfaces. */
+    @Test fun displayGlassesIsAaOverBlack() {
+        check(XrThemes.DisplayGlasses, black, "black", 4.5f)
+        // No outline: the surface is opaque and the edge tokens are transparent.
+        val c = XrThemes.DisplayGlasses.colors
+        assertEquals(Color(0xFF262626), c.panel)
+        assertEquals(0f, c.edge.alpha)
+        assertEquals(XrThemes.DisplayGlasses, XrThemes.all.last())
+    }
+
     /** For reference only (docs/themes.md): the additive presets are meant to be seen over black. */
     @Test fun printAdditivePresets() {
         for (t in listOf(XrThemes.Additive, XrThemes.Mrtk3Style)) println("${t.name} over black: " + ratios(t, black).joinToString { (n, v) -> "$n %.1f".format(v) })

@@ -53,6 +53,13 @@ public final class com/datamesh/xr/toolkit/theme/ContrastKt {
 	public static synthetic fun contrastRatio-ysEtTa8$default (JJJILjava/lang/Object;)F
 }
 
+public final class com/datamesh/xr/toolkit/theme/MaterialInteropKt {
+	public static final fun XrMaterialTheme (Lcom/datamesh/xr/toolkit/theme/XrTheme;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun fromColorScheme (Lcom/datamesh/xr/toolkit/theme/XrThemes;Landroidx/compose/material3/ColorScheme;Lcom/datamesh/xr/toolkit/theme/XrTheme;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/theme/XrTheme;
+	public static synthetic fun fromColorScheme$default (Lcom/datamesh/xr/toolkit/theme/XrThemes;Landroidx/compose/material3/ColorScheme;Lcom/datamesh/xr/toolkit/theme/XrTheme;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/theme/XrTheme;
+	public static final fun toColorScheme (Lcom/datamesh/xr/toolkit/theme/XrTheme;)Landroidx/compose/material3/ColorScheme;
+}
+
 public final class com/datamesh/xr/toolkit/theme/XrButtonLook {
 	public static final field $stable I
 	public synthetic fun <init> (JJFJLkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -205,6 +212,7 @@ public final class com/datamesh/xr/toolkit/theme/XrThemes {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/theme/XrThemes;
 	public final fun getAdditive ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 	public final fun getAll ()Ljava/util/List;
+	public final fun getDisplayGlasses ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 	public final fun getHighContrast ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 	public final fun getMrtk3Style ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
 	public final fun getPassthrough ()Lcom/datamesh/xr/toolkit/theme/XrTheme;
