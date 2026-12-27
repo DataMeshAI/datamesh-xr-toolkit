@@ -12,6 +12,7 @@ namespace DataMesh.Xr.Nodes;
 /// locales and picks CJK glyph variants by locale. Unshaded and drawn on top by default, for labels on panels.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrLabel : Label3D
 {
     private const int BaseFontSize = 64;

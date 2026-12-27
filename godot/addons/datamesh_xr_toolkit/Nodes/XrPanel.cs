@@ -11,6 +11,7 @@ namespace DataMesh.Xr.Nodes;
 /// quad. Used as the backing of buttons and the message bar; use it directly for any spatial card.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrPanel : MeshInstance3D
 {
     /// <summary>The shader every panel uses.</summary>

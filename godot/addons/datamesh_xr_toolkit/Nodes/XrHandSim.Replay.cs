@@ -3,6 +3,7 @@
 
 #nullable enable
 using System;
+using System.Collections.Generic;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Recording;
@@ -61,9 +62,9 @@ public partial class XrHandSim
     /// <summary>
     /// Plays <paramref name="recording"/> one recorded frame per process frame and sets the clock from each frame's
     /// recorded time, so every frame is seen exactly once with its recorded spacing: the conformance replay rule,
-    /// through the real tracker path. The clock shows the recorded times when it has not run yet; otherwise they are
-    /// shifted to continue after the current time, as the clock never goes back. Replaces the clock until the end of
-    /// the recording.
+    /// through the real tracker path. The recorded times are shifted to continue after the last stamped frame
+    /// (unchanged when nothing was stamped yet), as frame times never go back. Replaces the clock until the end of the
+    /// recording.
     /// </summary>
     public void PlayFrameByFrame(HandRecording recording)
     {
@@ -71,8 +72,10 @@ public partial class XrHandSim
         ReplayFinished = false;
         stepping = recording;
         stepIndex = 0;
-        long first = recording.Frames.Count > 0 ? recording.Frames[0].TimeMs : 0;
-        stepOffset = (virtualMs == 0 ? 0 : virtualMs + 16) - first;
+        IReadOnlyList<HandsFrame> frames = recording.Frames;
+        long first = frames.Count > 0 ? frames[0].TimeMs : 0;
+        long gap = frames.Count > 1 ? Math.Max(frames[1].TimeMs - first, 1) : 1;
+        stepOffset = (XrHandSource.LastTimeMs is long last ? last + gap : 0) - first;
         savedClock ??= XrHandSource.Clock;
         XrHandSource.Clock = () => virtualMs;
     }

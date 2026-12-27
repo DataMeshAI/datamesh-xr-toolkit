@@ -14,6 +14,7 @@ namespace DataMesh.Xr.Nodes;
 /// scaled down to fit). Hidden when there is nothing to say. Place it near the controls it talks about.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrMessageBar : Node3D
 {
     private readonly List<(string Id, string Text, int Priority, long Order)> messages = new();
@@ -51,6 +52,17 @@ public partial class XrMessageBar : Node3D
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(label);
         Refresh();
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        // Follow the theme (an override, or the blend mode once the XR session starts).
+        if (back == null || label == null) return;
+        XrColors c = XrStyle.Theme.Colors;
+        back.Fill = c.Panel.ToGodot();
+        back.Border = c.Warn.ToGodot();
+        label.Modulate = c.TextHi.ToGodot();
     }
 
     /// <summary>

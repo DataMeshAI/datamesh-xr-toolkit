@@ -16,6 +16,7 @@ namespace DataMesh.Xr.Nodes;
 /// Keep the group unscaled; size buttons with <see cref="XrButton3D.Size"/>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrButtonGroup : Node3D
 {
     private readonly ButtonPanel panel = new();

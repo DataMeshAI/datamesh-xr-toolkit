@@ -18,6 +18,7 @@ namespace DataMesh.Xr.Nodes;
 /// node's XY plane, facing +Z. Put sibling buttons under one <see cref="XrButtonGroup"/>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrButton3D : Node3D
 {
     /// <summary>Emitted when the button activates: on release after a press, or when a hold completes.</summary>

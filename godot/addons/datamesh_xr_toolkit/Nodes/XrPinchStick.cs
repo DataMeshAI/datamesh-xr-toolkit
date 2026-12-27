@@ -16,6 +16,7 @@ namespace DataMesh.Xr.Nodes;
 /// (<see cref="XrHandClaims"/>). Draws a dot at the pinch point, a ring of full travel and a pole from the anchor.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrPinchStick : Node3D
 {
     /// <summary>Emitted when a stick starts (pinch placed).</summary>

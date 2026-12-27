@@ -18,11 +18,13 @@ namespace DataMesh.Xr.Nodes;
 /// wants the frame as a node property.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrHandSource : Node, IHandSource
 {
     private static readonly StringName LeftName = "/user/hand_tracker/left", RightName = "/user/hand_tracker/right", HeadName = "head";
     private static HandsFrame shared = HandsFrame.Empty;
     private static ulong sharedFrame = ulong.MaxValue;
+    private static long? lastTimeMs;
 
     /// <summary>Creates the node; it reads after <see cref="XrHandSim"/> and before the default process priority.</summary>
     public XrHandSource() => ProcessPriority = -900;
@@ -33,7 +35,13 @@ public partial class XrHandSource : Node, IHandSource
     /// </summary>
     public static Func<long> Clock { get; set; } = () => (long)Time.GetTicksMsec();
 
-    /// <summary>This process frame's hands, read on first use in the frame.</summary>
+    /// <summary>The time stamped on the last <see cref="Shared"/> frame, or null before the first one.</summary>
+    public static long? LastTimeMs => lastTimeMs;
+
+    /// <summary>
+    /// This process frame's hands, read on first use in the frame. Its time never goes back, even when
+    /// <see cref="Clock"/> is swapped (for example between a replay's clock and the wall clock).
+    /// </summary>
     public static HandsFrame Shared
     {
         get
@@ -41,7 +49,10 @@ public partial class XrHandSource : Node, IHandSource
             ulong frame = Engine.GetProcessFrames();
             if (frame != sharedFrame)
             {
-                shared = Read(Clock());
+                long t = Clock();
+                if (lastTimeMs is long last && t < last) t = last;
+                lastTimeMs = t;
+                shared = Read(t);
                 sharedFrame = frame;
             }
             return shared;

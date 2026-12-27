@@ -17,12 +17,13 @@ namespace DataMesh.Xr.Demo;
 /// </summary>
 public partial class Demo : Node3D
 {
-    private readonly List<(bool Left, Vector3 At, Pose Pose, int Frames)> script = new();
+    private readonly List<(bool Left, Vector3 At, Pose Pose, int Ms)> script = new();
     private XrHandSim sim = null!;
     private XrMessageBar bar = null!;
     private XrPinchStick stick = null!;
     private XrLabel readout = null!;
-    private int step, stepFrame;
+    private int step;
+    private long stepStartMs = -1;
 
     /// <summary>Play the scripted hands until a key is pressed.</summary>
     [Export] public bool AutoPlay { get; set; } = true;
@@ -75,14 +76,14 @@ public partial class Demo : Node3D
         Vector3 rest = new(0.22f, -0.22f, -0.4f), leftRest = new(-0.22f, -0.1f, -0.42f);
         script.AddRange(new[]
         {
-            (false, rest, Pose.Open, 40), (false, Btn(0), Pose.Open, 20), (false, Btn(0), Pose.Pinch, 10), (false, Btn(0), Pose.Open, 10),
-            (false, rest, Pose.Open, 20), (true, leftRest, Pose.Pinch, 5),
+            (false, rest, Pose.Open, 640), (false, Btn(0), Pose.Open, 320), (false, Btn(0), Pose.Pinch, 160), (false, Btn(0), Pose.Open, 160),
+            (false, rest, Pose.Open, 320), (true, leftRest, Pose.Pinch, 80),
         });
-        for (int i = 1; i <= 10; i++) script.Add((true, leftRest + new Vector3(0.006f * i, 0.003f * i, 0), Pose.Pinch, 3));
+        for (int i = 1; i <= 10; i++) script.Add((true, leftRest + new Vector3(0.006f * i, 0.003f * i, 0), Pose.Pinch, 48));
         script.AddRange(new[]
         {
-            (true, leftRest + new Vector3(0.06f, 0.03f, 0), Pose.Pinch, 40), (true, leftRest, Pose.Open, 20),
-            (false, Btn(3), Pose.Open, 15), (false, Btn(3), Pose.Pinch, 60), (false, Btn(3), Pose.Open, 10), (false, rest, Pose.Open, 30),
+            (true, leftRest + new Vector3(0.06f, 0.03f, 0), Pose.Pinch, 640), (true, leftRest, Pose.Open, 320),
+            (false, Btn(3), Pose.Open, 240), (false, Btn(3), Pose.Pinch, 960), (false, Btn(3), Pose.Open, 160), (false, rest, Pose.Open, 480),
         });
         sim.KeyboardEnabled = !AutoPlay;
     }
@@ -101,11 +102,16 @@ public partial class Demo : Node3D
     {
         readout.Content = $"stick {stick.Axes.X:+0.00;-0.00} {stick.Axes.Y:+0.00;-0.00}";
         if (!AutoPlay || script.Count == 0) return;
-        var (left, at, pose, frames) = script[step];
+        // Steps are timed in milliseconds of the hands' clock, so the script plays the same at any frame rate.
+        long now = XrHandSource.Shared.TimeMs;
+        if (stepStartMs < 0) stepStartMs = now;
+        if (now - stepStartMs >= script[step].Ms)
+        {
+            step = (step + 1) % script.Count;
+            stepStartMs = now;
+        }
+        var (left, at, pose, _) = script[step];
         sim.SetHand(left, at, pose);
-        if (++stepFrame < frames) return;
-        stepFrame = 0;
-        step = (step + 1) % script.Count;
     }
 
     private XrButton3D AddButton(Node3D parent, string text, Vector3 at, bool hold)

@@ -87,6 +87,33 @@ public partial class ReplayTest : XrTest
         }
         Check("replayed joints match the recording", samePositions);
 
+        // Frame by frame after wall-clock frames: times continue forward, the click is the same.
+        sim.FixedStepMs = 0;
+        sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);
+        await Frames(5);
+        clicks.Clear();
+        log.Frames.Clear();
+        sim.PlayFrameByFrame(back);
+        while (!sim.ReplayFinished) await Frames(1);
+        await Frames(3);
+        bool forward = true;
+        for (int i = 1; i < log.Frames.Count; i++) forward &= log.Frames[i].TimeMs >= log.Frames[i - 1].TimeMs;
+        Check("frame times never go back across clocks", forward);
+        Check("replay after wall-clock frames clicks on the same frame", clicks.Count == 1 && clicks[0] == clickFrame, string.Join(",", clicks));
+        sim.FixedStepMs = 16;
+
+        // A recording made by the Android toolkit, loaded from a file and played on the clock.
+        string kotlinFile = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "sample", "src", "main", "assets", "recordings", "hand-menu-poke.jsonl"));
+        HandRecording kotlin = XrHandSim.Load(kotlinFile);
+        Check("loads an Android toolkit recording", kotlin.Frames.Count > 10 && kotlin.Frames.Any(f => HandFrame.IsTracked(f.Left) || HandFrame.IsTracked(f.Right)), kotlin.Frames.Count);
+        log.Frames.Clear();
+        sim.Play(kotlin);
+        while (!sim.ReplayFinished) await Frames(1);
+        HandsFrame last = kotlin.Frames[^1], shown = log.Frames[^1];
+        Vec3? wantTip = HandFrame.Tip(last.Right) ?? HandFrame.Tip(last.Left), gotTip = HandFrame.Tip(shown.Right) ?? HandFrame.Tip(shown.Left);
+        Check("timed replay ends on the recording's last frame", wantTip is Vec3 wt && gotTip is Vec3 gt && wt.DistanceTo(gt) < 1e-4f, $"{wantTip} vs {gotTip}");
+        sim.StopReplay();
+
         // On the clock (16 ms steps, same as recorded).
         sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);
         await Frames(5);
@@ -164,7 +191,7 @@ public partial class ReplayTest : XrTest
             log.QueueFree();
             run++;
         }
-        GD.Print($"conformance through the nodes: {run} case(s) run{(run == 0 ? " (no button or stick fixtures yet)" : "")}");
+        GD.Print($"conformance through the nodes: {run} case(s) run{(run == 0 ? " (no button or stick fixtures in conformance/)" : "")}");
     }
 
     private static string Discrete(JsonElement line, string key) =>

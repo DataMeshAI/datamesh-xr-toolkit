@@ -20,6 +20,7 @@ namespace DataMesh.Xr.Nodes;
 /// Positions are in the XR tracking space (the <c>XROrigin3D</c>'s space), metres.
 /// </remarks>
 [GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
 public partial class XrHandSim : Node
 {
     /// <summary>What a simulated hand does.</summary>
