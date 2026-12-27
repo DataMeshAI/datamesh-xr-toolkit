@@ -65,8 +65,9 @@ myRecognizer.FinalResult += text => voice.Submit(text);   // your recognizer's e
 - Call `Submit` on the main thread (use `CallDeferred` from a recognizer's worker thread). Recognisers that return
   several alternatives: match each in order with `Matcher.Match` and submit the first that names a command.
 
-Tutorials: [G1, a row of buttons](tutorials/g1-button-row.md) and
-[G2, simulated hands and replay](tutorials/g2-simulated-hands-and-replay.md).
+Tutorials: [G1, a row of buttons](tutorials/g1-button-row.md),
+[G2, simulated hands and replay](tutorials/g2-simulated-hands-and-replay.md) and
+[G3, a hand menu](tutorials/g3-hand-menu.md).
 
 ## Simulated hands and replay
 

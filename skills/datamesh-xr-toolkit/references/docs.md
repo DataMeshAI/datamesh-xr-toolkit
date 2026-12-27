@@ -36,8 +36,10 @@ Step by step, each ending with a check a script can run ([index](https://github.
 | [K2: voice commands](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/k2-voice-commands.md) | The starter's voice test passes |
 | [K3: content on a wall](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/k3-content-on-a-wall.md) | The sample's wall placement test passes |
 | [K4: simulated hands and replay](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/k4-simulated-hands-and-replay.md) | The starter's simulation and replay tests pass |
+| [K5: a constrained grab that TalkBack hears](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/k5-constrained-grab.md) | The sample's constrained grab test passes |
 | [G1: a row of buttons (Godot)](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/g1-button-row.md) | The headless demo and button tests pass |
 | [G2: simulated hands and replay (Godot)](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/g2-simulated-hands-and-replay.md) | The headless replay test and the core tests pass |
+| [G3: a hand menu (Godot)](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/g3-hand-menu.md) | The headless hand menu and demo tests pass |
 
 ## Working code to copy from
 
