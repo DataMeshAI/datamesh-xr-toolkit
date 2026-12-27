@@ -1,0 +1,118 @@
+DataMesh XR Toolkit
+Copyright 2026 DataMesh
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+-------------------------------------------------------------------------------
+Mixed Reality Toolkit 3 (MRTK3)
+https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity
+-------------------------------------------------------------------------------
+
+The design of this toolkit is inspired by MRTK3. The following files contain
+logic or values adapted from MRTK3 and re-implemented in Kotlin (and, for the
+Godot plugin, in C#). MRTK3 is licensed under the BSD 3-Clause License
+reproduced below. "MRTK" is a trademark of Microsoft Corporation; this project
+is not affiliated with or endorsed by Microsoft or the Mixed Reality Toolkit
+organization.
+
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PalmUpRecognizer.kt
+      Palm-up detection after MRTK3 HandConstraintPalmUp (palm-normal-to-camera
+      angle, flat-hand requirement).
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PinchRecognizer.kt
+      Distance-based pinch with separate start and release thresholds.
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/HandRay.kt
+      Hand ray from the index knuckle away from a dynamic shoulder pivot, its
+      pivot constants, half-life smoothing and palm-facing visibility limits,
+      after MRTK3 HandRay.
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/PokeStateMachine.kt
+      Poke press semantics and default thresholds after MRTK3 PressableButton.
+  toolkit-core/src/main/kotlin/com/datamesh/xr/toolkit/input/Press.kt
+      Button press states (idle, near, pressed) after MRTK3 PressableButton.
+  toolkit-commands/src/main/kotlin/com/datamesh/xr/toolkit/commands/HandMenuLayout.kt
+  toolkit-commands/src/main/kotlin/com/datamesh/xr/toolkit/commands/HandMenuEngine.kt
+      Hand-menu button size and scale chosen to match MRTK3's 32 mm hand-menu
+      buttons.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/HandConstraintSolver.kt
+      Ulnar safe-zone placement after MRTK3 HandConstraint / HandConstraintPalmUp.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/FollowSolver.kt
+      Lazy follow after MRTK3's Follow solver as near menus use it (stay inside
+      an angular view cone and a distance band, move back once outside).
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/NearMenuPlacement.kt
+      Pin and follow toggle after the MRTK3 near menu's pin behaviour.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/TapToPlace.kt
+      Placing phases and surface alignment (upright on floors, flat on walls,
+      a fixed distance when nothing is hit) after MRTK3 TapToPlace.
+  toolkit-ui/src/main/kotlin/com/datamesh/xr/toolkit/ui/PressableButton.kt
+      Proximity glow and press visuals after MRTK3 PressableButton.
+  toolkit-ui/src/main/kotlin/com/datamesh/xr/toolkit/theme/Mrtk3StyleTheme.kt
+      Colours and proportions after the MRTK3 UX theme, retuned for additive
+      displays.
+  godot/addons/datamesh_xr_toolkit/Core/Input/PinchRecognizer.cs
+      Distance-based pinch with separate start and release thresholds (the
+      Kotlin PinchRecognizer re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/PokeStateMachine.cs
+      Poke press semantics and default thresholds after MRTK3 PressableButton
+      (the Kotlin PokeStateMachine re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Input/Press.cs
+      Button press states (idle, near, pressed) after MRTK3 PressableButton
+      (re-implemented in C#).
+  godot/addons/datamesh_xr_toolkit/Core/Themes/XrTheme.cs
+      The MRTK3-style preset's colours after the MRTK3 UX theme, retuned for
+      additive displays (the Kotlin preset's values in C#).
+
+Other files mention MRTK3 only to name an equivalent concept (for example
+"hand menu", "near menu", "slate", "dialog", "follow solver", "input
+simulation").
+
+BSD 3-Clause License
+
+Copyright (c) 2025, Mixed Reality Toolkit Contributors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+-------------------------------------------------------------------------------
+Material Symbols / Material Icons
+https://github.com/google/material-design-icons
+-------------------------------------------------------------------------------
+
+The sample app uses Material icons (androidx.compose.material:material-icons-core)
+under the Apache License, Version 2.0. The libraries bundle no icon assets; apps
+pass their own icons. No Microsoft fonts (Segoe UI) or Fluent icons are included.
+
+-------------------------------------------------------------------------------
+Vosk and JNA (toolkit-voice-vosk only)
+https://github.com/alphacep/vosk-api
+https://github.com/java-native-access/jna
+-------------------------------------------------------------------------------
+
+The optional toolkit-voice-vosk module depends on (but does not include) the
+Vosk Android library, com.alphacephei:vosk-android, licensed under the Apache
+License, Version 2.0, which in turn depends on JNA (net.java.dev.jna:jna, as an
+AAR), dual-licensed under the Apache License, Version 2.0 and the LGPL 2.1 or
+later; it is used here under the Apache License, Version 2.0. Apps that use the
+module ship these libraries (including their native code) and should keep their
+notices. No speech model is bundled; models are downloaded by the app and carry
+their own licences.
