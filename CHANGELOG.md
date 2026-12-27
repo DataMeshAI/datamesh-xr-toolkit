@@ -8,11 +8,17 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **toolkit-core**
+  - Interaction state (package `interaction`): `InteractorKind`, `Interactor`, and `InteractionState` (who hovers and
+    selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
+    from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
+    `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
 - **toolkit-ui**
   - Audio feedback (`ui.audio`): `XrSound` (hover, press, release, toggle on and off) synthesised at runtime by
     `XrSoundSynth` (no audio files); `XrSoundPlayer` with `AudioTrackSoundPlayer` (`rememberXrSoundPlayer()`) and
     `SpatialSoundPlayer` (a SceneCore point source); `XrAudioFeedback` settings; `soundsFor`, `toggleSound` and
-    `PressSoundEffect` mapping a control's `PressVisual` changes to sounds. toolkit-ui now depends on SceneCore
+    `PressSoundEffect` / `InteractionSoundEffect` mapping a control's `PressVisual` or `InteractionState` changes to
+    sounds. toolkit-ui now depends on SceneCore
     (implementation). See docs/audio.md.
 - **toolkit-voice**
   - Spoken confirmations: `SpokenFeedback`, `SystemTextToSpeech` (the platform `TextToSpeech`) and `NoSpokenFeedback`.
