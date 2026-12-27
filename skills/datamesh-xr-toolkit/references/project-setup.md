@@ -43,6 +43,15 @@ The files below, the catalog, a wrapper and a `local.properties` pointing at the
 environment variable) are all a project needs to build the examples in [SKILL.md](../SKILL.md) and run the tests in
 [verification.md](verification.md).
 
+## gradle.properties
+
+Gradle's default heap is too small to merge the release build's dex files (the build stops with "Java heap space"):
+
+```properties
+org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+android.useAndroidX=true
+```
+
 ## settings.gradle.kts
 
 ```kotlin

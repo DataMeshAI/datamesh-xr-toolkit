@@ -53,7 +53,7 @@ ALLOWED = {
     "Bitmap", "Canvas", "ComponentActivity", "Config", "File", "GraphicsMode", "Looper", "NATIVE", "RECORD_AUDIO",
     "Robolectric", "RobolectricTestRunner", "RunWith", "SpatialPanel", "Test", "View", "android", "assertEquals",
     "assertTrue", "clickable", "compress", "draw", "findViewById", "height", "idle", "mkdirs", "outputStream", "setup",
-    "shadowOf", "width",
+    "shadowOf", "width", "SystemClock", "idleFor", "Duration",
     # Gradle
     "ANDROID_HOME", "debugImplementation", "gradlew", "isIncludeAndroidResources", "testImplementation", "unitTests",
     # Words of the adb text grammar (documented in docs/sim.md and docs/recording.md)

@@ -115,6 +115,21 @@ class MyShotTest {
 }
 ```
 
+The hand menu shows only after the palm has been up for a moment, so a hand-menu shot raises the palm first and
+advances Robolectric's clock. Give the simulator that clock (`SystemClock.uptimeMillis()` is Robolectric's virtual
+time in a test), so the dwell elapses as the looper idles:
+
+```kotlin
+val sim = SimulatedHandSource(headPose = { HeadPose.DEFAULT }, clock = { SystemClock.uptimeMillis() })
+sim.palmUp(HandSide.LEFT)
+val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+activity.setContent { MainScreen(sim) }   // your screen with the dock and the hand menu
+shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_500))
+// then draw android.R.id.content to a Bitmap and write it, as above
+```
+
+Gradle runs unit tests in the module directory, so `build/screenshots/` is `app/build/screenshots/` in the project.
+
 The module needs `testOptions.unitTests.isIncludeAndroidResources = true` and `testImplementation` of JUnit and
 Robolectric. Anything driven by simulated hands in a composition should tick on `Dispatchers.Main`, so the shots use
 Robolectric's virtual time and come out the same on every run.
