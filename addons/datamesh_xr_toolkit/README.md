@@ -1,11 +1,12 @@
 # DataMesh XR Toolkit for Godot
 
 Hand interaction for Godot 4.8 .NET apps on OpenXR headsets with hand tracking: poke-or-pinch buttons, hold to
-confirm, a pinch-drag virtual stick, see-through themes, spatial text helpers, synthesised cues, simulated hands and
-recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
+confirm, a pinch-drag virtual stick, a palm-up hand menu, a far ray, follow / near-menu / hand-held placement,
+voice commands from your recogniser's transcripts, see-through themes, spatial text helpers, synthesised cues,
+simulated hands and recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
 names, same thresholds, checked against shared conformance recordings).
 
-Version 0.1.0. Licence: Apache-2.0.
+Version 0.2.0. Licence: Apache-2.0.
 
 ## Requirements
 
@@ -25,7 +26,7 @@ The folder has two parts:
 
 | Folder | Content |
 |---|---|
-| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, interaction state, commands, theme presets. Namespaces `DataMesh.Xr.*` |
+| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets. Namespaces `DataMesh.Xr.*` |
 | `Nodes/` | The Godot nodes and helpers below. Namespace `DataMesh.Xr.Nodes` |
 
 Inside `DataMesh.Xr.*` namespaces, `Input` means the core's `DataMesh.Xr.Input`: write `Godot.Input` for Godot's.
@@ -95,6 +96,121 @@ z toward the user). A short tracking loss (`LostGraceMs`, 300) keeps the stick; 
 All other settings: `Config` (`PinchDragStickConfig`). Signals `Started`, `Ended`. A hand that holds a button down is
 claimed for that frame (`XrHandClaims`), and its stick lets go.
 
+### XrHandMenu
+
+```csharp
+var menu = new XrHandMenu
+{
+    Commands = new[]
+    {
+        new XrCommand("home", "Home", () => GoHome()),
+        new XrCommand("next", "Next", () => NextPage(), new[] { "next", "forward" }),
+    },
+};
+AddChild(menu);
+```
+
+Hold one hand open with the palm toward your eyes: after `DwellMs` the commands appear as buttons on a panel beside
+that palm (on the side toward the body's centre, facing you), and the other hand's index finger pokes them; the
+click fires as the finger pulls back and runs the command. The layout is the Kotlin toolkit's: two columns up to four
+commands, three after that, eight at most (further commands are not shown). The menu hides after the palm has been
+down for the grace time. Place the node anywhere: it moves itself to the hand. A pinch at its buttons does nothing,
+button groups and far pointers leave them alone, and a shown menu stops far rays.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `Commands` | empty | The `XrCommand`s shown (assigning rebuilds the buttons) |
+| `MetresPerDp` | 0.4 x 0.868 mm | Scale: buttons of about 33 mm |
+| `AutoProfile`, `Profile` | true, from the device | System-gesture mitigations (below) |
+| `PalmUp`, `Poke`, `Constraint` | core defaults | `PalmUpConfig` (its `DwellMs` comes from `Profile`), `PokeConfig`, `HandConstraintConfig` |
+| `FarSelect` | false | Also select with the other hand's ray and pinch (poke wins near the menu) |
+
+Signals `Shown`, `Hidden`, `CommandClicked(id)`; state `IsShown`, `Side`, `State`, `Buttons`.
+
+**System gestures.** Android XR, Meta Quest and Pico each have a system gesture that starts like the menu's: an open
+palm toward the eye, then a pinch, opens the system UI. `XrHandMenuProfile` holds the mitigations: `OnlySide` (raise
+the menu with one hand only), `PinchSuppressM` (a pinching palm does not raise it, and a shown menu hides when its
+own hand pinches) and `DwellMs` (a longer hold before it shows). `XrDevice.Family` tells the headset family from the
+OpenXR runtime and system names and the device model (check `XrDevice.Describe()` on your device, or set
+`XrDevice.Override`), and `XrHandMenuProfile.For(family)` picks a starting point:
+
+| Family | Profile | Values |
+|---|---|---|
+| Android XR, Meta Quest, Pico | `SystemGesture` | Left hand only, 35 mm pinch suppression, 500 ms dwell |
+| Unknown (editor, desktop, tests) | `Default` | Both hands, no suppression, 300 ms dwell (the shared defaults) |
+
+These are starting points, not measured values: try the menu on each device you ship on, and tune them (or fall back
+to fixed buttons or voice where the conflict cannot be avoided).
+
+### XrFarPointer
+
+```csharp
+AddChild(new XrFarPointer { Side = HandSide.Right });
+```
+
+A hand ray (from the index knuckle, pointing away from an estimated shoulder pivot; hidden while the palm faces you
+or up) that selects the buttons of every `XrButtonGroup` from a distance: the ray hovers a button, a pinch that
+starts on it presses it, and releasing the pinch on it clicks it once. A pinch already held when the ray arrives does
+nothing, and moving off the button cancels the press. The nearest hit wins; a group's `Bounds` (its panel's face), an
+`XrPanel` with `BlocksFarRay` and a shown hand menu stop the ray, so targets behind them are not reached. Near input
+wins: while the fingertip or pinch point is over a panel and within `NearWinsWithinM` (0.07 m) of its face, the ray
+is off and poke or pinch-at-button acts instead, so a pinch made at a button clicks once. A far press claims the hand,
+so it never also starts a stick.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `Side` | Right | The pointing hand (use one node per hand) |
+| `Config` | core defaults | `FarPointerConfig`: maximum distance, debounce, hand-ray pivot, pinch thresholds |
+| `NearWinsWithinM` | 0.07 | Near input wins within this distance of a face |
+| `ShowRay`, `RayLengthM` | true, 0.6 | Draw the ray (to the hit, or this long) and the cursor |
+
+State `Result` (`FarPointerResult`), `NearActive`, `HitGroup`. Lone buttons (without a group) are not far targets.
+
+### XrFollow, XrNearMenu, XrHandConstraint, XrSolverChain
+
+Placement nodes: put content under them; each moves itself in world space every frame (their parent's transform is
+not used) and waits for a head pose.
+
+- `XrFollow`: a lazy head follow (`FollowSolver`, as MRTK3's Follow for near menus): stays put inside a view cone and
+  a distance band, then glides back to its rest spot (0.45 m ahead, 15 degrees below the gaze), facing you. `Config`
+  (`FollowConfig`), `Snap()`, `CatchingUp`.
+- `XrNearMenu`: `NearMenuPlacement`: follows like `XrFollow` until `Pinned`; `TogglePin()`, `MoveTo(pose)` (pins).
+- `XrHandConstraint`: beside one hand (`Side`) on its ulnar side, facing the eye without rolling with the wrist,
+  smoothed (`SmoothingHalfLifeMs`); `SizeM` keeps it clear of the hand. With `OnlyWhenPalmUp` (default) it shows only
+  while that palm is up, otherwise whenever the hand is tracked; hidden when the hand is gone. For a menu of
+  commands, use `XrHandMenu`.
+- `XrSolverChain`: runs a `SolverChain` of pose steps on the head pose, smoothed once at the end:
+
+```csharp
+var card = new XrSolverChain { Chain = new SolverChain(new[] { PoseSteps.FollowTarget(), PoseSteps.FixedDistance(0.6f), PoseSteps.FaceUser() }) };
+```
+
+### XrVoiceCommands
+
+Godot has no speech recognition of its own, and the add-on does not include one. `XrVoiceCommands` does everything
+after the recogniser: it matches each transcript against its `Commands`' phrases with `CommandMatcher` (exact, then
+the longest phrase contained in the text; only enabled commands), runs the match, and shows what was heard on an
+`XrMessageBar`.
+
+```csharp
+var voice = new XrVoiceCommands { Commands = commands, MessageBar = bar, HeardText = c => $"Heard: {c.Label}" };
+AddChild(voice);
+// From your recogniser (a platform plugin, an on-device model or a cloud service), for each final result:
+voice.Submit(transcript);
+```
+
+| Member | Default | Meaning |
+|---|---|---|
+| `Commands` | empty | The commands a transcript can run (read at each `Submit`) |
+| `Matcher` | `new CommandMatcher()` | Aliases and the locale for lower-casing |
+| `Submit(transcript)` | | Runs the match and returns it, or null |
+| `MessageBar`, `MessagePriority`, `HeardMs` | null, 1, 1500 | Where and how long the heard feedback shows |
+| `HeardText`, `UnmatchedText` | label, nothing | Your text for the bar (the add-on has no user-visible strings) |
+| `TextInput`, `TextBox` | false | A text box at the bottom of the window that submits typed transcripts, for the desktop and the editor |
+
+Signals `Heard(commandId, transcript)` and `Unmatched(transcript)`; `HeardLabel` and `HeardId` until `HeardMs` has
+passed. While the text box has the focus, `XrHandSim` ignores the keyboard.
+
 ### Themes: XrStyle
 
 `XrStyle.Theme` is the core's `XrThemes.Additive` on additive (optical see-through) displays and
@@ -129,8 +245,11 @@ a guard page past the buffer and crash.
 
 Registers two `XRHandTracker`s with `XRServer.AddTracker`, so your code reads them exactly like real hands (it leaves
 real trackers alone unless `ReplaceExisting`). From code: `SetHand(isLeft, position, HandPose.Open | Pinch | Point)`,
-`SetTracked(isLeft, tracked)`. Keyboard (`KeyboardEnabled`): `Tab` switches hands, `W`/`S` forward/back, `A`/`D`
-left/right, `Q`/`E` down/up (`Shift` fine), hold `Space` to pinch, `F` points the index, `T` toggles tracking.
+`SetTracked(isLeft, tracked)`, `HandPose.PalmUp` (palm toward the head, for the hand menu), and
+`AimAt(isLeft, point, pinch)` (poses the hand so its ray passes through a point). Without a real head it also
+registers a `head` tracker (`HeadTransform`). Keyboard (`KeyboardEnabled`): `Tab` switches hands, `W`/`S`
+forward/back, `A`/`D` left/right, `Q`/`E` down/up (`Shift` fine), hold `Space` to pinch, `F` points the index, `P`
+turns the palm up, `T` toggles tracking; ignored while a text field has the focus.
 `FixedStepMs` replaces the wall clock by a virtual one for repeatable runs. Replay: `Play(XrHandSim.Load(path),
 loop)` on the clock, or `PlayFrameByFrame(recording)` (each frame once, at its recorded spacing). Recordings use the
 toolkit's JSON Lines format (docs/recording.md), the same files as the Android toolkit and `conformance/`.
@@ -138,4 +257,5 @@ toolkit's JSON Lines format (docs/recording.md), the same files as the Android t
 ## Demo and tests
 
 The repository's `godot/` folder is a project with a self-playing demo (`demo/demo.tscn`, the main scene; press any
-key to drive the hands yourself) and headless tests: `godot/tests/run.sh <godot binary>`.
+key to drive the hands yourself) and headless tests: `godot/tests/run.sh <godot binary>`. The demo also shows the
+hand menu, the far ray on a far panel and a voice text box (type `next`, `back`, `home` or `help` and press Enter).

@@ -15,7 +15,8 @@ namespace DataMesh.Xr.Nodes;
 /// pulling back) or by pinching at it (the pinch must start at the button or within the aim grace after it was aimed
 /// at; the click fires when the pinch ends). With <see cref="Hold"/>, it must be held down for <see cref="HoldMs"/>
 /// and fires once, while a progress fill sweeps across the face; a shorter press does nothing. Its face lies in the
-/// node's XY plane, facing +Z. Put sibling buttons under one <see cref="XrButtonGroup"/>.
+/// node's XY plane, facing +Z. Put sibling buttons under one <see cref="XrButtonGroup"/> (also needed for an
+/// <see cref="XrFarPointer"/> to reach them). Buttons inside an <see cref="XrHandMenu"/> are driven by the menu.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
@@ -99,9 +100,14 @@ public partial class XrButton3D : Node3D
     public override void _EnterTree()
     {
         group = null;
+        bool driven = false;
         for (Node? n = GetParent(); n != null; n = n.GetParent())
+        {
             if (n is XrButtonGroup g) { group = g; break; }
-        own = group == null ? new ButtonPanel { Buttons = { this } } : null;
+            // A hand menu drives its own buttons (poke from its engine), so they must not also drive themselves.
+            if (n is XrHandMenu) { driven = true; break; }
+        }
+        own = group == null && !driven ? new ButtonPanel { Buttons = { this } } : null;
         // A lone button updates with groups, before sticks, so it can claim the hand.
         ProcessPriority = -10;
     }

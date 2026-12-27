@@ -132,12 +132,13 @@ public partial class XrHandSim
         ReplayFinished = player.Finished;
     }
 
-    /// <summary>Writes a recorded frame (world space) into the trackers (tracking space).</summary>
+    /// <summary>Writes a recorded frame (world space) into the trackers (tracking space), with its head pose if it has one.</summary>
     private void Show(HandsFrame f)
     {
         Transform3D toTracking = (XRServer.WorldOrigin * XRServer.GetReferenceFrame()).AffineInverse();
         ShowHand(left, f.Left, toTracking);
         ShowHand(right, f.Right, toTracking);
+        if (head != null && f.Head is Pose3 h) HeadTransform = toTracking * h.ToGodot();
     }
 
     private static void ShowHand(SimHand h, HandFrame? hand, Transform3D toTracking)
