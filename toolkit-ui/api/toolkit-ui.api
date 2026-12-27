@@ -287,9 +287,29 @@ public final class com/datamesh/xr/toolkit/ui/PressableButtonKt {
 	public static final fun PressableButton--jt2gSs (Lcom/datamesh/xr/toolkit/commands/XrCommand;Lcom/datamesh/xr/toolkit/input/PressVisual;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrAppBarKt {
+	public static final fun XrAppBar (ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/util/List;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrAppBarLayout {
+	public static final field $stable I
+	public static final field ButtonDp F
+	public static final field GapDp F
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/ui/XrAppBarLayout;
+	public static final field PadDp F
+	public final fun count (Z)I
+	public final fun getHeightDp ()F
+	public final fun rects (I)Ljava/util/List;
+	public final fun widthDp (I)F
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrDialogKt {
 	public static final field DialogWidthDp F
 	public static final fun XrDialog (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrDirectionalArrowKt {
+	public static final fun XrDirectionalArrow-hGBTI10 (Lcom/datamesh/xr/toolkit/solvers/IndicatorState;Landroidx/compose/ui/Modifier;Ljava/lang/String;FILandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrListKt {

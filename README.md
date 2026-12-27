@@ -104,13 +104,13 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames | core |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles), constant view size, directional indicator, surface magnetism | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands` | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
-| [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, debug overlay (**debug builds only**) | core |
+| [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
 
 ## Quick start: a hand menu
 
@@ -155,6 +155,7 @@ back to the dock when hand tracking is unavailable. The [sample app](sample/) sh
 | `XrSlate`, `XrTooltip`, `XrPageDots` | Card surface, labelled callout, page indicator |
 | `CommandDock`, `Dock`, `DockButton` | Fixed command bar under a card: equal-width slots, labels wrap but never shrink |
 | `XrToggleButton`, `XrCheckbox`, `XrSwitch`, `XrSlider`, `XrList`, `XrProgress` | Common controls for poke, far pointer, touch, voice and TalkBack ([controls](docs/controls.md)) |
+| `XrAppBar` | An object's app bar under its bounds: Adjust / Done shows the bounds handles, optional Remove ([manipulation](docs/manipulation.md)) |
 | `XrTheme`, `XrThemes.Additive`, `XrThemes.Mrtk3Style` | Theme tokens (colours, shapes, button metrics) and the Additive and MRTK3-style presets |
 | `XrHandCoach` | An animated hand looping a gesture (palm up, pinch, poke) with your hint, shown on first use or after idle by `HandCoachPolicy` ([hand coach](docs/hand-coach.md)) |
 | `XrSayIt`, `XrHeardChip` | See-it-Say-it: the voice phrase above a hovered control; a chip confirming a heard command ([voice feedback](docs/voice-feedback.md)) |
@@ -198,6 +199,8 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 - **Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
 - **Controls**: toggle, checkbox, switch, slider, list and progress in each preset, operable by touch and by typed
   voice phrases.
+- **Replay**: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu; adb commands
+  record and replay your own takes ([recording](docs/recording.md)).
 
 The Placement and Far pinch screens play a loop on their own, so they can be recorded hands-free.
 
@@ -229,6 +232,7 @@ What each screen shows in Device mode:
 | Far pinch | Point at the three-button panel about 1.5 m ahead (**Recentre** puts it in front of you again), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
 | Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
 | Placement | Pin and unpin the near menu and walk away from it; **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors` |
+| Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `ArCoreWorldAnchors` |
 
 Every Device screen lists its live values on the main panel and on a small panel that follows your head: which hands
 are tracked, the palm-to-eye angle and the open-hand distance, the poke depth, the pinch distance, the ray, the hit,

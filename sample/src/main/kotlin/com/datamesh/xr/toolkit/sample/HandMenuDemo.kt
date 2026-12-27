@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.sample
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -152,16 +153,18 @@ private class Camera(val widthPx: Float, val heightPx: Float) {
     }
 }
 
+/** The hands and the hand menu seen from [HeadPose.DEFAULT]; also used by [ReplayDemo]. */
 @Composable
-private fun Viewport(
+internal fun Viewport(
     frame: HandsFrame,
     menu: HandMenuEngine.HandMenuState,
     count: Int,
     modifier: Modifier,
+    @StringRes captionRes: Int = R.string.hand_caption,
     menuContent: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current.density
-    val caption = stringResource(R.string.hand_caption)
+    val caption = stringResource(captionRes)
     BoxWithConstraints(modifier.background(Color.Black)) {
         val camera = Camera(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         Canvas(Modifier.fillMaxSize()) {

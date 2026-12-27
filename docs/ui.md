@@ -44,6 +44,8 @@ components.
 | `XrProgress(progress, label)` | Determinate or (null) indeterminate progress; `label` (required) names it for TalkBack |
 | `toggleCommands`, `sliderCommands`, `listItemCommands`, `listScrollCommands` | The controls' voice commands as `XrCommand`s, from phrases you pass |
 | `XrPokeTargets`, `Modifier.xrPokeTarget(targets, key)` | Records controls' bounds so `PokeStateMachine` can poke any panel |
+| `XrAppBar(adjusting, onAdjustingChange, adjustLabel, doneLabel, removeLabel, onRemove)` / `XrAppBarLayout` | An object's app bar: Adjust (Done while adjusting) shows its bounds handles, optional Remove; see [manipulation](manipulation.md) |
+| `XrDirectionalArrow(state, contentDescription)` | An edge-of-view arrow drawn from a `DirectionalIndicator` result; an overlay over the head-locked view that fades in while the target is out of view. Decorative unless you pass a description; see [solvers](solvers.md#directional-indicator) |
 | `XrHandCoach`, `HandCoachPolicy` | An animated hand showing a gesture to new users, and when to show it; see [hand coach](hand-coach.md) |
 | `XrSayIt`, `XrSayItHint`, `XrHeardChip` | The voice phrase above a hovered control, and a chip confirming a heard command; see [voice feedback](voice-feedback.md) |
 
