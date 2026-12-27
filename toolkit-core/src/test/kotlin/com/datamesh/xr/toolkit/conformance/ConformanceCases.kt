@@ -255,7 +255,7 @@ internal object ConformanceCases {
         list += RecordingSpec("near-pinch-late", 1100, listOf(ScriptedHand(R, off, rotation = aimRot,
             gap = Track.gaps(500L to 0.045f, 600L to 0.006f, 800L to 0.006f, 900L to 0.045f))))
 
-        // Kotlin only. Palm up: the left palm turns to the eye, then away.
+        // Palm up: the left palm turns to the eye, then away.
         val head = Pose3(Vec3(0f, 1.6f, 0f))
         val up = palmRotation(L, facing = true); val away = palmRotation(L, facing = false)
         list += RecordingSpec("palm-up", 1800, listOf(ScriptedHand(L, Track.moves(0L to head.position + palmAt(L)), shape = HandShape.OPEN,
@@ -385,18 +385,17 @@ internal object ConformanceCases {
         CaseSpec("grace-lost-500", "stick-lost-500.jsonl", "tracking-grace", "right", about = "TrackingGrace over the 500 ms loss: false after graceMs, true again when back") {
             require(it.col("tracked").contains(false))
         },
-        // Kotlin only.
-        CaseSpec("palm-up", "palm-up.jsonl", "palm-up", null, about = "Kotlin only. Left palm to the eye: shown after dwellMs; turned away: hidden after graceMs") {
+        CaseSpec("palm-up", "palm-up.jsonl", "palm-up", null, about = "Left palm to the eye: shown after dwellMs; turned away: hidden after graceMs") {
             require(it.col("shown").contains(true) && it.last()["shown"] == false)
         },
         CaseSpec("hand-menu", "../sample/src/main/assets/recordings/hand-menu-poke.jsonl", "hand-menu", null,
             scene = """{"buttonCount":8,"metresPerDp":${num(ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale, 7)}}""",
-            about = "Kotlin only. The sample's bundled recording: palm up, then a poke clicks the second button") {
+            about = "The sample's bundled recording: palm up, then a poke clicks the second button") {
             require(it.mapNotNull { o -> o["clicked"] } == listOf(1.0))
         },
         CaseSpec("far-pointer", "far-pointer.jsonl", "far-pointer", "right",
             scene = scene(farPanelMm, buttonsMm),
-            about = "Kotlin only. A hand ray on the middle button of a far panel; pinch and release click it") {
+            about = "A hand ray on the middle button of a far panel; pinch and release click it") {
             require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
         },
     )

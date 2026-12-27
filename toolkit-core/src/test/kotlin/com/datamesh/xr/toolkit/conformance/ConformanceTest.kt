@@ -109,6 +109,20 @@ class ConformanceTest {
         assertTrue("the guard must refuse a gap 0.05 mm from pinchM", error is AssertionError && "right gap vs start" in error.message!!)
     }
 
+    @Test fun marginGuardMeasuresPalmUpHandMenuAndFarPointer() {
+        val expected = mapOf(
+            "palm-up" to listOf("fingers open", "palm angle vs facing", "palm angle vs hide"),
+            "hand-menu" to listOf("fingers open", "palm angle vs facing", "poke tip on button", "poke z vs start"),
+            "far-pointer" to listOf("pinch gap vs start", "palm toward head", "palm up", "ray origin in front", "hit distance vs max", "ray on button"),
+        )
+        for ((name, labels) in expected) {
+            val case = ConformanceCases.cases.single { it.name == name }
+            val s = ConformanceRunner.Scenario.parse(case.scenarioLine())
+            val run = ConformanceRunner.run(s, HandRecording.parse(File(dir, case.recording).readText()).frames)
+            for (label in labels) assertTrue("$name: no margin \"$label\"", run.margins.any { label in it.what })
+        }
+    }
+
     private fun guardMargins(case: String, run: ConformanceRunner.Run) {
         val close = run.margins.filter { it.gap < 1e-4f }
         if (close.isNotEmpty()) {

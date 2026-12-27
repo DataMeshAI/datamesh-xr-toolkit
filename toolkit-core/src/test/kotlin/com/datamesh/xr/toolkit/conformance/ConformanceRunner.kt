@@ -4,17 +4,20 @@
 package com.datamesh.xr.toolkit.conformance
 
 import com.datamesh.xr.toolkit.commands.HandMenuEngine
+import com.datamesh.xr.toolkit.commands.HandMenuLayout
 import com.datamesh.xr.toolkit.input.AdaptivePinchRelease
 import com.datamesh.xr.toolkit.input.FarPointer
 import com.datamesh.xr.toolkit.input.FarPointerConfig
 import com.datamesh.xr.toolkit.input.FarTarget
 import com.datamesh.xr.toolkit.input.HandFrame
+import com.datamesh.xr.toolkit.input.HandRayConfig
 import com.datamesh.xr.toolkit.input.HandJoint
 import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.NearPinchConfig
 import com.datamesh.xr.toolkit.input.PalmUpConfig
 import com.datamesh.xr.toolkit.input.PalmUpRecognizer
+import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PinchConfig
 import com.datamesh.xr.toolkit.input.PinchDragStick
 import com.datamesh.xr.toolkit.input.PinchDragStickConfig
@@ -31,6 +34,7 @@ import com.datamesh.xr.toolkit.interaction.HoldConfig
 import com.datamesh.xr.toolkit.interaction.HoldToConfirm
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
 import java.util.Locale
 import kotlin.math.abs
@@ -41,8 +45,8 @@ import kotlin.math.abs
  * discrete decision compared with a threshold on each frame (shared subjects only).
  */
 internal object ConformanceRunner {
-    /** Subjects the Godot plugin implements too: the margin guard applies to these. */
-    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch")
+    /** Subjects the Godot plugin implements too: the margin guard applies to these (every subject, since Godot 0.2). */
+    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer")
 
     /** Keys holding continuous values, per subject; every other key is discrete. */
     val continuousKeys = mapOf(
@@ -93,9 +97,9 @@ internal object ConformanceRunner {
             "tracking-grace" -> grace(s)
             "hold" -> hold(s, margins)
             "poke-or-pinch" -> pokeOrPinch(s, margins)
-            "palm-up" -> palmUp(s)
-            "hand-menu" -> handMenu(s)
-            "far-pointer" -> farPointer(s)
+            "palm-up" -> palmUp(s, margins)
+            "hand-menu" -> handMenu(s, margins)
+            "far-pointer" -> farPointer(s, margins)
             else -> throw IllegalArgumentException("unknown subject ${s.subject}")
         }
         val lines = frames.mapIndexed { i, f -> linkedMapOf<String, Any?>("i" to i, "t" to f.timeMs) + step(i, f) }
@@ -184,23 +188,36 @@ internal object ConformanceRunner {
         }
     }
 
-    private fun palmUp(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+    private fun palmUp(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         val d = PalmUpConfig()
         s.config.only("facingAngleDeg", "hideAngleDeg", "openDistanceM", "dwellMs", "graceMs")
-        val r = PalmUpRecognizer(PalmUpConfig(
+        val config = PalmUpConfig(
             s.config.float("facingAngleDeg", d.facingAngleDeg), s.config.float("hideAngleDeg", d.hideAngleDeg),
             s.config.float("openDistanceM", d.openDistanceM), s.config.long("dwellMs", d.dwellMs), s.config.long("graceMs", d.graceMs),
-        ))
-        return { _, f -> r.update(f).let { linkedMapOf("shown" to it.shown, "side" to it.side?.name?.lowercase(Locale.ROOT)) } }
+        )
+        val r = PalmUpRecognizer(config)
+        return { i, f ->
+            palmMargins(i, f, config, margins)
+            r.update(f).let { linkedMapOf("shown" to it.shown, "side" to it.side?.name?.lowercase(Locale.ROOT)) }
+        }
     }
 
-    private fun handMenu(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+    private fun handMenu(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         s.config.only()
         val count = (s.scene["buttonCount"] as Double).toInt()
         val metresPerDp = (s.scene["metresPerDp"] as Double).toFloat()
         val engine = HandMenuEngine()
-        return { _, f ->
+        val n = count.coerceAtMost(HandMenuLayout.MaxButtons)
+        val buttons = PanelMapping(HandMenuLayout.width(n), HandMenuLayout.height(n), metresPerDp).buttons(HandMenuLayout.buttons(n))
+        return { i, f ->
+            palmMargins(i, f, PalmUpConfig(), margins)
             val m = engine.update(f, count, { true }, metresPerDp)
+            val pose = m.pose
+            if (m.shown && pose != null) {
+                // The other hand's fingertip in the (smoothed) menu's frame, as the engine's poke sees it.
+                val other = if (m.side == HandSide.LEFT) f.right else f.left
+                other?.takeIf { it.tracked }?.get(HandJoint.INDEX_TIP)?.let { pokeMargins(i, pose.inverseTransformPoint(it.position), buttons, PokeConfig(), margins) }
+            }
             linkedMapOf(
                 "shown" to m.shown, "side" to m.side?.name?.lowercase(Locale.ROOT), "clicked" to m.clicked,
                 "phase" to m.visuals.map { it.phase.name }, "position" to m.pose?.position?.list(),
@@ -208,12 +225,19 @@ internal object ConformanceRunner {
         }
     }
 
-    private fun farPointer(s: Scenario): (Int, HandsFrame) -> Map<String, Any?> {
+    private fun farPointer(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         s.config.only()
         val panel = pose(s.scene["panel"]); val buttons = buttons(s.scene["buttons"])
-        val pointer = FarPointer(FarPointerConfig())
-        return { _, f ->
-            val r = pointer.update(f.hand(s.hand!!), f.head, listOf(FarTarget(panel, buttons)), f.timeMs)
+        val config = FarPointerConfig()
+        val pointer = FarPointer(config)
+        val shadow = GuardedPinch(config.pinch, null, "pinch")
+        return { i, f ->
+            val hand = f.hand(s.hand!!)
+            shadow.update(i, hand, margins)
+            val head = f.head
+            if (hand != null && hand.tracked && head != null) rayMargins(i, hand, head, config.ray, margins)
+            val r = pointer.update(hand, f.head, listOf(FarTarget(panel, buttons)), f.timeMs)
+            r.ray?.let { hitMargins(i, it, panel, buttons, config.maxDistanceM, margins) }
             linkedMapOf(
                 "pinching" to r.pinching, "clicked" to r.clicked?.let { listOf(it.first, it.second) },
                 "phase" to r.targets[0].visuals.map { it.phase.name },
@@ -280,6 +304,44 @@ internal object ConformanceRunner {
         }
         val best = candidates.minByOrNull { it.second } ?: return
         candidates.filter { it.first != best.first }.forEach { margins += Margin(i, "aim tie ${best.first}/${it.first}", it.second, best.second) }
+    }
+
+    /** Palm up: the open-fingers average and the facing angle of every hand that could qualify. */
+    private fun palmMargins(i: Int, f: HandsFrame, c: PalmUpConfig, margins: MutableList<Margin>) {
+        val head = f.head ?: return
+        for (side in HandSide.entries) {
+            val hand = f.hand(side)?.takeIf { it.tracked } ?: continue
+            val palm = hand[HandJoint.PALM] ?: continue
+            val tips = listOf(HandJoint.INDEX_TIP, HandJoint.MIDDLE_TIP, HandJoint.RING_TIP).mapNotNull { hand[it] }
+            if (tips.size < 3) continue
+            val open = (tips.sumOf { it.position.distanceTo(palm.position).toDouble() } / tips.size).toFloat()
+            val name = side.name.lowercase(Locale.ROOT)
+            margins += Margin(i, "$name fingers open", open, c.openDistanceM)
+            if (open <= c.openDistanceM) continue
+            val angle = PalmUpRecognizer.palmFacingAngleDeg(palm, head.position)
+            margins += Margin(i, "$name palm angle vs facing", angle, c.facingAngleDeg)
+            margins += Margin(i, "$name palm angle vs hide", angle, c.hideAngleDeg)
+        }
+    }
+
+    /** Hand ray: the palm-turned checks that hide the ray. */
+    private fun rayMargins(i: Int, hand: HandFrame, head: Pose3, c: HandRayConfig, margins: MutableList<Margin>) {
+        val palm = hand[HandJoint.PALM] ?: return
+        val normal = -palm.up
+        if (c.palmTowardHeadMax >= 0f) margins += Margin(i, "palm toward head", normal dot -head.forward, c.palmTowardHeadMax)
+        if (c.palmUpMax >= 0f) margins += Margin(i, "palm up", normal dot Vec3.UP, c.palmUpMax)
+    }
+
+    /** Far hit: the front-face test, the distance limit and the button edges where the (smoothed) ray meets the panel. */
+    private fun hitMargins(i: Int, ray: Ray3, panel: Pose3, buttons: List<PokeButton>, maxDistanceM: Float, margins: MutableList<Margin>) {
+        val local = ray.toLocal(panel)
+        margins += Margin(i, "ray origin in front", local.origin.z, 0f)
+        margins += Margin(i, "ray direction into the face", local.direction.z, 0f)
+        if (local.origin.z <= 0f || local.direction.z >= 0f) return
+        val t = -local.origin.z / local.direction.z
+        margins += Margin(i, "hit distance vs max", t, maxDistanceM)
+        val p = local.at(t)
+        buttons.forEachIndexed { k, b -> rectMargins(i, "ray on button $k", p.x, p.y, b.rect, 0f, margins) }
     }
 
     // ---- Config and scene ----
