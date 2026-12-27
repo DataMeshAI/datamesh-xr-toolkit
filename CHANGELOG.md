@@ -34,8 +34,8 @@ Before 1.0, minor versions may contain breaking API changes.
     a virtual clock, and replay of recordings (timed, or frame by frame with the recorded times).
   - A self-playing demo scene (`godot/demo/`) and headless Godot tests (`godot/tests/run.sh`): poke and pinch clicks,
     aim grace, hold fires once, stick axes and tracking grace, theme by blend mode, loop pad, label shrink and RTL,
-    replay, and the button and stick conformance cases through the node path. CI: a `godot-headless` job runs them
-    on the official Godot 4.8 .NET build (SHA512-checked, cached).
+    replay, and the button and stick conformance cases through the node path (when present in `conformance/`). CI: a
+    `godot-headless` job runs them on the official Godot 4.8 .NET build (SHA512-checked, cached).
 
 ### Changed
 
