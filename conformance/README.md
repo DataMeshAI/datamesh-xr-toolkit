@@ -99,7 +99,7 @@ not tracked                        -> pinching = false
 not pinching: pinching = d < pinchM;            on start: closest = d
 pinching:     closest = min(closest, d)
               limit = adaptive == null ? releaseM
-                                       : clamp(closest + openM, pinchM + minAboveStartM, releaseM)
+                                       : min(max(closest + openM, pinchM + minAboveStartM), releaseM)
               pinching = d <= limit
 ```
 
@@ -212,7 +212,8 @@ else:
   aimed = the enabled button with the smallest distance from its centre (z = 0) to tip or point, among those where
           that point lies within rect grown by aimMarginM on every side and |z| <= aimDepthM; ties: lower index
   if not pinching and aimed != null: lastAim = aimed; lastAimT = t
-  if pinching and not wasPinching and pinchPressed == null and no button is PRESSED by the poke:
+  if pinching and not wasPinching and pinchPressed == null and no button was PRESSED in the poke's
+          result of the previous frame (this frame's poke update runs below):
       target = aimed ?: (lastAim if lastAim != null and t - lastAimT <= aimGraceMs and buttons[lastAim].enabled)
       pinchPressed = target
   if not pinching and pinchPressed != null:
