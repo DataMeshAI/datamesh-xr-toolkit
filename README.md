@@ -104,13 +104,13 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), vector maths | Jetpack XR ARCore |
+| [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), [hand recording and replay](docs/recording.md), vector maths | Jetpack XR ARCore |
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors ([placement](docs/placement.md)), panel-attached placement, panel frames | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands` | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
-| [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, debug overlay (**debug builds only**) | core |
+| [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
 
 ## Quick start: a hand menu
 
@@ -196,6 +196,8 @@ hands.press(HandSide.RIGHT, buttonCentre, panelNormal)   // a full poke: approac
 - **Themes**: the Additive, MRTK3-style, High-contrast and Passthrough presets side by side.
 - **Controls**: toggle, checkbox, switch, slider, list and progress in each preset, operable by touch and by typed
   voice phrases.
+- **Replay**: a bundled text recording (palm up, then a poke) replayed on loop through the hand menu; adb commands
+  record and replay your own takes ([recording](docs/recording.md)).
 
 The Placement and Far pinch screens play a loop on their own, so they can be recorded hands-free.
 

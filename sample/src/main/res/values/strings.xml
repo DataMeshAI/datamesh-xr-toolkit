@@ -9,6 +9,7 @@
     <string name="tab_placement">Placement</string>
     <string name="tab_far_pinch">Far pinch</string>
     <string name="tab_themes">Themes</string>
+    <string name="tab_replay">Replay</string>
 
     <!-- Command labels. Each label is also the phrase that runs the command by voice. -->
     <string name="cmd_confirm">Confirm</string>
@@ -217,4 +218,14 @@
     <string name="themes_on_black">On black</string>
     <string name="themes_on_grey">On grey</string>
     <string name="themes_on_room">Over a room</string>
+    <!-- Replay demo -->
+    <string name="replay_intro">A recorded hand drives the hand-menu engine: the bundled text recording (a palm up, then a poke on the second button) plays on loop. While this tab is shown it also takes adb commands: hand commands, and record_start / record_stop / replay to record your own takes into the sample\'s files. See docs/recording.md.</string>
+    <string name="replay_play">Replay bundled</string>
+    <string name="replay_stop">Stop replay</string>
+    <string name="replay_playing">Replaying a recording</string>
+    <string name="replay_live">Simulated hands (not replaying)</string>
+    <string name="replay_recording">Recording to %1$s</string>
+    <string name="replay_command_done">Last command: %1$s (done)</string>
+    <string name="replay_command_failed">Last command: %1$s (failed)</string>
+    <string name="replay_caption">recorded hand</string>
 </resources>
