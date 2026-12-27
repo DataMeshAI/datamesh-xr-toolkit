@@ -24,7 +24,7 @@ See [recording: in unit tests](https://github.com/DataMeshAI/datamesh-xr-toolkit
 ## 2. Robolectric screenshots
 
 Render the composable on the JVM and write a PNG, then open the image and look at it. The pattern (from the sample's
-tests):
+tests and the starter template's `MainScreenShotTest`):
 
 ```kotlin
 @RunWith(RobolectricTestRunner::class)
@@ -51,7 +51,8 @@ Robolectric's virtual time and come out the same on every run.
 ## 3. The emulator, with adb
 
 The Android XR emulator has no palm-up, poke or pinch hand input; the debug build's simulated hands stand in. The
-app's debug source set registers a broadcast receiver that runs `SimCommand.parse(text)?.apply(hands)`.
+app's debug source set registers a broadcast receiver that runs `SimCommand.parse(text)?.apply(hands)` (the starter
+template already has one; its action is `<applicationId>.SIM_HAND`).
 
 ```bash
 ./gradlew installDebug

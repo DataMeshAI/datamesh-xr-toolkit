@@ -31,3 +31,5 @@ under `docs/` locally; every public symbol also has KDoc.
 - The [sample app](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/sample): one screen per feature, each
   playing itself with simulated hands, plus a Device mode on Android XR (`DeviceXr.kt` creates the Jetpack XR session
   and the `ArCoreHandSource`).
+- The [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter): the smallest
+  app with all of it wired.

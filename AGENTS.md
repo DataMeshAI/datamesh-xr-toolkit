@@ -13,6 +13,9 @@ A Kotlin library for native Android XR apps (Jetpack Compose, Jetpack XR), publi
   `sample`. `ArchitectureTest` in toolkit-core enforces this; see [module rules](CONTRIBUTING.md#module-rules).
 - Scope: what the Android XR system already does (ray and pinch on 2D panels, moving panels) is not re-implemented.
   See the README's [scope](README.md#scope).
+- [templates/starter](templates/starter/README.md) is a separate Gradle project for new apps. CI builds it against
+  the modules published by `publishToMavenLocal`:
+  `cd templates/starter && ./gradlew assembleDebug testDebugUnitTest -PxrToolkitVersion=<VERSION_NAME> -PuseMavenLocal=true`.
 
 ## Build and test
 
@@ -76,5 +79,6 @@ Run these before the full CI line; they take seconds to a minute:
 | Release notes | [CHANGELOG.md](CHANGELOG.md) |
 | Releasing (maintainers) | [docs/releasing.md](docs/releasing.md) |
 | Demos of every feature, screenshot tests | `sample/` |
+| Starter template for new apps | [templates/starter/](templates/starter/README.md) |
 | Skill for app developers' assistants | [skills/datamesh-xr-toolkit/](skills/datamesh-xr-toolkit/SKILL.md) |
 | Third-party attributions | [NOTICE](NOTICE) |

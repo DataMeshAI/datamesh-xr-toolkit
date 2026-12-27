@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XR Starter</string>
+    <!-- Command labels are also the voice phrases: keep them short and unique. -->
+    <string name="cmd_confirm">Confirm</string>
+    <string name="cmd_next">Next</string>
+    <string name="cmd_back">Back</string>
+    <string name="status_idle">Say a command, press it in the dock, or raise your palm for the hand menu.</string>
+    <string name="status_ran">Ran: %1$s</string>
+    <string name="listen">Listen for commands</string>
+</resources>

@@ -53,6 +53,10 @@ dependencies {
 }
 ```
 
+For a new app, start from the [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter):
+it has a theme, commands, a dock, a hand menu, voice, debug-only simulated hands with an adb receiver, and a
+screenshot test.
+
 ## Hard rules
 
 1. **One activation per button.** Never give a `FarPointer` (or `HandMenuEngine(farSelect = ...)`) a target that

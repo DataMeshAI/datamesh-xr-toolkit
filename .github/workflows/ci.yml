@@ -32,12 +32,21 @@ jobs:
         run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
       - name: Unit tests, screenshot rendering, lint, API check, sample build
         run: ./gradlew testDebugUnitTest lintDebug apiCheck :sample:assembleDebug publishToMavenLocal --stacktrace
+      # The starter template (a separate Gradle project) against the modules just published to the local Maven
+      # repository, so it cannot fall behind the toolkit. Release sources are compiled too: they differ from debug.
+      - name: Starter template build and tests
+        working-directory: templates/starter
+        run: |
+          version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
+          ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
       - name: Upload gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: sample/build/screenshots/
+          path: |
+            sample/build/screenshots/
+            templates/starter/app/build/screenshots/
           if-no-files-found: ignore
       - name: Upload reports on failure
         if: failure()
