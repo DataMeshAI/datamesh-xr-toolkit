@@ -5,6 +5,7 @@ package com.datamesh.xr.toolkit.sample
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,7 +158,7 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
         Column(modifier.fillMaxSize().background(colors.backplate.copy(alpha = 1f)).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(stringResource(R.string.own_intro), style = XrType.Meta, color = colors.meta)
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Lamp(stringResource(R.string.own_desk), state(OwnControls.Desk)) { script.toggle(OwnControls.Desk) }
                 Lamp(stringResource(R.string.own_hall), state(OwnControls.Hall)) { script.toggle(OwnControls.Hall) }
                 Lamp(stringResource(R.string.own_porch), state(OwnControls.Porch)) { script.toggle(OwnControls.Porch) }
