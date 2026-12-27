@@ -35,8 +35,13 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ```
 
-The toolkit needs compileSdk 37.1, the Android Gradle Plugin 9.1 or later, Kotlin 2.2 or later and minSdk 30. The
-starter uses the Gradle wrapper 9.6.1 and JDK 17.
+The toolkit needs compileSdk 37.1, the Android Gradle Plugin 9.1 or later, Kotlin 2.2 or later and minSdk 30. Build
+with JDK 17 or newer and Gradle 9.6.1: copy `gradlew` and `gradle/wrapper/` from the starter template, or run
+`gradle wrapper --gradle-version 9.6.1` with an installed Gradle. Put the catalog above in `gradle/libs.versions.toml`.
+
+The files below, the catalog, a wrapper and a `local.properties` pointing at the Android SDK (or the `ANDROID_HOME`
+environment variable) are all a project needs to build the examples in [SKILL.md](../SKILL.md) and run the tests in
+[verification.md](verification.md).
 
 ## settings.gradle.kts
 
@@ -110,6 +115,18 @@ dependencies {
     testImplementation(libs.robolectric)
 }
 ```
+
+## app/src/main/AndroidManifest.xml
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="My XR app" />
+</manifest>
+```
+
+Add an activity (see the starter's `MainActivity.kt` and manifest) to launch the app, and
+`<uses-permission android:name="android.permission.RECORD_AUDIO" />` for voice commands.
 
 Code that uses `toolkit-sim` lives in `src/debug` (and its tests in `src/testDebug`), with a release counterpart in
 `src/release`, for example one that returns `NoHandSource`. Run the tests with `./gradlew testDebugUnitTest`.

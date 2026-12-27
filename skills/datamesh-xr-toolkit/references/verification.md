@@ -109,7 +109,7 @@ class MyShotTest {
         val root = activity.findViewById<View>(android.R.id.content)
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
-        File("build/screenshots/dock.png").apply { parentFile.mkdirs() }.outputStream()
+        File("build/screenshots/dock.png").apply { parentFile?.mkdirs() }.outputStream()
             .use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

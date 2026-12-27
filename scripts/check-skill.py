@@ -55,7 +55,7 @@ ALLOWED = {
     "assertTrue", "clickable", "compress", "draw", "findViewById", "height", "idle", "mkdirs", "outputStream", "setup",
     "shadowOf", "width",
     # Gradle
-    "debugImplementation", "isIncludeAndroidResources", "testImplementation", "unitTests",
+    "ANDROID_HOME", "debugImplementation", "gradlew", "isIncludeAndroidResources", "testImplementation", "unitTests",
     # Words of the adb text grammar (documented in docs/sim.md and docs/recording.md)
     "nudge", "point", "poke", "poke_button", "record_stop", "replay_stop",
 }

@@ -44,7 +44,7 @@ displays, and a hand simulator. Every public symbol has KDoc and each module has
 
 ## Setup
 
-The current version is 0.5.0. All `com.datamesh.xr` modules are released together: use one version for all of them
+The current version is the `val xrToolkit` in the block below. All `com.datamesh.xr` modules are released together: use one version for all of them
 (newer releases: [Maven Central metadata](https://repo1.maven.org/maven2/com/datamesh/xr/toolkit-core/maven-metadata.xml)).
 
 ```kotlin
