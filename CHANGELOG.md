@@ -6,6 +6,24 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Godot plugin**
+  - Core (pure C#, same names and semantics as the Kotlin libraries): `PalmUpRecognizer` (`PalmUpConfig`,
+    `PalmUpState`), `HandMenuEngine` and `HandMenuLayout` with the system-gesture options `MenuSides`,
+    `PinchSuppressM` and the palm-up dwell, `HandRay` (`HandRayConfig`), `FarPointer` (`FarTarget`,
+    `FarPointerConfig`, `FarHit`, `FarPointerResult`), `PanelMapping` and `RectDp`.
+  - Solvers: `HandConstraintSolver` (`HandConstraintConfig`), `FollowSolver` (`FollowConfig`), `NearMenuPlacement`,
+    and solver chaining: `SolverFrame`, `PoseStep`, `PoseSteps` (follow target, fixed distance, face user) and
+    `SolverChain`. No surface step (the core has no world-anchor hit test).
+  - Voice: `CommandMatcher` and `SpeechResult` match transcripts supplied by the app to commands, with the Kotlin
+    rules (exact, then the longest contained phrase on word boundaries; unspaced scripts; NFKC; culture-aware lower
+    case). A command's phrases are its `XrCommand.EffectivePhrases` plus optional aliases.
+  - The conformance runner implements `palm-up`, `hand-menu` and `far-pointer`: the C# suite replays all 24 cases
+    with none skipped.
+  - An allocation guard (`AllocationTest`): pinch, tracking grace and the other value-returning paths allocate
+    nothing per frame; poke, poke-or-pinch, far pointer and hand menu have measured ceilings plus 10 %.
+
 ### Changed
 
 - **toolkit-core**

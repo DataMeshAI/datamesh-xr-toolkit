@@ -11,8 +11,12 @@ Two layers, both C#:
 - **Core** (`Core/`, pure C# without Godot references): the same interaction logic as the Kotlin libraries, with the same type
   names and thresholds: pinch with optional adaptive release, poke, pinch-drag stick, tracking-loss grace,
   poke-or-pinch buttons with aim memory, hold to confirm, interaction state, commands, theme presets, the recording
-  format. Time is always the caller's millisecond timestamp. `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs
-  its unit tests and every case in [conformance/](../conformance/README.md) against the Kotlin results.
+  format; since 0.2 also palm up (`PalmUpRecognizer`), the hand menu's logic (`HandMenuEngine`, `HandMenuLayout`), the
+  hand ray and far pointer (`HandRay`, `FarPointer`), the solvers a hand menu and a near menu need
+  (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
+  command matching (`CommandMatcher`). Time is always the caller's millisecond timestamp.
+  `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
+  [conformance/](../conformance/README.md) against the Kotlin results (all subjects; none skipped).
 - **Nodes** (`Nodes/`): `XrHandSource` (OpenXR hand trackers to `HandsFrame`), `XrButton3D` / `XrButtonGroup`,
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
   `XrHandSim`.
@@ -21,7 +25,13 @@ It builds on Godot's own OpenXR support (`XRHandTracker`, 26 joints in the same 
 General pointers, pickup and locomotion are left to [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools);
 the nodes work alongside its `XROrigin3D` / `XRController3D` setup.
 
-Not in 0.1: the palm-up hand menu, solvers, the far ray and voice (planned for 0.2).
+Voice: Godot has no speech recognizer of its own. The core matches transcripts your app gets from an engine of its
+choice (`CommandMatcher`, the same rules as the Kotlin toolkit); it does not record audio. The core's solver chain has
+no surface step (the Kotlin one hit-tests world anchors; in Godot use a physics ray cast in your own `PoseStep`).
+
+Allocation: the core's per-frame paths that return a value (pinch, tracking grace, hold, palm up, hand ray, stick,
+follow, hand constraint, solver chain) allocate nothing per frame; paths that return a result object (poke,
+poke-or-pinch, far pointer, hand menu) stay within the ceilings checked by `AllocationTest`.
 
 ## Simulated hands and replay
 
