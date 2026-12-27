@@ -50,7 +50,7 @@ The toolkit version is `xrToolkitVersion` in [gradle.properties](gradle.properti
 | `app/src/main/.../StarterTheme.kt` | The theme preset |
 | `app/src/debug/.../AppHands.kt` | Debug builds: `SimulatedHandSource` and the adb receiver |
 | `app/src/release/.../AppHands.kt` | Release builds: no hand tracking yet (`NoHandSource`); replace with `ArCoreHandSource` |
-| `app/src/testDebug/...` | A screenshot test, a test of the adb commands (simulated hands on a virtual clock), and a test that starts the app and raises the hand menu over its receiver |
+| `app/src/testDebug/...` | A screenshot test, a test of the adb commands (simulated hands on a virtual clock), a voice test, a record-and-replay test, and a test that starts the app and raises the hand menu over its receiver |
 
 ## Simulated hands over adb (debug builds)
 
@@ -71,4 +71,7 @@ The command grammar is in the toolkit's
 - On a headset, draw the hand menu in a spatial panel at the engine's `menu.pose`, and use the device's hands
   (`ArCoreHandSource`, after a Jetpack XR session and the hand-tracking permission). The toolkit's
   [sample app](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/sample) shows both.
+- Step-by-step tutorials built on this template, each ending with a test:
+  [tutorials](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/README.md). Comment lines
+  `tutorial:<id> begin` / `end` mark the code they quote; they do nothing in your app.
 - AI coding assistants: see [AGENTS.md](AGENTS.md).

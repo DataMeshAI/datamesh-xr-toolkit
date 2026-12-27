@@ -1,0 +1,114 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.testing
+
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.input.recording.HandRecording
+import java.io.File
+import java.lang.management.ManagementFactory
+import java.util.Locale
+
+/*
+ * Allocation budgets for per-frame code (docs/performance.md). Test code only, never published: the Gradle build adds
+ * this directory to the unit tests of toolkit-core, toolkit-solvers, toolkit-commands and toolkit-ui, and runs their
+ * test JVMs with -XX:-DoEscapeAnalysis. HotSpot's escape analysis removes short-lived objects that ART still allocates,
+ * so without the flag the numbers would be too low.
+ */
+
+/** Bytes allocated and time spent per frame, averaged over the measured passes. */
+internal data class Measurement(val bytesPerFrame: Double, val nsPerFrame: Double) {
+    override fun toString(): String = String.format(Locale.ROOT, "%.1f B/frame, %.0f ns/frame", bytesPerFrame, nsPerFrame)
+}
+
+/**
+ * Counts the bytes the current thread allocates while it runs per-frame code over a recording.
+ *
+ * ```kotlin
+ * val frames = Recordings.frames("pinch-basic")
+ * val m = Allocations.perFrame(frames, { PinchRecognizer() }) { r, f -> r.update(f.right) }
+ * Allocations.assertAtMost("PinchRecognizer.update", m, 0.0)
+ * ```
+ *
+ * The step returns nothing, so its result is not boxed by the harness. To keep a result alive, write it to a field or
+ * a captured `var` (a Boolean or Float captured `var` stores unboxed).
+ */
+internal object Allocations {
+    private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+
+    /** Whether this JVM runs without escape analysis (the build passes -XX:-DoEscapeAnalysis to unit tests). */
+    val escapeAnalysisOff: Boolean by lazy {
+        "-XX:-DoEscapeAnalysis" in ManagementFactory.getRuntimeMXBean().inputArguments
+    }
+
+    /**
+     * Runs [step] over [frames] (in order, one fresh subject from [subject] per pass, made outside the measured window)
+     * for at least [warmupFrames] frames, then measures at least [measuredFrames] more. A frame is anything the step
+     * needs: a [HandsFrame], or inputs prepared from one before the measurement (so their cost is not counted).
+     */
+    fun <S, T> perFrame(
+        frames: List<T>,
+        subject: () -> S,
+        warmupFrames: Int = 20_000,
+        measuredFrames: Int = 20_000,
+        step: (S, T) -> Unit,
+    ): Measurement {
+        check(escapeAnalysisOff) { "run with -XX:-DoEscapeAnalysis (the Gradle unit-test tasks do): escape analysis hides allocations" }
+        require(frames.isNotEmpty()) { "no frames" }
+        val array = ArrayList(frames)
+        val passes = { n: Int -> (n + array.size - 1) / array.size }
+        repeat(passes(warmupFrames)) { pass(array, subject(), step) }
+        var bytes = 0L
+        var nanos = 0L
+        val measured = passes(measuredFrames)
+        repeat(measured) {
+            val s = subject()
+            val b0 = threads.currentThreadAllocatedBytes
+            val t0 = System.nanoTime()
+            pass(array, s, step)
+            nanos += System.nanoTime() - t0
+            bytes += threads.currentThreadAllocatedBytes - b0
+        }
+        val count = measured.toDouble() * array.size
+        return Measurement(bytes / count, nanos / count)
+    }
+
+    /** [perFrame] for code that needs no subject per pass (a pure function). */
+    fun <T> perFrame(frames: List<T>, step: (T) -> Unit): Measurement = perFrame(frames, { Unit }) { _, f -> step(f) }
+
+    private fun <S, T> pass(frames: ArrayList<T>, s: S, step: (S, T) -> Unit) {
+        for (i in 0 until frames.size) step(s, frames[i])
+    }
+
+    /**
+     * Fails when [m] allocates more than [maxBytesPerFrame] per frame. Prints the measurement either way, so the test
+     * report shows the numbers behind docs/performance.md.
+     */
+    fun assertAtMost(path: String, m: Measurement, maxBytesPerFrame: Double) {
+        require(maxBytesPerFrame >= 0.0) { "a budget is not negative" }
+        println("ALLOC $path: $m (budget $maxBytesPerFrame B/frame)")
+        if (m.bytesPerFrame > maxBytesPerFrame) {
+            throw AssertionError("$path allocates ${"%.1f".format(Locale.ROOT, m.bytesPerFrame)} B/frame, budget $maxBytesPerFrame (see docs/performance.md)")
+        }
+    }
+
+    /** Prints [m] for a path without a budget (hand sources: their API returns new frames), for the baseline table. */
+    fun record(path: String, m: Measurement) {
+        println("ALLOC $path: $m (no budget)")
+    }
+}
+
+/** The recordings in `conformance/` (and the sample's bundled ones), as frames: the workload of the budget tests. */
+internal object Recordings {
+    private val root: File by lazy {
+        generateSequence(File("").absoluteFile) { it.parentFile }
+            .first { File(it, "settings.gradle.kts").isFile && File(it, "conformance").isDirectory }
+    }
+
+    /** The frames of `conformance/<name>.jsonl`. */
+    fun frames(name: String): List<HandsFrame> = HandRecording.parse(File(root, "conformance/$name.jsonl").readText()).frames
+
+    /** The frames of the sample's bundled `recordings/<name>.jsonl`. */
+    fun sample(name: String): List<HandsFrame> =
+        HandRecording.parse(File(root, "sample/src/main/assets/recordings/$name.jsonl").readText()).frames
+}

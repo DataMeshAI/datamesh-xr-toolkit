@@ -56,6 +56,8 @@ dependencies {
 For a new app, start from the [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter):
 it has a theme, commands, a dock, a hand menu, voice, debug-only simulated hands with an adb receiver, and a
 screenshot test.
+The [tutorials](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/tutorials/README.md) walk through it step by step (hand menu, voice, content on a wall,
+simulated hands and replay), each ending with a test that shows it works.
 
 ## Hard rules
 

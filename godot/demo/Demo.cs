@@ -45,15 +45,19 @@ public partial class Demo : Node3D
         AddChild(origin);
         origin.AddChild(new XRCamera3D { Current = true, Fov = 60 });
         AddChild(new WorldEnvironment { Environment = new Environment { BackgroundMode = Environment.BGMode.Color, BackgroundColor = Colors.Black } });
+        // tutorial:g1-hands begin
         sim = new XrHandSim { Name = "Sim" };
         AddChild(sim);
         AddChild(new XrHandSource());
+        // tutorial:g1-hands end
 
+        // tutorial:g1-row begin
         var row = new XrButtonGroup { Name = "Buttons", Position = new Vector3(0, -0.12f, -0.45f), RotationDegrees = new Vector3(-20, 0, 0) };
         AddChild(row);
         string[] names = { "Start", "Next", "Language" };
         for (int i = 0; i < names.Length; i++) AddButton(row, names[i], new Vector3((i - 1) * 0.125f, 0, 0), false);
         AddButton(row, "Hold to reset", new Vector3(0, -0.065f, 0), true).Size = new Vector2(0.2f, 0.045f);
+        // tutorial:g1-row end
 
         bar = new XrMessageBar { Position = new Vector3(0, -0.01f, -0.47f) };
         AddChild(bar);
@@ -114,6 +118,7 @@ public partial class Demo : Node3D
         sim.SetHand(left, at, pose);
     }
 
+    // tutorial:g1-add-button begin
     private XrButton3D AddButton(Node3D parent, string text, Vector3 at, bool hold)
     {
         var b = new XrButton3D { Text = text, Position = at, Hold = hold };
@@ -126,6 +131,7 @@ public partial class Demo : Node3D
         };
         return b;
     }
+    // tutorial:g1-add-button end
 
     private XrLabel AddLabel(string text, Vector3 at, float height, string locale)
     {

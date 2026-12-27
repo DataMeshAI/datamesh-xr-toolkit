@@ -51,10 +51,14 @@ fun MainScreen(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             XrSlate(Modifier.width(CommandBar.CardWidth.dp), title = stringResource(R.string.app_name)) {
                 Text(status ?: stringResource(R.string.status_idle), style = XrType.Body, color = colors.textHi)
+                // tutorial:k2-switch begin
                 if (voiceAvailable) XrSwitch(stringResource(R.string.listen), listening, onListen)
+                // tutorial:k2-switch end
             }
             CommandDock(commands, CommandBar.CardWidth.dp)
         }
+        // tutorial:k1-draw begin
         if (menu.shown) HandMenu(commands, menu.visuals)
+        // tutorial:k1-draw end
     }
 }

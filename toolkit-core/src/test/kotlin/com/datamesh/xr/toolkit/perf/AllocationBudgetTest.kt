@@ -1,0 +1,150 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.perf
+
+import com.datamesh.xr.toolkit.input.DwellTimer
+import com.datamesh.xr.toolkit.input.FarPointer
+import com.datamesh.xr.toolkit.input.FarTarget
+import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandRay
+import com.datamesh.xr.toolkit.input.HandShape
+import com.datamesh.xr.toolkit.input.HandShapeModel
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.input.HeadGazeDwell
+import com.datamesh.xr.toolkit.input.PalmUpRecognizer
+import com.datamesh.xr.toolkit.input.PinchDragStick
+import com.datamesh.xr.toolkit.input.PinchRecognizer
+import com.datamesh.xr.toolkit.input.PokeButton
+import com.datamesh.xr.toolkit.input.PokeOrPinchButtons
+import com.datamesh.xr.toolkit.input.PokeStateMachine
+import com.datamesh.xr.toolkit.input.RectM
+import com.datamesh.xr.toolkit.input.TrackingGrace
+import com.datamesh.xr.toolkit.input.recording.HandRecording
+import com.datamesh.xr.toolkit.interaction.HoldToConfirm
+import com.datamesh.xr.toolkit.interaction.InteractionRegistry
+import com.datamesh.xr.toolkit.interaction.InteractionState
+import com.datamesh.xr.toolkit.interaction.Interactor
+import com.datamesh.xr.toolkit.interaction.InteractorKind
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.testing.Allocations
+import com.datamesh.xr.toolkit.testing.Allocations.assertAtMost
+import com.datamesh.xr.toolkit.testing.Allocations.perFrame
+import com.datamesh.xr.toolkit.testing.Recordings
+import org.junit.Test
+
+/**
+ * Allocation budgets of toolkit-core's per-frame paths, replaying the conformance recordings (docs/performance.md has
+ * the table and the tiers). A budget of 0 is a promise; the others are the measured value plus 10 %.
+ */
+class AllocationBudgetTest {
+    // The conformance scene: a panel 1.2 m up, 0.45 m ahead, turned 20 degrees, with three buttons.
+    private val panel = Pose3(Vec3(0.1f, 1.2f, -0.45f), Quat(0f, 0.173648f, 0f, 0.984808f))
+    private val buttons = listOf(
+        PokeButton(RectM(-0.075f, -0.02f, -0.035f, 0.02f)), PokeButton(RectM(-0.02f, -0.02f, 0.02f, 0.02f)),
+        PokeButton(RectM(0.035f, -0.02f, 0.075f, 0.02f)),
+    )
+    private val farPanel = Pose3(Vec3(0.1958f, 1.2614f, -1.5291f), Quat(-0.013774f, -0.028688f, -0.000395f, 0.999493f))
+    private val farTargets = listOf(FarTarget(farPanel, buttons))
+
+    /** Frames without hands (tracking lost or idle), 30 Hz. */
+    private val noHands = List(90) { HandsFrame(timeMs = it * 33L) }
+
+    private var sink: Any? = null
+    private var flag = false
+
+    // ---- Recognizers returning Boolean: 0 B/frame (with a hand: the measured ceiling until the scalar fixes land) ----
+
+    @Test fun pinchRecognizer() {
+        val frames = Recordings.frames("pinch-basic")
+        assertAtMost("PinchRecognizer.update", perFrame(frames, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 44.0)
+        assertAtMost("PinchRecognizer.update, no hand", perFrame(noHands, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 0.0)
+    }
+
+    @Test fun trackingGrace() {
+        val frames = Recordings.frames("stick-lost-500")
+        assertAtMost("TrackingGrace.update", perFrame(frames, { TrackingGrace() }) { g, f -> flag = g.update(f.right?.tracked == true, f.timeMs) }, 19.0)
+    }
+
+    // ---- Paths returning an object: measured + 10 % ----
+
+    @Test fun palmUp() {
+        assertAtMost("PalmUpRecognizer.update", perFrame(Recordings.frames("palm-up"), { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 693.0)
+        assertAtMost("PalmUpRecognizer.update, no hand", perFrame(noHands, { PalmUpRecognizer() }) { r, f -> sink = r.update(f) }, 229.0)
+    }
+
+    @Test fun poke() {
+        val inputs = Recordings.frames("poke-button").map { f ->
+            f.timeMs to f.right?.takeIf { it.tracked }?.get(HandJoint.INDEX_TIP)?.position?.let { panel.inverseTransformPoint(it) }
+        }
+        assertAtMost("PokeStateMachine.update", perFrame(inputs, { PokeStateMachine() }) { p, (t, tip) -> sink = p.update(tip, buttons, t) }, 195.0)
+        assertAtMost("PokeStateMachine.update, no hand", perFrame(noHands, { PokeStateMachine() }) { p, f -> sink = p.update(null, buttons, f.timeMs) }, 89.0)
+    }
+
+    @Test fun pokeOrPinch() {
+        val step = { b: PokeOrPinchButtons, f: HandsFrame -> sink = b.update(f.right, panel, buttons, f.timeMs) }
+        assertAtMost("PokeOrPinchButtons.update, poke", perFrame(Recordings.frames("poke-button"), { PokeOrPinchButtons() }, step = step), 1112.0)
+        assertAtMost("PokeOrPinchButtons.update, pinch", perFrame(Recordings.frames("near-pinch-button"), { PokeOrPinchButtons() }, step = step), 1110.0)
+        assertAtMost("PokeOrPinchButtons.update, no hand", perFrame(noHands, { PokeOrPinchButtons() }, step = step), 195.0)
+    }
+
+    @Test fun pinchDragStick() {
+        val frame = Pose3()
+        val step = { s: PinchDragStick, f: HandsFrame -> sink = s.update(f.right, f.timeMs, frame) }
+        assertAtMost("PinchDragStick.update", perFrame(Recordings.frames("stick-drag-right"), { PinchDragStick() }, step = step), 377.0)
+        assertAtMost("PinchDragStick.update, no hand", perFrame(noHands, { PinchDragStick() }, step = step), 36.0)
+    }
+
+    @Test fun holdToConfirm() {
+        val inputs = Recordings.frames("pinch-hold").let { frames ->
+            val pinch = PinchRecognizer()
+            frames.map { f -> f.timeMs to pinch.update(f.right) }
+        }
+        assertAtMost("HoldToConfirm.update", perFrame(inputs, { HoldToConfirm() }) { h, (t, pressed) -> sink = h.update(pressed, t) }, 27.0)
+    }
+
+    @Test fun dwellTimer() {
+        // Two seconds on one key, one second on nothing.
+        val key = "button"
+        val inputs = List(90) { k -> (k * 33L) to (if (k < 60) key else null) }
+        assertAtMost("DwellTimer.update", perFrame(inputs, { DwellTimer() }) { d, (t, on) -> sink = d.update(on, t) }, 53.0)
+    }
+
+    @Test fun farPointer() {
+        val step = { p: FarPointer, f: HandsFrame -> sink = p.update(f.right, f.head, farTargets, f.timeMs) }
+        assertAtMost("FarPointer.update", perFrame(Recordings.frames("far-pointer"), { FarPointer() }, step = step), 2432.0)
+        assertAtMost("FarPointer.update, no hand", perFrame(noHands, { FarPointer() }, step = step), 282.0)
+    }
+
+    @Test fun handRay() {
+        val step = { r: HandRay, f: HandsFrame -> sink = r.update(f.right, f.head, f.timeMs) }
+        assertAtMost("HandRay.update", perFrame(Recordings.frames("far-pointer"), { HandRay() }, step = step), 1191.0)
+        assertAtMost("HandRay.update, no hand", perFrame(noHands, { HandRay() }, step = step), 0.0)
+    }
+
+    @Test fun headGazeDwell() {
+        val head = Pose3(Vec3(0f, 1.6f, 0f))
+        val heads = List(90) { k -> k * 33L to Pose3(head.position, Quat.lookRotation(farPanel.position - head.position)) }
+        assertAtMost("HeadGazeDwell.update", perFrame(heads, { HeadGazeDwell() }) { d, (t, h) -> sink = d.update(h, farTargets, t) }, 1460.0)
+    }
+
+    @Test fun interactionRegistry() {
+        val poke = Interactor(InteractorKind.POKE, HandSide.RIGHT)
+        val same = mapOf("a" to InteractionState(hoveredBy = setOf(poke), proximity = 0.5f))
+        val registry = { InteractionRegistry<String>().apply { register("a"); register("b"); register("c") } }
+        assertAtMost("InteractionRegistry.report, unchanged", perFrame(noHands, registry) { r, _ -> r.report(poke, same) }, 1286.0)
+    }
+
+    // ---- Hand sources: recorded in the baseline only (the API returns a new HandFrame per hand per frame) ----
+
+    @Test fun handSources() {
+        val recording = HandRecording(Recordings.frames("stick-drag-right"))
+        val times = List(90) { it * 16L }
+        Allocations.record("HandRecording.frameAt", perFrame(times) { t -> sink = recording.frameAt(t, loop = true) })
+        val palm = Pose3(Vec3(0.12f, 1.1f, -0.35f))
+        Allocations.record("HandShapeModel.joints (simulated hand)", perFrame(times) { _ -> sink = HandShapeModel.joints(HandSide.RIGHT, palm, HandShape.AIMING) })
+    }
+}
