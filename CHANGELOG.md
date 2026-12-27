@@ -6,6 +6,14 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-core**
+  - Interaction state (package `interaction`): `InteractorKind`, `Interactor`, and `InteractionState` (who hovers and
+    selects a control, pressed, toggled, disabled, selectedness, proximity; `merge`), with lossless conversion to and
+    from `PressVisual`. `InteractionRegistry` merges per-source contributions for an app's own controls into a
+    `StateFlow`. `PokeResult` and `FarPointerResult` convert to contributions. See docs/interaction-state.md.
+
 ### Changed
 
 - The copyright holder and POM developer/organisation read "DataMesh" (file headers, NOTICE, POM).
