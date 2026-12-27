@@ -49,12 +49,9 @@ Before 1.0, minor versions may contain breaking API changes.
   `focus-list-<preset>.png` and `focus-list-demo.png`.
 - **Sample**: a **Modality** tab that plays hand, mouse, voice, controller and D-pad input through
   `InputModalityTracker` and shows what a hand-menu screen presents; new screenshot `modality-mouse.png`.
-- **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) in front of the
-  third panel button, so the script's pinch there stops at it; new screenshot `far-pinch-system-panel.png`. The
+- **Sample**: the **Far pinch** tab hangs a system panel stand-in (a target with bounds and no buttons) where the script
+  drags the ray off the third panel button, and the ray stops at it; new screenshot `far-pinch-system-panel.png`. The
   existing far-pinch screenshots render the page without the stand-in and are unchanged.
-
-### Added
-
 - **Docs**: step-by-step tutorials in `docs/tutorials/`, each ending with a check a script can run. Kotlin: a hand
   menu, voice commands, content on a wall (Jetpack XR's anchorable panels; `TapToPlace` and `SurfaceMagnetism` for 3D
   content), simulated hands and replay. Godot: a row of poke-or-pinch buttons with hold to confirm, simulated hands and
