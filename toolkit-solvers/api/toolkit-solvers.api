@@ -211,6 +211,80 @@ public final class com/datamesh/xr/toolkit/solvers/CardPlacement$Spot {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/ConstantViewSize {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/ConstantViewSize$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;
+	public final fun getScale ()F
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;J)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/ConstantViewSize$Companion {
+	public final fun referenceDistance (FF)F
+	public final fun targetScale (FLcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;)F
+	public static synthetic fun targetScale$default (Lcom/datamesh/xr/toolkit/solvers/ConstantViewSize$Companion;FLcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;ILjava/lang/Object;)F
+}
+
+public final class com/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig {
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/ConstantViewSizeConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHalfLifeMs ()F
+	public final fun getMaxScale ()F
+	public final fun getMinScale ()F
+	public final fun getReferenceDistanceM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/DirectionalIndicator {
+	public static final field BehindDeg F
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicator$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/DirectionalIndicator$Companion {
+	public final fun edge (Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;ZLcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+	public static synthetic fun edge$default (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicator$Companion;Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;ZLcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+	public final fun offset (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig {
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;FFFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdgeInset ()F
+	public final fun getHalfFovHorizontalDeg ()F
+	public final fun getHalfFovVerticalDeg ()F
+	public final fun getHysteresisDeg ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/FollowConfig {
 	public fun <init> ()V
 	public fun <init> (FFFFFFFFZ)V
@@ -283,6 +357,35 @@ public final class com/datamesh/xr/toolkit/solvers/HandConstraintSolver {
 	public static synthetic fun smooth$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;JJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun solve (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public static synthetic fun solve$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/IndicatorState {
+	public fun <init> (ZFFFLcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;)V
+	public final fun component1 ()Z
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+	public final fun copy (ZFFFLcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/IndicatorState;ZFFFLcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffset ()Lcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;
+	public final fun getOutOfView ()Z
+	public final fun getRotationDeg ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/MagnetismOrientation : java/lang/Enum {
+	public static final field ALIGN_TO_SURFACE Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public static final field AUTO Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public static final field FACE_USER Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public static final field KEEP_UPRIGHT Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
 }
 
 public final class com/datamesh/xr/toolkit/solvers/NearMenuPlacement {
@@ -362,6 +465,46 @@ public final class com/datamesh/xr/toolkit/solvers/PanelPoint {
 	public final fun getDepthM ()F
 	public final fun getXDp ()F
 	public final fun getYDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SurfaceMagnetism {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetism$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getSurface ()Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Ray3;J)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SurfaceMagnetism$Companion {
+	public final fun target (Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun target$default (Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetism$Companion;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/anchors/SurfaceHit;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig {
+	public fun <init> ()V
+	public fun <init> (FFLcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;Ljava/lang/Float;FF)V
+	public synthetic fun <init> (FFLcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;Ljava/lang/Float;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun copy (FFLcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;Ljava/lang/Float;FF)Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;FFLcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;Ljava/lang/Float;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFloorMaxTiltDeg ()F
+	public final fun getHalfLifeMs ()F
+	public final fun getMaxDistanceM ()F
+	public final fun getMissDistanceM ()Ljava/lang/Float;
+	public final fun getOrientation ()Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+	public final fun getSurfaceOffsetM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
