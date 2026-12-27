@@ -69,6 +69,27 @@ debug-only receiver:
 adb shell am broadcast -a your.app.SIM_HAND --es cmd "palm_up:left"
 ```
 
+## Recording and replay
+
+`SimulatedHandSource.play(recording, loop, speed)` plays a `HandRecording` (toolkit-core) instead of the posed hands;
+any hand control or `stopPlayback()` ends it. `SimRecordingCommand` adds recording commands to the adb grammar, run by
+`SimRecordings(source, dir, scope)` with files relative to `dir`. It is a separate type, so `when` expressions over
+`SimCommand` keep compiling; parse with `SimRecordingCommand.parse(text) ?: SimCommand.parse(text)`:
+
+```
+record_start:<file>[:<max_ms>]   record_stop
+replay:<file>[:loop]             replay_stop
+```
+
+```bash
+adb shell am broadcast -a your.app.SIM_HAND --es cmd "record_start:take1.jsonl"
+adb shell am broadcast -a your.app.SIM_HAND --es cmd "palm_up:left"
+adb shell am broadcast -a your.app.SIM_HAND --es cmd "record_stop"
+adb shell am broadcast -a your.app.SIM_HAND --es cmd "replay:take1.jsonl:loop"
+```
+
+The format, the replay rules and the sample's Replay tab are in [recording.md](recording.md).
+
 ## Debug overlay
 
 `projectToPanel(joints, panelPose, metresPerDp)` and `SimHandOverlay(joints, caption)` draw the simulated hand flat

@@ -25,6 +25,18 @@ Before 1.0, minor versions may contain breaking API changes.
 - **sample**
   - A Manipulation tab that plays a loop with simulated hands (grab, move, turn, bounds handles, two-handed scale),
     and a Device-mode page holding a card on the device's hands.
+  - Hand recording and replay (`com.datamesh.xr.toolkit.input.recording`): `HandRecording`, a line-per-frame text
+    format (JSON Lines, positions in millimetres, quaternion rotations) with `toText` / `write` and `parse` / `read`,
+    and `frameAt` for exact, non-interpolated lookups; `HandRecorder` (records any `HandSource`, optional maximum
+    duration); `RecordedHandSource` (a `HandSource` replaying a recording on an injectable clock, with loop and speed,
+    and `tick()` for tests). See docs/recording.md.
+- **toolkit-sim**
+  - `SimulatedHandSource.play`, `stopPlayback` and `playing`: the simulated hands play a `HandRecording`.
+  - `SimRecordingCommand` (`record_start`, `record_stop`, `replay`, `replay_stop`) and `SimRecordings`, which runs them
+    with files in a directory you choose, for recording and replaying over adb.
+- **sample**
+  - A Replay tab (appended, index 7): a bundled text recording (palm up, then a poke) replayed on loop through the hand
+    menu, taking adb hand and recording commands while shown.
 
 ### Changed
 

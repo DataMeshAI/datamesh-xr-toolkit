@@ -65,6 +65,18 @@ touch): who hovers and selects it, pressed, toggled, disabled, selectedness and 
 `PressVisual` without loss. `InteractionRegistry` merges what several sources report about an app's own controls. See
 [interaction-state.md](interaction-state.md).
 
+## Recording and replay
+
+`HandRecorder` records any `HandSource` into a `HandRecording`, a line-per-frame text format (JSON Lines, millimetres
+and quaternions). `RecordedHandSource` plays it back as a `HandSource` on an injectable clock, with loop and speed;
+tests can also walk `HandRecording.frames` directly. Package `com.datamesh.xr.toolkit.input.recording`. See
+[recording.md](recording.md) for the format, test usage and the adb commands.
+
+```kotlin
+val recording = HandRecording.parse(file.readText())
+val clicks = recording.frames.mapNotNull { engine.update(it, count, enabled, metresPerDp).clicked }
+```
+
 ## Maths
 
 `Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,
