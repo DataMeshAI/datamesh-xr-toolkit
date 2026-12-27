@@ -6,6 +6,19 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-ui**
+  - `XrAnnouncer`, `rememberXrAnnouncer()` and `XrAnnouncerHost(announcer, modifier)`: TalkBack announcements for
+    moments with no visible text (an object grabbed or released, content placed), through two invisible polite live
+    regions instead of the deprecated `View.announceForAccessibility`. The same text twice in a row is read twice. The
+    texts are the app's; the library has none.
+  - docs/accessibility.md: a "3D content" section (`Entity.contentDescription` for SceneCore entities,
+    `SubspaceModifier.semanticsSubspace { contentDescription }` for Compose for XR, `XrDirectionalArrow`), with what was
+    observed with TalkBack on the Android XR emulator.
+- **Sample**: in Device mode the Manipulation and Placement pages describe their cards to TalkBack and announce grab,
+  release and placement.
+
 ### Changed
 
 - **toolkit-core**

@@ -202,6 +202,7 @@ commands, content on a wall, simulated hands and replay; and for Godot, a button
 | `XrThemes.DisplayGlasses` | A display-glasses preset: opaque dark surfaces on transparent black, no outline; see [themes](docs/themes.md) |
 | `XrMaterialTheme`, `toColorScheme`, `XrThemes.fromColorScheme` | One theme for Material 3 and toolkit components, and conversion both ways ([themes](docs/themes.md#material-3-and-display-glasses)) |
 | Accessibility | TalkBack semantics on every component and a 48 dp minimum target size; see [accessibility](docs/accessibility.md) |
+| `XrAnnouncer`, `XrAnnouncerHost` | TalkBack announcements for changes with no visible text (grabbed, released, placed), and how to describe 3D entities ([accessibility](docs/accessibility.md#3d-content)) |
 | `Modifier.xrFocusState` | Keyboard, D-pad and touchpad focus as an `InteractionState`; the toolkit's buttons and controls show focus with an accent outline ([accessibility](docs/accessibility.md#keyboard-d-pad-and-touchpad)) |
 
 The gallery above is the sample's first screen, rendered on the JVM by Robolectric

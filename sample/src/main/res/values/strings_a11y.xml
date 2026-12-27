@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 DataMesh -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- TalkBack: descriptions of the 3D content and announcements on the Device pages (XrAnnouncer). -->
+    <string name="a11y_manip_card">Card you can grab, move, turn and scale</string>
+    <string name="a11y_manip_grabbed">Card grabbed</string>
+    <string name="a11y_manip_released">Card released</string>
+    <string name="a11y_place_preview">Card preview, following your aim</string>
+    <string name="a11y_place_card">Card placed on the surface</string>
+    <string name="a11y_placed">Card placed</string>
+</resources>

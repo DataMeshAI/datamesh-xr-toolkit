@@ -32,6 +32,58 @@ The toolkit's controls follow one convention, which your own components can copy
 - Mark disabled controls disabled (`enabled = false`), not just dimmed.
 - Give decorative icons `contentDescription = null`.
 
+## 3D content
+
+TalkBack reads panels through their Compose semantics, as above. Content that is not a panel needs a description of
+its own, and changes nobody sees on a panel (an object grabbed, content placed) need an announcement.
+
+| Content | Give it a name with |
+|---|---|
+| A SceneCore entity (a 3D model, a panel entity, an anchored card) | `entity.contentDescription = "..."` (public in SceneCore 1.0). An empty string removes it |
+| Compose for XR subspace content | `SubspaceModifier.semanticsSubspace { contentDescription = "..." }`, which sets the same entity property |
+| `XrDirectionalArrow` | Its own `contentDescription` parameter: read only while the arrow shows, when the target is out of view |
+
+The toolkit does not wrap `Entity.contentDescription`; set it directly, once per entity and text (not every frame).
+SceneCore implements it as an invisible, focusable view added to the activity's window, and setting it with no
+activity throws `IllegalStateException`. Your texts, in your app's language: the library has none.
+
+### Announcements
+
+`XrAnnouncer` makes TalkBack say something that has no visible text, for example when `ManipulationState.started` or
+`ended` is true, or when `TapToPlace.confirm` succeeds. Put one `XrAnnouncerHost` in any panel that stays shown; it is
+two invisible, polite live regions.
+
+```kotlin
+val announcer = rememberXrAnnouncer()
+// in the main panel:
+XrAnnouncerHost(announcer)
+// in the frame loop:
+if (state.started) announcer.announce(grabbedText)   // your strings
+if (state.ended) announcer.announce(releasedText)
+```
+
+It does not use `View.announceForAccessibility`, which is deprecated in API 36 (Android 16). The same text announced
+twice in a row is read twice: each announcement goes to the other live region and the previous one is emptied.
+Announcements are polite, so they wait for what TalkBack is saying; keep them short and make them only for changes
+the wearer caused or needs to know about.
+
+The sample's Device mode uses both on its Manipulation page (the card's description; "grabbed" and "released") and its
+Placement page (the card's description, which changes once placed; "placed").
+
+### On Android XR
+
+Observed on the Android XR emulator with TalkBack on (no hardware yet):
+
+- Entity descriptions are exposed. The sample's Manipulation card and Placement card each appear in the accessibility
+  tree as a focusable node carrying the description, inside the window of the panel the entity belongs to, with the
+  panel's bounds. Before anything was placed, the Placement card read its preview description.
+- Whether TalkBack reaches those nodes by exploring the space, or only by swiping through the windows in order, was
+  not determined: on the emulator TalkBack's keyboard navigation moves through the system's windows as well, and the
+  emulator has no hands to explore with.
+- Announcements were not heard on the emulator: grabbing needs hands, and the confirm button could not be reached
+  reliably with TalkBack's keyboard navigation. The announcer's live regions and the repeat rule are covered by the
+  unit tests; hearing them is on the list for the first device run.
+
 ## Target size
 
 `XrTargetSize.Minimum` is 48 dp, Android's accessibility minimum for touch targets. On a panel a metre or more away,
@@ -76,5 +128,6 @@ Offer it as a setting; see [themes](themes.md) for the measured ratios. The fixe
 ## Testing
 
 `SemanticsTest` in toolkit-ui runs the components on the JVM (Robolectric and Compose UI test) and checks roles,
-labels, disabled state, headings, pane titles, state descriptions and target sizes. Add the same kind of test for
+labels, disabled state, headings, pane titles, state descriptions, target sizes and the announcer's live region;
+`XrAnnouncerTest` checks that a repeated announcement moves to the other live region. Add the same kind of test for
 your own screens.
