@@ -48,6 +48,23 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Documentation**: [performance](docs/performance.md): allocation budgets of the per-frame paths, a baseline table
   and recomposition counts of `HandMenu` and `CommandDock`. Unit tests hold each path to its budget.
 
+### Added
+
+- **toolkit-solvers**
+  - Manipulation constraints: `ObjectManipulator.transformConstraints` takes a list of `TransformConstraint`s that run
+    in order after `ManipulationConstraints`, on near, far, two-handed and handle drags (empty by default: no
+    change). Built in (`TransformConstraints`): `moveAxes(x, y, z, space)`, `rotationAxes(x, y, z)`,
+    `faceUser(yawOnly, back)`, `fixedDistance()`, `fixedRotationToUser()`, `fixedRotationToWorld()` and
+    `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
+    `ManipulationMath.applyConstraints` for running a list yourself. See
+    [manipulation](docs/manipulation.md#constraints).
+  - Solver chaining: `SolverChain(steps, halfLifeMs = 80)` runs `PoseStep`s in order on a `SolverFrame(head, nowMs)`
+    and smooths once at the end. Built-in steps (`PoseSteps`): `followTarget(config)`, `fixedDistance(distanceM)`,
+    `faceUser(yawOnly)` and `surface(anchors, config)`; `a then b` composes two steps. The existing solvers are
+    unchanged. See [solvers](docs/solvers.md#solver-chain).
+- **Sample**: the Manipulation tab has constraint checkboxes and the Solvers tab a Chained view. New screenshots
+  `manipulation-constraints.png` and `solvers-chain.png`; the existing ones are unchanged.
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose

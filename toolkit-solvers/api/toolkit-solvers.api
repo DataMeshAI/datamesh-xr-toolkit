@@ -471,6 +471,48 @@ public final class com/datamesh/xr/toolkit/solvers/PanelPoint {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class com/datamesh/xr/toolkit/solvers/PoseStep {
+	public abstract fun apply (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/SolverFrame;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/PoseSteps {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/PoseSteps;
+	public final fun faceUser (Z)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public static synthetic fun faceUser$default (Lcom/datamesh/xr/toolkit/solvers/PoseSteps;ZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public final fun fixedDistance (F)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public final fun followTarget (Lcom/datamesh/xr/toolkit/solvers/FollowConfig;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public static synthetic fun followTarget$default (Lcom/datamesh/xr/toolkit/solvers/PoseSteps;Lcom/datamesh/xr/toolkit/solvers/FollowConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public final fun surface (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public static synthetic fun surface$default (Lcom/datamesh/xr/toolkit/solvers/PoseSteps;Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SolverChain {
+	public fun <init> (Ljava/util/List;F)V
+	public synthetic fun <init> (Ljava/util/List;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getHalfLifeMs ()F
+	public final fun reset ()V
+	public final fun setHalfLifeMs (F)V
+	public final fun update (Lcom/datamesh/xr/toolkit/solvers/SolverFrame;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/solvers/SolverChain;Lcom/datamesh/xr/toolkit/solvers/SolverFrame;Lcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SolverChainKt {
+	public static final fun then (Lcom/datamesh/xr/toolkit/solvers/PoseStep;Lcom/datamesh/xr/toolkit/solvers/PoseStep;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/SolverFrame {
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;J)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()J
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/solvers/SolverFrame;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/SolverFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/SolverFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getNowMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/SurfaceMagnetism {
 	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetism$Companion;
 	public fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;)V
@@ -674,6 +716,27 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind
 	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandleKind;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext {
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEye ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getPhase ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace : java/lang/Enum {
+	public static final field LOCAL Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;
+	public static final field WORLD Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulationKt {
 	public static final fun applyManipulation (Landroidx/xr/scenecore/Entity;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
 	public static final fun manipulationTransform (Landroidx/xr/scenecore/Entity;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
@@ -704,6 +767,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationCons
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationMath;
+	public final fun applyConstraints (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Ljava/util/List;Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
 	public final fun clampScale (FLcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)F
 	public final fun constrain (Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/math/Quat;
 	public final fun farDistance (FLcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;FF)F
@@ -785,11 +849,13 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulato
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
 	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun getTransform ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public final fun getTransformConstraints ()Ljava/util/List;
 	public final fun release ()V
 	public final fun setBounds (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;)V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
 	public final fun setHalfExtents (Lcom/datamesh/xr/toolkit/math/Vec3;)V
 	public final fun setTransform (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
+	public final fun setTransformConstraints (Ljava/util/List;)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;
 }
 
@@ -842,5 +908,27 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox {
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox$Companion {
 	public final fun of (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint {
+	public abstract fun apply (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public abstract fun start (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;)V
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint$DefaultImpls {
+	public static fun start (Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintContext;)V
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraints {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraints;
+	public final fun faceUser (ZZ)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public static synthetic fun faceUser$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraints;ZZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun fixedDistance ()Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun fixedRotationToUser ()Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun fixedRotationToWorld ()Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun moveAxes (ZZZLcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public static synthetic fun moveAxes$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraints;ZZZLcom/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun onlyIn (Ljava/util/Set;Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
+	public final fun rotationAxes (ZZZ)Lcom/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint;
 }
 

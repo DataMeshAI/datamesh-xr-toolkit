@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -55,8 +56,13 @@ import com.datamesh.xr.toolkit.solvers.CardPlacement
 import com.datamesh.xr.toolkit.solvers.ConstantViewSize
 import com.datamesh.xr.toolkit.solvers.ConstantViewSizeConfig
 import com.datamesh.xr.toolkit.solvers.DirectionalIndicator
+import com.datamesh.xr.toolkit.solvers.FollowConfig
+import com.datamesh.xr.toolkit.solvers.FollowSolver
 import com.datamesh.xr.toolkit.solvers.IndicatorState
 import com.datamesh.xr.toolkit.solvers.MagnetismOrientation
+import com.datamesh.xr.toolkit.solvers.PoseSteps
+import com.datamesh.xr.toolkit.solvers.SolverChain
+import com.datamesh.xr.toolkit.solvers.SolverFrame
 import com.datamesh.xr.toolkit.solvers.SurfaceMagnetism
 import com.datamesh.xr.toolkit.solvers.SurfaceMagnetismConfig
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
@@ -95,6 +101,9 @@ private val DwellPanel = FarTarget(Pose3(Vec3(0f, 1.6f, -1f), Quat.IDENTITY), (-
 private val DwellKeys = listOf(0L to -0.3f, 600L to -0.12f, 2_400L to -0.12f, 2_700L to 0f, 3_200L to 0f, 3_500L to 0.12f,
     5_400L to 0.12f, 5_900L to 0.3f, 7_000L to 0.3f, 7_600L to 0f, 9_400L to 0f, 9_900L to -0.3f, 12_000L to -0.3f)
 
+/** The chain example's follow: 1.2 m ahead at eye height. */
+private val ChainFollow = FollowConfig(distanceM = 1.2f, belowGazeDeg = 0f)
+
 /**
  * The Solvers screen's scene, plain state stepped on scene time: a label moving away (constant view size), a head
  * turning away from a target (directional indicator), and a gaze ray sweeping over a floor, a table and a wall
@@ -108,6 +117,25 @@ internal class SolversScene {
     val indicator = DirectionalIndicator()
     val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(surfaceOffsetM = 0.02f, orientation = MagnetismOrientation.ALIGN_TO_SURFACE, halfLifeMs = 80f))
     val dwell = HeadGazeDwell(DwellConfig())
+
+    /** The chain example's room, seen from above: a wall ahead and a wall to the right; nothing behind or to the left. */
+    val chainWallZ = -1.6f
+    val chainWallX = 1.0f
+    val chainAnchors = InMemoryWorldAnchors(listOf(SimPlane(Vec3(0f, 0f, chainWallZ), Vec3(0f, 0f, 1f)), SimPlane(Vec3(chainWallX, 0f, 0f), Vec3(-1f, 0f, 0f))))
+
+    /** Follow the head, snap onto the wall in that direction, face the user; smoothed once at the end. */
+    val chain = SolverChain(listOf(
+        PoseSteps.followTarget(ChainFollow),
+        PoseSteps.surface(chainAnchors, SurfaceMagnetismConfig(surfaceOffsetM = 0.02f, orientation = MagnetismOrientation.ALIGN_TO_SURFACE)),
+        PoseSteps.faceUser(),
+    ), halfLifeMs = 120f)
+
+    /** The chain's smoothed pose after the last step. */
+    var chainPose: Pose3 = Pose3(SolverEye)
+        private set
+
+    /** Where the follow step alone would put the content (before snapping and smoothing). */
+    fun chainFollowSpot(): Vec3 = FollowSolver(ChainFollow).target(head()).position
 
     /** Where the dwell gaze meets the panel, metres right of its centre. */
     var gazeX = -0.3f
@@ -153,6 +181,7 @@ internal class SolversScene {
         magnet.update(gaze(), timeMs)
         dwellResult = dwell.update(dwellRay(), listOf(DwellPanel), timeMs)
         dwellResult.clicked?.let { selected = it.second }
+        chainPose = chain.update(SolverFrame(head(), timeMs))
     }
 
     fun dwellRay(): Ray3 = Ray3.of(SolverEye, Vec3(gazeX, 0f, -1f))
@@ -178,7 +207,7 @@ internal class SolversScene {
 
     fun reset() {
         timeMs = 0L
-        size.reset(); indicator.reset(); magnet.reset(); dwell.reset(); selected = null
+        size.reset(); indicator.reset(); magnet.reset(); dwell.reset(); chain.reset(); selected = null
         script(0)
         step()
     }
@@ -197,11 +226,17 @@ internal fun SolversScene.runScript(toMs: Long) {
  * with content snapping onto them ([SurfaceMagnetism]); and a head-gaze dwell ring filling on real buttons until they
  * select ([HeadGazeDwell], [XrDwellRing]). It plays by itself for hands-free recording.
  *
+ * With [chainToggle], a button switches to a fifth view: a [SolverChain] that follows the turning head, snaps onto
+ * the wall in that direction and faces the user.
+ *
  * @param startAtMs run the script this far before the first frame (used for screenshots).
  * @param autoPlay whether to play.
+ * @param chainToggle whether to offer the chain view.
+ * @param showChain whether to start on the chain view.
  */
 @Composable
-fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: Boolean = true) {
+fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: Boolean = true, chainToggle: Boolean = false, showChain: Boolean = false) {
+    var chainView by remember { mutableStateOf(showChain && chainToggle) }
     val scene = remember { SolversScene().also { it.reset(); it.runScript(startAtMs) } }
     var auto by remember { mutableStateOf(autoPlay) }
     var loopT by remember { mutableStateOf(startAtMs) }
@@ -223,8 +258,25 @@ fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: B
     val tick = frame
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.solvers_intro), style = XrType.Meta, color = colors.meta)
-        OutlinedButton(onClick = { auto = !auto }) {
-            Text(stringResource(if (auto) R.string.placement_stop else R.string.placement_auto))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { auto = !auto }) {
+                Text(stringResource(if (auto) R.string.placement_stop else R.string.placement_auto))
+            }
+            if (chainToggle) {
+                OutlinedButton(onClick = { chainView = !chainView }) {
+                    Text(stringResource(if (chainView) R.string.solvers_chain_back else R.string.solvers_chain_show))
+                }
+            }
+        }
+        if (chainView) {
+            val yaw = if (scene.headYawDeg >= 0f) stringResource(R.string.solvers_turn_left, scene.headYawDeg)
+            else stringResource(R.string.solvers_turn_right, -scene.headYawDeg)
+            val onWall = scene.chainAnchors.hitTest(Ray3.of(SolverEye, scene.chainFollowSpot() - SolverEye)) != null
+            Pane(stringResource(R.string.solvers_chain_title), stringResource(R.string.solvers_chain_status, yaw,
+                stringResource(if (onWall) R.string.solvers_chain_on_wall else R.string.solvers_chain_ahead))) {
+                Canvas(Modifier.fillMaxSize()) { drawChain(scene, tick, colors.textHi, colors.accent) }
+            }
+            return@Column
         }
         Pane(stringResource(R.string.solvers_size_title),
             stringResource(R.string.solvers_size_status, scene.labelDistanceM, scene.size.scale)) {
@@ -322,6 +374,31 @@ private fun DrawScope.drawView(arrow: IndicatorState, @Suppress("UNUSED_PARAMETE
     if (!arrow.outOfView && kotlin.math.abs(x) <= 1f && kotlin.math.abs(y) <= 1f) {
         drawCircle(accent, radius = 10.dp.toPx(), center = Offset((x + 1f) / 2f * size.width, (1f - y) / 2f * size.height))
     }
+}
+
+/**
+ * The chain seen from above (-Z up, +X right): the two walls, the head and where it looks, the follow spot alone (a
+ * ring) and the chain's smoothed result as a bar along its face with a tick toward its face normal. [frame] only forces
+ * the redraw.
+ */
+private fun DrawScope.drawChain(scene: SolversScene, @Suppress("UNUSED_PARAMETER") frame: Int, ink: Color, accent: Color) {
+    val s = minOf(size.width / 3.6f, size.height / 3.4f)
+    val ox = size.width / 2 - 0.1f * s
+    val oy = size.height / 2 + 0.1f * s
+    fun px(v: Vec3) = Offset(ox + v.x * s, oy + v.z * s)
+    val surfaceInk = Color(0xFF8899AA)
+    drawLine(surfaceInk, px(Vec3(-1.6f, 0f, scene.chainWallZ)), px(Vec3(scene.chainWallX, 0f, scene.chainWallZ)), strokeWidth = 3.dp.toPx())
+    drawLine(surfaceInk, px(Vec3(scene.chainWallX, 0f, scene.chainWallZ)), px(Vec3(scene.chainWallX, 0f, 1.4f)), strokeWidth = 3.dp.toPx())
+    val head = scene.head()
+    val eye = px(SolverEye)
+    drawLine(Color(0xAAFFFFFF), eye, px(SolverEye + head.forward * 1.2f), strokeWidth = 1.5.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+    drawCircle(ink, radius = 7.dp.toPx(), center = eye)
+    drawCircle(ink.copy(alpha = 0.6f), radius = 8.dp.toPx(), center = px(scene.chainFollowSpot()), style = Stroke(1.5.dp.toPx()))
+    val p = scene.chainPose
+    drawLine(accent, px(p.transformPoint(Vec3(-0.2f, 0f, 0f))), px(p.transformPoint(Vec3(0.2f, 0f, 0f))),
+        strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(accent, px(p.position), px(p.transformPoint(Vec3(0f, 0f, 0.15f))), strokeWidth = 2.dp.toPx())
 }
 
 /**

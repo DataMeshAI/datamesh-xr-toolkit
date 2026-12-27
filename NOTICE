@@ -39,6 +39,11 @@ organization.
       an angular view cone and a distance band, move back once outside).
   toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/NearMenuPlacement.kt
       Pin and follow toggle after the MRTK3 near menu's pin behaviour.
+  toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint.kt
+      The set of manipulation constraints (move and rotation axis locks, face
+      user, fixed distance, fixed rotation to user or world) and the
+      move-axis lock relative to the rotation at grab start, after MRTK3's
+      Spatial Manipulation constraints.
   toolkit-solvers/src/main/kotlin/com/datamesh/xr/toolkit/solvers/TapToPlace.kt
       Placing phases and surface alignment (upright on floors, flat on walls,
       a fixed distance when nothing is hit) after MRTK3 TapToPlace.

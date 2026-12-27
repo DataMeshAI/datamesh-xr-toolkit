@@ -154,6 +154,17 @@ public object ManipulationMath {
         return normalize(Quat(c.x, c.y, c.z, 1f + d))
     }
 
+    /**
+     * Runs [constraints] in list order on [proposed] (each on the previous one's result) and returns the last result;
+     * [proposed] itself when the list is empty. [ObjectManipulator] calls this after its own [ManipulationConstraints];
+     * call [TransformConstraint.start] on each constraint first when driving them yourself.
+     */
+    public fun applyConstraints(proposed: ManipulationTransform, constraints: List<TransformConstraint>, context: ConstraintContext): ManipulationTransform {
+        var t = proposed
+        for (i in constraints.indices) t = constraints[i].apply(t, context)
+        return t
+    }
+
     internal fun normalize(q: Quat): Quat {
         val n = sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
         return if (n < 1e-6f) Quat.IDENTITY else Quat(q.x / n, q.y / n, q.z / n, q.w / n)
