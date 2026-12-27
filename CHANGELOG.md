@@ -6,6 +6,14 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose
+Glimmer, visible keyboard, D-pad and touchpad focus, a pinch-drag stick, hold to confirm, poke-or-pinch buttons and
+tracking-loss grace, a versioned spec with conformance fixtures shared with the new Godot plugin, a starter template and
+guides for AI coding assistants. All API changes are additions; the one source-level note is the new
+`InteractorKind.FOCUS` constant (see Added).
+
 ### Added
 
 - **toolkit-core**
@@ -68,6 +76,38 @@ Before 1.0, minor versions may contain breaking API changes.
   repository's files on GitHub) without network access; CI runs it first.
 - **Sample**: a **Stick** tab that plays a pinch-drag stick and a hold-to-confirm button by itself, with a screenshot
   test.
+### Changed
+
+- **Sample**
+  - Device mode: the Far pinch buttons' press and release sounds come from the target panel, and the Placement
+    confirm sound from the placed card, as SceneCore point sources (`SpatialSoundPlayer`). Where the session has no
+    spatial audio (or before the panel exists) they play through the plain `AudioTrackSoundPlayer`. Each sound is
+    logged under the tag `XrToolkitSound`.
+  - Own controls: saying or typing a control's name ("Desk", "Hall", "All off") runs it through `VoiceCommands`, and
+    `VoiceCommands.reportHeardTo` lights that control's heard state in the tab's `InteractionRegistry`.
+  - Replay: the bundled recording, read from the assets, and files loaded with the adb `replay:<file>` command are
+    replayed by a `RecordedHandSource` (was `SimulatedHandSource.play`). The shots are unchanged; a test replays the
+    file twice and checks that the frames and clicks are the same.
+  - The Manipulation and Placement demos step their scenes on `Dispatchers.Main`, like the simulator's ticker: real
+    time on a device, the looper's virtual time in the screenshot tests.
+- **Build**: the sample's unit tests run in one JVM instead of one per test class (`forkEvery = 1` is gone). Each
+  screenshot test tears down its activities (`ShotActivities`), and `ControlsShotTest` pauses the choreographer so the
+  indeterminate progress bar no longer keeps `idle()` drawing frames for minutes. The screenshots are pixel-identical
+  except for that bar (now drawn 300 ms into its sweep) in the three controls shots and `manipulation-near.png`, which
+  used to vary from run to run.
+- **README**: badges for the Maven Central version, CI status, licence and JitPack.
+- **Build**: `ArchitectureTest` checks that in toolkit-core, toolkit-solvers and toolkit-commands only the listed adapter
+  files (`ArCoreHandSource`, `EntityManipulation`, `ArCoreWorldAnchors`, `Commands`) import `android.*` or
+  `androidx.*`, so the pure logic stays portable.
+
+## [godot-0.1.0] - 2026-12-27
+
+The first release of the Godot plugin (`godot/addons/datamesh_xr_toolkit/`, Godot 4.8 .NET, C#), released separately
+from the Kotlin libraries under tags `godot-<version>`. Verified headless and with simulated hands; device runs on
+Android XR, Meta Quest and Pico are still to come (see [docs/godot.md](docs/godot.md)).
+
+### Added
+
 - **Godot plugin**
   - `DataMesh.Xr.Core`, the plugin's pure C# core (no Godot references, `float` maths, caller-supplied millisecond
     time), with the same type names and semantics as the Kotlin libraries: `Vec3`, `Quat`, `Pose3`, `Ray3`;
@@ -96,30 +136,6 @@ Before 1.0, minor versions may contain breaking API changes.
     aim grace, hold fires once, stick axes and tracking grace, theme by blend mode, loop pad, label shrink and RTL,
     replay, and the button and stick conformance cases through the node path (when present in `conformance/`). CI: a
     `godot-headless` job runs them on the official Godot 4.8 .NET build (SHA512-checked, cached).
-
-### Changed
-
-- **Sample**
-  - Device mode: the Far pinch buttons' press and release sounds come from the target panel, and the Placement
-    confirm sound from the placed card, as SceneCore point sources (`SpatialSoundPlayer`). Where the session has no
-    spatial audio (or before the panel exists) they play through the plain `AudioTrackSoundPlayer`. Each sound is
-    logged under the tag `XrToolkitSound`.
-  - Own controls: saying or typing a control's name ("Desk", "Hall", "All off") runs it through `VoiceCommands`, and
-    `VoiceCommands.reportHeardTo` lights that control's heard state in the tab's `InteractionRegistry`.
-  - Replay: the bundled recording, read from the assets, and files loaded with the adb `replay:<file>` command are
-    replayed by a `RecordedHandSource` (was `SimulatedHandSource.play`). The shots are unchanged; a test replays the
-    file twice and checks that the frames and clicks are the same.
-  - The Manipulation and Placement demos step their scenes on `Dispatchers.Main`, like the simulator's ticker: real
-    time on a device, the looper's virtual time in the screenshot tests.
-- **Build**: the sample's unit tests run in one JVM instead of one per test class (`forkEvery = 1` is gone). Each
-  screenshot test tears down its activities (`ShotActivities`), and `ControlsShotTest` pauses the choreographer so the
-  indeterminate progress bar no longer keeps `idle()` drawing frames for minutes. The screenshots are pixel-identical
-  except for that bar (now drawn 300 ms into its sweep) in the three controls shots and `manipulation-near.png`, which
-  used to vary from run to run.
-- **README**: badges for the Maven Central version, CI status, licence and JitPack.
-- **Build**: `ArchitectureTest` checks that in toolkit-core, toolkit-solvers and toolkit-commands only the listed adapter
-  files (`ArCoreHandSource`, `EntityManipulation`, `ArCoreWorldAnchors`, `Commands`) import `android.*` or
-  `androidx.*`, so the pure logic stays portable.
 
 ## [0.3.0] - 2026-12-27
 
@@ -397,7 +413,9 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.3.0...0.4.0
+[godot-0.1.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/releases/tag/godot-0.1.0
 [0.3.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.1.0...0.1.1

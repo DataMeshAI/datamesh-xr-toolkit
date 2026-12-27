@@ -14,7 +14,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.3 (pre-release).** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.4 (pre-release).** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 ![Component gallery: the Additive and MRTK3-style presets side by side](docs/images/gallery.png)
