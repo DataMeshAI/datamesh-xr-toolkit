@@ -177,6 +177,10 @@ behind it: without the arbiter one pinch clicks the panel and grabs the object; 
 when it appears in front of an object already hovered), a held object keeps the hand, a pinch held across a change of
 owner reaches nobody, and a system panel stand-in stops the ray.
 
+In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrHandMenu`, `XrFarPointer` and
+`XrPinchStick` take one through an optional `Arbiter` property; see
+[Godot plugin](godot.md#input-modality-and-arbitration).
+
 ## Hand menu far select
 
 ```kotlin

@@ -85,6 +85,13 @@ and produces no SceneCore event.
 the modality is `CONTROLLER` or `MOUSE`, it returns the dock with no fallback (the caller knows the reason from the
 modality). Any other modality, or null, changes nothing. See [commands](commands.md#presenters).
 
+## Godot
+
+The Godot plugin's core has the same `InputModality`, `ModalityConfig` and `InputModalityTracker` (an `Active`
+property and an `ActiveChanged` event instead of the `StateFlow`), and its `XrInputModality` node reports Godot's
+mouse, touch, focus-key, gamepad and XR controller input plus the add-on's own nodes. See
+[Godot plugin](godot.md#input-modality-and-arbitration).
+
 ## Not included
 
 - No copy of AXRIF's transition rules, no controller button mapping, no eye-tracking adaptation.

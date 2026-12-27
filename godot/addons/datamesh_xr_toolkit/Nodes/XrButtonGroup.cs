@@ -148,6 +148,11 @@ internal sealed class ButtonPanel
         PokeOrPinchResult r = right.Update(hands.Right, pose, rects, hands.TimeMs);
         if (l.Pressed != null) XrHandClaims.Claim(HandSide.Left);
         if (r.Pressed != null) XrHandClaims.Claim(HandSide.Right);
+        if (XrInputModality.Instance != null)
+        {
+            if (Hovering(l.Visuals)) XrInputModality.ReportHand(HandSide.Left, InputModality.HandPoke);
+            if (Hovering(r.Visuals)) XrInputModality.ReportHand(HandSide.Right, InputModality.HandPoke);
+        }
         ulong now = Engine.GetProcessFrames();
         PokeResult? fl = farFrame[0] == now ? far[0] : null, fr = farFrame[1] == now ? far[1] : null;
         if (fl != null && fl.Visuals.Count != Buttons.Count) fl = null;
@@ -170,6 +175,13 @@ internal sealed class ButtonPanel
             }
             Buttons[i].Apply(v, leftDown || rightDown, clicked, leftDown ? HandSide.Left : HandSide.Right, hands.TimeMs);
         }
+    }
+
+    private static bool Hovering(IReadOnlyList<PressVisual> visuals)
+    {
+        for (int i = 0; i < visuals.Count; i++)
+            if (visuals[i].Phase != PressPhase.Idle) return true;
+        return false;
     }
 
     internal static PressVisual Strongest(PressVisual a, PressVisual b) =>

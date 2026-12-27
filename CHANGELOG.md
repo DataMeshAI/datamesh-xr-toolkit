@@ -6,6 +6,23 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Godot plugin**
+  - Core: `InputModality`, `ModalityConfig`, `InputModalityTracker(config, clock)` (`Active` and an `ActiveChanged`
+    event in place of the Kotlin `StateFlow`), `Interactor.ToInputModality()` and `InputArbiter` (`Claim`, `Release`,
+    `Owner`, `FrameFor`, `Reset`), with the Kotlin rules and defaults.
+  - `XrInputModality`: the active modality from mouse, touch, `ui_*` keys and the D-pad, gamepads and XR controller
+    buttons (a headset's own gamepad and hands seen as controllers excluded), and from the add-on's buttons, hand
+    menu, far pointer and voice commands; `ActiveChanged` signal. `XrDevice.IsHeadsetGamepad(name)`.
+  - `Arbiter` and `ArbiterPriority` on `XrHandMenu`, `XrFarPointer` and `XrPinchStick`: an optional shared
+    `InputArbiter`; unset, the nodes behave as before. `XrHandClaims` is unchanged.
+  - See [Godot plugin](docs/godot.md#input-modality-and-arbitration).
+- **Build and tests**
+  - Conformance: script cases (`"recording": null` and a `script` of steps, one expected line per step) for the new
+    subjects `input-modality` and `input-arbiter`, eight cases, run by the Kotlin and C# runners. Both runners read
+    the subject before the recording, so an unknown script case is skipped. Existing cases are unchanged.
+
 ## [0.5.0] - 2026-12-27
 
 Performance guards and fewer allocations per frame, manipulation constraints and solver chaining, input modality
