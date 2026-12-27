@@ -123,7 +123,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 | Module | What it contains | Depends on |
 |---|---|---|
 | [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), a [pinch-drag stick, tracking grace and poke-or-pinch buttons](docs/core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`, `HoldToConfirm`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | Jetpack XR ARCore |
-| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles) | core |
+| [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles, constraints) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
@@ -242,7 +242,7 @@ Tabs, with the index that `--ei tab N` takes:
 - **6 Themes**: the Additive, MRTK3-style, High-contrast, Passthrough and Display-glasses presets, and Material 3
   components beside the toolkit's.
 - **7 Manipulation**: simulated hands grab, move and turn a cube, drag its bounds handles from the app bar's Adjust,
-  and scale it with two hands ([manipulation](docs/manipulation.md)).
+  and scale it with two hands; checkboxes switch manipulation constraints on ([manipulation](docs/manipulation.md)).
 - **8 Replay**: a bundled text recording (palm up, then a poke) read from the sample's assets and replayed on loop by a
   `RecordedHandSource` through the hand menu; adb commands record and replay your own takes
   ([recording](docs/recording.md)).

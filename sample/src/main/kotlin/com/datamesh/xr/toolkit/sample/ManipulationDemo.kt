@@ -5,6 +5,7 @@ package com.datamesh.xr.toolkit.sample
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -65,11 +67,14 @@ import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraint
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.XrAppBar
 import com.datamesh.xr.toolkit.ui.XrAppBarLayout
+import com.datamesh.xr.toolkit.ui.XrCheckbox
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -83,6 +88,29 @@ private const val ManipLoopMs = 18_000L
 
 /** The app bar's scale: a card's angular size at arm's reach. */
 private val AppBarMetresPerDp = ArPlacement.mmPerDp(0.5f) / 1000f
+
+/** The constraints the Manipulation page can switch on, in the order they run. */
+enum class SampleConstraint(val label: Int) {
+    /** Moves only across the floor plane: height locked. */
+    SLIDE_FLAT(R.string.manip_c_flat),
+
+    /** Turns only about the vertical. */
+    UPRIGHT(R.string.manip_c_upright),
+
+    /** Keeps its distance from the eye. */
+    KEEP_DISTANCE(R.string.manip_c_distance),
+
+    /** Always faces the eye. */
+    FACE_ME(R.string.manip_c_face);
+
+    /** A fresh constraint (the built-in ones keep per-grab state). */
+    fun make(): TransformConstraint = when (this) {
+        SLIDE_FLAT -> TransformConstraints.moveAxes(x = true, y = false, z = true)
+        UPRIGHT -> TransformConstraints.rotationAxes(x = false, y = true, z = false)
+        KEEP_DISTANCE -> TransformConstraints.fixedDistance()
+        FACE_ME -> TransformConstraints.faceUser()
+    }
+}
 
 /** One hand's scripted motion: where its pinch point goes, how its wrist turns and how far it pinches. */
 private class HandAnim(rest: Vec3) {
@@ -131,6 +159,13 @@ internal class ManipulationScene {
 
     /** Which app-bar button the script is pressing, or -1. */
     var pressing = -1
+
+    /** The constraints switched on; the manipulator gets fresh instances in [SampleConstraint] order. */
+    var constraints: Set<SampleConstraint> = emptySet()
+        set(value) {
+            field = value
+            manipulator.transformConstraints = SampleConstraint.entries.filter { it in value }.map { it.make() }
+        }
 
     var adjusting: Boolean
         get() = bounds.visible
@@ -261,12 +296,23 @@ internal fun ManipulationScene.runScript(toMs: Long) {
  * and two hands pull it apart to scale it up. It plays a loop on its own (for recording); the app bar's buttons work by touch, and stopping
  * auto-play leaves the cube where it is.
  *
+ * With [constraintToggles], a row of checkboxes switches manipulation constraints ([TransformConstraints]) on and off.
+ *
  * @param startAtMs run the script this far before the first frame (used for screenshots).
  * @param autoPlay whether to start in auto-play.
+ * @param constraintToggles whether to show the constraint checkboxes.
+ * @param constraints the constraints switched on at the start.
  */
 @Composable
-fun ManipulationDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: Boolean = true) {
-    val scene = remember { ManipulationScene().also { it.reset(); it.runScript(startAtMs) } }
+fun ManipulationDemo(
+    modifier: Modifier = Modifier,
+    startAtMs: Long = 0L,
+    autoPlay: Boolean = true,
+    constraintToggles: Boolean = false,
+    constraints: Set<SampleConstraint> = emptySet(),
+) {
+    val scene = remember { ManipulationScene().also { it.constraints = constraints; it.reset(); it.runScript(startAtMs) } }
+    var switchedOn by remember { mutableStateOf(constraints) }
     var auto by remember { mutableStateOf(autoPlay) }
     var loopT by remember { mutableStateOf(startAtMs) }
     var tick by remember { mutableIntStateOf(0) }
@@ -297,6 +343,16 @@ fun ManipulationDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPl
                 Text(stringResource(if (auto) R.string.manip_stop else R.string.manip_auto))
             }
             OutlinedButton(onClick = { auto = false; removed = false; scene.reset() }) { Text(stringResource(R.string.manip_reset)) }
+        }
+        if (constraintToggles) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (c in SampleConstraint.entries) {
+                    XrCheckbox(stringResource(c.label), c in switchedOn, { on ->
+                        switchedOn = if (on) switchedOn + c else switchedOn - c
+                        scene.constraints = switchedOn
+                    })
+                }
+            }
         }
         // Reading the tick here recomposes the status and the view every step.
         val frameTick = tick

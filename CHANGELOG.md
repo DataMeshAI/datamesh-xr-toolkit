@@ -6,6 +6,17 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **toolkit-solvers**
+  - Manipulation constraints: `ObjectManipulator.transformConstraints` takes a list of `TransformConstraint`s that run
+    in order after `ManipulationConstraints`, on near, far, two-handed and handle drags (empty by default: no
+    change). Built in (`TransformConstraints`): `moveAxes(x, y, z, space)`, `rotationAxes(x, y, z)`,
+    `faceUser(yawOnly, back)`, `fixedDistance()`, `fixedRotationToUser()`, `fixedRotationToWorld()` and
+    `onlyIn(phases, constraint)`; with `ConstraintContext`, `ConstraintSpace` and
+    `ManipulationMath.applyConstraints` for running a list yourself. See
+    [manipulation](docs/manipulation.md#constraints).
+
 ## [0.4.0] - 2026-12-27
 
 Alignment with Google's XR libraries: theme interop with Material 3 and a preset in the style of Jetpack Compose

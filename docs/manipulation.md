@@ -10,6 +10,7 @@ and unit-tested; `XrAppBar` is in toolkit-ui. Everything works in ActivitySpace 
 | `ObjectManipulator(transform, halfExtents, config)` | State machine over `HandsFrame`: near grab, far grab, two-handed, handle drags. `update(frame)` returns a `ManipulationState` |
 | `ManipulationMath` | The stateless geometry: `oneHandNear`, `oneHandFar` with `farDistance`, `twoHands`, `grip`, `pinchPoint`, `yawOnly`, `fromTo` |
 | `ManipulationConstraints` | What may change: `allowMove`, `allowRotate`, `allowScale`, `keepUpright`, `minScale = 0.25`, `maxScale = 4` |
+| `TransformConstraints`, `ObjectManipulator.transformConstraints` | Finer limits run after them: axis locks, face the user, fixed distance, fixed rotation ([constraints](#constraints)) |
 | `BoundsControl(config)` | Corner handles scale about the centre, edge handles turn about the edge's axis; `handles`, `hitTest` (point or ray), `begin` / `drag` / `end` |
 | `OrientedBox` | An object's bounds: corners, point distance, ray hit |
 | `AppBarPlacement.pose(box, eye)` | Where the app bar goes: under the bounds, at the front, facing the user |
@@ -66,6 +67,70 @@ XrAppBar(adjusting, { adjusting = it }, adjustLabel = "Adjust", doneLabel = "Don
 `halfExtents` is the object's unscaled half size along its local axes; the bounds are `halfExtents * scale`.
 `applyManipulation` sets the pose and scale relative to ActivitySpace, whatever the entity's parent.
 
+## Constraints
+
+`ManipulationConstraints` covers what a grab may change at all (move, rotate, scale), `keepUpright` and the scale
+limits. For finer limits, give the manipulator a list of `TransformConstraint`s:
+
+```kotlin
+manipulator.transformConstraints = listOf(
+    TransformConstraints.moveAxes(x = true, y = false, z = true),   // slide across the floor plane only
+    TransformConstraints.faceUser(),                                // and always face the wearer
+)
+```
+
+They run in list order after `ManipulationConstraints`, on near, far, two-handed and handle drags, each on the
+previous one's result. A later entry overrides an earlier one where they disagree; nothing detects conflicts. Each
+constraint's `start` is called when a grab begins, whenever the set of holding hands changes, and when the list is
+replaced during a grab. An empty list (the default) changes nothing. Setting `transform` from code is not constrained:
+the value is taken as it is and a grab in progress restarts from it. The built-in constraints remember the start of
+the grab, so give each manipulator its own instances.
+
+| `TransformConstraints` | What it does | MRTK3 counterpart |
+|---|---|---|
+| `moveAxes(x, y, z, space)` | Movement only along the allowed axes; a locked axis keeps its value from the start of the grab. `space = LOCAL` uses the object's axes at the start of the grab | `MoveAxisConstraint` (its flags name the *locked* axes; here the flags name the *allowed* axes) |
+| `rotationAxes(x, y, z)` | Turning only about the allowed world axes, measured from the start of the grab. `rotationAxes(false, true, false)` equals `keepUpright` | `RotationAxisConstraint` (same polarity note) |
+| `faceUser(yawOnly, back)` | The face (+Z) turns toward the eye, upright by default; `back` turns the back toward it | `FaceUserConstraint` (`faceAway`) |
+| `fixedDistance()` | Stays as far from the eye as at the start of the grab: it moves round the head | `FixedDistanceConstraint` |
+| `fixedRotationToUser()` | Keeps its rotation relative to the head: turns as the head turns | `FixedRotationToUserConstraint` |
+| `fixedRotationToWorld()` | Keeps its rotation from the start of the grab: only moves and scales | `FixedRotationToWorldConstraint` |
+| `onlyIn(phases, constraint)` | `constraint` only in the given `ManipulationPhase`s, for example only two-handed | The per-constraint hand-type and proximity flags |
+| `ManipulationConstraints.minScale` / `maxScale` | Scale limits (already there) | `MinMaxScaleConstraint` |
+| `ConstantViewSize` (toolkit-solvers) | Keeps the apparent size (a solver, not a constraint) | `MaintainApparentSizeConstraint` |
+
+There is no constraint manager or execution priority: the list is the order. A constraint changes the transform after
+the grab geometry has run, so removing part of a turn does not move the pivot back; a near grab still carries the
+object along the arc the hand made. `TransformConstraint` is a `fun interface`, so an app's own rule is a lambda:
+
+```kotlin
+val aboveTable = TransformConstraint { proposed, _ ->
+    val p = proposed.pose.position
+    if (p.y >= tableTopY) proposed else proposed.copy(pose = proposed.pose.copy(position = p.copy(y = tableTopY)))
+}
+```
+
+### With the system move gesture
+
+Panels moved by Jetpack XR's own gesture (Compose for XR `SubspaceModifier.movable`) do not go through
+`ObjectManipulator`. With `MovePolicy.custom` the app places the panel itself, so it can run the same constraints with
+`ManipulationMath.applyConstraints`. This sketch is **not verified on a device**: in particular, check which frame
+`SpatialMoveEvent.pose` is in before relying on it.
+
+```kotlin
+val constraints = remember { listOf(TransformConstraints.moveAxes(x = true, y = false, z = true)) }
+SpatialPanel(
+    SubspaceModifier.movable(policy = MovePolicy.custom { event ->
+        val eye = headPose() // the head pose in the same frame as event.pose, as a Pose3
+        val t = event.pose.translation; val r = event.pose.rotation
+        val proposed = ManipulationTransform(Pose3(Vec3(t.x, t.y, t.z), Quat(r.x, r.y, r.z, r.w)), event.scale)
+        val context = ConstraintContext(eye, ManipulationPhase.FAR)
+        if (event.type == SpatialMoveEventType.Start) constraints.forEach { it.start(proposed, context) }
+        val placed = ManipulationMath.applyConstraints(proposed, constraints, context)
+        // Apply placed.pose to the panel (for example through its offset or the entity's pose).
+    }),
+) { /* ... */ }
+```
+
 ## App bar
 
 `XrAppBar` is a row of pressable buttons on a glass plate: Adjust while not adjusting, Done while adjusting, and
@@ -77,5 +142,6 @@ and supplies every label and icon. Touch and the system pointer press the button
 
 The sample's Manipulation tab plays a loop with simulated hands: one hand grabs the cube, moves and turns it; Adjust
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
-pull it apart to scale it up. In Device mode the same manipulator holds a card about 0.6 m ahead on the device's
+pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
+for the same script. In Device mode the same manipulator holds a card about 0.6 m ahead on the device's
 hands, kept upright, with an app bar panel under it.

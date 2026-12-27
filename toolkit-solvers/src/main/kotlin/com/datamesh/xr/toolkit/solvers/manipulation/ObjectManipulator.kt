@@ -93,6 +93,7 @@ public data class ManipulationState(
  * - A pinch that starts while the hand ray points at it holds it from afar ([ManipulationMath.oneHandFar]).
  * - With both hands holding it, it moves, turns and scales between them ([ManipulationMath.twoHands]).
  * - When [bounds] is set and visible, a pinch at one of its handles drags that handle instead.
+ * - [transformConstraints], when set, limit every result after [ObjectManipulatorConfig.constraints].
  *
  * A pinch that starts away from the object never grabs it, even when the hand then moves onto it. Letting go of one of
  * two hands continues with the other from where the object is. Pure state on the frames' clock.
@@ -108,7 +109,10 @@ public class ObjectManipulator(
 ) {
     private var current: ManipulationTransform = transform
 
-    /** The object's transform. Set it to move the object from code; a grab in progress continues from there. */
+    /**
+     * The object's transform. Set it to move the object from code; a grab in progress continues from there. A value
+     * set here is taken as it is: [transformConstraints] do not change it (they restart from it during a grab).
+     */
     public var transform: ManipulationTransform
         get() = current
         set(value) { current = value; restart() }
@@ -118,6 +122,15 @@ public class ObjectManipulator(
 
     /** Handles around the object (scale and rotate), or null for none. They can be grabbed while visible. */
     public var bounds: BoundsControl? = null
+
+    /**
+     * Extra limits on every result of a grab (near, far, two-handed and handle drags), run in list order after
+     * [ObjectManipulatorConfig.constraints]; a later entry overrides an earlier one. Each one's
+     * [TransformConstraint.start] is called when a grab begins, whenever the set of holding hands changes, and when
+     * this list is replaced during a grab. Empty (the default) changes nothing. See [TransformConstraints].
+     */
+    public var transformConstraints: List<TransformConstraint> = emptyList()
+        set(value) { field = value; if (holdingPhase() != ManipulationPhase.IDLE) startConstraints() }
 
     /** The object's current bounds. */
     public val box: OrientedBox get() = OrientedBox.of(current, halfExtents)
@@ -142,7 +155,7 @@ public class ObjectManipulator(
     private var hands: Map<HandSide, Hand> = newHands()
     private var handConfig = config
     private var start = transform
-    private var eye: Vec3 = Vec3(0f, 1.6f, 0f)
+    private var head: Pose3 = Pose3(Vec3(0f, 1.6f, 0f))
     private var wasActive = false
 
     private fun newHands() = mapOf(HandSide.LEFT to Hand(config), HandSide.RIGHT to Hand(config))
@@ -157,7 +170,7 @@ public class ObjectManipulator(
     /** Advances with [frame] and returns the state after it. */
     public fun update(frame: HandsFrame): ManipulationState {
         if (handConfig.pinch != config.pinch || handConfig.ray != config.ray) { release(); hands = newHands(); handConfig = config }
-        frame.head?.let { eye = it.position }
+        frame.head?.let { head = it }
         val c = config.constraints
         var changed = false
         // 1. Read each hand; let go on release or loss of tracking.
@@ -215,13 +228,17 @@ public class ObjectManipulator(
                     val r = h.ray; val sr = h.startRay
                     if (r == null || sr == null) current // the ray is hidden for a moment: hold still
                     else {
-                        h.distance = ManipulationMath.farDistance(h.startDistance, eye, h.startGrip.position, h.grip!!.position,
+                        h.distance = ManipulationMath.farDistance(h.startDistance, head.position, h.startGrip.position, h.grip!!.position,
                             config.farDistanceGain, config.minFarDistanceM)
                         ManipulationMath.oneHandFar(sr, h.startDistance, r, h.distance, start, c)
                     }
                 }
             }
             else -> current
+        }
+        val constraints = transformConstraints
+        if (holding.isNotEmpty() && constraints.isNotEmpty()) {
+            current = ManipulationMath.applyConstraints(current, constraints, ConstraintContext(head, holdingPhase()))
         }
         val active = holding.isNotEmpty()
         val started = active && !wasActive
@@ -243,6 +260,35 @@ public class ObjectManipulator(
                 h.startDistance = r?.let { box.intersect(it) ?: ((current.pose.position - it.origin) dot it.direction).coerceAtLeast(0f) } ?: 0f
                 h.distance = h.startDistance
             }
+        }
+        if (transformConstraints.isNotEmpty() && holdingPhase() != ManipulationPhase.IDLE) startConstraints()
+    }
+
+    /** Calls [TransformConstraint.start] on each of [transformConstraints] with the current transform. */
+    private fun startConstraints() {
+        val constraints = transformConstraints
+        if (constraints.isEmpty()) return
+        val context = ConstraintContext(head, holdingPhase())
+        for (i in constraints.indices) constraints[i].start(current, context)
+    }
+
+    /** The phase the holding hands make. */
+    private fun holdingPhase(): ManipulationPhase {
+        var count = 0
+        var near = false
+        for (h in hands.values) {
+            when (h.mode) {
+                Mode.HANDLE -> return ManipulationPhase.HANDLE
+                Mode.NEAR -> { count++; near = true }
+                Mode.FAR -> count++
+                null -> {}
+            }
+        }
+        return when {
+            count == 0 -> ManipulationPhase.IDLE
+            count >= 2 -> ManipulationPhase.TWO_HANDED
+            near -> ManipulationPhase.NEAR
+            else -> ManipulationPhase.FAR
         }
     }
 
@@ -274,14 +320,7 @@ public class ObjectManipulator(
                 }
             }
         }
-        val holding = hands.values.filter { it.mode != null }
-        val phase = when {
-            holding.isEmpty() -> ManipulationPhase.IDLE
-            holding.any { it.mode == Mode.HANDLE } -> ManipulationPhase.HANDLE
-            holding.size >= 2 -> ManipulationPhase.TWO_HANDED
-            holding[0].mode == Mode.NEAR -> ManipulationPhase.NEAR
-            else -> ManipulationPhase.FAR
-        }
+        val phase = holdingPhase()
         return ManipulationState(phase, current, box, grabbing, hovered, rays, hits, b?.active, hoveredHandle, started, ended)
     }
 }
