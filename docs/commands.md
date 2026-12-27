@@ -26,6 +26,50 @@ command; see [voice.md](voice.md).
   (`NO_PERMISSION`), or no hand was seen for `noHandMs` (`NO_HAND`, for example with gloves). Lowered hands do not
   bring the dock back. An explicit request (`dockRequested`) does.
 
+The overload `decide(mode, availability, handSeen, sinceModeMs, dockRequested, focusOnly, noHandMs = 5000)` returns
+`Decision(Presenter.FOCUS_LIST)` when `focusOnly` is true: the screen has no hands and no spatial UI (for example a
+monocular display driven by a touchpad or D-pad), so the menu mode does not apply. With `focusOnly` false it returns
+exactly what the original does.
+
+`Presenter.FOCUS_LIST` is new in 0.5: a `when` over `Presenter` that lists every constant (with no `else`) needs one
+more branch.
+
+## Focus list
+
+`XrFocusList` (toolkit-ui) shows the commands for `Presenter.FOCUS_LIST`: a vertical list for one-dimensional input.
+
+```kotlin
+when (decision.presenter) {
+    Presenter.FOCUS_LIST -> XrFocusList(commands, Modifier.width(320.dp), initialFocus = 0)
+    Presenter.DOCK -> CommandDock(commands, CommandBar.CardWidth.dp)
+    Presenter.HAND_MENU -> HandMenu(commands, menu.visuals)
+    Presenter.VOICE_ONLY -> Unit
+}
+```
+
+- The list asks for input focus when it first appears (in touch mode too, unlike the other components), on the
+  command at `initialFocus`, or the nearest enabled one after it, else before it.
+- D-pad up and down move focus between the enabled commands; disabled ones are skipped. At either end the key is left
+  to the screen, so focus can move on to whatever lies beyond the list. A touchpad swipe moves focus when the system
+  delivers it as D-pad keys.
+- Enter, the numeric keypad's Enter or the D-pad centre runs the focused command once per press (on key up). Touch and
+  the system pointer run any enabled command directly and do not move focus.
+- The focused command draws the hovered look with a full accent outline, as the toolkit's buttons show keyboard focus;
+  `XrCommand.heard` is still only for voice. A long list scrolls to keep the focused command in view.
+
+To draw the items yourself, for example with Jetpack Compose Glimmer's `Button`, use the slot overload. Apply the
+`modifier` it passes to the item's root: it keeps the item's own focus target out of focus (so the confirm key reaches
+only the list and runs the command once) and lets the list scroll the item into view. The list runs the command on the
+confirm key; the item runs it on a click.
+
+```kotlin
+XrFocusList(commands, initialFocus = 0) { command, focused, modifier ->
+    MyButton(command.label, highlighted = focused, enabled = command.enabled, onClick = command.onClick, modifier = modifier)
+}
+```
+
+The sample's Focus list tab plays a scripted D-pad on it; `FocusListShotTest` renders `focus-list-<preset>.png`.
+
 ## HandMenuEngine
 
 ```kotlin

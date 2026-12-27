@@ -36,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 class MainScreenShotTest {
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
+    // tutorial:k1-shot begin
     @Test fun dockAndHandMenu() {
         val sim = SimHands(buttonCount = 3)
         sim.command("palm_up:left")
@@ -47,6 +48,7 @@ class MainScreenShotTest {
         val changed = withMenu.pixels().zip(dockOnly.pixels()).count { (a, b) -> a != b }
         assertTrue("the hand menu is not drawn ($changed pixels differ)", changed > 5_000)
     }
+    // tutorial:k1-shot end
 
     @Composable
     private fun Screen(menu: HandMenuEngine.HandMenuState) {

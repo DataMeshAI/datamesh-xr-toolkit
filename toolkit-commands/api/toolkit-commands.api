@@ -106,6 +106,7 @@ public final class com/datamesh/xr/toolkit/commands/MenuMode$Companion {
 
 public final class com/datamesh/xr/toolkit/commands/Presenter : java/lang/Enum {
 	public static final field DOCK Lcom/datamesh/xr/toolkit/commands/Presenter;
+	public static final field FOCUS_LIST Lcom/datamesh/xr/toolkit/commands/Presenter;
 	public static final field HAND_MENU Lcom/datamesh/xr/toolkit/commands/Presenter;
 	public static final field VOICE_ONLY Lcom/datamesh/xr/toolkit/commands/Presenter;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -117,7 +118,9 @@ public final class com/datamesh/xr/toolkit/commands/PresenterPolicy {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;
 	public static final field NoHandMs J
 	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJ)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public final fun decide (Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZJ)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
+	public static synthetic fun decide$default (Lcom/datamesh/xr/toolkit/commands/PresenterPolicy;Lcom/datamesh/xr/toolkit/commands/MenuMode;Lcom/datamesh/xr/toolkit/input/HandAvailability;ZJZZJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/PresenterPolicy$Decision;
 }
 
 public final class com/datamesh/xr/toolkit/commands/PresenterPolicy$Decision {

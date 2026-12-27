@@ -23,6 +23,7 @@ class SimHands(private val buttonCount: Int) {
     /** Every button index clicked so far. */
     val clicks = mutableListOf<Int>()
 
+    // tutorial:k4-step begin
     /** Advances the clock by [ms], feeding each frame to the engine. */
     fun step(ms: Long) {
         val end = now + ms
@@ -33,6 +34,7 @@ class SimHands(private val buttonCount: Int) {
             menu.clicked?.let { clicks += it }
         }
     }
+    // tutorial:k4-step end
 
     /** Runs an adb text command through the debug receiver's code. */
     fun command(text: String): Boolean = runSimCommand(text, hands, menu, buttonCount)

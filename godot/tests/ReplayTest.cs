@@ -17,6 +17,7 @@ using Pose = DataMesh.Xr.Nodes.XrHandSim.HandPose;
 
 namespace DataMesh.Xr.Demo.Tests;
 
+// tutorial:g2-frame-log begin
 /// <summary>Collects the frames the nodes saw, after every node has processed.</summary>
 public partial class FrameLog : Node
 {
@@ -29,6 +30,7 @@ public partial class FrameLog : Node
     /// <inheritdoc />
     public override void _Process(double delta) => Frames.Add(XrHandSource.Shared);
 }
+// tutorial:g2-frame-log end
 
 /// <summary>
 /// Recording and replay through the simulated trackers: a scripted click is recorded, written as text, read back and
@@ -46,6 +48,7 @@ public partial class ReplayTest : XrTest
     /// <inheritdoc />
     protected override async Task Run()
     {
+        // tutorial:g2-sim begin
         sim = new XrHandSim { KeyboardEnabled = false };
         AddChild(sim);
         sim.FixedStepMs = 16;
@@ -59,6 +62,8 @@ public partial class ReplayTest : XrTest
         Vector3 at = button.GlobalPosition + new Vector3(0, 0, 0.02f);
         sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);
         await Frames(3);
+        // tutorial:g2-sim end
+        // tutorial:g2-record begin
         log.Frames.Clear();
         foreach ((Vector3 p, Pose pose, int n) in new[] { (at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open, 3), (at, Pose.Open, 3), (at, Pose.Pinch, 5), (at, Pose.Open, 4) })
         {
@@ -71,13 +76,16 @@ public partial class ReplayTest : XrTest
         string text = recording.ToText();
         HandRecording back = HandRecording.Parse(text);
         Check("text round trip keeps every frame", back.Frames.Count == recording.Frames.Count && back.ToText() == text, back.Frames.Count);
+        // tutorial:g2-record end
 
+        // tutorial:g2-replay begin
         // Frame by frame: each recorded frame once, with its own time.
         clicks.Clear();
         log.Frames.Clear();
         sim.PlayFrameByFrame(back);
         while (!sim.ReplayFinished) await Frames(1);
         Check("frame-by-frame replay clicks on the same frame", clicks.Count == 1 && clicks[0] == clickFrame, string.Join(",", clicks));
+        // tutorial:g2-replay end
         long shift = log.Frames[0].TimeMs - back.Frames[0].TimeMs;
         Check("replayed frames keep the recorded spacing", shift > 0
             && log.Frames.Take(back.Frames.Count).Select(f => f.TimeMs - shift).SequenceEqual(back.Frames.Select(f => f.TimeMs)), shift);
@@ -104,6 +112,7 @@ public partial class ReplayTest : XrTest
         Check("replay after wall-clock frames clicks on the same frame", clicks.Count == 1 && clicks[0] == clickFrame, string.Join(",", clicks));
         sim.FixedStepMs = 16;
 
+        // tutorial:g2-kotlin begin
         // A recording made by the Android toolkit, loaded from a file and played on the clock.
         string kotlinFile = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "sample", "src", "main", "assets", "recordings", "hand-menu-poke.jsonl"));
         HandRecording kotlin = XrHandSim.Load(kotlinFile);
@@ -115,6 +124,7 @@ public partial class ReplayTest : XrTest
         Vec3? wantTip = HandFrame.Tip(last.Right) ?? HandFrame.Tip(last.Left), gotTip = HandFrame.Tip(shown.Right) ?? HandFrame.Tip(shown.Left);
         Check("timed replay ends on the recording's last frame", wantTip is Vec3 wt && gotTip is Vec3 gt && wt.DistanceTo(gt) < 1e-4f, $"{wantTip} vs {gotTip}");
         sim.StopReplay();
+        // tutorial:g2-kotlin end
 
         // On the clock (16 ms steps, same as recorded).
         sim.SetHand(false, at + new Vector3(0.1f, -0.1f, 0.1f), Pose.Open);

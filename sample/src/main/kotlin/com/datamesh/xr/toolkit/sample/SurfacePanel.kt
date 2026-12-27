@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.xr.runtime.Session
 import androidx.xr.scenecore.AnchorPlacement
 import androidx.xr.scenecore.MovableComponent
 import androidx.xr.scenecore.PlaneOrientation
@@ -45,7 +46,7 @@ internal fun SurfacePanel(device: DeviceXr, head: Pose3?) {
     if (start == null && head != null) start = ahead(head, 1.2f, upM = -0.1f)
     WorldPanel(device, start, SurfacePanelWidthDp, SurfacePanelHeightDp, SurfacePanelMetresPerDp, "surface-panel",
         toolkitInput = false, placeOnce = true,
-        components = { session -> listOf(MovableComponent.createAnchorable(session, setOf(SurfacePlacement))) }) {
+        components = { session -> listOf(anchorable(session)) }) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             Column(Modifier.fillMaxSize().xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(16.dp),
@@ -57,11 +58,19 @@ internal fun SurfacePanel(device: DeviceXr, head: Pose3?) {
     }
 }
 
+// tutorial:k3-planes begin
 /** Walls and table tops only: the panel does not attach to the floor or the ceiling. */
 private val SurfacePlacement: AnchorPlacement = AnchorPlacement.createForPlanes(
     setOf(PlaneOrientation.VERTICAL, PlaneOrientation.HORIZONTAL),
     setOf(PlaneSemanticType.WALL, PlaneSemanticType.TABLE),
 )
+// tutorial:k3-planes end
+
+// tutorial:k3-anchorable begin
+/** SceneCore's anchorable movable component: the system's move gesture drags the panel onto [SurfacePlacement]. */
+private fun anchorable(session: Session): MovableComponent =
+    MovableComponent.createAnchorable(session, setOf(SurfacePlacement))
+// tutorial:k3-anchorable end
 
 private const val SurfacePanelWidthDp = 360f
 private const val SurfacePanelHeightDp = 200f

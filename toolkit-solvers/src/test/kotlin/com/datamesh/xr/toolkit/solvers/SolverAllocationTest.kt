@@ -1,0 +1,55 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.solvers
+
+import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
+import com.datamesh.xr.toolkit.testing.Allocations.assertAtMost
+import com.datamesh.xr.toolkit.testing.Allocations.perFrame
+import com.datamesh.xr.toolkit.testing.Recordings
+import org.junit.Test
+
+/** Allocation budgets of the per-frame solvers (docs/performance.md): they return a new pose, so measured plus 10 %. */
+class SolverAllocationTest {
+    /** A head at 1.6 m turning 60 degrees to the left and back over three seconds, 30 Hz. */
+    private val heads = List(90) { k ->
+        val yaw = Math.toRadians(60.0 * (if (k < 45) k else 90 - k) / 45.0).toFloat()
+        k * 33L to Pose3(Vec3(0f, 1.6f, 0f), Quat.axisAngle(Vec3.UP, yaw))
+    }
+    private val noHands = List(90) { HandsFrame(timeMs = it * 33L) }
+    private var sink: Any? = null
+
+    @Test fun followSolver() {
+        assertAtMost("FollowSolver.update", perFrame(heads, { FollowSolver() }) { s, (t, h) -> sink = s.update(h, t) }, 831.0)
+        assertAtMost("NearMenuPlacement.update", perFrame(heads, { NearMenuPlacement() }) { s, (t, h) -> sink = s.update(h, t) }, 831.0)
+    }
+
+    @Test fun handConstraintSolver() {
+        val frames = Recordings.frames("palm-up")
+        val inputs = frames.map { f -> f.left!!.get(HandJoint.PALM)!! to f.head!!.position }
+        assertAtMost("HandConstraintSolver.solve", perFrame(inputs) { (palm, eye) -> sink = HandConstraintSolver.solve(palm, HandSide.LEFT, eye, 0.1f, 0.06f) }, 405.0)
+    }
+
+    @Test fun objectManipulator() {
+        // Near: the stick recording's pinch-and-drag hand, the object where its fingers meet.
+        val drag = Recordings.frames("stick-drag-right")
+        val first = drag.first().right!!
+        val pinchPoint = (first[HandJoint.THUMB_TIP]!!.position + first[HandJoint.INDEX_TIP]!!.position) * 0.5f
+        val near = { ObjectManipulator(ManipulationTransform(Pose3(pinchPoint)), Vec3(0.03f, 0.03f, 0.03f)) }
+        require(near().run { drag.map { f -> update(f).phase } }.contains(ManipulationPhase.NEAR)) { "the workload never grabs" }
+        assertAtMost("ObjectManipulator.update, near grab", perFrame(drag, near) { m, f -> sink = m.update(f) }, 1332.0)
+        // Far: the far-pointer recording's hand ray, the object on its panel.
+        val far = { ObjectManipulator(ManipulationTransform(Pose3(Vec3(0.1958f, 1.2614f, -1.5291f))), Vec3(0.1f, 0.1f, 0.02f)) }
+        require(far().run { Recordings.frames("far-pointer").map { f -> update(f).phase } }.contains(ManipulationPhase.FAR)) { "the workload never grabs" }
+        assertAtMost("ObjectManipulator.update, far grab", perFrame(Recordings.frames("far-pointer"), far) { m, f -> sink = m.update(f) }, 2974.0)
+        assertAtMost("ObjectManipulator.update, no hand", perFrame(noHands, near) { m, f -> sink = m.update(f) }, 643.0)
+    }
+}

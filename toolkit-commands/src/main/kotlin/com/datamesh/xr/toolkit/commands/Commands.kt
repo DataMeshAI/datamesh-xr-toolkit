@@ -78,4 +78,11 @@ public enum class Presenter {
 
     /** No visible buttons; voice only. */
     VOICE_ONLY,
+
+    /**
+     * A vertical list moved through with one-dimensional input (a touchpad swipe or D-pad up and down) and run with
+     * Enter, the D-pad centre or a touchpad tap: for screens with no hands and no spatial UI, such as a monocular
+     * display. Added in 0.5; a `when` over [Presenter] that lists every constant needs one more branch.
+     */
+    FOCUS_LIST,
 }

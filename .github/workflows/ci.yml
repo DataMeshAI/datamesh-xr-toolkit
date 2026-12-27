@@ -21,6 +21,9 @@ jobs:
       # Relative links and anchors in the Markdown files (no network): fails in seconds, before the build.
       - name: Check Markdown links
         run: python3 scripts/check-links.py
+      # The tutorials' code blocks against the marked regions they are copied from (no network).
+      - name: Check tutorial snippets
+        run: python3 scripts/check-snippets.py
       # JDK 17 (the minimum for Gradle 9 and the Android Gradle Plugin 9), the same JDK JitPack builds releases with.
       - uses: actions/setup-java@v4
         with:
