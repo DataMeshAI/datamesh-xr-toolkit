@@ -154,7 +154,7 @@ internal object ConformanceRunner {
     private fun stick(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         val config = stickConfig(s.config)
         val frame = pose(s.scene["frame"] ?: listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0))
-        val stick = PinchDragStick(config)
+        val stick = PinchDragStick(config).apply { followHand = s.config["followHand"] == true }
         val shadow = GuardedPinch(config.pinch, config.adaptive, "pinch")
         var lastT: Long? = null
         return { i, f ->
@@ -483,6 +483,7 @@ internal object ConformanceRunner {
         m.only(
             "pinch", "adaptive", "travelM", "deadZoneM", "crossConeY", "crossConeX", "smoothingHz", "smoothingSpeedGain",
             "openingFreezeSpeed", "openingFreezeMs", "lostGraceMs",
+            "followHand", // a property of the stick, not of its config
         )
         val d = PinchDragStickConfig()
         return PinchDragStickConfig(

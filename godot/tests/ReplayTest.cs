@@ -281,7 +281,7 @@ public partial class ReplayTest : XrTest
         return root;
     }
 
-    private static readonly string[] StickKeys = { "travelM", "deadZoneM", "crossConeX", "crossConeY", "smoothingHz", "lostGraceMs" };
+    private static readonly string[] StickKeys = { "travelM", "deadZoneM", "crossConeX", "crossConeY", "smoothingHz", "lostGraceMs", "followHand" };
 
     private static Node3D BuildStick(JsonElement scene, JsonElement config, HandSide side, List<string> actual, List<Vector3> axes)
     {
@@ -298,6 +298,7 @@ public partial class ReplayTest : XrTest
                     case "crossConeY": stick.CrossConeY = p.Value.GetSingle(); break;
                     case "smoothingHz": stick.SmoothingHz = p.Value.GetSingle(); break;
                     case "lostGraceMs": stick.LostGraceMs = p.Value.GetInt64(); break;
+                    case "followHand": stick.FollowHand = p.Value.GetBoolean(); break;
                 }
             }
         }

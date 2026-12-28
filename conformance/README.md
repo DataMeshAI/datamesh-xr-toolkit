@@ -125,7 +125,8 @@ Output: `phase` (discrete, list of `IDLE` / `NEAR` / `PRESSED` per button), `cli
 
 `PinchDragStick` on one hand. Scene: `frame` (pose; the axes' reference orientation, only its rotation is used).
 Config: `PinchDragStickConfig` keys (`pinch`, `adaptive`, `travelM`, `deadZoneM`, `crossConeY`, `crossConeX`,
-`smoothingHz`, `smoothingSpeedGain`, `openingFreezeSpeed`, `openingFreezeMs`, `lostGraceMs`).
+`smoothingHz`, `smoothingSpeedGain`, `openingFreezeSpeed`, `openingFreezeMs`, `lostGraceMs`), plus `followHand` (default
+`false`), which is a property of the stick rather than of its config.
 Output: `active` (discrete), `anchor` (continuous vector or `null`), `offset`, `axes` (continuous vectors).
 
 State: `pinch` (a PinchRecognizer with `config.pinch` and `config.adaptive`), `active`, `mustOpen`, `anchor`,
@@ -162,6 +163,21 @@ release():  active = false; anchor = null; drag = 0; mustOpen = pinch.pinching
 
 `release()` is also public: the caller uses it to cancel (for example when the app pauses). After a release while the
 hand still pinches (or was pinching when it was lost), a new stick starts only after the pinch has ended.
+
+With `followHand` on, the axes are measured from a centre that trails the hand. `center` (tracking space, relative to
+`anchor`) is 0 when a stick starts or ends, and stays 0 while `followHand` is off:
+
+```
+follow(c, hand, travel) = clamp(clamp(c, hand - travel, hand + travel), min(0, hand), max(0, hand))
+remaining(rest, hand)   = hand == 0 ? 1 : rest / hand
+
+old   = inverse(frame.rotation).rotate(center)
+moved = [ follow(old.k, local.k, travelM) for k in x, y, z ];  center = frame.rotation.rotate(moved)
+rest  = local - moved
+axes  = [ shape(rest.x, max(deadZoneM, crossConeX * |local.y| * remaining(rest.x, local.x)), travelM),
+          shape(rest.y, max(deadZoneM, crossConeY * |local.x| * remaining(rest.y, local.y)), travelM),
+          shape(rest.z, deadZoneM, travelM) ]
+```
 
 The frozen test reads: while the fingers open faster than `openingFreezeSpeed`, the drag holds still for at most
 `openingFreezeMs`, then follows again.

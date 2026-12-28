@@ -92,7 +92,8 @@ z toward the user). A short tracking loss (`LostGraceMs`, 300) keeps the stick; 
 | `TravelM`, `DeadZoneM` | 0.06, 0.008 | Full deflection and dead zone |
 | `CrossConeX`, `CrossConeY` | 0, 0 | Each axis's dead zone grows with the other's deflection (for diagonal hand paths) |
 | `SmoothingHz`, `LostGraceMs` | 6, 300 | Smoothing cut-off, tracking-loss grace |
-| `RingUpright`, `ShowVisuals` | false, true | Dot at the pinch point, ring of full travel, pole from the anchor |
+| `FollowHand` | false | A hand past full deflection takes the centre along, so moving back eases the stick at once |
+| `RingUpright`, `ShowVisuals` | false, true | Dot at the pinch point, ring of full travel, pole from the centre |
 
 All other settings: `Config` (`PinchDragStickConfig`). Signals `Started`, `Ended`. A hand that holds a button down is
 claimed for that frame (`XrHandClaims`), and its stick lets go.

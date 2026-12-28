@@ -594,9 +594,12 @@ public final class com/datamesh/xr/toolkit/input/PinchDragStick {
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCenter ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public final fun getFollowHand ()Z
 	public final fun release ()V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;)V
+	public final fun setFollowHand (Z)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;JLcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/input/StickState;
 	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/input/PinchDragStick;Lcom/datamesh/xr/toolkit/input/HandFrame;JLcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/StickState;
 }

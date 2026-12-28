@@ -83,5 +83,21 @@ public partial class StickTest : XrTest
         sim.SetHand(true, p + new Vector3(0, 0, -0.06f), Pose.Pinch);
         await Frames(30);
         Check("axes follow the frame", stick.Axes.X > 0.8f, stick.Axes);
+        sim.SetHand(true, p, Pose.Open);
+        await Frames(2);
+
+        // FollowHand: 12 cm out and 3 cm back leaves half; the ring moves with the centre. Changing a setting keeps it on.
+        stick.RotationDegrees = Vector3.Zero;
+        stick.FollowHand = true;
+        stick.DeadZoneM = 0.008f;
+        sim.SetHand(true, p, Pose.Pinch);
+        await Frames(2);
+        sim.SetHand(true, p + new Vector3(0.12f, 0, 0), Pose.Pinch);
+        await Frames(30);
+        float ring = stick.GetNode<MeshInstance3D>("Ring").GlobalPosition.X - stick.State.Anchor!.Value.X;
+        Check("the ring follows an overshooting hand", stick.FollowHand && stick.Axes.X > 0.99f && Mathf.Abs(ring - 0.06f) < 0.003f, ring);
+        sim.SetHand(true, p + new Vector3(0.09f, 0, 0), Pose.Pinch);
+        await Frames(30);
+        Check("moving back eases the stick at once", stick.Axes.X is > 0.3f and < 0.55f, stick.Axes);
     }
 }

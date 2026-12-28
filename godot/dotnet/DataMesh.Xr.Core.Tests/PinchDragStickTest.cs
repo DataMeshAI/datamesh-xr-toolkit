@@ -69,6 +69,52 @@ public class PinchDragStickTest
         Assert.Equal(0f, Drag(new PinchDragStick(new PinchDragStickConfig() with { CrossConeX = 0.3f }), offset).Axes.X);
     }
 
+    /// <summary>Pinches at the start, then holds the hand at each offset for a second; returns the last state of each.</summary>
+    private static StickState[] Path(PinchDragStick stick, params Vec3[] offsets)
+    {
+        stick.Update(At(Vec3.Zero), 0);
+        var states = new StickState[offsets.Length];
+        long t = 0;
+        for (int i = 0; i < offsets.Length; i++)
+            for (int k = 0; k < 63; k++) states[i] = stick.Update(At(offsets[i]), t += 16);
+        return states;
+    }
+
+    [Fact]
+    public void OvershootMustBeUndoneByDefault()
+    {
+        var stick = new PinchDragStick();
+        StickState[] s = Path(stick, new Vec3(0.12f, 0f, 0f), new Vec3(0.08f, 0f, 0f));
+        Assert.Equal(1f, s[0].Axes.X);
+        Assert.Equal(1f, s[1].Axes.X);
+        Assert.Equal(Vec3.Zero, stick.Center);
+    }
+
+    [Fact]
+    public void FollowHandEasesTheStickAsSoonAsTheHandTurnsBack()
+    {
+        var stick = new PinchDragStick { FollowHand = true };
+        // Out 12 cm: the centre follows to 6 cm. Back 2.6 cm: (34 - 8) / (60 - 8) = 0.5 is left. Past the pinch start
+        // the centre stays there, so 3.4 cm to the left is -0.5.
+        StickState[] s = Path(stick, new Vec3(0.12f, 0f, 0f), new Vec3(0.094f, 0f, 0f), new Vec3(0.03f, 0f, 0f), new Vec3(-0.034f, 0f, 0f));
+        Assert.Equal(1f, s[0].Axes.X, 3);
+        Assert.Equal(0.5f, s[1].Axes.X, 3);
+        Assert.Equal(0f, s[2].Axes.X);
+        Assert.Equal(-0.5f, s[3].Axes.X, 3);
+        Assert.Equal(0.094f, s[1].Offset.X, 4);
+        Assert.Equal(0f, stick.Center.X, 5);
+    }
+
+    [Fact]
+    public void FollowHandChangesNothingWithinTheTravel()
+    {
+        Vec3[] offsets = { new(0.05f, 0.02f, -0.03f), new(0.01f, -0.04f, 0.05f), new(-0.055f, 0f, 0f) };
+        PinchDragStickConfig config = new PinchDragStickConfig() with { CrossConeY = 0.3f, CrossConeX = 0.45f };
+        var following = new PinchDragStick(config) { FollowHand = true };
+        Assert.Equal(Path(new PinchDragStick(config), offsets), Path(following, offsets));
+        Assert.Equal(Vec3.Zero, following.Center);
+    }
+
     [Fact]
     public void OpeningFingersFreezeTheDragAtMostOpeningFreezeMs()
     {

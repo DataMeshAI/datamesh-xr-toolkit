@@ -56,7 +56,8 @@ public readonly record struct StickState(bool Active, Vec3? Anchor, Vec3 Offset,
 /// A virtual joystick made by pinching: the pinch point at the start is the stick's centre and dragging the pinch
 /// moves the stick; opening the fingers lets go. The drag is smoothed (more when the hand is slow), frozen for a
 /// moment while the fingers open (so the release does not kick the stick), and shaped into axes relative to a
-/// caller-supplied frame. A short tracking loss keeps the stick; a longer one releases it, and a new stick then needs a
+/// caller-supplied frame. With <see cref="FollowHand"/> on, a hand that overshoots full deflection takes the centre
+/// along, so moving back eases the stick at once. A short tracking loss keeps the stick; a longer one releases it, and a new stick then needs a
 /// new pinch. Use one instance per hand. Time is the caller's millisecond clock.
 /// </summary>
 public sealed class PinchDragStick
@@ -66,6 +67,7 @@ public sealed class PinchDragStick
     private bool mustOpen;
     private Vec3? anchor;
     private Vec3 drag;
+    private Vec3 center;
     private float lastGap;
     private float opening;
     private long frozenMs;
@@ -79,6 +81,22 @@ public sealed class PinchDragStick
 
     /// <summary>The thresholds; may be changed between updates (the pinch thresholds apply from the next update).</summary>
     public PinchDragStickConfig Config { get; set; }
+
+    /// <summary>
+    /// Whether the stick's centre follows a hand that moves past full deflection. Off (the default), the centre stays
+    /// where the pinch started: a hand 12 cm out with a travel of 6 cm must come back 6 cm before the axis starts to
+    /// fall. On, each axis's centre trails the hand at <see cref="PinchDragStickConfig.TravelM"/>, so the axis falls as
+    /// soon as the hand turns back. The centre never passes the hand or the pinch start, so an axis changes sign only
+    /// once the hand is back past where the pinch started. Within the travel nothing changes. May be changed between
+    /// updates.
+    /// </summary>
+    public bool FollowHand { get; set; }
+
+    /// <summary>
+    /// How far the centre has moved from <see cref="StickState.Anchor"/> (tracking space, metres): draw the stick at
+    /// <c>Anchor + Center</c>. Zero unless <see cref="FollowHand"/> is on and the hand has gone past full deflection.
+    /// </summary>
+    public Vec3 Center => center;
 
     /// <summary>
     /// Feeds <paramref name="hand"/>'s latest frame at <paramref name="timeMs"/>. <paramref name="frame"/> is the axes'
@@ -105,13 +123,13 @@ public sealed class PinchDragStick
             active = false;
             mustOpen = false;
             anchor = null;
-            drag = Vec3.Zero;
+            drag = center = Vec3.Zero;
         }
         else if (!wasPinching && !mustOpen && !active)
         {
             active = true;
             anchor = point;
-            drag = Vec3.Zero;
+            drag = center = Vec3.Zero;
             lastGap = d;
             opening = 0f;
             frozenMs = 0L;
@@ -132,12 +150,29 @@ public sealed class PinchDragStick
         }
 
         if (!active) return StickState.Inactive;
-        Vec3 local = (frame ?? Pose3.Identity).Rotation.Inverse().Rotate(drag);
+        Quat rotation = (frame ?? Pose3.Identity).Rotation;
+        Vec3 local = rotation.Inverse().Rotate(drag);
+        if (FollowHand) return new StickState(true, anchor, drag, FollowedAxes(local, rotation, config));
+        center = Vec3.Zero;
         var axes = new Vec3(
             Shape(local.X, MathF.Max(config.DeadZoneM, config.CrossConeX * MathF.Abs(local.Y)), config.TravelM),
             Shape(local.Y, MathF.Max(config.DeadZoneM, config.CrossConeY * MathF.Abs(local.X)), config.TravelM),
             Shape(local.Z, config.DeadZoneM, config.TravelM));
         return new StickState(true, anchor, drag, axes);
+    }
+
+    /// <summary>Moves the centre after the hand at <paramref name="local"/> (the drag in the frame) and measures the axes from it.</summary>
+    private Vec3 FollowedAxes(Vec3 local, Quat rotation, PinchDragStickConfig config)
+    {
+        Vec3 old = rotation.Inverse().Rotate(center);
+        var moved = new Vec3(Follow(old.X, local.X, config.TravelM), Follow(old.Y, local.Y, config.TravelM), Follow(old.Z, local.Z, config.TravelM));
+        center = rotation.Rotate(moved);
+        Vec3 rest = local - moved;
+        // The cones compare the hand's own path, so each shrinks with what is left of its axis's drag.
+        return new Vec3(
+            Shape(rest.X, MathF.Max(config.DeadZoneM, config.CrossConeX * MathF.Abs(local.Y) * Remaining(rest.X, local.X)), config.TravelM),
+            Shape(rest.Y, MathF.Max(config.DeadZoneM, config.CrossConeY * MathF.Abs(local.X) * Remaining(rest.Y, local.Y)), config.TravelM),
+            Shape(rest.Z, config.DeadZoneM, config.TravelM));
     }
 
     /// <summary>
@@ -148,12 +183,19 @@ public sealed class PinchDragStick
     {
         active = false;
         anchor = null;
-        drag = Vec3.Zero;
+        drag = center = Vec3.Zero;
         mustOpen = pinch.Pinching;
     }
 
     /// <summary>The smoothing factor for a cut-off of <paramref name="hz"/> over <paramref name="dtMs"/> milliseconds: <c>1 - exp(-2 PI hz dt)</c>.</summary>
     internal static float Blend(float hz, long dtMs) => 1f - MathF.Exp(-2f * MathF.PI * hz * dtMs / 1000f);
+
+    /// <summary>One axis's centre: at most <paramref name="travel"/> from <paramref name="hand"/>, and between the pinch start (0) and <paramref name="hand"/>.</summary>
+    internal static float Follow(float center, float hand, float travel) =>
+        Math.Clamp(Math.Clamp(center, hand - travel, hand + travel), MathF.Min(0f, hand), MathF.Max(0f, hand));
+
+    /// <summary>The share of the drag <paramref name="hand"/> that is left as <paramref name="rest"/> once the centre has moved.</summary>
+    internal static float Remaining(float rest, float hand) => hand == 0f ? 1f : rest / hand;
 
     /// <summary>
     /// <paramref name="v"/> mapped to -1..1: 0 inside <paramref name="dead"/>, 1 at <paramref name="travel"/>, linear

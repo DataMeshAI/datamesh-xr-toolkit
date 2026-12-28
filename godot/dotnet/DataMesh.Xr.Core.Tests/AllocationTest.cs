@@ -86,6 +86,8 @@ public class AllocationTest
         Assert.Equal(0, Measure("HandRay", Looped("far-pointer.jsonl"), f => ray.Update(f.Right, f.Head, f.TimeMs)));
         var stick = new PinchDragStick();
         Assert.Equal(0, Measure("PinchDragStick", Looped("stick-drag-right.jsonl"), f => stick.Update(f.Right, f.TimeMs)));
+        var following = new PinchDragStick { FollowHand = true };
+        Assert.Equal(0, Measure("PinchDragStick, FollowHand", Looped("stick-overshoot.jsonl"), f => following.Update(f.Right, f.TimeMs)));
         var follow = new FollowSolver();
         Assert.Equal(0, Measure("FollowSolver", Looped("palm-up.jsonl"), f => follow.Update(f.Head ?? Pose3.Identity, f.TimeMs)));
         var chain = new SolverChain(new[] { PoseSteps.FollowTarget(), PoseSteps.FixedDistance(0.8f), PoseSteps.FaceUser() });

@@ -14,7 +14,7 @@ namespace DataMesh.Xr.Nodes;
 /// (<see cref="PinchDragStick"/>). <see cref="Axes"/> is -1..1 per axis in the stick's frame: by default the camera's
 /// heading when the pinch started (x right, y up, z back toward the user), so "drag right" means right as the user sees
 /// it. Short tracking losses (up to <c>LostGraceMs</c>) keep the stick; a pinch that presses a button never starts one
-/// (<see cref="XrHandClaims"/>). Draws a dot at the pinch point, a ring of full travel and a pole from the anchor. With
+/// (<see cref="XrHandClaims"/>). Draws a dot at the pinch point, a ring of full travel and a pole from the centre. With
 /// an <see cref="Arbiter"/>, a placed stick holds its hand against other engines until it ends.
 /// </summary>
 [GlobalClass]
@@ -71,6 +71,12 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
     /// <summary>How long a lost hand keeps the stick, milliseconds.</summary>
     [Export] public long LostGraceMs { get => config.LostGraceMs; set => Config = config with { LostGraceMs = value }; }
 
+    /// <summary>
+    /// Let the centre follow a hand that moves past full deflection, so moving back eases the stick at once
+    /// (<see cref="PinchDragStick.FollowHand"/>). Off (default): the centre stays where the pinch started.
+    /// </summary>
+    [Export] public bool FollowHand { get => stick.FollowHand; set => stick.FollowHand = value; }
+
     /// <summary>The full configuration (the core's defaults; tune per device). Setting it restarts the stick.</summary>
     public PinchDragStickConfig Config
     {
@@ -78,7 +84,7 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
         set
         {
             config = value;
-            stick = new PinchDragStick(value);
+            stick = new PinchDragStick(value) { FollowHand = stick.FollowHand };
             grace = new TrackingGrace(value.LostGraceMs);
         }
     }
@@ -202,7 +208,7 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
             dot.GlobalTransform = new Transform3D(Basis.Identity.Scaled(Vector3.One * scale), lastPoint);
         }
         if (!stickShown) return;
-        Vector3 anchor = State.Anchor!.Value.ToGodot();
+        Vector3 anchor = (State.Anchor!.Value + stick.Center).ToGodot();
         var rotation = new Basis(frame.Rotation.ToGodot());
         Basis ringBasis = RingUpright ? rotation * new Basis(Vector3.Right, Mathf.Pi / 2) : rotation;
         ring.GlobalTransform = new Transform3D(ringBasis.Scaled(Vector3.One * config.TravelM), anchor);

@@ -64,6 +64,8 @@ public data class StickState(val active: Boolean, val anchor: Vec3?, val offset:
  * - When the fingers open quickly (about to release), the offset holds still for up to
  *   [PinchDragStickConfig.openingFreezeMs], so the release does not kick the stick.
  * - Optional cross cones suppress one axis while the hand moves mostly along the other.
+ * - With [followHand] on, a hand that overshoots full deflection takes the centre along, so moving back eases the stick
+ *   at once.
  * - A short tracking loss (up to [PinchDragStickConfig.lostGraceMs]) keeps the stick; a longer one releases it, and a
  *   new stick then needs a new pinch.
  *
@@ -79,11 +81,27 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
     private var mustOpen = false
     private var anchor: Vec3? = null
     private var drag = Vec3.ZERO
+    private var centerOffset = Vec3.ZERO
     private var lastGap = 0f
     private var opening = 0f
     private var frozenMs = 0L
     private var lastT = 0L
     private var hasLastT = false
+
+    /**
+     * Whether the stick's centre follows a hand that moves past full deflection. Off (the default), the centre stays where
+     * the pinch started: a hand 12 cm out with a travel of 6 cm must come back 6 cm before the axis starts to fall. On, each
+     * axis's centre trails the hand at [PinchDragStickConfig.travelM], so the axis falls as soon as the hand turns back.
+     * The centre never passes the hand or the pinch start, so an axis changes sign only once the hand is back past where
+     * the pinch started. Within the travel nothing changes. May be changed between updates.
+     */
+    public var followHand: Boolean = false
+
+    /**
+     * How far the centre has moved from [StickState.anchor] (ActivitySpace, metres): draw the stick at `anchor + center`.
+     * Zero unless [followHand] is on and the hand has gone past full deflection.
+     */
+    public val center: Vec3 get() = centerOffset
 
     /** The smoothed opening speed of the fingers after the latest update, metres per second (for tests). */
     internal val openingSpeed: Float get() = opening
@@ -108,9 +126,9 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
         val point = (thumb + index) * 0.5f
         val start = anchor
         if (!pinching) {
-            active = false; mustOpen = false; anchor = null; drag = Vec3.ZERO
+            active = false; mustOpen = false; anchor = null; drag = Vec3.ZERO; centerOffset = Vec3.ZERO
         } else if (!wasPinching && !mustOpen && !active) {
-            active = true; anchor = point; drag = Vec3.ZERO; lastGap = d; opening = 0f; frozenMs = 0
+            active = true; anchor = point; drag = Vec3.ZERO; centerOffset = Vec3.ZERO; lastGap = d; opening = 0f; frozenMs = 0
         } else if (active && dt > 0 && start != null) {
             opening += ((d - lastGap) / (dt / 1000f) - opening) * blend(12f, dt)
             lastGap = d
@@ -124,6 +142,8 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
         val a = anchor
         if (!active || a == null) return INACTIVE
         val local = frame.rotation.inverseRotate(drag)
+        if (followHand) return StickState(true, a, drag, followedAxes(local, frame, c))
+        centerOffset = Vec3.ZERO
         val axes = Vec3(
             shape(local.x, maxOf(c.deadZoneM, c.crossConeX * abs(local.y)), c.travelM),
             shape(local.y, maxOf(c.deadZoneM, c.crossConeY * abs(local.x)), c.travelM),
@@ -132,12 +152,26 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
         return StickState(true, a, drag, axes)
     }
 
+    /** Moves the centre after the hand at [local] (the drag in [frame]) and measures the axes from it. */
+    private fun followedAxes(local: Vec3, frame: Pose3, c: PinchDragStickConfig): Vec3 {
+        val old = frame.rotation.inverseRotate(centerOffset)
+        val moved = Vec3(follow(old.x, local.x, c.travelM), follow(old.y, local.y, c.travelM), follow(old.z, local.z, c.travelM))
+        centerOffset = frame.rotation.rotate(moved)
+        val rest = local - moved
+        // The cones compare the hand's own path, so each shrinks with what is left of its axis's drag.
+        return Vec3(
+            shape(rest.x, maxOf(c.deadZoneM, c.crossConeX * abs(local.y) * remaining(rest.x, local.x)), c.travelM),
+            shape(rest.y, maxOf(c.deadZoneM, c.crossConeY * abs(local.x) * remaining(rest.y, local.y)), c.travelM),
+            shape(rest.z, c.deadZoneM, c.travelM),
+        )
+    }
+
     /**
      * Ends the stick now (for example when the app pauses). If the hand is still pinching, a new stick starts only after
      * the pinch has ended.
      */
     public fun release() {
-        active = false; anchor = null; drag = Vec3.ZERO; mustOpen = pinch.pinching
+        active = false; anchor = null; drag = Vec3.ZERO; centerOffset = Vec3.ZERO; mustOpen = pinch.pinching
     }
 
     internal companion object {
@@ -146,6 +180,13 @@ public class PinchDragStick(public var config: PinchDragStickConfig = PinchDragS
 
         /** The fraction an exponential low-pass at [hz] moves in [dtMs]. */
         fun blend(hz: Float, dtMs: Long): Float = 1f - exp(-2f * PI.toFloat() * hz * dtMs / 1000f)
+
+        /** One axis's centre: at most [travel] from [hand], and between the pinch start (0) and [hand]. */
+        fun follow(center: Float, hand: Float, travel: Float): Float =
+            center.coerceIn(hand - travel, hand + travel).coerceIn(minOf(0f, hand), maxOf(0f, hand))
+
+        /** The share of the drag [hand] that is left as [rest] once the centre has moved. */
+        fun remaining(rest: Float, hand: Float): Float = if (hand == 0f) 1f else rest / hand
 
         /** One axis: 0 inside [dead], then linear to ±1 at [travel]. */
         fun shape(v: Float, dead: Float, travel: Float): Float =

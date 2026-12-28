@@ -168,7 +168,11 @@ internal sealed class StickSubject : Subject
     {
         this.side = side;
         frame = ScenePose(scene, "frame", required: false);
-        stick = new PinchDragStick(ConfigBinder.Bind<PinchDragStickConfig>(config));
+        stick = new PinchDragStick(ConfigBinder.Bind<PinchDragStickConfig>(config, "followHand"))
+        {
+            // A property of the stick, not of its config.
+            FollowHand = config.ValueKind == JsonValueKind.Object && config.TryGetProperty("followHand", out JsonElement follow) && follow.GetBoolean(),
+        };
     }
 
     public override string[] DiscreteKeys => new[] { "active" };

@@ -8,6 +8,9 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **toolkit-core** and the **Godot plugin**: `PinchDragStick.followHand` (`FollowHand` in C# and on `XrPinchStick`, off by
+  default) lets the stick's centre trail a hand that moves past full deflection, so moving back eases the stick at once
+  instead of after the overshoot is undone. `PinchDragStick.center` says where to draw it.
 - Docs: [Android XR gotchas](docs/android-xr-gotchas.md), what to watch for on real hardware (panel corner rounding,
   Full Space render scale, per-frame resizes, field of view, input and tooling).
 

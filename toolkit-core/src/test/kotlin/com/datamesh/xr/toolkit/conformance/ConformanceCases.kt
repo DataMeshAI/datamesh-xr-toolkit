@@ -237,6 +237,11 @@ internal object ConformanceCases {
             Track.moves(300L to stickPalm, 700L to stickPalm + Vec3(0.05f, 0.012f, 0f), 900L to stickPalm + Vec3(0.05f, 0.012f, 0f),
                 1300L to stickPalm + Vec3(0.012f, 0.05f, 0f)),
             openAt = 1500, noiseMm = 0.3f, seed = 35)))
+        // Overshoot: 12 cm right and 3 cm up (twice the travel), back to 8 cm, then through the pinch start to 5 cm left.
+        list += RecordingSpec("stick-overshoot", 2300, listOf(stickHand(R,
+            Track.moves(300L to stickPalm, 700L to stickPalm + Vec3(0.12f, 0.03f, 0f), 900L to stickPalm + Vec3(0.12f, 0.03f, 0f),
+                1100L to stickPalm + Vec3(0.08f, 0.02f, 0f), 1300L to stickPalm + Vec3(0.08f, 0.02f, 0f), 1700L to stickPalm + Vec3(-0.05f, 0f, 0f)),
+            openAt = 1950, noiseMm = 0.3f, seed = 36)))
         // Fingers opening while dragging: the gap widens at 0.135 m/s for 200 ms but stays below the release distance.
         list += RecordingSpec("stick-open-freeze", 1400, listOf(stickHand(R, drag(R, Vec3(0.03f, 0f, 0f), 250, 550),
             gap = Track.gaps(100L to 0.045f, 250L to 0.006f, 700L to 0.006f, 900L to 0.033f, 1100L to 0.033f, 1220L to 0.05f))), hz = 60)
@@ -347,6 +352,8 @@ internal object ConformanceCases {
     private fun stickCase(name: String, recording: String, hand: String, about: String, config: String = "{}", frame: String? = null, check: (List<Map<*, *>>) -> Unit) =
         CaseSpec(name, "$recording.jsonl", "pinch-drag-stick", hand, config, frame?.let { """{"frame":$it}""" }, about = about, check = check)
 
+    private fun List<Map<*, *>>.between(from: Double, to: Double) = filter { (it["t"] as Double) in from..to }
+
     /** The largest |axis k| while active. */
     private fun List<Map<*, *>>.peak(k: Int) = filter { it["active"] == true }.maxOf { kotlin.math.abs(axes(it)[k]) }
     private fun List<Map<*, *>>.peakSigned(k: Int) = filter { it["active"] == true }.map { axes(it)[k] }.maxBy { kotlin.math.abs(it) }
@@ -404,6 +411,20 @@ internal object ConformanceCases {
             config = """{"crossConeY":0.3,"crossConeX":0.45}""") {
             require(it.any { o -> o["active"] == true && axes(o)[0] > 0.7 && axes(o)[1] == 0.0 })
             require(it.any { o -> o["active"] == true && axes(o)[1] > 0.7 && axes(o)[0] == 0.0 })
+        },
+        stickCase("stick-overshoot", "stick-overshoot", "right", "Drag to twice the travel and part of the way back: x stays at 1 (the default)") {
+            require(it.between(1150.0, 1300.0).all { o -> axes(o)[0] == 1.0 })
+        },
+        stickCase("stick-overshoot-follow", "stick-overshoot", "right", "The same with followHand: x falls as the hand turns back, and changes sign only past the pinch start",
+            config = """{"followHand":true}""") {
+            require(it.between(800.0, 900.0).all { o -> axes(o)[0] > 0.99 })
+            require(it.between(1200.0, 1300.0).all { o -> axes(o)[0] in 0.1..0.5 })
+            require(it.filter { o -> o["active"] == true && axes(o)[0] < 0.0 }.all { o -> offset(o)[0] < 0.0 })
+            require(it.peakSigned(1) > 0.3 && it.any { o -> o["active"] == true && axes(o)[0] < -0.7 })
+        },
+        stickCase("stick-overshoot-follow-turned", "stick-overshoot", "right", "followHand with cross cones, in a frame turned 30 degrees to the left",
+            config = """{"crossConeY":0.3,"crossConeX":0.45,"followHand":true}""", frame = "[0,0,0,0,0.258819,0,0.965926]") {
+            require(it.between(1200.0, 1300.0).all { o -> axes(o)[0] in 0.1..0.7 } && it.peak(1) == 0.0)
         },
         stickCase("stick-open-freeze", "stick-open-freeze", "right", "Fingers open fast while pinched: the offset holds for openingFreezeMs, then follows while they still open") {
             val window = it.filter { o -> (o["t"] as Double) in 700.0..900.0 }

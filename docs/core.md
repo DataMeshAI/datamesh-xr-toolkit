@@ -80,6 +80,11 @@ mostly along the other (`crossConeY = 0.3` keeps a sideways drag from also movin
 `lostGraceMs` keeps the stick (axes 0 meanwhile); a longer one releases it, and a new stick then needs a new pinch.
 The axes are measured in the frame you pass, for example the head turned level, so "right" is the user's right.
 
+People easily drag further than `travelM`, and then have to bring the hand all the way back before the stick reacts. Set
+`stick.followHand = true` to let the centre trail the hand at full deflection: moving back eases the axis at once, and it
+changes sign only once the hand is back past the pinch start. Draw the stick at `anchor + stick.center`. It is off by
+default, since it changes how a stick feels: use it for controls held at full deflection (flying, driving).
+
 ```kotlin
 val stick = PinchDragStick(PinchDragStickConfig(crossConeY = 0.3f))
 // Every frame:

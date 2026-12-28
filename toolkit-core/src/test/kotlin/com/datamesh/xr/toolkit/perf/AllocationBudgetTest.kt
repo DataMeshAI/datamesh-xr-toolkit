@@ -95,6 +95,8 @@ class AllocationBudgetTest {
         val frame = Pose3()
         val step = { s: PinchDragStick, f: HandsFrame -> sink = s.update(f.right, f.timeMs, frame) }
         assertAtMost("PinchDragStick.update", perFrame(Recordings.frames("stick-drag-right"), { PinchDragStick() }, step = step), 170.0)
+        val following = perFrame(Recordings.frames("stick-overshoot"), { PinchDragStick().apply { followHand = true } }, step = step)
+        assertAtMost("PinchDragStick.update, followHand", following, 282.0)
         assertAtMost("PinchDragStick.update, no hand", perFrame(noHands, { PinchDragStick() }, step = step), 0.0)
     }
 
