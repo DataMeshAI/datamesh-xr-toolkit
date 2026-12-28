@@ -112,6 +112,7 @@ nav:
       - G1 Button row (Godot): tutorials/g1-button-row.md
       - G2 Simulated hands and replay (Godot): tutorials/g2-simulated-hands-and-replay.md
       - G3 Hand menu (Godot): tutorials/g3-hand-menu.md
+  - Example app: examples.md
   - Godot plugin: godot.md
   - Conformance:
       - Fixtures: conformance.md

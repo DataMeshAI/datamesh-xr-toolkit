@@ -1,0 +1,24 @@
+# The toolkit's own version is xrToolkitVersion in gradle.properties. The versions below match the toolkit's build;
+# the toolkit needs compileSdk 37.1, the Android Gradle Plugin 9.1 or later and Kotlin 2.2 or later.
+[versions]
+agp = "9.5.3"
+kotlin = "2.2.20"
+composeBom = "2026.12.00"
+activityCompose = "1.9.3"
+junit = "4.13.2"
+robolectric = "4.14.1"
+# Jetpack XR SceneCore: the version toolkit 0.8.0 requires. Loads and draws the glTF model.
+xrScenecore = "1.0.1"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+junit = { module = "junit:junit", version.ref = "junit" }
+xr-scenecore = { module = "androidx.xr.scenecore:scenecore", version.ref = "xrScenecore" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

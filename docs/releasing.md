@@ -10,7 +10,8 @@ from central.sonatype.com for the verified `com.datamesh` namespace), and `SIGNI
 1. Update `VERSION_NAME` in `gradle.properties` and the `CHANGELOG.md` section. Set `xrToolkitVersion` in
    `templates/starter/gradle.properties` to the same version, so the starter template pins the release (CI builds the
    template against the local build whatever it pins; apps copied from the tag use the pinned version from Maven
-   Central). Update `val xrToolkit = "..."` in `skills/datamesh-xr-toolkit/SKILL.md` and
+   Central). The maintenance example (`examples/maintenance-app`) keeps the version it was generated with; CI builds
+   it against the local build too. Update `val xrToolkit = "..."` in `skills/datamesh-xr-toolkit/SKILL.md` and
    `references/project-setup.md` too: `scripts/check-skill.py` fails until the skill states `VERSION_NAME`.
    **Update README.md on every version bump**: the status line (`**Status: <major>.<minor> ...; Godot plugin <x.y>**`),
    the install snippet (`val xrToolkit = "<version>"`), a roadmap entry `**New in <major>.<minor>**`, and the Godot

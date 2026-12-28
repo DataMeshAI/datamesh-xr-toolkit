@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Maintenance</string>
+    <!-- tutorial:k2-labels begin -->
+    <!-- Command labels are also the voice phrases: keep them short and unique. -->
+    <string name="cmd_confirm">Confirm</string>
+    <string name="cmd_next">Next</string>
+    <string name="cmd_back">Back</string>
+    <!-- tutorial:k2-labels end -->
+    <string name="listen">Listen for commands</string>
+
+    <!-- The bench vice check, one step per item. Confirm marks the shown step done. -->
+    <string-array name="procedure_steps">
+        <item>Open the clamp and clear chips and dust from both jaws.</item>
+        <item>Look over the frame for cracks, and check that it sits firmly on the bench.</item>
+        <item>Turn the bar through the clamp\'s full travel. It should move freely, with no binding.</item>
+        <item>Put a few drops of oil on the screw at the dial, then wipe off the excess.</item>
+        <item>Close the clamp without a part in it and leave the bar hanging down.</item>
+    </string-array>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="step_done">Done</string>
+    <string name="all_done">All steps done</string>
+
+    <string name="model_unsupported">The 3D bench vice appears on an Android XR headset.</string>
+    <string name="model_loading">Loading the 3D bench vice…</string>
+    <string name="model_shown">Pinch the bench vice to move it, or pinch it with both hands to resize it.</string>
+    <string name="model_failed">The 3D bench vice could not be shown.</string>
+
+    <string name="hands_simulated">Simulated hands: drive them over adb.</string>
+    <string name="hands_on">Raise your palm for the hand menu.</string>
+    <string name="hands_starting">Starting hand tracking…</string>
+    <string name="hands_no_permission">Hand tracking is off (permission denied). Use the dock or your voice.</string>
+    <string name="hands_none">No hand tracking here. Use the dock or your voice.</string>
+</resources>

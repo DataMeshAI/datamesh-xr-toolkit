@@ -8,6 +8,11 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **Examples**: [examples/maintenance-app](examples/maintenance-app/README.md), a maintenance app an AI coding agent
+  generated from the starter with the toolkit's skill (procedure card, Next, Back and Confirm in a dock, a palm-up
+  hand menu and voice, a glTF model to grab and scale, simulated-hand tests). Its README has the prompt, every
+  follow-up prompt and every manual change. CI builds and tests it against the toolkit modules of the same commit.
+
 - An allocation budget test for `RenderedPanel` (`SolverAllocationTest.renderedPanel`): `RenderedPanel.of` 35 B per
   frame, `toSize` and `toDrawn` none. [Performance](docs/performance.md#baseline) and [solvers](docs/solvers.md#beside-a-panel)
   say what a per-frame `RenderedPanelProbe.read()` allocates.

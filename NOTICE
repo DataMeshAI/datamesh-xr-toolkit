@@ -155,3 +155,7 @@ https://polyhaven.com/a/bench_vice_01
       brighter and the textures reduced (1024 px base colour, 512 px normal
       and roughness-metallic maps). No attribution is required; it is given
       here as a courtesy.
+
+  examples/maintenance-app/app/src/main/assets/models/bench_vice.glb
+      An unchanged copy of the sample's bench_vice.glb above (the same
+      Poly Haven model, CC0 1.0 Universal), used by the maintenance example.

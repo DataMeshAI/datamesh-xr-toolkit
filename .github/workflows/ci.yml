@@ -50,6 +50,13 @@ jobs:
         run: |
           version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
           ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
+      # The maintenance example (an app an AI coding agent generated from the starter with the skill), built and
+      # tested the same way, so it cannot rot either.
+      - name: Maintenance example build and tests
+        working-directory: examples/maintenance-app
+        run: |
+          version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
+          ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
       - name: Upload gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4

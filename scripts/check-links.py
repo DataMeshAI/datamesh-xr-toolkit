@@ -21,7 +21,7 @@ REPO_URLS = (
     "https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/",
     "https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/",
 )
-SCANNED = ("docs", "skills", "templates")
+SCANNED = ("docs", "examples", "skills", "templates")
 SKIP_DIRS = {"build", ".gradle", ".kotlin", ".git", ".idea", "node_modules"}
 
 FENCE = re.compile(r"^\s*(```|~~~)")
