@@ -75,4 +75,14 @@ class SolverAllocationTest {
         }
         assertAtMost("ManipulationMath.applyConstraints, 4 constraints", perFrame(proposals, constraints) { c, t -> sink = ManipulationMath.applyConstraints(t, c, context) }, 792.0)
     }
+
+    @Test fun renderedPanel() {
+        // The probe's child entity, read each frame while the head turns: its ActivitySpace pose and the system's scale.
+        val reads = heads.map { (_, h) -> Pose3(h.position + Vec3(0f, 0f, -1.5f), h.rotation) }
+        assertAtMost("RenderedPanel.of", perFrame(reads) { p -> sink = RenderedPanel.of(p, 1.75f, 1.2f, 0.8f) }, 35.0)
+        val panel = RenderedPanel(Pose3(Vec3(0f, 1.6f, -1.5f)), 2.1f, 1.4f, 1.75f)
+        var width = 0f
+        assertAtMost("RenderedPanel.toSize", perFrame(reads) { _ -> width = panel.toSize(1.2f) + panel.toDrawn(0.4f) }, 0.0)
+        sink = width
+    }
 }

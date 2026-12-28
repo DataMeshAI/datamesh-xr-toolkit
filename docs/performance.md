@@ -18,7 +18,7 @@ API, so the tiers follow it:
 |---|---|
 | Recognizers that return a `Boolean` (`PinchRecognizer`, `TrackingGrace`) | 0 B/frame in steady state |
 | No hand (tracking lost, idle) on paths that return a `Boolean` or null (`PinchRecognizer`, `HandRay`) | 0 B/frame |
-| Paths that return a new object (`PalmUpState`, `PokeResult`, `PokeOrPinchResult`, `StickState`, `HoldState`, `DwellTimer.State`, `FarPointerResult`, `ManipulationState`, `HandMenuState`, a solver's `Pose3`) | The measured value plus 10 % |
+| Paths that return a new object (`PalmUpState`, `PokeResult`, `PokeOrPinchResult`, `StickState`, `HoldState`, `DwellTimer.State`, `FarPointerResult`, `ManipulationState`, `HandMenuState`, a solver's `Pose3`, a `RenderedPanel`) | The measured value plus 10 % |
 | Hand sources (one new `HandFrame` per hand per frame) | None; recorded below |
 
 ### Writing a budget test
@@ -84,6 +84,8 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `HandConstraintSolver.solve` | palm-up | 368 | 368 | 108 ns | 107 ns | 405 |
 | `SolverChain.update` (follow, fixed distance, face user) | head turning 60 degrees and back | new | 647 | new | 183 ns | 712 |
 | `ManipulationMath.applyConstraints` (move axes, rotation axes, fixed distance, face user) | stick-drag-right | new | 720 | new | 197 ns | 792 |
+| `RenderedPanel.of` (the probe's read, without SceneCore) | head turning 60 degrees and back | new | 32 | new | 23 ns | 35 |
+| `RenderedPanel.toSize` and `toDrawn` | head turning 60 degrees and back | new | 0 | new | 21 ns | 0 |
 | `ObjectManipulator.update`, near grab | stick-drag-right | 1,210 | 397 | 480 ns | 229 ns | 437 |
 | `ObjectManipulator.update`, far grab | far-pointer | 2,703 | 1,101 | 1,083 ns | 1,207 ns | 1,211 |
 | `ObjectManipulator.update`, no hand | no hands | 584 | 152 | 197 ns | 54 ns | 168 |

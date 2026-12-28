@@ -6,6 +6,12 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- An allocation budget test for `RenderedPanel` (`SolverAllocationTest.renderedPanel`): `RenderedPanel.of` 35 B per
+  frame, `toSize` and `toDrawn` none. [Performance](docs/performance.md#baseline) and [solvers](docs/solvers.md#beside-a-panel)
+  say what a per-frame `RenderedPanelProbe.read()` allocates.
+
 ## [0.8.0] - 2026-12-28
 
 A panel's frame as the wearer sees it. In Full Space Android XR can draw a panel larger than its pose, scale and size

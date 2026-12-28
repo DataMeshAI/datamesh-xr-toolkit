@@ -27,7 +27,8 @@ import com.datamesh.xr.toolkit.solvers.manipulation.toPose3
  * ```
  *
  * Call [read] when you place something, or each frame if you follow the panel: it makes no entity after the first
- * call. On the SceneCore thread (the main thread), like any entity call.
+ * call. Each call allocates the [RenderedPanel] it returns (budgeted in docs/performance.md) and whatever SceneCore
+ * allocates for `getPose` and `getScale`. On the SceneCore thread (the main thread), like any entity call.
  */
 public class RenderedPanelProbe(private val session: Session, public val panel: PanelEntity) {
     private var child: Entity? = null

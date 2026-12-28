@@ -159,5 +159,7 @@ panel.size = FloatSize2d(main.toSize(1.2f), panel.size.height)                //
 `RenderedPanel` is pure (no Android types); `RenderedPanel.of(childPose, childScale, sizeWidthM, sizeHeightM)` builds
 one from values you read yourself. `scale` multiplies every scale between the panel's `size` and ActivitySpace, the
 panel's own `setScale` included. Read the probe when you place something, or each frame to follow the panel: only
-the first `read()` makes an entity. The sample's Device mode places every side panel from it (`DeviceXr.mainPanel`,
+the first `read()` makes an entity. Each later `read()` allocates the `RenderedPanel` it returns (32 B on the JVM,
+budgeted in [performance](performance.md#baseline)) plus whatever SceneCore allocates for `getPose` and `getScale`, which
+the JVM tests cannot measure. The sample's Device mode places every side panel from it (`DeviceXr.mainPanel`,
 `SidePanels`).
