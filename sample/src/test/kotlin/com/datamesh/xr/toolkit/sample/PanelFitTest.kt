@@ -8,11 +8,24 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import com.datamesh.xr.toolkit.commands.HandMenuLayout
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.ui.HandMenu
+import com.datamesh.xr.toolkit.ui.NearMenu
+import com.datamesh.xr.toolkit.ui.PinGrabBarDp
+import com.datamesh.xr.toolkit.ui.XrAppBar
+import com.datamesh.xr.toolkit.ui.XrAppBarLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -67,6 +80,30 @@ class PanelFitTest {
         }
     }
 
+    /**
+     * Each Device-mode panel's fixed-size content (the hand menu, the near menu, the far target, the app bar) at its
+     * panel's size: at every font scale, the content as it wants to be laid out (unbounded) is drawn inside the surface.
+     */
+    @Test fun everyPanelsContentStaysInside() {
+        val near = nearSlotSize(6)
+        val nearW = HandMenuLayout.width(6) + 32f; val nearH = HandMenuLayout.height(6) + PinGrabBarDp + 32f
+        val panels: List<Triple<String, Pair<Float, Float>, @androidx.compose.runtime.Composable () -> Unit>> = listOf(
+            Triple("hand menu", HandMenuLayout.width(6) to HandMenuLayout.height(6)) { HandMenu(sampleCommands(), emptyList()) },
+            Triple("near menu", nearW to nearH) { NearMenu(sampleCommands().take(6), emptyList(), pinned = true, onPinnedChange = {}, pinLabel = "Pin", pinnedState = "Pinned", followingState = "Following") },
+            Triple("far target", FarPanel.WidthDp to FarPanel.HeightDp) { FarPanelContent(sampleCommands().take(FarPanel.Count), emptyList()) },
+            Triple("app bar", XrAppBarLayout.widthDp(1) to XrAppBarLayout.heightDp) { XrAppBar(true, {}, "Adjust", "Done", adjustIcon = Icons.Filled.Edit, doneIcon = Icons.Filled.Check) },
+        )
+        assertTrue(near.first > 0f)
+        for ((name, size, content) in panels) for (font in listOf(1f, 1.2f, 1.3f)) {
+            // A surface at 1600 px per metre for the panel's size at about 0.5 mm per dp: the ratio is what matters.
+            val w = (size.first * 0.8f).toInt(); val h = (size.second * 0.8f).toInt()
+            val (surface, drawn) = render(w, h, font, size.first, size.second, unbounded = true) {
+                XrThemeProvider(XrThemes.Mrtk3Style) { content() }
+            }
+            assertInside("$name at font scale $font", surface, drawn)
+        }
+    }
+
     @Test fun fitScaleShrinksOnlyTallContent() {
         assertEquals(0.5f to 0.5f, fitScale(100, 50, 200, 100, 100))
         val (sx, sy) = fitScale(100, 50, 200, 100, 150)
@@ -79,7 +116,8 @@ class PanelFitTest {
     }
 
     /** [content] in a [FitDp] on a [w] x [h] px surface at font scale [font]: the surface's and the content's bounds. */
-    private fun render(w: Int, h: Int, font: Float, widthDp: Float, heightDp: Float, content: @androidx.compose.runtime.Composable () -> Unit): Pair<Rect, Rect> {
+    private fun render(w: Int, h: Int, font: Float, widthDp: Float, heightDp: Float, unbounded: Boolean = false,
+                       content: @androidx.compose.runtime.Composable () -> Unit): Pair<Rect, Rect> {
         var surface = Rect.Zero
         var drawn = Rect.Zero
         val activity = activities.launch()
@@ -89,7 +127,9 @@ class PanelFitTest {
                 val px = with(LocalDensity.current) { w.toDp() to h.toDp() }
                 Box(Modifier.size(px.first, px.second).onGloballyPositioned { surface = it.boundsInRoot() }) {
                     FitDp(widthDp, heightDp, swallowInput = false) {
-                        Box(Modifier.onGloballyPositioned { drawn = it.boundsInRoot() }) { content() }
+                        // Unbounded: the content takes the size it wants, so content wider or taller than the panel shows.
+                        val wrap = if (unbounded) Modifier.wrapContentSize(unbounded = true) else Modifier
+                        Box(wrap) { Box(Modifier.onGloballyPositioned { drawn = it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }) { content() } }
                     }
                 }
             }
