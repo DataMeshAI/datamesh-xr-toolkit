@@ -33,8 +33,10 @@ public data class BoundsHandle(val index: Int, val kind: BoundsHandleKind, val p
 /**
  * Tuning for [BoundsControl]. Starting points to tune on a device.
  *
- * @property nearRadiusM a pinch within this distance of a handle grabs it, metres.
- * @property farRadiusM a hand ray passing within this distance of a handle grabs it, metres.
+ * @property nearRadiusM a pinch within this distance of a handle grabs it, metres; capped for a small object (see
+ *   [BoundsControl.nearRadius]).
+ * @property farRadiusM a hand ray passing within this distance of a handle grabs it, metres; capped as
+ *   [nearRadiusM] is (see [BoundsControl.farRadius]).
  * @property scaleHandles whether the corner (scale) handles are offered.
  * @property rotateHandles whether the edge (rotate) handles are offered.
  */

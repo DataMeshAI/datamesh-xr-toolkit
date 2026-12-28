@@ -29,8 +29,8 @@ public enum BoundsHandleKind
 public readonly record struct BoundsHandle(int Index, BoundsHandleKind Kind, Vec3 Position, Vec3 Axis);
 
 /// <summary>Tuning for <see cref="BoundsControl"/>. Starting points to tune on a device.</summary>
-/// <param name="NearRadiusM">A pinch within this distance of a handle grabs it, metres.</param>
-/// <param name="FarRadiusM">A hand ray passing within this distance of a handle grabs it, metres.</param>
+/// <param name="NearRadiusM">A pinch within this distance of a handle grabs it, metres; capped for a small object (see <see cref="BoundsControl.NearRadius"/>).</param>
+/// <param name="FarRadiusM">A hand ray passing within this distance of a handle grabs it, metres; capped as NearRadiusM is (see <see cref="BoundsControl.FarRadius"/>).</param>
 /// <param name="ScaleHandles">Whether the corner (scale) handles are offered.</param>
 /// <param name="RotateHandles">Whether the edge (rotate) handles are offered.</param>
 public sealed record BoundsControlConfig(
