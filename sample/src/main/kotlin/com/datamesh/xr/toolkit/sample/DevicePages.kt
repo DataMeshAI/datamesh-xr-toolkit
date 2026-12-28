@@ -223,6 +223,14 @@ private val WidePageDp = 720.dp
 internal fun hudPose(main: MainPanel?, side: Side = Side.RIGHT, belowTopM: Float = 0f): Pose3? =
     main?.let { SidePanels.pose(it, side, HudWidthDp * HudMetresPerDp, HudHeightDp * HudMetresPerDp, belowTopM) }
 
+/** The near menu's size in its slot beside the main panel with [count] buttons, metres. */
+internal fun nearSlotSize(count: Int): Pair<Float, Float> =
+    (HandMenuLayout.width(count) + 2 * NearMarginDp) * NearSlotMetresPerDp to
+        (HandMenuLayout.height(count) + PinGrabBarDp + 2 * NearMarginDp) * NearSlotMetresPerDp
+
+/** The readout panel's size, metres. */
+internal val HudSize: Pair<Float, Float> get() = HudWidthDp * HudMetresPerDp to HudHeightDp * HudMetresPerDp
+
 /** Where a panel stacked under one [heightM] tall at the top of a slot starts, under the main panel's top. */
 private fun under(heightM: Float): Float = heightM + SidePanels.StackGapM
 
@@ -274,6 +282,7 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
+    SideColumn(device, listOf(farW to farH, HudSize))
     DevicePage(device, modifier, stringResource(R.string.device_far_intro), lines, hudPose) {
         OutlinedButton(onClick = { panelPose = null; fromHead = false }) { Text(stringResource(R.string.device_recentre)) }
     }
@@ -355,6 +364,7 @@ internal fun DeviceHandMenu(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
+    SideColumn(device, listOf(HudSize))
     DevicePage(device, modifier, stringResource(R.string.device_hand_intro), lines, hudPose) {}
     WorldPanel(device, menu.pose?.takeIf { menu.shown }, HandMenuLayout.width(n), HandMenuLayout.height(n), MenuMetresPerDp,
         "hand-menu", toolkitInput = true) {
@@ -488,6 +498,8 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
+    val slot = nearSlotSize(commands.size)
+    SideColumn(device, listOfNotNull(slot, HudSize, if (surfacePanel) SurfacePanelSize else null))
     DevicePage(device, modifier, stringResource(R.string.device_placement_intro), lines, hudPose) {
         OutlinedButton(onClick = { pinned = !pinned; near.setPinned(pinned); if (!pinned) inSlot = false }) {
             Text(stringResource(if (pinned) R.string.device_unpin else R.string.device_pin))
@@ -502,7 +514,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
             Text(stringResource(if (surfacePanel) R.string.device_surface_panel_hide else R.string.device_surface_panel))
         }
     }
-    if (surfacePanel) SurfacePanel(device, device.frame.head)
+    if (surfacePanel) SurfacePanel(device, device.frame.head, belowTopM = under(nearH * NearSlotMetresPerDp) + under(HudSize.second))
 
     // The near menu uses the system's input (its buttons and pin switch are clicked by the system's pinch).
     WorldPanel(device, view.menuPose, nearW, nearH, nearMpd, "near-menu", toolkitInput = false) {

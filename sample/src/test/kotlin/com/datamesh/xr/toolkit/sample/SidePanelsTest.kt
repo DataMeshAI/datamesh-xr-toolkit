@@ -76,4 +76,57 @@ class SidePanelsTest {
         // An emulator-style head beside the panel's plane, not in front of it.
         assertEquals(null, SidePanels.near(m, Vec3(0f, 3f, -1.5f), Side.RIGHT, 0.2f, 0.1f, 0.6f))
     }
+
+    /** An XREAL Aura's main panel as drawn: about 1.5 m x 0.93 m, 1.75 m ahead of an eye 1.4 m up. */
+    private val aura = MainPanel(Pose3(Vec3(0f, 1.4f, -1.75f)), 1.49f, 0.93f)
+
+    /** Each Device tab's column right of the main panel (top first), as the pages declare it with SideColumn. */
+    private fun columns(main: MainPanel, eye: Vec3): Map<String, List<Pair<Float, Float>>> = mapOf(
+        "hand menu" to listOf(HudSize),
+        "placement" to listOf(nearSlotSize(6), HudSize),
+        "placement with the surface panel" to listOf(nearSlotSize(6), HudSize, SurfacePanelSize),
+        "far pinch" to listOf(FarPanel.WidthDp * FarPanel.MetresPerDp to FarPanel.HeightDp * FarPanel.MetresPerDp, HudSize),
+        "manipulation" to listOf(cardSlot(main, eye), HudSize),
+        "solvers" to listOf(DwellSize),
+    )
+
+    private fun deg(r: Float) = Math.toDegrees(r.toDouble()).toFloat()
+
+    @Test fun everyTabsPanelsFitTheView() {
+        val mains = listOf(aura, aura.copy(pose = Pose3(Vec3(0.3f, 1.3f, -1.6f), Quat.axisAngle(Vec3.UP, rad(-10f)))),
+            MainPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.28f, 0.8f))
+        for (start in mains) {
+            val eye = SidePanels.eye(start, Vec3(start.pose.position.x, start.pose.position.y, start.pose.position.z + 1.75f))
+            for ((tab, sizes) in columns(start, eye)) {
+                val fitted = SidePanels.fit(start, eye, sizes)
+                val poses = SidePanels.column(fitted, sizes)
+                // The heading is measured from where the main panel's centre was: the wearer's view at the start.
+                val (lo, hi) = SidePanels.span(start.copy(widthM = 0f, heightM = 0f), eye, listOf(fitted.pose) + poses,
+                    listOf(fitted.widthM to fitted.heightM) + sizes)
+                println("$tab: main ${fitted.widthM} m as drawn, span ${deg(hi - lo)} degrees")
+                assertTrue("$tab spans ${deg(hi - lo)} degrees", deg(hi - lo) <= SidePanels.ViewBudgetDeg + 0.5f)
+                assertTrue("$tab is centred on the start view: ${deg(lo)}..${deg(hi)}", abs(deg(lo + hi)) < 1f)
+                assertTrue("$tab main panel ${fitted.widthM} m", fitted.widthM >= SidePanels.MinMainWidthM - 1e-3f)
+                assertEquals("$tab keeps the main panel's height", start.heightM, fitted.heightM, 1e-6f)
+                assertEquals("$tab keeps its distance", start.pose.position.distanceTo(eye), fitted.pose.position.distanceTo(eye), 1e-3f)
+                for (i in poses.indices) assertBeside(fitted, eye, poses[i], sizes[i].first, sizes[i].second, "$tab panel $i")
+            }
+        }
+    }
+
+    @Test fun theCardAtArmsReachIsInsideItsPlace() {
+        val eye = Vec3(0f, 1.4f, 0f)
+        val sizes = listOf(cardSlot(aura, eye), HudSize)
+        val fitted = SidePanels.fit(aura, eye, sizes)
+        val w = ObjWidthDp * ObjMetresPerDp; val h = ObjHeightDp * ObjMetresPerDp
+        val card = SidePanels.near(fitted, eye, Side.RIGHT, w, cardSlot(fitted, eye).second / (cardSlot(fitted, eye).first / w), ObjDistanceM)!!
+        val all = SidePanels.span(aura.copy(widthM = 0f, heightM = 0f), eye, listOf(fitted.pose, card) + SidePanels.column(fitted, sizes),
+            listOf(fitted.widthM to fitted.heightM, w to h) + sizes)
+        assertTrue("card and panels span ${deg(all.second - all.first)} degrees", deg(all.second - all.first) <= SidePanels.ViewBudgetDeg + 0.5f)
+        assertBeside(fitted, eye, card, w, h, "card")
+    }
+
+    @Test fun aTabWithoutAColumnKeepsTheMainPanel() {
+        assertEquals(aura, SidePanels.fit(aura, Vec3(0f, 1.4f, 0f), emptyList()))
+    }
 }

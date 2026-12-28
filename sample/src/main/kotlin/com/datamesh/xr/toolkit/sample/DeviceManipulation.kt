@@ -76,7 +76,7 @@ internal val ObjConstraints = ManipulationConstraints(keepUpright = true, minSca
 internal const val HandleDp = 24f
 
 /** How far the card starts from the eye: arm's reach, for a direct pinch. */
-private const val ObjDistanceM = 0.6f
+internal const val ObjDistanceM = 0.6f
 private val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
 
 /** Room under the card for the app bar when the card is placed, metres. */
@@ -129,7 +129,8 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             if (s.started) grabbed = true
             if (s.started) announcer.announce(res.getString(R.string.a11y_manip_grabbed))
             if (s.ended) announcer.announce(res.getString(R.string.a11y_manip_released))
-            hudPose = hudPose(main, Side.LEFT)
+            // The readout goes under the card's place in the column right of the main panel.
+            hudPose = main?.let { hudPose(it, Side.RIGHT, cardSlot(it, head?.position).second + SidePanels.StackGapM) }
             val p = s.transform.pose.position
             val eye = head?.position
             lines = handLines(res, f) + res.getString(R.string.ro_manip, s.phase.name.lowercase(Locale.ROOT), s.transform.scale,
@@ -141,6 +142,7 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
         }
     }
 
+    SideColumn(device, device.mainPanel()?.let { listOf(cardSlot(it, device.frame.head?.position), HudSize) } ?: emptyList())
     DevicePage(device, modifier, stringResource(R.string.device_manip_intro), lines, hudPose) {
         OutlinedButton(onClick = { placed = false; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
         XrAnnouncerHost(announcer)
@@ -215,4 +217,16 @@ internal fun cardDp(card: ManipulationTransform, point: Vec3): Pair<Float, Float
     val local = card.pose.inverseTransformPoint(point)
     val k = ObjMetresPerDp * card.scale
     return ObjWidthDp / 2 + local.x / k to ObjHeightDp / 2 - local.y / k
+}
+
+/**
+ * The place the card takes at the top of the column right of [main] (width, height, metres in the slot): the card and
+ * the app bar under it, at arm's reach as seen from [eye] ([SidePanels.near]), or the card itself in the slot when the
+ * eye is not in front of the main panel.
+ */
+internal fun cardSlot(main: MainPanel, eye: Vec3?): Pair<Float, Float> {
+    val w = ObjWidthDp * ObjMetresPerDp; val h = ObjHeightDp * ObjMetresPerDp
+    val room = h + ObjBarRoomM
+    val k = eye?.let { SidePanels.nearScale(main, it, Side.RIGHT, w, room, ObjDistanceM) } ?: return w to h
+    return w * k to room * k
 }

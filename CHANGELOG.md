@@ -19,6 +19,8 @@ alongside with the same fix.
   to GitHub Pages by the `Docs` workflow), with a UX building-blocks gallery: every component as a short looping clip
   recorded from the sample on simulated hands, and Godot clips. README.md shows six of them as animated previews;
   `scripts/record-blocks.sh` regenerates them (see docs/releasing.md).
+- **toolkit-solvers**: `BoundsControl.nearRadius(box)` and `farRadius(box)`, the reach a handle of that box has (for
+  drawing it), and `BoundsControl.MaxRadiusFraction` (0.4).
 
 ### Changed
 
@@ -31,8 +33,6 @@ alongside with the same fix.
   or resizes it, and are removed when their tab is left. The main panel's pose and size are read through a child
   entity, since in Full Space the system can draw it scaled while the panel reports itself unscaled. `am start` with a
   `tab` extra switches tabs in a running sample.
-- **toolkit-solvers**: `BoundsControl.nearRadius(box)` and `farRadius(box)`, the reach a handle of that box has (for
-  drawing it), and `BoundsControl.MaxRadiusFraction` (0.4).
 
 ### Fixed
 
@@ -50,6 +50,11 @@ alongside with the same fix.
   a large font scale) is shrunk to fit instead of cut off. The grab card scales as an entity about its centre (half
   to twice its size) instead of being resized, and in Adjust each handle is a small panel of its own at the place the
   hit test uses, so no handle is cut off and each stays the same size at any scale.
+- **Sample**, Device mode on glasses: a tab's side panels could sit outside the view while the wearer looked at the
+  main panel. They now stand in one column right of the main panel (the readout, the dwell buttons and the surface
+  panel moved from the left), and on a tab with such a column the main panel is made narrower and turned about the
+  eye so that it and the column span at most 55 degrees, centred on the starting view (about 1.15 m wide as drawn
+  instead of 1.5 m on an XREAL Aura). Tabs without side panels get the full-size main panel back.
 - **Godot plugin** (0.3.1): `BoundsControl.HitTest(box, ray)` and `HitTest(box, point)` changed as in
   toolkit-solvers, with `NearRadius`, `FarRadius` and `MaxRadiusFraction`.
 

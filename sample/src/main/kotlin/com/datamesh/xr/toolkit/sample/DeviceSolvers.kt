@@ -68,13 +68,16 @@ private const val LabelMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f
 private const val ArrowDp = 72f
 private const val ArrowDistanceM = 1f
 
-/** The dwell panel: three 72 dp buttons 96 dp apart, 1.2 m away, to the left of where the page starts. */
+/** The dwell panel: three 72 dp buttons 96 dp apart, 1.2 m away, right of the main panel. */
 private const val DwellDistanceM = 1.2f
 private const val DwellWidthDp = 320f
 private const val DwellHeightDp = 120f
 private const val DwellButtonDp = 72f
 private const val DwellPitchDp = 96f
 private val DwellMetresPerDp = ArPlacement.mmPerDp(DwellDistanceM) / 1000f
+
+/** The dwell panel's size, metres. */
+internal val DwellSize: Pair<Float, Float> get() = DwellWidthDp * DwellMetresPerDp to DwellHeightDp * DwellMetresPerDp
 
 /** The dwell panel's buttons in its local frame. */
 private val DwellButtons = (-1..1).map { i ->
@@ -116,12 +119,12 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     LaunchedEffect(device, magnet) {
         snapshotFlow { device.frame }.collect { f ->
             val head = f.head ?: return@collect
-            // The dwell buttons start left of the main panel (Recentre puts them back), ahead of the eye only without one.
+            // The dwell buttons start right of the main panel (Recentre puts them back), ahead of the eye only without one.
             val main = device.mainPanel()
             if (main != null && main.movedFrom(placedBeside)) { placedBeside = main; dwellPose = null }
             val panel = dwellPose ?: (main?.let {
-                SidePanels.pose(it, Side.LEFT, DwellWidthDp * DwellMetresPerDp, DwellHeightDp * DwellMetresPerDp)
-            } ?: ahead(head, DwellDistanceM, rightM = -0.45f)).also { dwellPose = it }
+                SidePanels.pose(it, Side.RIGHT, DwellSize.first, DwellSize.second)
+            } ?: ahead(head, DwellDistanceM, rightM = 0.45f)).also { dwellPose = it }
             dwellResult = dwell.update(head, listOf(FarTarget(panel, DwellButtons)), f.timeMs)
             dwellResult.clicked?.let { (_, b) -> latest.getOrNull(b)?.onClick?.invoke() }
             // The label waits while the gaze is on the main panel, so it never lands in front of what is being read.
@@ -156,6 +159,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
+    SideColumn(device, listOf(DwellSize))
     val colors = XrThemes.Additive.colors
     Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.solvers_device_intro), style = XrType.Body, color = colors.text)

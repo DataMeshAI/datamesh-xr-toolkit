@@ -36,7 +36,10 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 
 /** Where the sample's hand pages get their input: the simulated hand and room, or the device's hands and ARCore. */
@@ -153,12 +156,14 @@ internal class DeviceXr(val activity: ComponentActivity) {
                 }
             },
         )
+        jobs = jobs + fitJob()
         Log.i(ArCoreHandSource.TAG, "device mode: head=$head planes=$planes")
     }
 
     /** Stops the hands (hand tracking costs power). Head and plane tracking stay as configured. */
     fun stop() {
         jobs.forEach { it.cancel() }; jobs = emptyList()
+        session?.let { restoreMainPanel(it) }
         source?.stop()
         hands = HandAvailability.OFF
     }
@@ -224,6 +229,51 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val e = s.scene.mainPanelEntity
         if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
+
+    /**
+     * The panels the shown tab puts in the column right of the main panel (width, height, metres as placed in the
+     * slot), set through [SideColumn]; empty for a tab without any. The main panel is fitted to them ([fitMainPanel]).
+     */
+    var sideColumn by mutableStateOf<List<Pair<Float, Float>>>(emptyList())
+
+    /** The main panel's own pose and size before any fitting, to fit from and to go back to. */
+    private var home: Pair<Pose, FloatSize2d>? = null
+
+    /** Fits the main panel whenever the tab's column changes and then stays put for a moment (tab changes pass by 0). */
+    @OptIn(FlowPreview::class)
+    private fun fitJob(): Job = activity.lifecycleScope.launch {
+        snapshotFlow { sideColumn }.debounce(300).collect { fitMainPanel(it) }
+    }
+
+    /**
+     * Makes the main panel narrower and turns it about the eye so that it and the tab's [column] of side panels fit in
+     * [SidePanels.ViewBudgetDeg] (see [SidePanels.fit]); with no column, puts it back as it was. The secondary panels
+     * follow the main panel, as when the system moves it.
+     */
+    fun fitMainPanel(column: List<Pair<Float, Float>>) = runCatching {
+        val s = session ?: return@runCatching
+        val e = s.scene.mainPanelEntity
+        val drawn = mainPanel() ?: return@runCatching
+        // The system draws the main panel k times the size it reports (see mainPanel).
+        val k = if (e.size.width > 0f) drawn.widthM / e.size.width else 1f
+        // Copied: the size SceneCore hands back may follow later changes.
+        val (pose, size) = home ?: (e.getPose() to e.size.let { FloatSize2d(it.width, it.height) }).also { home = it }
+        if (column.isEmpty()) { restoreMainPanel(s); return@runCatching }
+        val from = MainPanel(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
+            Quat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)), size.width * k, size.height * k)
+        val fitted = SidePanels.fit(from, SidePanels.eye(from, frame.head?.position), column)
+        e.size = FloatSize2d(fitted.widthM / k, size.height)
+        e.setPose(fitted.pose.toRuntime())
+        Log.i(ArCoreHandSource.TAG, "main panel fitted to a ${column.size}-panel column: ${fitted.widthM} m wide as drawn (scale $k), at ${fitted.pose.position}")
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not fitted", it) }
+
+    /** Puts the main panel back to its pose and size before fitting. */
+    private fun restoreMainPanel(s: Session) = runCatching {
+        val (pose, size) = home ?: return@runCatching
+        val e = s.scene.mainPanelEntity
+        e.size = size
+        e.setPose(pose)
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not restored", it) }
 
     /** Whether the ray from a hand (or the gaze) meets the main panel or [others]: a pinch there belongs to the system's input. */
     fun rayOnSystemPanel(ray: Ray3, others: List<FarTarget>): Boolean {

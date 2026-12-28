@@ -8,6 +8,7 @@ import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -89,7 +90,20 @@ internal object SidePanels {
      * its face), as with an emulator's head: then use [pose].
      */
     fun near(main: MainPanel, eye: Vec3?, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Pose3? {
-        if (eye == null || upright(main.pose).inverseTransformPoint(eye).z !in 0.3f..4f) return null
+        if (eye == null) return null
+        val k = nearScale(main, eye, side, widthM, heightM, distanceM, belowTopM) ?: return null
+        val slot = pose(main, side, widthM * k, heightM * k, belowTopM)
+        val ray = (slot.position - eye).normalized()
+        val flat = Vec3(ray.x, 0f, ray.z).normalized().let { if (it == Vec3.ZERO) Vec3.FORWARD else it }
+        return Pose3(eye + ray * distanceM, Quat.lookRotation(flat))
+    }
+
+    /**
+     * How many times larger than [widthM] x [heightM] the slot of a [near] panel is (its size at the slot's distance),
+     * or null when [eye] is not in front of the main panel.
+     */
+    fun nearScale(main: MainPanel, eye: Vec3, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Float? {
+        if (upright(main.pose).inverseTransformPoint(eye).z !in 0.3f..4f) return null
         // The slot's distance depends on its size; a few steps settle it. 15 % extra covers the panel facing the eye
         // where the slot is turned.
         var k = eye.distanceTo(main.pose.position) / distanceM * 1.15f
@@ -98,9 +112,90 @@ internal object SidePanels {
             k = eye.distanceTo(slot.position) / distanceM * 1.15f
             slot = pose(main, side, widthM * k, heightM * k, belowTopM)
         }
-        val ray = (slot.position - eye).normalized()
-        val flat = Vec3(ray.x, 0f, ray.z).normalized().let { if (it == Vec3.ZERO) Vec3.FORWARD else it }
-        return Pose3(eye + ray * distanceM, Quat.lookRotation(flat))
+        return k
+    }
+
+    /**
+     * The comfortable horizontal view of glasses, degrees: a tab's main panel and the column of panels beside it span
+     * at most this much from the eye, so all of them are in view without turning the head (an XREAL Aura shows about
+     * 70 degrees diagonally).
+     */
+    const val ViewBudgetDeg = 55f
+
+    /** The eye's distance in front of the main panel when the head pose is not in front of it, metres. */
+    const val DefaultEyeM = 1.75f
+
+    /** The narrowest the main panel is made to fit a column beside it, metres as drawn. */
+    const val MinMainWidthM = 0.6f
+
+    /**
+     * Where the eye is for laying out: [head] when it is in front of [main] (0.3 m to 4 m out along its face), else
+     * [DefaultEyeM] straight out from the main panel's centre.
+     */
+    fun eye(main: MainPanel, head: Vec3?): Vec3 {
+        val frame = upright(main.pose)
+        return head?.takeIf { frame.inverseTransformPoint(it).z in 0.3f..4f } ?: frame.transformPoint(Vec3(0f, 0f, DefaultEyeM))
+    }
+
+    /** The heading of [p] seen from [eye], radians to the right of the heading of [ref] (the floor plane only). */
+    fun yaw(eye: Vec3, ref: Vec3, p: Vec3): Float {
+        val a = atan2((ref.x - eye.x).toDouble(), -(ref.z - eye.z).toDouble())
+        val b = atan2((p.x - eye.x).toDouble(), -(p.z - eye.z).toDouble())
+        var d = b - a
+        while (d > PI) d -= 2 * PI
+        while (d < -PI) d += 2 * PI
+        return d.toFloat()
+    }
+
+    /**
+     * The headings (radians, to the right of the main panel's centre, seen from [eye]) of the leftmost and rightmost
+     * points of [main] and of the panels at [poses] with [sizes] (width, height).
+     */
+    fun span(main: MainPanel, eye: Vec3, poses: List<Pose3>, sizes: List<Pair<Float, Float>>): Pair<Float, Float> {
+        var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE
+        val c = main.pose.position
+        fun add(p: Pose3, w: Float, h: Float) {
+            for (u in listOf(-1f, 1f)) for (v in listOf(-1f, 1f)) {
+                val y = yaw(eye, c, p.transformPoint(Vec3(u * w / 2, v * h / 2, 0f)))
+                if (y < lo) lo = y; if (y > hi) hi = y
+            }
+        }
+        add(main.pose, main.widthM, main.heightM)
+        for (i in poses.indices) add(poses[i], sizes[i].first, sizes[i].second)
+        return lo to hi
+    }
+
+    /**
+     * A column of panels on the right of [main], top-aligned with it and stacked [StackGapM] apart: their poses, for
+     * [sizes] (width, height, metres as placed in the slot).
+     */
+    fun column(main: MainPanel, sizes: List<Pair<Float, Float>>): List<Pose3> {
+        var below = 0f
+        return sizes.map { (w, h) -> pose(main, Side.RIGHT, w, h, below).also { below += h + StackGapM } }
+    }
+
+    /**
+     * [main] made narrower and turned about [eye] so that it and a column of panels of [sizes] on its right span at
+     * most [budgetDeg] from the eye, centred on where the main panel's centre was (the wearer's view at the start).
+     * Its height and its distance from the eye stay. With no panels, or when they already fit, only the turn applies
+     * (none when there are no panels). Never narrower than [MinMainWidthM].
+     */
+    fun fit(main: MainPanel, eye: Vec3, sizes: List<Pair<Float, Float>>, budgetDeg: Float = ViewBudgetDeg): MainPanel {
+        if (sizes.isEmpty()) return main
+        val budget = (budgetDeg * PI / 180.0).toFloat()
+        fun spanOf(w: Float): Pair<Float, Float> { val m = main.copy(widthM = w); return span(m, eye, column(m, sizes), sizes) }
+        var w = main.widthM
+        if (spanOf(w).let { it.second - it.first } > budget) {
+            var lo = MinMainWidthM.coerceAtMost(main.widthM); var hi = main.widthM
+            repeat(24) { val mid = (lo + hi) / 2; if (spanOf(mid).let { it.second - it.first } > budget) hi = mid else lo = mid }
+            w = lo
+        }
+        val (a, b) = spanOf(w)
+        // Turn about the eye's vertical so the middle of the span is where the main panel's centre was. A turn about
+        // +Y by a positive angle moves a point ahead (-Z) toward the left (-X): turning by the middle's heading does it.
+        val turn = Quat.axisAngle(Vec3.UP, (a + b) / 2)
+        val offset = turn.rotate(main.pose.position - eye)
+        return main.copy(pose = Pose3(eye + offset, turn * main.pose.rotation), widthM = w)
     }
 
     /**
@@ -116,4 +211,16 @@ internal object SidePanels {
         val k = -e.z / dz
         return (e.x + (p.x - e.x) * k) to (e.y + (p.y - e.y) * k)
     }
+}
+
+/**
+ * Declares the panels this tab shows in the column right of the main panel (width, height, metres as placed in the
+ * slot, top first), so that the main panel is fitted to leave room for them in view; cleared when the tab goes.
+ */
+@androidx.compose.runtime.Composable
+internal fun SideColumn(device: DeviceXr, sizes: List<Pair<Float, Float>>) {
+    androidx.compose.runtime.DisposableEffect(device) { onDispose { device.sideColumn = emptyList() } }
+    // Rounded to centimetres, so a size that moves a little with the head does not refit the main panel every frame.
+    val rounded = sizes.map { (w, h) -> Math.round(w * 100) / 100f to Math.round(h * 100) / 100f }
+    androidx.compose.runtime.SideEffect { if (device.sideColumn != rounded) device.sideColumn = rounded }
 }

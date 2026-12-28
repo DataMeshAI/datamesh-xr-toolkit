@@ -38,14 +38,14 @@ import com.datamesh.xr.toolkit.ui.xrGlass
  * [com.datamesh.xr.toolkit.solvers.TapToPlace] is for placing by aiming and confirming, with no drag (see the Place
  * button on the same page), and for 3D entities and custom-drawn content.
  *
- * Device mode only, so phones and the screenshot tests never create it. It appears once, left of the main panel (or
+ * Device mode only, so phones and the screenshot tests never create it. It appears once, right of the main panel under the readout (or
  * 1.2 m ahead of the head when there is no main panel to go by).
  */
 @Composable
-internal fun SurfacePanel(device: DeviceXr, head: Pose3?) {
+internal fun SurfacePanel(device: DeviceXr, head: Pose3?, belowTopM: Float = 0f) {
     var start by remember { mutableStateOf<Pose3?>(null) }
     if (start == null) start = device.mainPanel()?.let {
-        SidePanels.pose(it, Side.LEFT, SurfacePanelWidthDp * SurfacePanelMetresPerDp, SurfacePanelHeightDp * SurfacePanelMetresPerDp)
+        SidePanels.pose(it, Side.RIGHT, SurfacePanelSize.first, SurfacePanelSize.second, belowTopM)
     } ?: head?.let { ahead(it, 1.2f, upM = -0.1f) }
     WorldPanel(device, start, SurfacePanelWidthDp, SurfacePanelHeightDp, SurfacePanelMetresPerDp, "surface-panel",
         toolkitInput = false, placeOnce = true,
@@ -78,3 +78,6 @@ private fun anchorable(session: Session): MovableComponent =
 private const val SurfacePanelWidthDp = 360f
 private const val SurfacePanelHeightDp = 200f
 private const val SurfacePanelMetresPerDp = 0.001f
+
+/** The surface panel's size, metres. */
+internal val SurfacePanelSize: Pair<Float, Float> = SurfacePanelWidthDp * SurfacePanelMetresPerDp to SurfacePanelHeightDp * SurfacePanelMetresPerDp
