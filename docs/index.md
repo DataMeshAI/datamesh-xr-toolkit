@@ -3,7 +3,7 @@
 Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpack Compose, Jetpack XR), and a
 **Godot plugin** with the same interaction semantics. Hand input and gesture recognizers (palm up, poke, far pinch,
 head-gaze dwell), one shared interaction state for every input, placement (follow, pin, tap to place on Jetpack XR
-anchors), object manipulation with bounds and an app bar, a hand menu, controls, near menus and dialogs, a pluggable
+anchors), object manipulation with bounds and an app bar for panels and glTF 3D models, a hand menu, controls, near menus and dialogs, a pluggable
 voice layer with "Say it" hints and heard feedback, synthesised audio cues and themes, plus a hand simulator and hand
 recording and replay, so all of it can be developed and tested without a headset.
 
@@ -11,13 +11,20 @@ The design is inspired by [MRTK3](https://github.com/MixedRealityToolkit/MixedRe
 AI-assisted development: no game engine, all plain Kotlin, testable from the command line. It is a pre-release (0.x):
 the API may still change between versions, and default thresholds are starting points to tune on your device.
 
+<video autoplay loop muted playsinline preload="metadata" poster="assets/blocks/manipulation-3d.poster.webp" title="Grabbing, scaling and turning a 3D model with bounds handles" style="width:100%;max-width:720px">
+  <source src="assets/blocks/manipulation-3d.webm" type="video/webm">
+  <source src="assets/blocks/manipulation-3d.mp4" type="video/mp4">
+</video>
+
+A glTF model grabbed, scaled and turned with `ObjectManipulator` and `BoundsControl`, from the sample app in Device mode on the Android XR emulator.
+
 <div class="grid cards" markdown>
 
 -   **See the components**
 
     ---
 
-    Every building block as a short looping clip, recorded from the sample app on simulated hands.
+    Every building block as a short looping clip, recorded from the sample app on simulated hands and on the Android XR emulator.
 
     [UX building blocks](gallery.md)
 
