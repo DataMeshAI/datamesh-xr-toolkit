@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.6 (pre-release); Godot plugin 0.3.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.6 (pre-release, 0.6.1); Godot plugin 0.3.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.6.0"
+    val xrToolkit = "0.6.1"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -353,6 +353,8 @@ Feedback decides the order.
 
 **New in 0.6** (see the [changelog](CHANGELOG.md)): Godot parity and finer focus.
 
+- 0.6.1 (with Godot plugin 0.3.1): bounds handles grab the handle under the ray at any scale, and the sample's
+  Device-mode panels are no longer cut off on a headset (square panel corners, the grab card scaled about its centre).
 - `XrFocusRow`, the horizontal focus list, for a row of commands on a D-pad or touchpad; `XrSlider` takes focus and
   moves with left and right.
 - Equal lists no longer recompose `HandMenu` and the other components; `XrDialog` takes an `InteractionState` per

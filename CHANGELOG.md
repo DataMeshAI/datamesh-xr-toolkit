@@ -6,6 +6,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-28
+
+A patch release: bounds handles grab the handle under the ray, and the sample's Device-mode panels are no longer cut
+off on a headset. The only API change is an addition (`BoundsControl.nearRadius`, `farRadius` and
+`MaxRadiusFraction`); the handle hit test's choice changes as listed under Fixed. The Godot plugin 0.3.1 is released
+alongside with the same fix.
+
 ### Added
 
 - A documentation site, <https://datameshai.github.io/datamesh-xr-toolkit/> (MkDocs Material from `docs/`, deployed
@@ -24,6 +31,27 @@ Before 1.0, minor versions may contain breaking API changes.
   or resizes it, and are removed when their tab is left. The main panel's pose and size are read through a child
   entity, since in Full Space the system can draw it scaled while the panel reports itself unscaled. `am start` with a
   `tab` extra switches tabs in a running sample.
+- **toolkit-solvers**: `BoundsControl.nearRadius(box)` and `farRadius(box)`, the reach a handle of that box has (for
+  drawing it), and `BoundsControl.MaxRadiusFraction` (0.4).
+
+### Fixed
+
+- **toolkit-solvers**: `BoundsControl.hitTest(box, ray)` took the handle nearest along the ray among all handles
+  within `farRadiusM` (5 cm), so aiming a little inside a card's corner could grab the side's rotate handle and turn
+  the card instead of scaling it, and at a small scale every point of the card was within some handle's reach. It now
+  takes the handle the ray passes nearest (handles within a fifth of the radius of that one count as a tie, resolved
+  along the ray, as for a flat box's front and back corners), and both hit tests cap a handle's reach at
+  `MaxRadiusFraction` of the box's middle side, so the object stays grabbable between its handles at any scale.
+- **Sample**, Device mode on a headset: secondary panels were cut off. SceneCore rounds every panel's corners by 4 cm
+  by default (at most half its shorter side), which cut away the corners of the grab card (where its corner handles
+  were drawn), the hand menu, the near menu, the app bar (drawn as a circle) and the other small panels. Panels now
+  have square corners and draw their own rounded glass. Every panel was also resized on every frame (its size reads
+  back rounded to whole pixels), which now happens only when its size changes; content taller than its panel (text at
+  a large font scale) is shrunk to fit instead of cut off. The grab card scales as an entity about its centre (half
+  to twice its size) instead of being resized, and in Adjust each handle is a small panel of its own at the place the
+  hit test uses, so no handle is cut off and each stays the same size at any scale.
+- **Godot plugin** (0.3.1): `BoundsControl.HitTest(box, ray)` and `HitTest(box, point)` changed as in
+  toolkit-solvers, with `NearRadius`, `FarRadius` and `MaxRadiusFraction`.
 
 ## [0.6.0] - 2026-12-28
 
@@ -647,7 +675,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...HEAD
+[0.6.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.3.0...0.4.0
