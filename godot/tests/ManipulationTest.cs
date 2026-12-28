@@ -20,7 +20,8 @@ namespace DataMesh.Xr.Demo.Tests;
 /// the ray (and the cube stops a far pointer's ray, so a button behind it is not clicked), a blocking panel stops a far grab (also after it goes away mid-pinch), two hands scale it, a constraint
 /// set from code locks an axis, a transform set by code while idle is the new start, Remove emits its signal, and an
 /// arbiter that gives the hand to another owner keeps the cube still (disabling mid-grab frees it), and a far press on a
-/// button survives the cube flickering in and out of the ray behind it.
+/// button survives the cube flickering in and out of the ray behind it. On a flat card at any scale a ray grabs the
+/// corner it aims at and the middle grabs no handle.
 /// </summary>
 public partial class ManipulationTest : XrTest
 {
@@ -229,6 +230,40 @@ public partial class ManipulationTest : XrTest
         Check("a far press survives an object flickering behind it", frontClicks == 1 && started == startedBefore, $"{frontClicks} {started - startedBefore}");
         front.Visible = false;
         farPointer.QueueFree();
+
+        CheckHandleHitAreas();
+    }
+
+    /// <summary>
+    /// On a flat upright card at every scale, a ray at a front corner or just inside it grabs that corner (not a side's
+    /// rotate handle), and a ray at the middle grabs no handle, so the card itself can be grabbed.
+    /// </summary>
+    private void CheckHandleHitAreas()
+    {
+        var control = new BoundsControl();
+        var upright = new ManipulationConstraints(KeepUpright: true);
+        var half = new Vec3(0.083f, 0.052f, 0.01f);
+        var eye = new Vec3(0.05f, 1.55f, 0.1f);
+        string bad = "";
+        foreach (float scale in new[] { 0.25f, 0.5f, 1f, 2f, 4f })
+        {
+            OrientedBox box = OrientedBox.Of(new ManipulationTransform(new Pose3(new Vec3(0, 1.5f, -0.5f), Quat.Identity), scale), half);
+            for (int i = 4; i < 8; i++)
+            {
+                Vec3 corner = box.Corners[i];
+                Vec3 local = box.Pose.InverseTransformPoint(corner);
+                Vec3 inward = new Vec3(-local.X, -local.Y, 0).Normalized();
+                foreach (float inset in new[] { 0f, 0.005f, control.FarRadius(box) * 0.3f })
+                {
+                    Vec3 aim = corner + inward * inset;
+                    var hit = control.HitTest(box, new Ray3(eye, (aim - eye).Normalized()), upright);
+                    if (hit is not { } h || h.Handle.Kind != BoundsHandleKind.Scale || (h.Handle.Index != i && h.Handle.Index != i - 4))
+                        bad += $" scale {scale} corner {i} inset {inset}: {hit?.Handle.Index};";
+                }
+            }
+            if (control.HitTest(box, new Ray3(eye, (box.Centre - eye).Normalized()), upright) is { } m) bad += $" scale {scale} middle: {m.Handle.Index};";
+        }
+        Check("a ray grabs the corner it aims at, and the middle of a card at any scale", bad.Length == 0, bad);
     }
 
     private static int CountHandles(XrBoundsControl bounds)

@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using DataMesh.Xr.Geometry;
 
@@ -72,38 +73,88 @@ public sealed class BoundsControl
     public IReadOnlyList<BoundsHandle> Handles(OrientedBox box, ManipulationConstraints? constraints = null) =>
         Handles(box, Config, constraints ?? Unconstrained);
 
-    /// <summary>The handle within reach of a pinch at <paramref name="point"/>, nearest first, or null.</summary>
+    /// <summary>
+    /// The handle within reach of a pinch at <paramref name="point"/> (within <see cref="NearRadius"/> of it), nearest
+    /// first, or null.
+    /// </summary>
     public BoundsHandle? HitTest(OrientedBox box, Vec3 point, ManipulationConstraints? constraints = null)
     {
         ManipulationConstraints c = constraints ?? Unconstrained;
+        float r = NearRadius(box);
         BoundsHandle? best = null;
         float bestD = 0f;
         for (int i = 0; i < HandleCount; i++)
         {
             if (!TryHandle(box, Config, c, i, out BoundsHandle h)) continue;
             float d = h.Position.DistanceTo(point);
-            if (d > Config.NearRadiusM) continue;
+            if (d > r) continue;
             if (best == null || d < bestD) { best = h; bestD = d; }
         }
         return best;
     }
 
     /// <summary>
-    /// The handle <paramref name="ray"/> passes within <see cref="BoundsControlConfig.FarRadiusM"/> of, nearest along
-    /// the ray, and how far along the ray it is; or null.
+    /// The handle <paramref name="ray"/> passes nearest, within <see cref="FarRadius"/> of it, and how far along the
+    /// ray it is; or null. Handles about as near the ray (within a fifth of the radius, such as a flat box's front and
+    /// back corners seen face on) go to the one nearer along the ray. So the handle drawn under the ray is the one
+    /// grabbed, even where another handle's reach overlaps it.
     /// </summary>
     public (BoundsHandle Handle, float DistanceM)? HitTest(OrientedBox box, Ray3 ray, ManipulationConstraints? constraints = null)
     {
         ManipulationConstraints c = constraints ?? Unconstrained;
+        float r = FarRadius(box);
+        // First the nearest miss distance, then the nearest along the ray among the ties.
+        float nearest = float.MaxValue;
+        for (int i = 0; i < HandleCount; i++)
+        {
+            if (!TryHandle(box, Config, c, i, out BoundsHandle h)) continue;
+            float t = (h.Position - ray.Origin).Dot(ray.Direction);
+            float d = ray.At(t).DistanceTo(h.Position);
+            if (t < 0f || d > r) continue;
+            if (d < nearest) nearest = d;
+        }
+        if (nearest == float.MaxValue) return null;
         (BoundsHandle Handle, float DistanceM)? best = null;
         for (int i = 0; i < HandleCount; i++)
         {
             if (!TryHandle(box, Config, c, i, out BoundsHandle h)) continue;
             float t = (h.Position - ray.Origin).Dot(ray.Direction);
-            if (t < 0f || ray.At(t).DistanceTo(h.Position) > Config.FarRadiusM) continue;
+            float d = ray.At(t).DistanceTo(h.Position);
+            if (t < 0f || d > r || d > nearest + r * TieFraction) continue;
             if (best == null || t < best.Value.DistanceM) best = (h, t);
         }
         return best;
+    }
+
+    /// <summary>
+    /// How near a pinch must come to a handle of <paramref name="box"/> to grab it, metres:
+    /// <see cref="BoundsControlConfig.NearRadiusM"/>, but no more than <see cref="MaxRadiusFraction"/> of the box's
+    /// middle side, so a small object can still be grabbed between its handles. Draw a handle's reach with this.
+    /// </summary>
+    public float NearRadius(OrientedBox box) => Reach(box, Config.NearRadiusM);
+
+    /// <summary>
+    /// How near a hand ray must pass a handle of <paramref name="box"/> to grab it, metres:
+    /// <see cref="BoundsControlConfig.FarRadiusM"/>, capped as <see cref="NearRadius"/> is.
+    /// </summary>
+    public float FarRadius(OrientedBox box) => Reach(box, Config.FarRadiusM);
+
+    /// <summary>
+    /// A handle's reach is at most this fraction of the object's middle side (the second longest of its three sides;
+    /// the shorter of the two for a flat card), so that at any scale the object's middle is out of every handle's reach
+    /// and can be grabbed itself.
+    /// </summary>
+    public const float MaxRadiusFraction = 0.4f;
+
+    /// <summary>Handles within this fraction of the radius of the nearest one to the ray count as a tie.</summary>
+    private const float TieFraction = 0.2f;
+
+    private static float Reach(OrientedBox box, float radiusM)
+    {
+        Vec3 e = box.HalfExtents;
+        float a = e.X, b = e.Y, c = e.Z;
+        float middle = MathF.Max(MathF.Min(a, b), MathF.Min(MathF.Max(a, b), c)) * 2f;
+        return MathF.Min(radiusM, middle * MaxRadiusFraction);
     }
 
     /// <summary>Starts dragging <paramref name="handle"/>, grabbed at <paramref name="point"/>, with the object at <paramref name="transform"/>.</summary>
