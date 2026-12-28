@@ -9,7 +9,7 @@ Before 1.0, minor versions may contain breaking API changes.
 ### Added
 
 - Docs: [Android XR gotchas](docs/android-xr-gotchas.md), what to watch for on real hardware (panel corner rounding,
-  Full Space render scale, per-frame resizes, field of view, input and tooling).
+  Full Space render scale, per-frame resizes, field of view, input, additive glows in Godot and tooling).
 
 ## [0.6.1] - 2026-12-28
 
