@@ -30,7 +30,12 @@ A grab always starts with a pinch (`PinchRecognizer`, thresholds in `PinchConfig
 - **Two hands**: with both hands holding it, the object follows the point between the hands, turns as the line
   between them turns and scales by the change in their distance (clamped to `minScale` / `maxScale`).
 - **Handles**: while `bounds` is set and `bounds.visible`, a pinch at a handle (within `nearRadiusM`, or a ray within
-  `farRadiusM`) drags that handle instead of grabbing the object. A handle drag is exclusive.
+  `farRadiusM`) drags that handle instead of grabbing the object. A handle drag is exclusive. A ray grabs the handle
+  it passes nearest (a tie, within a fifth of the radius, goes to the one nearer along the ray), so the handle drawn
+  under the ray is the one dragged even where two handles' reach overlaps. Each reach is capped at
+  `BoundsControl.MaxRadiusFraction` (0.4) of the object's middle side, so a small or scaled-down object can still be
+  grabbed between its handles; `bounds.nearRadius(box)` and `bounds.farRadius(box)` give the reach in use, for
+  drawing it.
 
 A pinch that starts away from the object never grabs it, even when the hand then moves onto it. When a hand lets go
 of a two-handed grab, the other hand carries on from where the object is, without a jump; the same happens when the
@@ -66,6 +71,14 @@ XrAppBar(adjusting, { adjusting = it }, adjustLabel = "Adjust", doneLabel = "Don
 
 `halfExtents` is the object's unscaled half size along its local axes; the bounds are `halfExtents * scale`.
 `applyManipulation` sets the pose and scale relative to ActivitySpace, whatever the entity's parent.
+
+**Panels on a device.** When the object, its handles or its app bar are SceneCore panels (`PanelEntity`), set each
+panel's `cornerRadius` to 0 and draw rounded corners in the content. SceneCore rounds a panel's corners by 4 cm by
+default (at most half its shorter side), which on a card-sized panel cuts away the corners, where the corner handles
+are, and turns a small app bar panel into a circle. Draw each handle at its `BoundsHandle.position` (for example as a
+small panel of its own), so what is drawn is where `hitTest` looks. To scale a panel, scale the entity
+(`applyManipulation` or `Entity.setScale`) instead of resizing the panel: the content is not laid out again and the
+centre stays put.
 
 ## Constraints
 
@@ -144,4 +157,5 @@ The sample's Manipulation tab plays a loop with simulated hands: one hand grabs 
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
 pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
 for the same script. In Device mode the same manipulator holds a card at arm's reach beside the main panel on the device's
-hands, kept upright, with an app bar panel under it.
+hands, kept upright, with an app bar panel under it; in Adjust each handle is a small panel of its own at the handle's
+place, and the card scales between half and twice its size.

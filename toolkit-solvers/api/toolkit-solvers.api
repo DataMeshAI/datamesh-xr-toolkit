@@ -649,6 +649,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/AppBarPlacement 
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControl {
 	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl$Companion;
+	public static final field MaxRadiusFraction F
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -656,6 +657,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControl {
 	public final fun drag (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
 	public static synthetic fun drag$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
 	public final fun end ()V
+	public final fun farRadius (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;)F
 	public final fun getActive ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;
 	public final fun getVisible ()Z
@@ -665,6 +667,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/BoundsControl {
 	public final fun hitTest (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
 	public static synthetic fun hitTest$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Ray3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lkotlin/Pair;
 	public static synthetic fun hitTest$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;
+	public final fun nearRadius (Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;)F
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControlConfig;)V
 	public final fun setVisible (Z)V
 }
