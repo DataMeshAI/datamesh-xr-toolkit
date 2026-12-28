@@ -6,6 +6,11 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- Docs: [Android XR gotchas](docs/android-xr-gotchas.md), what to watch for on real hardware (panel corner rounding,
+  Full Space render scale, per-frame resizes, field of view, input and tooling).
+
 ## [0.6.1] - 2026-12-28
 
 A patch release: bounds handles grab the handle under the ray, and the sample's Device-mode panels are no longer cut

@@ -86,6 +86,7 @@ nav:
       - toolkit-voice: voice.md
       - toolkit-sim: sim.md
   - Guides:
+      - Android XR gotchas: android-xr-gotchas.md
       - Interaction state: interaction-state.md
       - Input modality: input-modality.md
       - Far interaction: far-interaction.md

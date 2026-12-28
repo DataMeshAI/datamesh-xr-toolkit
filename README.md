@@ -301,6 +301,9 @@ pinch plays its button sounds from the target panel, and Placement its confirm s
 
 ## Testing on a device
 
+Before you start, read [Android XR gotchas](docs/android-xr-gotchas.md): panel corner rounding, Full Space render
+scale, field of view and other things that only show up on real hardware.
+
 The sample's Device mode exercises the toolkit on real input, so thresholds can be checked and tuned on the device you
 ship on. It needs an Android XR device with hand tracking.
 

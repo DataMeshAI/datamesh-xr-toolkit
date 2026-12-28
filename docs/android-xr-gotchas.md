@@ -1,0 +1,95 @@
+# Android XR gotchas
+
+Things that cost us time on real Android XR hardware (an XREAL Aura and the Android XR emulator) and that will catch
+anyone building spatial panels with Jetpack XR. Each item says what happens, how to recognise it and what the sample
+app does about it. Versions: SceneCore 1.0.1, Compose for XR 1.0.0-rc02, ARCore for Jetpack XR 1.0.0.
+
+## Panels
+
+### Small panels lose their corners
+
+**What happens.** A `PanelEntity` gets a default corner radius of 4 cm, capped at half of its shorter side. On a
+large panel that is a gentle rounding; on a small one it cuts the content away. A 4.6 cm tall app bar becomes a circle,
+and anything drawn near the corners of a 10 cm card (bounds handles, buttons, labels) disappears.
+
+**How to recognise it.** The panel shows "only part" of its content, corners first. Handles or buttons in a corner
+cannot be seen or hit.
+
+**Fix.** Set `cornerRadius = 0f` on every panel you create and draw any rounding yourself, inside the content. The
+sample does this in one place, `WorldPanel` (`sample/.../WorldPanel.kt`), so no panel can forget it.
+
+### Full Space draws a panel larger than it reports
+
+**What happens.** In Full Space the system can draw the main panel scaled up (we measured about 1.75x on the emulator
+and on the Aura), while the panel's `getPose()`, `getScale()` and `size` still report the unscaled values. Anything you
+place relative to the reported rectangle lands in the wrong place: side panels end up in front of the main panel, and
+a main panel sized 1.6 m wide is drawn about 2.8 m wide, far outside a glasses' field of view.
+
+**How to recognise it.** Content you placed "next to" a panel overlaps it on the device; the panel looks much larger
+than the size you set.
+
+**Fix.** Read the panel's real frame through an empty child entity of the panel: its pose in the activity space
+includes the scale the system applied. The sample's `DeviceXr` keeps such a probe for the main panel and builds every
+side slot from it (`SidePanels`). Size panels from what the wearer actually sees, not from the configured metres.
+
+### Resizing every frame
+
+**What happens.** A panel's size read back from SceneCore is rounded to whole pixels, so comparing it with the size you
+want (in metres or dp) is never equal. Code that "resizes if different" ends up resizing the surface every frame; the
+view lags the surface and the content is cropped from its origin while it moves.
+
+**Fix.** Remember the size you last set, in your own units, and resize only when that changes.
+
+### Keep a screen's panels inside the field of view
+
+Glasses have a much narrower field of view than a headset. On the Aura, aim for all of a screen's panels to span at
+most about 55° horizontally from the starting view. The sample narrows the main panel on tabs that have side panels
+and puts the side panels in one column next to it; `SidePanelsTest` checks the span for every tab.
+
+### Content enlarged for the headset overflows fixed panels
+
+Raising font size and touch targets for a headset (the sample uses about 1.3x on the Aura) makes content taller than a
+panel sized in fixed metres, and it is clipped from the top-left. Measure the content, size the panel from it, or scale
+the content down to fit and centre it (`FitDp` in the sample). `PanelFitTest` checks this at 1.0x, 1.2x and 1.3x.
+
+### Entities you can't remove
+
+`Entity.dispose()` is flagged as a restricted API by lint in SceneCore 1.0, and an `AnchorSpace` cannot be re-parented
+or re-anchored. Plan for it: hide entities you no longer need, release ARCore anchors with `Anchor.detach()`, and
+reuse entities where you can. [Placement](placement.md) describes how the toolkit handles anchors.
+
+## Input
+
+### The system's cursor is not your ray
+
+The system draws its own pointer for its hand ray on 2D panels. A toolkit `HandRay` is computed from the hand joints
+and does not point exactly where the system cursor is. If users aim with the system cursor at a toolkit target, they
+miss. Draw your own hit marker on toolkit targets (the sample shows a white dot where the toolkit ray hits) and keep
+each control on one input path ([Far interaction](far-interaction.md)).
+
+### Objects out of reach
+
+Near grab only works within arm's reach. Content placed at the depth of a main panel (1.5–2 m away) has to be grabbed
+with a far pinch. Put grabbable content at about 0.6 m, or make far interaction obvious.
+
+### The palm-up gesture is shared with the system
+
+Android XR uses "palm towards you, then pinch" to open the system launcher. A palm-up hand menu can trigger it.
+[Commands](commands.md#system-gestures) describes the options that reduce the conflict.
+
+### XREAL glasses register as a gamepad
+
+The glasses report themselves as a game controller (the name contains "XREAL"). Don't count connected gamepads to
+decide whether the user has a controller; filter the headset out (`XrDevice.IsHeadsetGamepad` in the Godot plugin).
+
+## Tooling
+
+- **Screenshots of what the wearer sees.** The Aura has two displays. `adb shell dumpsys SurfaceFlinger --display-id`
+  lists them; capture the glasses display with `adb shell screencap -p -d <display id> /sdcard/shot.png`. The glasses
+  sleep as soon as they are taken off (`dumpsys power` shows `mWakefulness=Asleep`), so captures only work while they
+  are worn.
+- **The emulator is not the device.** The Android XR emulator reports a fixed head pose, gives no hand-joint data in its
+  default input mode and draws panels at a different scale. Use the [simulated hands](sim.md) and
+  [recordings](recording.md) for logic, and check layout and reach on a real device.
+- **USB debugging after a restart.** If `adb devices` shows the device as `offline`, put the glasses on and accept the
+  "Allow USB debugging" prompt, or reconnect the cable.
