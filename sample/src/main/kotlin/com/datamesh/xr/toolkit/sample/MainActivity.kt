@@ -4,6 +4,24 @@
 package com.datamesh.xr.toolkit.sample
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.ui.XrListItem
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,7 +46,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +100,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var device: DeviceXr
     private var mode by mutableStateOf(SampleMode.SIMULATED)
 
+    /** The selected tab, an index into [SampleTabs]. */
+    private var tab by mutableIntStateOf(0)
+
     /** Whether the diagnostics readout is drawn over every tab (the Diagnostics switch). */
     private var diagnostics by mutableStateOf(false)
 
@@ -95,32 +115,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tab = (savedInstanceState?.getInt(KEY_TAB) ?: intent.getIntExtra("tab", 0)).coerceIn(SampleTabs.indices)
         device = DeviceXr(this)
         val asked = intent.getStringExtra("mode")
         device.create { session -> if (session != null && asked != "simulated") enterDevice() }
         setContent {
-            MaterialTheme(colorScheme = AdditiveColors.scheme) {
-                Surface(Modifier.fillMaxSize(), color = Color.Black) {
-                    var tab by rememberSaveable { mutableIntStateOf(intent.getIntExtra("tab", 0).coerceIn(SampleTabs.indices)) }
-                    LaunchedEffect(device.hands, mode) {
-                        if (mode == SampleMode.DEVICE && (device.hands == HandAvailability.NO_PERMISSION || device.hands == HandAvailability.UNSUPPORTED)) {
-                            fellBack = device.status(SystemClock.uptimeMillis())
-                            enterSimulated()
-                        }
-                    }
-                    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-                        ModeBar()
-                        ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
-                            SampleTabs.forEachIndexed { i, t ->
-                                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) })
+            // On a headset everything on the main panel is drawn larger (text and targets alike): see XrContentScale.
+            val base = LocalDensity.current
+            val scale = if (device.xrCapable) XrContentScale else 1f
+            CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
+                MaterialTheme(colorScheme = AdditiveColors.scheme) {
+                    Surface(Modifier.fillMaxSize(), color = Color.Black) {
+                        LaunchedEffect(device.hands, mode) {
+                            if (mode == SampleMode.DEVICE && (device.hands == HandAvailability.NO_PERMISSION || device.hands == HandAvailability.UNSUPPORTED)) {
+                                fellBack = device.status(SystemClock.uptimeMillis())
+                                enterSimulated()
                             }
                         }
-                        Box(Modifier.fillMaxSize()) {
-                            val t = SampleTabs[tab.coerceIn(SampleTabs.indices)]
+                        SampleShell(tab, { tab = it }, Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
+                            modeBar = { ModeBar() }) { t, m ->
                             val deviceContent = t.device
-                            if (mode == SampleMode.DEVICE && deviceContent != null && device.session != null) deviceContent(Modifier.fillMaxSize(), device)
-                            else t.content(Modifier.fillMaxSize())
-                            if (diagnostics) SampleDiagnosticsOverlay(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                            if (mode == SampleMode.DEVICE && deviceContent != null && device.session != null) deviceContent(m, device)
+                            else t.content(m)
+                        }
+                        if (diagnostics) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            SampleDiagnosticsOverlay(Modifier.align(Alignment.TopEnd).padding(8.dp))
                         }
                     }
                 }
@@ -128,7 +147,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The Simulated / Device switch and the one-line status. */
+    /** `am start` with a `tab` extra while the sample runs switches the tab in place (singleTop), panels and all. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra("tab")) tab = intent.getIntExtra("tab", tab).coerceIn(SampleTabs.indices)
+    }
+
+    /** The Simulated / Device switch and the one-line status, wrapping onto a second line when the window is narrow. */
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun ModeBar() {
         // Refreshed with every hand frame in Device mode, so "no hands seen" follows the hands.
@@ -141,8 +168,8 @@ class MainActivity : ComponentActivity() {
             device.session == null -> stringResource(R.string.mode_simulated_only)
             else -> stringResource(R.string.mode_simulated_chosen)
         }
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
             FilterChip(selected = mode == SampleMode.SIMULATED, onClick = { enterSimulated() },
                 label = { Text(stringResource(R.string.mode_simulated)) })
             FilterChip(selected = mode == SampleMode.DEVICE, enabled = device.session != null, onClick = { fellBack = null; enterDevice() },
@@ -151,6 +178,11 @@ class MainActivity : ComponentActivity() {
                 label = { Text(stringResource(R.string.diag_switch)) })
             Text(status, style = XrType.Meta, color = AdditiveColors.scheme.onSurface)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TAB, tab)
     }
 
     private fun enterDevice() {
@@ -163,5 +195,89 @@ class MainActivity : ComponentActivity() {
     private fun enterSimulated() {
         mode = SampleMode.SIMULATED
         device.stop()
+    }
+
+    private companion object {
+        const val KEY_TAB = "tab"
+    }
+}
+
+/**
+ * How much larger the main panel draws everything on a headset than on a phone: text, icons and targets alike (the
+ * 17 sp body text reads at about 20 sp, a 48 dp target is about 58 dp). The main panel is made larger to match in
+ * Device mode ([DeviceXr.MainPanelWidthM]), so the layout keeps about 1330 x 830 dp.
+ */
+internal const val XrContentScale = 1.2f
+
+/** From this width (and wider than tall) the tabs move from a row on top to a rail on the left. */
+internal val RailMinWidth = 600.dp
+
+/** The least height a tab is laid out at: shorter windows scroll the tab instead of squashing or clipping it. */
+internal val TabMinHeight = 640.dp
+
+/**
+ * The sample's frame, responsive to the window: on a wide window (a headset's landscape panel, a tablet, a phone on its
+ * side) the tabs are a scrolling rail on the left and the mode bar sits over the content; on a narrow one (a phone held
+ * upright) the mode bar and a scrolling tab row sit on top. Either way the tab's content scrolls vertically when the
+ * window is shorter than [TabMinHeight], so nothing is clipped.
+ */
+@Composable
+internal fun SampleShell(
+    tab: Int,
+    onTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    modeBar: @Composable () -> Unit = {},
+    content: @Composable (SampleTab, Modifier) -> Unit,
+) {
+    val selected = tab.coerceIn(SampleTabs.indices)
+    BoxWithConstraints(modifier) {
+        if (maxWidth >= RailMinWidth && maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize()) {
+                TabRail(selected, onTab, Modifier.width(RailWidth).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    modeBar()
+                    TabContent(SampleTabs[selected], content)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                modeBar()
+                ScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp) {
+                    SampleTabs.forEachIndexed { i, t ->
+                        Tab(selected = selected == i, onClick = { onTab(i) }, text = { Text(stringResource(t.label)) })
+                    }
+                }
+                TabContent(SampleTabs[selected], content)
+            }
+        }
+    }
+}
+
+private val RailWidth = 220.dp
+
+/** The tabs as a vertical list that scrolls: every tab reachable, none cut off, each row a 56 dp target. */
+@Composable
+private fun TabRail(selected: Int, onTab: (Int) -> Unit, modifier: Modifier) {
+    XrThemeProvider(XrThemes.Additive) {
+        Column(modifier.background(AdditiveColors.scheme.surfaceContainer).verticalScroll(rememberScrollState()).padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SampleTabs.forEachIndexed { i, t ->
+                XrListItem(stringResource(t.label), onClick = { onTab(i) }, selected = selected == i)
+            }
+        }
+    }
+}
+
+/** A tab's content at the window's height, or at [TabMinHeight] and scrolling when the window is shorter. */
+@Composable
+private fun ColumnScope.TabContent(tab: SampleTab, content: @Composable (SampleTab, Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val height = if (maxHeight < TabMinHeight) TabMinHeight else maxHeight
+        // A new scroll position per tab: each starts at its top.
+        key(tab) {
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                content(tab, Modifier.fillMaxWidth().height(height))
+            }
+        }
     }
 }

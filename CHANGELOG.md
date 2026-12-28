@@ -17,6 +17,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - README states 0.6 and the Godot plugin 0.3 in its status line and Godot section; a new CI check,
   `scripts/check-readme.py`, fails when README.md falls behind `VERSION_NAME` or the plugin version.
+- **Sample** on a headset: the main panel is landscape (1.6 m by 1.0 m in Device mode) and draws its content 1.2 times
+  larger; the tabs are a scrolling rail on wide windows (the tab row stays on a phone held upright) and every tab
+  scrolls instead of being clipped. Device mode's secondary panels (far target, near menu, grab card, dwell buttons,
+  surface panel, readout) start beside the main panel instead of ahead of the head, follow it when the system moves
+  or resizes it, and are removed when their tab is left. The main panel's pose and size are read through a child
+  entity, since in Full Space the system can draw it scaled while the panel reports itself unscaled. `am start` with a
+  `tab` extra switches tabs in a running sample.
 
 ## [0.6.0] - 2026-12-28
 

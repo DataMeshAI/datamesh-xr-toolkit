@@ -19,7 +19,7 @@
     <string name="solvers_surface_none">nothing</string>
     <string name="solvers_floor">floor</string>
     <string name="solvers_table">table</string>
-    <string name="solvers_device_intro">Real head pose and ARCore planes. The label snaps onto the floor, a table or a wall where you look (it floats 1.5 m ahead when no plane is hit) and keeps the same apparent size near or far. Press Hold, look away, and an arrow at the edge of your view points back to it. The three buttons to your left select when you look at one for a second.</string>
+    <string name="solvers_device_intro">Real head pose and ARCore planes. The label snaps onto the floor, a table or a wall where you look (it floats 1.5 m ahead when no plane is hit, and waits while you look at this panel) and keeps the same apparent size near or far. Press Hold, look away, and an arrow at the edge of your view points back to it. The three buttons left of this panel select when you look at one for a second.</string>
     <string name="solvers_device_hold">Hold</string>
     <string name="solvers_device_release">Follow gaze</string>
     <string name="solvers_device_held">Held here</string>

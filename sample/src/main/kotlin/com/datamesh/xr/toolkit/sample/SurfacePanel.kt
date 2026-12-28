@@ -38,12 +38,15 @@ import com.datamesh.xr.toolkit.ui.xrGlass
  * [com.datamesh.xr.toolkit.solvers.TapToPlace] is for placing by aiming and confirming, with no drag (see the Place
  * button on the same page), and for 3D entities and custom-drawn content.
  *
- * Device mode only, so phones and the screenshot tests never create it. It appears once, 1.2 m ahead of the head.
+ * Device mode only, so phones and the screenshot tests never create it. It appears once, left of the main panel (or
+ * 1.2 m ahead of the head when there is no main panel to go by).
  */
 @Composable
 internal fun SurfacePanel(device: DeviceXr, head: Pose3?) {
     var start by remember { mutableStateOf<Pose3?>(null) }
-    if (start == null && head != null) start = ahead(head, 1.2f, upM = -0.1f)
+    if (start == null) start = device.mainPanel()?.let {
+        SidePanels.pose(it, Side.LEFT, SurfacePanelWidthDp * SurfacePanelMetresPerDp, SurfacePanelHeightDp * SurfacePanelMetresPerDp)
+    } ?: head?.let { ahead(it, 1.2f, upM = -0.1f) }
     WorldPanel(device, start, SurfacePanelWidthDp, SurfacePanelHeightDp, SurfacePanelMetresPerDp, "surface-panel",
         toolkitInput = false, placeOnce = true,
         components = { session -> listOf(anchorable(session)) }) {

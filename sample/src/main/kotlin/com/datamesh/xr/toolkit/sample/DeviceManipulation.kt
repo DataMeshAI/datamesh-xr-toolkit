@@ -52,15 +52,18 @@ import com.datamesh.xr.toolkit.ui.feedback.rememberXrAnnouncer
 import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 
-/** The manipulated card: its face in dp, at a card's scale for arm's reach, inside a margin that holds the handles. */
+/**
+ * The manipulated card: its face in dp, inside a margin that holds the handles. It starts beside the main panel, about
+ * 30 cm wide: some 11 degrees at the main panel's distance, a small object rather than a second panel.
+ */
 private const val ObjWidthDp = 320f
 private const val ObjHeightDp = 200f
 private const val ObjMarginDp = 16f
-private val ObjMetresPerDp = ArPlacement.mmPerDp(0.6f) / 1000f
+private val ObjMetresPerDp = ArPlacement.mmPerDp(1f) / 1000f
 private val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
 
 /**
- * Object manipulation on real hands: a card about 0.6 m ahead, grabbed by a pinch at it (or with the hand ray), moved
+ * Object manipulation on real hands: a card beside the main panel, grabbed with the hand ray and a pinch (or a pinch at it), moved
  * and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The app bar under it (a panel that
  * takes the system's pointer) shows the corner and side handles of a [BoundsControl].
  */
@@ -72,24 +75,34 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             ObjectManipulatorConfig(constraints = ManipulationConstraints(keepUpright = true))).also { it.bounds = BoundsControl() }
     }
     var placed by remember { mutableStateOf(false) }
+    // Where the card was placed from; until it is first grabbed it goes back beside the main panel when that moves.
+    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var grabbed by remember { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf<ManipulationState?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
-    val hud = remember { Hud() }
     // TalkBack: grab and release are announced; the card entity has a description (docs/accessibility.md).
     val announcer = rememberXrAnnouncer()
 
     LaunchedEffect(device) {
         snapshotFlow { device.frame }.collect { f ->
             val head = f.head
-            if (!placed && head != null) { manipulator.transform = ManipulationTransform(ahead(head, 0.6f, upM = -0.25f)); placed = true }
+            val main = device.mainPanel()
+            if (head != null && (!placed || (!grabbed && main != null && main.movedFrom(placedBeside)))) {
+                placedBeside = main
+                // Beside the main panel (the app bar goes under it); ahead of the eye only without a main panel.
+                val w = (ObjWidthDp + 2 * ObjMarginDp) * ObjMetresPerDp; val h = (ObjHeightDp + 2 * ObjMarginDp) * ObjMetresPerDp
+                manipulator.transform = ManipulationTransform(main?.let { SidePanels.pose(it, Side.RIGHT, w, h) } ?: ahead(head, 1f, upM = -0.25f))
+                placed = true
+            }
             manipulator.bounds?.visible = adjusting
             val s = manipulator.update(f)
             state = s
+            if (s.started) grabbed = true
             if (s.started) announcer.announce(res.getString(R.string.a11y_manip_grabbed))
             if (s.ended) announcer.announce(res.getString(R.string.a11y_manip_released))
-            hudPose = hud.update(f)
+            hudPose = hudPose(main, Side.LEFT)
             val p = s.transform.pose.position
             lines = handLines(res, f) + res.getString(R.string.ro_manip, s.phase.name.lowercase(Locale.ROOT), s.transform.scale,
                 String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", p.x, p.y, p.z))
@@ -97,7 +110,7 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
     }
 
     DevicePage(device, modifier, stringResource(R.string.device_manip_intro), lines, hudPose) {
-        OutlinedButton(onClick = { placed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
+        OutlinedButton(onClick = { placed = false; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
         XrAnnouncerHost(announcer)
     }
     val s = state ?: return

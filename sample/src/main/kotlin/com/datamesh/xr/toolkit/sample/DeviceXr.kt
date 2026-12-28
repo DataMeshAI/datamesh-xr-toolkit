@@ -20,7 +20,9 @@ import androidx.xr.runtime.DeviceTrackingMode
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.SessionCreateSuccess
+import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
+import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.Space
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.anchors.ArCoreWorldAnchors
@@ -127,6 +129,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val s = session ?: return
         if (jobs.isNotEmpty()) return
         runCatching { s.scene.requestFullSpace() }.onFailure { Log.w(ArCoreHandSource.TAG, "full space refused", it) }
+        sizeMainPanel(s)
         head = when {
             !granted(activity, PERMISSION_HEAD) -> Feature.NO_PERMISSION
             enableDeviceTracking(s) -> Feature.ON
@@ -179,20 +182,50 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val scene = s.scene
         val origin = scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace)
         val raw = ArDevice.getInstance(s).state.value.devicePose
-        Log.i(ArCoreHandSource.TAG, "perception origin in ActivitySpace: $origin; raw head (perception): $raw")
+        Log.i(ArCoreHandSource.TAG, "perception origin in ActivitySpace: $origin; raw head (perception): $raw".replace('\n', ' '))
+        Log.i(ArCoreHandSource.TAG, "main panel: ${mainPanel()}, ${scene.mainPanelEntity.sizeInPixels.let { "${it.width} x ${it.height} px" }}")
     }.onFailure { Log.w(ArCoreHandSource.TAG, "spaces not logged", it) }
 
-    /** Whether the ray from a hand meets the main panel or [others]: a pinch there belongs to the system's input. */
+    /** An empty entity at the main panel's centre, a child of it: it reads where the main panel really is ([mainPanel]). */
+    private var probe: Entity? = null
+
+    /**
+     * The main panel's pose (ActivitySpace) and size as drawn, or null without a session. Secondary panels go beside it
+     * ([SidePanels]).
+     *
+     * Read through [probe], a child of the main panel: in Full Space the system can draw the main panel scaled up in
+     * ActivitySpace (about 1.75 times on the Android XR emulator) while the panel's own `getPose(ACTIVITY)`,
+     * `getScale(ACTIVITY)` and `size` report it unscaled. A child's pose and scale in ActivitySpace include that
+     * scale, so the probe gives the panel's real centre and its size as the wearer sees it.
+     */
+    fun mainPanel(): MainPanel? = runCatching {
+        val s = session ?: return@runCatching null
+        val e = s.scene.mainPanelEntity
+        val at = probe ?: Entity.create(s, "main-panel-probe", Pose.Identity, e).also { probe = it }
+        val p = at.getPose(Space.ACTIVITY)
+        val k = at.getScale(Space.ACTIVITY)
+        val size = e.size
+        MainPanel(Pose3(Vec3(p.translation.x, p.translation.y, p.translation.z), Quat(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w)),
+            size.width * k, size.height * k)
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not read", it) }.getOrNull()
+
+    /** Whether the ray from a hand (or the gaze) meets the main panel or [others]: a pinch there belongs to the system's input. */
     fun rayOnSystemPanel(ray: Ray3, others: List<FarTarget>): Boolean {
-        val main = runCatching {
-            val e = session?.scene?.mainPanelEntity ?: return@runCatching null
-            val p = e.getPose(Space.ACTIVITY)
-            val size = e.size
-            FarTarget(Pose3(Vec3(p.translation.x, p.translation.y, p.translation.z), Quat(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w)),
-                emptyList(), RectM(-size.width / 2, -size.height / 2, size.width / 2, size.height / 2))
-        }.getOrNull()
+        val main = mainPanel()?.let { m ->
+            FarTarget(m.pose, emptyList(), RectM(-m.widthM / 2, -m.heightM / 2, m.widthM / 2, m.heightM / 2))
+        }
         return FarPointer.hitTest(ray, listOfNotNull(main) + others) != null
     }
+
+    /**
+     * Gives the main panel its headset size, [MainPanelWidthM] x [MainPanelHeightM], once Full Space is on. SceneCore
+     * keeps the panel's pixel density, so the window grows in dp; the sample's content scale ([XrContentScale]) then
+     * spends that room on larger text and targets.
+     */
+    private fun sizeMainPanel(s: Session) = runCatching {
+        val e = s.scene.mainPanelEntity
+        if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
 
     /** Device tracking on (other settings kept). `Config.copy` is restricted API in xr-runtime 1.0.0, as in the library. */
     @SuppressLint("RestrictedApi")
@@ -203,6 +236,10 @@ internal class DeviceXr(val activity: ComponentActivity) {
     }.onFailure { Log.w(ArCoreHandSource.TAG, "device tracking configure failed", it) }.getOrDefault(false)
 
     companion object {
+        /** The main panel's size in Device mode, metres: landscape, 1.6 m by 1.0 m. */
+        const val MainPanelWidthM = 1.6f
+        const val MainPanelHeightM = 1.0f
+
         /** The Android XR spatial API (`PackageManager.FEATURE_XR_API_SPATIAL`). */
         const val FEATURE_XR_SPATIAL = "android.software.xr.api.spatial"
         const val PERMISSION_HANDS = "android.permission.HAND_TRACKING"

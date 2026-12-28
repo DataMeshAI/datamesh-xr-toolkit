@@ -218,7 +218,7 @@ These were checked with unit tests and the simulator only:
   own ray and feedback there, and which panels receive system input in a given setup.
 
 The sample's **Device** mode checks these on hardware (see "Testing on a device" in the README). Its Far pinch screen
-puts the three-button panel 1.5 m ahead in a SceneCore panel and selects with either hand's `FarPointer`. It shows each
+puts the three-button panel in a SceneCore panel beside the main panel and selects with either hand's `FarPointer`. It shows each
 hand's ray, the pinch distance against `PinchConfig`, and the hit. The panel follows rule 1 above from the other side:
 the sample makes it a toolkit target by swallowing the system's pointer input on it, so only the toolkit clicks its
 buttons, and draws its own cursor at the hit point.

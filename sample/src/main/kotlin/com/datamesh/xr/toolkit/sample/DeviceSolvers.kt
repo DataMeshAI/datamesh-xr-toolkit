@@ -107,6 +107,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     var lines by remember { mutableStateOf(emptyList<String>()) }
     val dwell = remember { HeadGazeDwell() }
     var dwellPose by remember { mutableStateOf<Pose3?>(null) }
+    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
     var dwellResult by remember { mutableStateOf(DwellResult(emptyList())) }
     var selected by remember { mutableStateOf<String?>(null) }
     val commands = sampleCommands(onRun = { selected = it }).take(DwellButtons.size)
@@ -115,10 +116,17 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     LaunchedEffect(device, magnet) {
         snapshotFlow { device.frame }.collect { f ->
             val head = f.head ?: return@collect
-            val panel = dwellPose ?: ahead(head, DwellDistanceM, rightM = -0.45f).also { dwellPose = it }
+            // The dwell buttons start left of the main panel (Recentre puts them back), ahead of the eye only without one.
+            val main = device.mainPanel()
+            if (main != null && main.movedFrom(placedBeside)) { placedBeside = main; dwellPose = null }
+            val panel = dwellPose ?: (main?.let {
+                SidePanels.pose(it, Side.LEFT, DwellWidthDp * DwellMetresPerDp, DwellHeightDp * DwellMetresPerDp)
+            } ?: ahead(head, DwellDistanceM, rightM = -0.45f)).also { dwellPose = it }
             dwellResult = dwell.update(head, listOf(FarTarget(panel, DwellButtons)), f.timeMs)
             dwellResult.clicked?.let { (_, b) -> latest.getOrNull(b)?.onClick?.invoke() }
-            if (!holding) label = magnet.update(Ray3.of(head.position, head.forward), f.timeMs)
+            // The label waits while the gaze is on the main panel, so it never lands in front of what is being read.
+            val gaze = Ray3.of(head.position, head.forward)
+            if (!holding && !device.rayOnSystemPanel(gaze, emptyList())) label = magnet.update(gaze, f.timeMs)
             val at = label ?: return@collect
             scale = size.update(head.position, at.position, f.timeMs)
             val s = indicator.update(head, at.position)
@@ -145,7 +153,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
 
     val colors = XrThemes.Additive.colors
     Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.solvers_device_intro), style = XrType.Meta, color = colors.meta)
+        Text(stringResource(R.string.solvers_device_intro), style = XrType.Body, color = colors.text)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { dwellPose = null }) { Text(stringResource(R.string.device_recentre)) }
             OutlinedButton(onClick = { held = !held }) {

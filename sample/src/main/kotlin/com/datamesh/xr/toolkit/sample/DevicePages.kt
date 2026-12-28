@@ -9,7 +9,9 @@ import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,7 +98,8 @@ import kotlin.math.sin
  * Device mode: the far-pinch, hand-menu and placement pages on real hands, head pose, planes and anchors (DeviceXr).
  * The toolkit's logic is the same as in the simulated pages; only the input and the drawing differ: content is drawn in
  * SceneCore panels at the toolkit's ActivitySpace poses (WorldPanel), and every page shows its key values on the main
- * panel and on a readout that follows the head, and logs them once a second under XrToolkitHands.
+ * panel and on a readout beside it, and logs them once a second under XrToolkitHands. Secondary panels start beside the
+ * main panel (SidePanels), never in front of it, and go when their page goes.
  */
 
 /** The hand menu's real scale, as in the simulated hand-menu demo. */
@@ -104,6 +107,9 @@ private const val MenuMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEn
 
 /** The near menu at arm's reach, drawn at a card's angular size for its rest distance. */
 private val NearMetresPerDp = ArPlacement.mmPerDp(FollowConfig().distanceM) / 1000f
+
+/** The near menu in its slot beside the main panel, at the readout's scale (about the main panel's distance). */
+private val NearSlotMetresPerDp = ArPlacement.mmPerDp(1.1f) / 1000f
 
 /** Room round the near menu inside its panel, dp. */
 private const val NearMarginDp = 16f
@@ -113,12 +119,10 @@ private const val CardWidthDp = 220f
 private const val CardHeightDp = 110f
 private const val CardMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f
 
-/** The head-following readout, at a card's scale for its distance. */
+/** The readout beside the main panel, at a card's scale for about the main panel's distance. */
 private const val HudWidthDp = 560f
-private const val HudHeightDp = 300f
-private val HudFollow = FollowConfig(distanceM = 1.1f, minDistanceM = 0.8f, maxDistanceM = 1.5f, belowGazeDeg = 25f,
-    maxYawDeg = 20f, maxPitchDeg = 15f, halfLifeMs = 200f)
-private val HudMetresPerDp = ArPlacement.mmPerDp(HudFollow.distanceM) / 1000f
+private const val HudHeightDp = 340f
+private val HudMetresPerDp = ArPlacement.mmPerDp(1.1f) / 1000f
 
 /** [commands] that draw the same but do nothing when the system clicks them: the toolkit runs them on its own click. */
 private fun inert(commands: List<XrCommand>): List<XrCommand> = commands.map { it.copy(onClick = {}) }
@@ -161,8 +165,8 @@ private fun pinchLine(res: Resources, side: HandSide, hand: HandFrame?, pinching
 private fun sideName(res: Resources, side: HandSide) = res.getString(if (side == HandSide.LEFT) R.string.ro_left else R.string.ro_right)
 
 /**
- * A page's frame: [intro], the [buttons], the readout [lines] on the main panel, and the same lines on a panel that
- * follows the head lazily (so they can be read while looking at the content).
+ * A page's frame: [intro], the [buttons], the readout [lines] on the main panel (side by side on a wide panel), and the
+ * same lines on a readout panel at [hudPose] beside the main panel (so they can be read while looking at the content).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -175,11 +179,25 @@ internal fun DevicePage(
     buttons: @Composable () -> Unit,
 ) {
     val colors = XrThemes.Additive.colors
-    Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(intro, style = XrType.Meta, color = colors.meta)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+    val controls = @Composable {
+        Text(intro, style = XrType.Body, color = colors.text)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
+    }
+    val readout = @Composable {
         Text(stringResource(R.string.device_readout), style = XrType.Meta, color = colors.meta)
         lines.forEach { Text(it, style = XrType.Body, color = colors.textHi) }
+    }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (maxWidth >= WidePageDp) {
+            Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) { controls() }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { readout() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                controls(); readout()
+            }
+        }
     }
     val status = stringResource(device.status(SystemClock.uptimeMillis()))
     WorldPanel(device, hudPose, HudWidthDp, HudHeightDp, HudMetresPerDp, "readout", toolkitInput = true) {
@@ -188,17 +206,21 @@ internal fun DevicePage(
             Column(Modifier.fillMaxSize().xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(status, style = XrType.Body, color = theme.colors.textHi)
-                lines.forEach { Text(it, style = XrType.Meta, color = theme.colors.text) }
+                lines.forEach { Text(it, style = XrType.Body, color = theme.colors.text) }
             }
         }
     }
 }
 
-/** The readout panel's head follow. */
-internal class Hud {
-    private val follow = FollowSolver(HudFollow)
-    fun update(f: HandsFrame): Pose3? = f.head?.let { follow.update(it, f.timeMs) }
-}
+/** From this width a device page puts its controls and its readout side by side. */
+private val WidePageDp = 720.dp
+
+/** The readout panel's pose: on [side] of the main panel, its top [belowTopM] under the main panel's top. */
+internal fun hudPose(main: MainPanel?, side: Side = Side.RIGHT, belowTopM: Float = 0f): Pose3? =
+    main?.let { SidePanels.pose(it, side, HudWidthDp * HudMetresPerDp, HudHeightDp * HudMetresPerDp, belowTopM) }
+
+/** Where a panel stacked under one [heightM] tall at the top of a slot starts, under the main panel's top. */
+private fun under(heightM: Float): Float = heightM + SidePanels.StackGapM
 
 /** Far pinch on real hands: either hand's [HandRay] and pinch select the buttons of [FarPanel] through [FarPointer]. */
 @Composable
@@ -209,19 +231,23 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
     val latest by rememberUpdatedState(commands)
     var panelPose by remember { mutableStateOf<Pose3?>(null) }
     var fromHead by remember { mutableStateOf(false) }
+    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
     var result by remember { mutableStateOf(FarPointerResult(emptyList())) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val pointers = remember { HandSide.entries.associateWith { FarPointer(FarPointerConfig()) } }
-    val hud = remember { Hud() }
     val log = remember { ReadoutLog("far") }
+    val farW = FarPanel.WidthDp * FarPanel.MetresPerDp; val farH = FarPanel.HeightDp * FarPanel.MetresPerDp
 
     LaunchedEffect(device) {
         snapshotFlow { device.frame }.collect { f ->
-            // In front of the wearer once the head pose is known; until then where the simulated page has it.
-            if (panelPose == null || (!fromHead && f.head != null)) {
+            // Beside the main panel, at the target's distance from the wearer once the head pose is known.
+            val main = device.mainPanel()
+            if (panelPose == null || (main == null && !fromHead && f.head != null) || (main != null && main.movedFrom(placedBeside))) {
                 fromHead = f.head != null
-                panelPose = ahead(f.head ?: HeadPose.DEFAULT, FarPanel.DistanceM, 0.25f, -0.1f)
+                placedBeside = main
+                panelPose = main?.let { SidePanels.pose(it, Side.RIGHT, farW, farH) }
+                    ?: ahead(f.head ?: HeadPose.DEFAULT, FarPanel.DistanceM, 0.25f, -0.1f)
                 Log.i(ArCoreHandSource.TAG, "far target at ${panelPose?.position?.let(::v3)}, head ${f.head?.position?.let(::v3)}")
             }
             val pose = panelPose ?: return@collect
@@ -232,7 +258,7 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
             // Draw the hand that hits the panel, else the one with a ray (right first).
             val r = byHand.getValue(HandSide.RIGHT); val l = byHand.getValue(HandSide.LEFT)
             result = when { r.hit != null -> r; l.hit != null -> l; r.ray != null -> r; else -> l }
-            hudPose = hud.update(f)
+            hudPose = main?.let { hudPose(it, Side.RIGHT, under(farH)) }
             lines = handLines(res, f) + HandSide.entries.flatMap { side ->
                 val p = byHand.getValue(side)
                 val ray = p.ray?.let { "${v3(it.origin)} → ${v3(it.direction)}" } ?: res.getString(R.string.ro_ray_none)
@@ -283,7 +309,6 @@ internal fun DeviceHandMenu(device: DeviceXr, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
-    val hud = remember { Hud() }
     val log = remember { ReadoutLog("hand-menu") }
     val palmConfig = PalmUpConfig()
     val pokeConfig = PokeConfig()
@@ -294,7 +319,7 @@ internal fun DeviceHandMenu(device: DeviceXr, modifier: Modifier = Modifier) {
             val state = engine.update(f, cmds.size, { cmds[it].enabled }, MenuMetresPerDp)
             menu = state
             state.clicked?.let { cmds.getOrNull(it)?.onClick?.invoke() }
-            hudPose = hud.update(f)
+            hudPose = hudPose(device.mainPanel())
             val eye = f.head?.position
             val palms = HandSide.entries.map { side ->
                 val hand = f.hand(side)?.takeIf { it.tracked }
@@ -352,7 +377,13 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf<String?>(null) }
     val commands = sampleCommands(onRun = { selected = it }).take(6)
     val near = remember { NearMenuPlacement() }
-    var pinned by remember { mutableStateOf(false) }
+    // The near menu starts pinned beside the main panel; Recentre puts it back there.
+    var pinned by remember { mutableStateOf(true) }
+    var nearPlaced by remember { mutableStateOf(false) }
+    // Drawn at the slot's scale while it is in the slot; once unpinned it follows at arm's reach, at a near scale.
+    var inSlot by remember { mutableStateOf(true) }
+    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    val nearMpd = if (inSlot) NearSlotMetresPerDp else NearMetresPerDp
     val tap = remember(anchors) { TapToPlace(anchors) }
     val ray = remember { HandRay() }
     val pinch = remember { PinchRecognizer() }
@@ -363,7 +394,6 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     var space by remember { mutableStateOf<AnchorSpace?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
-    val hud = remember { Hud() }
     val log = remember { ReadoutLog("placement") }
     val tapConfig = TapToPlaceConfig()
     // The latest frame time, for the buttons' confirm.
@@ -389,6 +419,14 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         snapshotFlow { device.frame }.collect { f ->
             nowMs = f.timeMs
             val head = f.head
+            val main = device.mainPanel()
+            val slotW = nearW * NearSlotMetresPerDp; val slotH = nearH * NearSlotMetresPerDp
+            if (main != null && (!nearPlaced || (inSlot && pinned && main.movedFrom(placedBeside)))) {
+                placedBeside = main
+                near.moveTo(SidePanels.pose(main, Side.RIGHT, slotW, slotH), f.timeMs)
+                near.setPinned(pinned)
+                nearPlaced = true
+            }
             val menuPose = head?.let { near.update(it, f.timeMs) } ?: near.pose
             val handRay = ray.update(f.right, head, f.timeMs)
             val aim = handRay ?: head?.let { Ray3.of(it.position, it.forward) }
@@ -398,7 +436,8 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
                 aim?.let { tap.aim(it) }
                 // A pinch aimed at the main panel or the near menu is the system's click (Cancel, Confirm, Pin), not a confirm.
                 val nearTarget = menuPose?.let { p ->
-                    val hw = nearW * NearMetresPerDp / 2; val hh = nearH * NearMetresPerDp / 2
+                    val mpd = if (inSlot) NearSlotMetresPerDp else NearMetresPerDp
+                    val hw = nearW * mpd / 2; val hh = nearH * mpd / 2
                     FarTarget(p, emptyList(), RectM(-hw, -hh, hw, hh))
                 }
                 if (pinching && !wasPinching && handRay != null && !device.rayOnSystemPanel(handRay, listOfNotNull(nearTarget))) confirm(f.timeMs)
@@ -408,7 +447,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
             space = if (tap.phase == TapToPlace.Phase.PLACED) tap.anchor?.let(anchors::anchorSpace) else null
             // tutorial:k3-anchor-space end
             view = PlacementView(menuPose, tap.pose, tap.phase, tap.tracking)
-            hudPose = hud.update(f)
+            hudPose = main?.let { hudPose(it, Side.RIGHT, under(slotH)) }
 
             val nearLine = menuPose?.let { p ->
                 val d = head?.position?.distanceTo(p.position) ?: 0f
@@ -446,9 +485,10 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     }
 
     DevicePage(device, modifier, stringResource(R.string.device_placement_intro), lines, hudPose) {
-        OutlinedButton(onClick = { pinned = !pinned; near.setPinned(pinned) }) {
+        OutlinedButton(onClick = { pinned = !pinned; near.setPinned(pinned); if (!pinned) inSlot = false }) {
             Text(stringResource(if (pinned) R.string.device_unpin else R.string.device_pin))
         }
+        OutlinedButton(onClick = { pinned = true; inSlot = true; nearPlaced = false }) { Text(stringResource(R.string.device_recentre)) }
         OutlinedButton(onClick = { anchorFailed = false; tap.start() }) { Text(stringResource(R.string.device_place)) }
         XrAnnouncerHost(announcer)
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { confirm(nowMs) }) { Text(stringResource(R.string.device_confirm)) }
@@ -461,9 +501,9 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     if (surfacePanel) SurfacePanel(device, device.frame.head)
 
     // The near menu uses the system's input (its buttons and pin switch are clicked by the system's pinch).
-    WorldPanel(device, view.menuPose, nearW, nearH, NearMetresPerDp, "near-menu", toolkitInput = false) {
+    WorldPanel(device, view.menuPose, nearW, nearH, nearMpd, "near-menu", toolkitInput = false) {
         XrThemeProvider(XrThemes.Mrtk3Style) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NearMenu(commands, emptyList(), pinned = pinned, onPinnedChange = { pinned = it; near.setPinned(it) },
+            NearMenu(commands, emptyList(), pinned = pinned, onPinnedChange = { pinned = it; near.setPinned(it); if (!it) inSlot = false },
                 pinLabel = stringResource(R.string.placement_pin_label), pinnedState = stringResource(R.string.placement_pinned),
                 followingState = stringResource(R.string.placement_following))
         } }

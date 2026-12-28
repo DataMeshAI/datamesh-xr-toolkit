@@ -92,8 +92,15 @@ internal fun WorldPanel(
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not created", it) }.getOrNull()
     }
     val placed = remember(entity) { booleanArrayOf(false) }
-    // Detached when the page goes; SceneCore reclaims the entity.
-    DisposableEffect(entity) { onDispose { runCatching { entity?.parent = null }; view.disposeComposition() } }
+    // Gone with the page (another tab, or Simulated mode): hidden and detached, so no panel of one page is left
+    // floating over another; SceneCore reclaims the entity (Entity.dispose is restricted API).
+    DisposableEffect(entity) {
+        onDispose {
+            runCatching { entity?.setEnabled(false) }
+            runCatching { entity?.parent = null }
+            view.disposeComposition()
+        }
+    }
     SideEffect {
         val e = entity ?: return@SideEffect
         runCatching {
