@@ -51,9 +51,9 @@ menu appeared, and the simulated poke on Confirm moved to the next step.
    at the bottom centre. Please fix both, and put an adb sequence in the README that grabs and moves the vice and one
    that scales it with two hands."
 
-The agent had no adb access, so for prompts 3 and 4 a person installed the debug build on the emulator, sent the adb
-commands and put the screenshots and logcat in `app/build/emulator/`. The four prompts took about 33 minutes of agent
-time.
+The agent had no adb access. For prompts 3 and 4 the debug build was installed on the emulator outside the session,
+the adb commands were sent from there, and the screenshots and logcat were put in `app/build/emulator/`. The four
+prompts took about 33 minutes of agent time.
 
 **Manual changes.** No code was edited by hand. After the session:
 
