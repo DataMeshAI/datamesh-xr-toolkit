@@ -6,6 +6,29 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+A panel's frame as the wearer sees it. In Full Space Android XR can draw a panel larger than its pose, scale and size
+report, so content placed beside the reported rectangle lands on the panel; the sample worked round it with a probe
+entity, and the probe is now in toolkit-solvers. New API only (`RenderedPanel` and `RenderedPanelProbe`); nothing
+changed or removed. The Godot plugin is unchanged (0.4.0).
+
+### Added
+
+- **toolkit-solvers**: `RenderedPanelProbe(session, panel)` with `read()`, and `RenderedPanel` (`pose`, `widthM`,
+  `heightM`, `scale`, `toSize(drawnM)`, `toDrawn(sizeM)`, `of(childPose, childScale, sizeWidthM, sizeHeightM)`). The
+  probe keeps one empty child entity at the panel's centre, made on the first `read()` and reused after that, whose
+  ActivitySpace pose and scale include the system's Full Space scale (about 1.75 times on the Android XR emulator and
+  on an XREAL Aura); `read()` returns the panel's centre, its width and height as drawn, and that scale.
+  `RenderedPanel` is pure and unit-tested. See [solvers: beside a panel](docs/solvers.md#beside-a-panel).
+
+### Changed
+
+- **Sample**: Device mode reads the main panel through `RenderedPanelProbe` and builds its side slots
+  (`SidePanels`) from `RenderedPanel` instead of its own probe and `MainPanel` type. Layout unchanged.
+- Docs: the [Android XR gotcha](docs/android-xr-gotchas.md#full-space-draws-a-panel-larger-than-it-reports) about
+  Full Space's render scale points at the new API.
+
 ## [0.7.0] - 2026-12-28
 
 3D models: the manipulation, placement and solver pieces were built for SceneCore entities, and now there is the
@@ -721,7 +744,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...0.7.0
 [0.6.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.5.0...0.6.0

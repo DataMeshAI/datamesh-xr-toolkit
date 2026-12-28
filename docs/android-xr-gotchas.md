@@ -29,9 +29,11 @@ a main panel sized 1.6 m wide is drawn about 2.8 m wide, far outside a glasses' 
 **How to recognise it.** Content you placed "next to" a panel overlaps it on the device; the panel looks much larger
 than the size you set.
 
-**Fix.** Read the panel's real frame through an empty child entity of the panel: its pose in the activity space
-includes the scale the system applied. The sample's `DeviceXr` keeps such a probe for the main panel and builds every
-side slot from it (`SidePanels`). Size panels from what the wearer actually sees, not from the configured metres.
+**Fix.** Read the panel's real frame with `RenderedPanelProbe` (toolkit-solvers, [beside a panel](solvers.md#beside-a-panel)):
+it keeps an empty child entity of the panel, whose pose and scale in the activity space include the scale the system
+applied, and returns a `RenderedPanel` (centre, width and height as drawn, and that scale). The sample's `DeviceXr`
+reads the main panel through it and builds every side slot from it (`SidePanels`). Size panels from what the wearer
+actually sees, not from the configured metres: `RenderedPanel.toSize(drawnM)` gives the `size` to set.
 
 ### Resizing every frame
 

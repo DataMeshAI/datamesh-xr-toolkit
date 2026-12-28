@@ -490,6 +490,37 @@ public final class com/datamesh/xr/toolkit/solvers/PoseSteps {
 	public static synthetic fun surface$default (Lcom/datamesh/xr/toolkit/solvers/PoseSteps;Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/SurfaceMagnetismConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/RenderedPanel {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/RenderedPanel$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FFF)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Pose3;FFF)Lcom/datamesh/xr/toolkit/solvers/RenderedPanel;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/RenderedPanel;Lcom/datamesh/xr/toolkit/math/Pose3;FFFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/RenderedPanel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightM ()F
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getScale ()F
+	public final fun getWidthM ()F
+	public fun hashCode ()I
+	public final fun toDrawn (F)F
+	public final fun toSize (F)F
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/RenderedPanel$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/math/Pose3;FFF)Lcom/datamesh/xr/toolkit/solvers/RenderedPanel;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/RenderedPanelProbe {
+	public fun <init> (Landroidx/xr/runtime/Session;Landroidx/xr/scenecore/PanelEntity;)V
+	public final fun getPanel ()Landroidx/xr/scenecore/PanelEntity;
+	public final fun read ()Lcom/datamesh/xr/toolkit/solvers/RenderedPanel;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/SolverChain {
 	public fun <init> (Ljava/util/List;F)V
 	public synthetic fun <init> (Ljava/util/List;FILkotlin/jvm/internal/DefaultConstructorMarker;)V

@@ -50,7 +50,7 @@ The current version is the `val xrToolkit` in the block below. All `com.datamesh
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    val xrToolkit = "0.7.0"
+    val xrToolkit = "0.8.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds

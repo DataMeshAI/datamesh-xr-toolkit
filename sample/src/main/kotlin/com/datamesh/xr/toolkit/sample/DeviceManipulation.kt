@@ -34,6 +34,7 @@ import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.ArPlacement
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.manipulation.AppBarPlacement
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandle
@@ -113,7 +114,7 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
     }
     var placed by remember { mutableStateOf(false) }
     // Where the card was placed from; until it is first grabbed it goes back beside the main panel when that moves.
-    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var placedBeside by remember { mutableStateOf<RenderedPanel?>(null) }
     var grabbed by remember { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf<ManipulationState?>(null) }
@@ -242,14 +243,14 @@ internal fun cardDp(card: ManipulationTransform, point: Vec3): Pair<Float, Float
  * the app bar under it, at arm's reach as seen from [eye] ([SidePanels.near]), or the card itself in the slot when the
  * eye is not in front of the main panel.
  */
-internal fun cardSlot(main: MainPanel, eye: Vec3?): Pair<Float, Float> =
+internal fun cardSlot(main: RenderedPanel, eye: Vec3?): Pair<Float, Float> =
     armsReachSlot(main, eye, ObjWidthDp * ObjMetresPerDp, ObjHeightDp * ObjMetresPerDp)
 
 /**
  * The place an object [w] x [h] (metres, as seen from the front at arm's reach) and the app bar under it take at the
  * top of the column right of [main], as [cardSlot] does for the card.
  */
-internal fun armsReachSlot(main: MainPanel, eye: Vec3?, w: Float, h: Float): Pair<Float, Float> {
+internal fun armsReachSlot(main: RenderedPanel, eye: Vec3?, w: Float, h: Float): Pair<Float, Float> {
     val room = h + ObjBarRoomM
     val k = eye?.let { SidePanels.nearScale(main, it, Side.RIGHT, w, room, ObjDistanceM) } ?: return w to h
     return w * k to room * k

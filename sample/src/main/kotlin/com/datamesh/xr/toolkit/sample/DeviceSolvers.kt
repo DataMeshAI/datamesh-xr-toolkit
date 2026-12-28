@@ -47,6 +47,7 @@ import com.datamesh.xr.toolkit.solvers.ConstantViewSize
 import com.datamesh.xr.toolkit.solvers.DirectionalIndicator
 import com.datamesh.xr.toolkit.solvers.IndicatorState
 import com.datamesh.xr.toolkit.solvers.MagnetismOrientation
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.SurfaceMagnetism
 import com.datamesh.xr.toolkit.solvers.SurfaceMagnetismConfig
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
@@ -149,7 +150,7 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     var lines by remember { mutableStateOf(emptyList<String>()) }
     val dwell = remember { HeadGazeDwell() }
     var dwellPose by remember { mutableStateOf<Pose3?>(null) }
-    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var placedBeside by remember { mutableStateOf<RenderedPanel?>(null) }
     var dwellResult by remember { mutableStateOf(DwellResult(emptyList())) }
     var selected by remember { mutableStateOf<String?>(null) }
     val commands = sampleCommands(onRun = { selected = it }).take(DwellButtons.size)

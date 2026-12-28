@@ -22,9 +22,7 @@ import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
-import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.GltfModel
-import androidx.xr.scenecore.Space
 import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.anchors.ArCoreWorldAnchors
@@ -39,6 +37,8 @@ import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
 import androidx.compose.runtime.snapshotFlow
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
+import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.debounce
@@ -230,30 +230,25 @@ internal class DeviceXr(val activity: ComponentActivity) {
         Log.i(ArCoreHandSource.TAG, "main panel: ${mainPanel()}, ${scene.mainPanelEntity.sizeInPixels.let { "${it.width} x ${it.height} px" }}")
     }.onFailure { Log.w(ArCoreHandSource.TAG, "spaces not logged", it) }
 
-    /** An empty entity at the main panel's centre, a child of it: it reads where the main panel really is ([mainPanel]). */
-    private var probe: Entity? = null
-    private var loggedMain: MainPanel? = null
+    /** Reads where the main panel really is ([mainPanel]), through an empty child entity it makes once. */
+    private var probe: RenderedPanelProbe? = null
+    private var loggedMain: RenderedPanel? = null
 
     /**
      * The main panel's pose (ActivitySpace) and size as drawn, or null without a session. Secondary panels go beside it
      * ([SidePanels]).
      *
-     * Read through [probe], a child of the main panel: in Full Space the system can draw the main panel scaled up in
+     * Read through the toolkit's [RenderedPanelProbe]: in Full Space the system can draw the main panel scaled up in
      * ActivitySpace (about 1.75 times on the Android XR emulator) while the panel's own `getPose(ACTIVITY)`,
-     * `getScale(ACTIVITY)` and `size` report it unscaled. A child's pose and scale in ActivitySpace include that
-     * scale, so the probe gives the panel's real centre and its size as the wearer sees it.
+     * `getScale(ACTIVITY)` and `size` report it unscaled. The probe gives the panel's real centre and its size as the
+     * wearer sees it.
      */
-    fun mainPanel(): MainPanel? = runCatching {
+    fun mainPanel(): RenderedPanel? = runCatching {
         val s = session ?: return@runCatching null
-        val e = s.scene.mainPanelEntity
-        val at = probe ?: Entity.create(s, "main-panel-probe", Pose.Identity, e).also { probe = it }
-        val p = at.getPose(Space.ACTIVITY)
-        val k = at.getScale(Space.ACTIVITY)
-        val size = e.size
-        MainPanel(Pose3(Vec3(p.translation.x, p.translation.y, p.translation.z), Quat(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w)),
-            size.width * k, size.height * k).also { m ->
+        val at = probe ?: RenderedPanelProbe(s, s.scene.mainPanelEntity).also { probe = it }
+        at.read().also { m ->
             // Logged when it changes, to check the side slots against the main panel on a new device.
-            if (m.movedFrom(loggedMain)) { loggedMain = m; Log.i(ArCoreHandSource.TAG, "main panel as drawn: $m (scale $k), head ${frame.head?.position}") }
+            if (m.movedFrom(loggedMain)) { loggedMain = m; Log.i(ArCoreHandSource.TAG, "main panel as drawn: $m, head ${frame.head?.position}") }
         }
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not read", it) }.getOrNull()
 
@@ -299,14 +294,14 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val e = s.scene.mainPanelEntity
         val drawn = mainPanel() ?: return@runCatching
         // The system draws the main panel k times the size it reports (see mainPanel).
-        val k = if (e.size.width > 0f) drawn.widthM / e.size.width else 1f
+        val k = drawn.scale
         // Copied: the size SceneCore hands back may follow later changes.
         val (pose, size) = home ?: (e.getPose() to e.size.let { FloatSize2d(it.width, it.height) }).also { home = it }
         if (column.isEmpty()) { restoreMainPanel(s); return@runCatching }
-        val from = MainPanel(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
-            Quat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)), size.width * k, size.height * k)
+        val from = RenderedPanel.of(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
+            Quat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)), k, size.width, size.height)
         val fitted = SidePanels.fit(from, SidePanels.eye(from, frame.head?.position), column)
-        e.size = FloatSize2d(landscapeWidth(fitted.widthM / k, size.height), size.height)
+        e.size = FloatSize2d(landscapeWidth(drawn.toSize(fitted.widthM), size.height), size.height)
         e.setPose(fitted.pose.toRuntime())
         Log.i(ArCoreHandSource.TAG, "main panel fitted to a ${column.size}-panel column: ${fitted.widthM} m wide as drawn (scale $k), at ${fitted.pose.position}")
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not fitted", it) }

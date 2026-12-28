@@ -20,6 +20,7 @@ under `docs/` locally; every public symbol also has KDoc.
 | Follow, pin, anchors, tap to place | [placement](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/placement.md), [solvers](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/solvers.md) | `NearMenuPlacement`, `TapToPlace`, `ArCoreWorldAnchors` |
 | Grab, move, turn, scale, bounds handles | [manipulation](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/manipulation.md) | `ObjectManipulator`, `BoundsControl`, `XrAppBar` |
 | A glTF model whose origin is not its centre (manipulate, place) | [manipulation: 3D models](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/manipulation.md#3d-models) | `ModelBounds`, `modelBounds`, `applyManipulation` |
+| Content beside a panel, the panel's size as the wearer sees it (Full Space draws it larger than it reports) | [solvers: beside a panel](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/solvers.md#beside-a-panel) | `RenderedPanelProbe`, `RenderedPanel` |
 | Head-gaze dwell | [dwell](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/dwell.md) | `HeadGazeDwell`, `XrDwellRing` |
 | Sounds | [audio](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/audio.md) | `XrAudioFeedback`, `rememberXrSoundPlayer` |
 | First-use hints | [hand coach](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/hand-coach.md) | `XrHandCoach`, `HandCoachPolicy` |

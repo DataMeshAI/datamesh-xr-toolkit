@@ -74,6 +74,7 @@ import com.datamesh.xr.toolkit.solvers.CardPlacement
 import com.datamesh.xr.toolkit.solvers.FollowConfig
 import com.datamesh.xr.toolkit.solvers.FollowSolver
 import com.datamesh.xr.toolkit.solvers.NearMenuPlacement
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.TapToPlace
 import com.datamesh.xr.toolkit.solvers.TapToPlaceConfig
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
@@ -221,7 +222,7 @@ internal fun HudContent(status: String, lines: List<String>) {
 private val WidePageDp = 720.dp
 
 /** The readout panel's pose: on [side] of the main panel, its top [belowTopM] under the main panel's top. */
-internal fun hudPose(main: MainPanel?, side: Side = Side.RIGHT, belowTopM: Float = 0f): Pose3? =
+internal fun hudPose(main: RenderedPanel?, side: Side = Side.RIGHT, belowTopM: Float = 0f): Pose3? =
     main?.let { SidePanels.pose(it, side, HudWidthDp * HudMetresPerDp, HudHeightDp * HudMetresPerDp, belowTopM) }
 
 /** The near menu's size in its slot beside the main panel with [count] buttons, metres. */
@@ -244,7 +245,7 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
     val latest by rememberUpdatedState(commands)
     var panelPose by remember { mutableStateOf<Pose3?>(null) }
     var fromHead by remember { mutableStateOf(false) }
-    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var placedBeside by remember { mutableStateOf<RenderedPanel?>(null) }
     var result by remember { mutableStateOf(FarPointerResult(emptyList())) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
@@ -397,7 +398,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     var nearPlaced by remember { mutableStateOf(false) }
     // Drawn at the slot's scale while it is in the slot; once unpinned it follows at arm's reach, at a near scale.
     var inSlot by remember { mutableStateOf(true) }
-    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var placedBeside by remember { mutableStateOf<RenderedPanel?>(null) }
     val nearMpd = if (inSlot) NearSlotMetresPerDp else NearMetresPerDp
     val tap = remember(anchors) { TapToPlace(anchors) }
     val ray = remember { HandRay() }

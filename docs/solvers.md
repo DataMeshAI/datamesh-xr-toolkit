@@ -10,6 +10,7 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `OffViewWatch` | Decides when to show an edge arrow, speak a hint and play an earcon for a card that has left the view |
 | `OrbiterSolver.attach(...)` | Places a child just outside an edge of a parent panel, like Jetpack XR's Orbiter |
 | `PanelFrame.toPanel / toWorld` | Converts between ActivitySpace and a panel's Compose frame (dp, top-left origin) |
+| `RenderedPanelProbe(session, panel).read()` | A panel's centre and size as the wearer sees them (`RenderedPanel`), including the scale Android XR applies in Full Space ([beside a panel](#beside-a-panel)) |
 | `ArPlacement` | Converts between dp and degrees for head-anchored panels (0.868 mm per dp at 1 m) |
 | `FollowSolver(FollowConfig)` | Lazy head follow for content within reach: stays put inside a view cone and distance band, glides to its rest spot once it leaves either. `FollowConfig(distanceM = 0.45, minDistanceM = 0.3, maxDistanceM = 0.65, belowGazeDeg = 15, maxYawDeg = 30, maxPitchDeg = 25, halfLifeMs = 120)` |
 | `NearMenuPlacement` | A near menu that follows (`FollowSolver`) or is pinned; `togglePin()`, `moveTo(pose)` pins where dropped |
@@ -136,3 +137,27 @@ Order matters: `fixedDistance` then `surface` ends on the surface, `surface` the
 distance. The existing solvers are unchanged and keep their own smoothing; use `FollowSolver` itself for the lazy
 follow (stay put until the content drifts out of view). `ConstantViewSize` returns a scale, not a pose, so call it on
 its own beside the chain. The Solvers tab's **Chained** button shows the example above on a turning head.
+
+## Beside a panel
+
+In Full Space Android XR can draw a panel larger than it reports: about 1.75 times on the Android XR emulator and on
+an XREAL Aura, while the panel's `getPose()`, `getScale()` and `size` stay unscaled
+([gotcha](android-xr-gotchas.md#full-space-draws-a-panel-larger-than-it-reports)). Content placed from those values
+lands on the panel. `RenderedPanelProbe` reads the panel as it is drawn: it adds one empty child entity at the
+panel's centre (a child's ActivitySpace pose and scale include the system's scale), on the first `read()`, and reuses
+it after that.
+
+```kotlin
+val panel = session.scene.mainPanelEntity
+val probe = RenderedPanelProbe(session, panel)  // keep one per panel
+
+val main = probe.read()  // RenderedPanel: pose (centre, ActivitySpace), widthM, heightM, scale
+val hinge = main.pose.transformPoint(Vec3(main.widthM / 2 + 0.08f, 0f, 0f))  // 8 cm right of its right edge
+panel.size = FloatSize2d(main.toSize(1.2f), panel.size.height)                // 1.2 m wide as the wearer sees it
+```
+
+`RenderedPanel` is pure (no Android types); `RenderedPanel.of(childPose, childScale, sizeWidthM, sizeHeightM)` builds
+one from values you read yourself. `scale` multiplies every scale between the panel's `size` and ActivitySpace, the
+panel's own `setScale` included. Read the probe when you place something, or each frame to follow the panel: only
+the first `read()` makes an entity. The sample's Device mode places every side panel from it (`DeviceXr.mainPanel`,
+`SidePanels`).

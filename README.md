@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.7 (pre-release, 0.7.0); Godot plugin 0.4.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.8 (pre-release, 0.8.0); Godot plugin 0.4.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.7.0"
+    val xrToolkit = "0.8.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -354,7 +354,13 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 
 Feedback decides the order.
 
-**New in 0.7** (see the [changelog](CHANGELOG.md)): 3D models.
+**New in 0.8** (see the [changelog](CHANGELOG.md)): a panel's frame as the wearer sees it.
+
+- `RenderedPanelProbe` and `RenderedPanel`: where a panel is drawn and how large, including the scale Android XR
+  applies in Full Space (about 1.75 times on the emulator and an XREAL Aura), for placing content beside it and sizing
+  it in drawn metres ([solvers: beside a panel](docs/solvers.md#beside-a-panel)). The sample's Device mode uses them.
+
+**New in 0.7**: 3D models.
 
 - `ModelBounds` and `GltfModelEntity.modelBounds()`: manipulate, bound and place a glTF model whose origin is not the
   centre of its bounds (`applyManipulation(transform, bounds)`).

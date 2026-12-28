@@ -35,6 +35,7 @@ import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.manipulation.AppBarPlacement
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
@@ -78,7 +79,7 @@ internal fun modelConstraints(yawOnly: Boolean, limits: Boolean, startScale: Flo
  * of the main panel, else where the wearer would be ([SidePanels.eye]; an emulator's head pose is fixed and not where
  * its camera is). Ahead of the head without a main panel.
  */
-internal fun modelStart(main: MainPanel?, head: Pose3, half: Vec3): ManipulationTransform {
+internal fun modelStart(main: RenderedPanel?, head: Pose3, half: Vec3): ManipulationTransform {
     val w = 2 * half.x; val h = 2 * half.y
     val room = h + ObjBarRoomM
     val p = main?.let { SidePanels.near(it, SidePanels.eye(it, head.position), Side.RIGHT, w, room, ObjDistanceM) }
@@ -91,7 +92,7 @@ internal fun modelStart(main: MainPanel?, head: Pose3, half: Vec3): Manipulation
  * the usual eye in front of the main panel. Not from the head: the column would change as the head moves, and the main
  * panel would be fitted again and again.
  */
-internal fun modelSlot(main: MainPanel, half: Vec3): Pair<Float, Float> =
+internal fun modelSlot(main: RenderedPanel, half: Vec3): Pair<Float, Float> =
     armsReachSlot(main, SidePanels.eye(main, null), 2 * half.x, 2 * half.y)
 
 /**
@@ -119,7 +120,7 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     val constraints = modelConstraints(yawOnly, limits, start?.scale ?: 1f)
     val latestConstraints by rememberUpdatedState(constraints)
     LaunchedEffect(faceMe) { manipulator.transformConstraints = if (faceMe) listOf(TransformConstraints.faceUser()) else emptyList() }
-    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var placedBeside by remember { mutableStateOf<RenderedPanel?>(null) }
     var grabbed by remember { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf<ManipulationState?>(null) }

@@ -6,25 +6,24 @@ package com.datamesh.xr.toolkit.sample
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The main panel as drawn: its centre pose in ActivitySpace (+Z toward the viewer) and its size, metres. */
-internal data class MainPanel(val pose: Pose3, val widthM: Float, val heightM: Float) {
-    /**
-     * Whether this differs from [other] (or [other] is null) by more than 2 cm in place or size or about 1 degree in
-     * turn: panels placed beside the main panel are placed again, as when the system finishes resizing or moving it.
-     */
-    fun movedFrom(other: MainPanel?): Boolean {
-        if (other == null) return true
-        val r = pose.rotation; val o = other.pose.rotation
-        val dot = abs(r.x * o.x + r.y * o.y + r.z * o.z + r.w * o.w)
-        return pose.position.distanceTo(other.pose.position) > 0.02f || abs(widthM - other.widthM) > 0.02f ||
-            abs(heightM - other.heightM) > 0.02f || dot < 0.99996f
-    }
+/**
+ * Whether this main panel as drawn ([DeviceXr.mainPanel]) differs from [other] (or [other] is null) by more than 2 cm
+ * in place or size or about 1 degree in turn: panels placed beside the main panel are placed again, as when the system
+ * finishes resizing or moving it.
+ */
+internal fun RenderedPanel.movedFrom(other: RenderedPanel?): Boolean {
+    if (other == null) return true
+    val r = pose.rotation; val o = other.pose.rotation
+    val dot = abs(r.x * o.x + r.y * o.y + r.z * o.z + r.w * o.w)
+    return pose.position.distanceTo(other.pose.position) > 0.02f || abs(widthM - other.widthM) > 0.02f ||
+        abs(heightM - other.heightM) > 0.02f || dot < 0.99996f
 }
 
 /** Which side of the main panel a secondary panel goes on. */
@@ -66,7 +65,7 @@ internal object SidePanels {
      * The pose of a [widthM] x [heightM] panel on [side] of [main], its top edge [belowTopM] below the main panel's top
      * edge.
      */
-    fun pose(main: MainPanel, side: Side, widthM: Float, heightM: Float, belowTopM: Float = 0f): Pose3 {
+    fun pose(main: RenderedPanel, side: Side, widthM: Float, heightM: Float, belowTopM: Float = 0f): Pose3 {
         val frame = upright(main.pose)
         val s = if (side == Side.RIGHT) 1f else -1f
         val t = (TurnDeg * PI / 180.0).toFloat()
@@ -79,7 +78,7 @@ internal object SidePanels {
     }
 
     /** The pose for a panel stacked under one of height [aboveM] placed with [aboveBelowTopM] on the same side. */
-    fun below(main: MainPanel, side: Side, widthM: Float, heightM: Float, aboveM: Float, aboveBelowTopM: Float = 0f): Pose3 =
+    fun below(main: RenderedPanel, side: Side, widthM: Float, heightM: Float, aboveM: Float, aboveBelowTopM: Float = 0f): Pose3 =
         pose(main, side, widthM, heightM, aboveBelowTopM + aboveM + StackGapM)
 
     /**
@@ -89,7 +88,7 @@ internal object SidePanels {
      * and can be poked or grabbed directly. Null when [eye] is not in front of the main panel (0.3 m to 4 m out along
      * its face), as with an emulator's head: then use [pose].
      */
-    fun near(main: MainPanel, eye: Vec3?, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Pose3? {
+    fun near(main: RenderedPanel, eye: Vec3?, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Pose3? {
         if (eye == null) return null
         val k = nearScale(main, eye, side, widthM, heightM, distanceM, belowTopM) ?: return null
         val slot = pose(main, side, widthM * k, heightM * k, belowTopM)
@@ -102,7 +101,7 @@ internal object SidePanels {
      * How many times larger than [widthM] x [heightM] the slot of a [near] panel is (its size at the slot's distance),
      * or null when [eye] is not in front of the main panel.
      */
-    fun nearScale(main: MainPanel, eye: Vec3, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Float? {
+    fun nearScale(main: RenderedPanel, eye: Vec3, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Float? {
         if (upright(main.pose).inverseTransformPoint(eye).z !in 0.3f..4f) return null
         // The slot's distance depends on its size; a few steps settle it. 15 % extra covers the panel facing the eye
         // where the slot is turned.
@@ -132,7 +131,7 @@ internal object SidePanels {
      * Where the eye is for laying out: [head] when it is in front of [main] (0.3 m to 4 m out along its face), else
      * [DefaultEyeM] straight out from the main panel's centre.
      */
-    fun eye(main: MainPanel, head: Vec3?): Vec3 {
+    fun eye(main: RenderedPanel, head: Vec3?): Vec3 {
         val frame = upright(main.pose)
         return head?.takeIf { frame.inverseTransformPoint(it).z in 0.3f..4f } ?: frame.transformPoint(Vec3(0f, 0f, DefaultEyeM))
     }
@@ -151,7 +150,7 @@ internal object SidePanels {
      * The headings (radians, to the right of the main panel's centre, seen from [eye]) of the leftmost and rightmost
      * points of [main] and of the panels at [poses] with [sizes] (width, height).
      */
-    fun span(main: MainPanel, eye: Vec3, poses: List<Pose3>, sizes: List<Pair<Float, Float>>): Pair<Float, Float> {
+    fun span(main: RenderedPanel, eye: Vec3, poses: List<Pose3>, sizes: List<Pair<Float, Float>>): Pair<Float, Float> {
         var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE
         val c = main.pose.position
         fun add(p: Pose3, w: Float, h: Float) {
@@ -169,7 +168,7 @@ internal object SidePanels {
      * A column of panels on the right of [main], top-aligned with it and stacked [StackGapM] apart: their poses, for
      * [sizes] (width, height, metres as placed in the slot).
      */
-    fun column(main: MainPanel, sizes: List<Pair<Float, Float>>): List<Pose3> {
+    fun column(main: RenderedPanel, sizes: List<Pair<Float, Float>>): List<Pose3> {
         var below = 0f
         return sizes.map { (w, h) -> pose(main, Side.RIGHT, w, h, below).also { below += h + StackGapM } }
     }
@@ -180,7 +179,7 @@ internal object SidePanels {
      * Its height and its distance from the eye stay. With no panels, or when they already fit, only the turn applies
      * (none when there are no panels). Never narrower than [MinMainWidthM].
      */
-    fun fit(main: MainPanel, eye: Vec3, sizes: List<Pair<Float, Float>>, budgetDeg: Float = ViewBudgetDeg): MainPanel {
+    fun fit(main: RenderedPanel, eye: Vec3, sizes: List<Pair<Float, Float>>, budgetDeg: Float = ViewBudgetDeg): RenderedPanel {
         if (sizes.isEmpty()) return main
         val budget = (budgetDeg * PI / 180.0).toFloat()
         fun spanOf(w: Float): Pair<Float, Float> { val m = main.copy(widthM = w); return span(m, eye, column(m, sizes), sizes) }
@@ -202,7 +201,7 @@ internal object SidePanels {
      * Where [point] (ActivitySpace) falls on the plane of [main], as seen from [eye]: the main panel's local x and y in
      * metres, or null when the point is not between the eye and the panel's plane or beyond it.
      */
-    fun projectOnto(main: MainPanel, eye: Vec3, point: Vec3): Pair<Float, Float>? {
+    fun projectOnto(main: RenderedPanel, eye: Vec3, point: Vec3): Pair<Float, Float>? {
         val frame = main.pose
         val e = frame.inverseTransformPoint(eye)
         val p = frame.inverseTransformPoint(point)

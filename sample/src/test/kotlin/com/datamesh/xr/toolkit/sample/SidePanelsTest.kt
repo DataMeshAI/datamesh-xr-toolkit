@@ -6,6 +6,7 @@ package com.datamesh.xr.toolkit.sample
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,21 +18,21 @@ class SidePanelsTest {
 
     /** Main panels the system or the wearer might leave: straight ahead, turned, tilted back, off to one side. */
     private val mains = listOf(
-        MainPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.6f, 1.0f),
-        MainPanel(Pose3(Vec3(0.5f, 1.3f, -1.2f), Quat.axisAngle(Vec3.UP, rad(35f))), 1.6f, 1.0f),
-        MainPanel(Pose3(Vec3(0f, 1.2f, -1.8f), Quat.axisAngle(Vec3.RIGHT, rad(-15f))), 1.28f, 0.8f),
-        MainPanel(Pose3(Vec3(-1f, 1.5f, -0.6f), Quat.axisAngle(Vec3.UP, rad(-70f))), 1.6f, 1.0f),
+        RenderedPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.6f, 1.0f),
+        RenderedPanel(Pose3(Vec3(0.5f, 1.3f, -1.2f), Quat.axisAngle(Vec3.UP, rad(35f))), 1.6f, 1.0f),
+        RenderedPanel(Pose3(Vec3(0f, 1.2f, -1.8f), Quat.axisAngle(Vec3.RIGHT, rad(-15f))), 1.28f, 0.8f),
+        RenderedPanel(Pose3(Vec3(-1f, 1.5f, -0.6f), Quat.axisAngle(Vec3.UP, rad(-70f))), 1.6f, 1.0f),
     )
 
     /** Eyes in front of each main panel: centred, off to either side, higher. */
-    private fun eyes(m: MainPanel): List<Vec3> = listOf(Vec3(0f, 0f, 1.5f), Vec3(-0.4f, 0f, 1.2f), Vec3(0.4f, 0.2f, 1.0f), Vec3(0f, 0.1f, 2.5f))
+    private fun eyes(m: RenderedPanel): List<Vec3> = listOf(Vec3(0f, 0f, 1.5f), Vec3(-0.4f, 0f, 1.2f), Vec3(0.4f, 0.2f, 1.0f), Vec3(0f, 0.1f, 2.5f))
         .map { SidePanels.upright(m.pose).transformPoint(it) }
 
     private fun corners(p: Pose3, w: Float, h: Float) =
         listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f, 0f to 0f).map { (u, v) -> p.transformPoint(Vec3(u * w / 2, v * h / 2, 0f)) }
 
     /** No corner (or the centre) of the panel at [p] is seen over the main panel from [eye]. */
-    private fun assertBeside(m: MainPanel, eye: Vec3, p: Pose3, w: Float, h: Float, what: String) {
+    private fun assertBeside(m: RenderedPanel, eye: Vec3, p: Pose3, w: Float, h: Float, what: String) {
         // Seen from the eye, the panel's corners land outside the main panel's rectangle, all on one side of it.
         val xs = corners(p, w, h).map { c ->
             val hit = SidePanels.projectOnto(m, eye, c) ?: return@map null
@@ -78,10 +79,10 @@ class SidePanelsTest {
     }
 
     /** An XREAL Aura's main panel as drawn: about 1.5 m x 0.93 m, 1.75 m ahead of an eye 1.4 m up. */
-    private val aura = MainPanel(Pose3(Vec3(0f, 1.4f, -1.75f)), 1.49f, 0.93f)
+    private val aura = RenderedPanel(Pose3(Vec3(0f, 1.4f, -1.75f)), 1.49f, 0.93f)
 
     /** Each Device tab's column right of the main panel (top first), as the pages declare it with SideColumn. */
-    private fun columns(main: MainPanel, eye: Vec3): Map<String, List<Pair<Float, Float>>> = mapOf(
+    private fun columns(main: RenderedPanel, eye: Vec3): Map<String, List<Pair<Float, Float>>> = mapOf(
         "hand menu" to listOf(HudSize),
         "placement" to listOf(nearSlotSize(6), HudSize),
         "placement with the surface panel" to listOf(nearSlotSize(6), HudSize, SurfacePanelSize),
@@ -95,7 +96,7 @@ class SidePanelsTest {
 
     @Test fun everyTabsPanelsFitTheView() {
         val mains = listOf(aura, aura.copy(pose = Pose3(Vec3(0.3f, 1.3f, -1.6f), Quat.axisAngle(Vec3.UP, rad(-10f)))),
-            MainPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.28f, 0.8f))
+            RenderedPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.28f, 0.8f))
         for (start in mains) {
             val eye = SidePanels.eye(start, Vec3(start.pose.position.x, start.pose.position.y, start.pose.position.z + 1.75f))
             for ((tab, sizes) in columns(start, eye)) {
