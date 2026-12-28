@@ -12,6 +12,9 @@ from central.sonatype.com for the verified `com.datamesh` namespace), and `SIGNI
    template against the local build whatever it pins; apps copied from the tag use the pinned version from Maven
    Central). Update `val xrToolkit = "..."` in `skills/datamesh-xr-toolkit/SKILL.md` and
    `references/project-setup.md` too: `scripts/check-skill.py` fails until the skill states `VERSION_NAME`.
+   **Update README.md on every version bump**: the status line (`**Status: <major>.<minor> ...; Godot plugin <x.y>**`),
+   the install snippet (`val xrToolkit = "<version>"`), a roadmap entry `**New in <major>.<minor>**`, and the Godot
+   section (`currently **<x.y>**`) when the plugin version changes. `scripts/check-readme.py` fails the CI otherwise.
 2. Make sure CI on `main` is green (unit tests, lint, API check, sample build, `publishToMavenLocal`).
 3. Tag without a `v` prefix, so the JitPack version reads naturally:
    ```bash

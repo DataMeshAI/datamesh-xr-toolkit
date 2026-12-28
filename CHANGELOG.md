@@ -6,6 +6,11 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- README states 0.6 and the Godot plugin 0.3 in its status line and Godot section; a new CI check,
+  `scripts/check-readme.py`, fails when README.md falls behind `VERSION_NAME` or the plugin version.
+
 ## [0.6.0] - 2026-12-28
 
 Godot parity for object manipulation, input modality and arbitration, a horizontal focus row, a focusable slider,

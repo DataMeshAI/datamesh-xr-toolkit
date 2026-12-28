@@ -14,7 +14,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.4 (pre-release).** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.6 (pre-release); Godot plugin 0.3.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 ![Component gallery: the Additive and MRTK3-style presets side by side](docs/images/gallery.png)
@@ -133,12 +133,15 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking (Android XR, Meta Quest, Pico): pinch, a pinch-drag stick, poke-or-pinch buttons with hold to confirm,
-tracking-loss grace, Additive and Passthrough themes chosen from the display's blend mode, panel and text helpers
-(right-to-left text, a CJK font fallback), a hint bar, synthesised cues, and simulated hands and replay that drive
-Godot's own `XRHandTracker`. Its pure C# core has the same type names and semantics as the Kotlin libraries, and both
-replay the same [conformance fixtures](conformance/) frame by frame. It is released separately (tags `godot-<version>`);
-see [Godot](docs/godot.md) for what is verified headless and what still needs a device.
+hand tracking (Android XR, Meta Quest, Pico), currently **0.3**. It has the palm-up hand menu, far pointing with ray and
+pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
+bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
+confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
+from the display's blend mode, panel and text helpers (right-to-left text, a CJK font fallback), a hint bar,
+synthesised cues, and simulated hands and replay that drive Godot's own `XRHandTracker`. Its pure C# core has the
+same type names and semantics as the Kotlin libraries, and both replay the same [conformance fixtures](conformance/)
+frame by frame. It is released separately (tags `godot-<version>`); see [Godot](docs/godot.md) for what is verified
+headless and what still needs a device.
 
 ## Quick start: a hand menu
 

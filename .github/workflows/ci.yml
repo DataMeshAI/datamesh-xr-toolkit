@@ -28,6 +28,10 @@ jobs:
       # check's own test that a renamed symbol is caught (no network).
       - name: Check the agent skill
         run: python3 scripts/check-skill.py && python3 scripts/check-skill.py --self-test
+      # README.md must state the released versions (status line, install pin, roadmap entry, Godot plugin version),
+      # and the check's own test that a stale version is caught (no network).
+      - name: Check README versions
+        run: python3 scripts/check-readme.py && python3 scripts/check-readme.py --self-test
       # JDK 17 (the minimum for Gradle 9 and the Android Gradle Plugin 9), the same JDK JitPack builds releases with.
       - uses: actions/setup-java@v4
         with:
