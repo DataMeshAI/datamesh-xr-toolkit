@@ -3,6 +3,7 @@
 
 package com.datamesh.xr.toolkit.sample
 
+import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,15 +93,9 @@ internal fun WorldPanel(
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not created", it) }.getOrNull()
     }
     val placed = remember(entity) { booleanArrayOf(false) }
-    // Gone with the page (another tab, or Simulated mode): hidden and detached, so no panel of one page is left
-    // floating over another; SceneCore reclaims the entity (Entity.dispose is restricted API).
-    DisposableEffect(entity) {
-        onDispose {
-            runCatching { entity?.setEnabled(false) }
-            runCatching { entity?.parent = null }
-            view.disposeComposition()
-        }
-    }
+    // Gone with the page (another tab, or Simulated mode): hidden, then disposed, so no panel of one page is left
+    // floating over another and none piles up over tab visits.
+    DisposableEffect(entity) { onDispose { entity?.let(::disposePanel); view.disposeComposition() } }
     SideEffect {
         val e = entity ?: return@SideEffect
         runCatching {
@@ -115,6 +110,16 @@ internal fun WorldPanel(
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not updated", it) }
     }
     return entity
+}
+
+/**
+ * Hides [e] and disposes it. `Entity.dispose` is restricted API in SceneCore 1.0.1 (as `Config.copy` is in the runtime,
+ * see DeviceXr), but it is the only way to release a panel; detaching alone leaves the entity and its view behind.
+ */
+@SuppressLint("RestrictedApi")
+private fun disposePanel(e: Entity) {
+    runCatching { e.setEnabled(false) }
+    runCatching { e.dispose() }.onFailure { Log.w(ArCoreHandSource.TAG, "panel not disposed", it) }
 }
 
 /** [content] laid out at [widthDp] x [heightDp] and scaled to fill the space it gets. */
