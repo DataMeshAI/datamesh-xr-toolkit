@@ -120,8 +120,8 @@ private const val CardHeightDp = 110f
 private const val CardMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f
 
 /** The readout beside the main panel, at a card's scale for about the main panel's distance. */
-private const val HudWidthDp = 560f
-private const val HudHeightDp = 340f
+internal const val HudWidthDp = 560f
+internal const val HudHeightDp = 340f
 private val HudMetresPerDp = ArPlacement.mmPerDp(1.1f) / 1000f
 
 /** [commands] that draw the same but do nothing when the system clicks them: the toolkit runs them on its own click. */
@@ -200,14 +200,18 @@ internal fun DevicePage(
         }
     }
     val status = stringResource(device.status(SystemClock.uptimeMillis()))
-    WorldPanel(device, hudPose, HudWidthDp, HudHeightDp, HudMetresPerDp, "readout", toolkitInput = true) {
-        XrThemeProvider(XrThemes.Mrtk3Style) {
-            val theme = LocalXrTheme.current
-            Column(Modifier.fillMaxSize().xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(status, style = XrType.Body, color = theme.colors.textHi)
-                lines.forEach { Text(it, style = XrType.Body, color = theme.colors.text) }
-            }
+    WorldPanel(device, hudPose, HudWidthDp, HudHeightDp, HudMetresPerDp, "readout", toolkitInput = true) { HudContent(status, lines) }
+}
+
+/** The readout panel's content: the hand status and the page's live values on glass. */
+@Composable
+internal fun HudContent(status: String, lines: List<String>) {
+    XrThemeProvider(XrThemes.Mrtk3Style) {
+        val theme = LocalXrTheme.current
+        Column(Modifier.fillMaxSize().xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(status, style = XrType.Body, color = theme.colors.textHi)
+            lines.forEach { Text(it, style = XrType.Body, color = theme.colors.text) }
         }
     }
 }

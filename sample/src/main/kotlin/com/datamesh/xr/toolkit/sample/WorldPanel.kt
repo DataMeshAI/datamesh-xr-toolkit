@@ -6,9 +6,7 @@ package com.datamesh.xr.toolkit.sample
 import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -17,12 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -37,12 +34,22 @@ import androidx.xr.scenecore.PanelEntity
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.math.Pose3
+import kotlin.math.roundToInt
 
 /**
  * A SceneCore panel at an ActivitySpace [pose] (its centre, +Z out of the face toward the viewer: the same pose the
  * toolkit's hit tests use), [widthDp] x [heightDp] laid out and drawn at [metresPerDp]. Hidden while [pose] is null.
  * The content is laid out at exactly [widthDp] x [heightDp] and scaled to the panel's surface, so the dp rectangles a
- * hit test uses are where the buttons are drawn.
+ * hit test uses are where the buttons are drawn. Content taller than [heightDp] (text at a large font scale) is shrunk
+ * to fit and centred, never cut off ([FitDp]).
+ *
+ * The panel's corners are square (`PanelEntity.cornerRadius` 0): SceneCore's default rounding (4 cm) would cut the
+ * corners off small panels' content.
+ *
+ * [scale]: the panel is drawn this many times its size about its centre (`Entity.setScale`), for an object the wearer
+ * scales. The surface keeps its size, so nothing is laid out again and the centre stays put. The panel is resized only
+ * when [widthDp], [heightDp] or [metresPerDp] change: SceneCore reads its size back rounded to whole pixels, so
+ * comparing with that read-back would resize the surface on every frame.
  *
  * [toolkitInput]: the panel is a toolkit target (hand ray and pinch through `FarPointer`, or poke). The system's own
  * pointer input on it is swallowed, so a system pinch never also clicks a button the toolkit handles: one activation
@@ -69,6 +76,7 @@ internal fun WorldPanel(
     toolkitInput: Boolean,
     parent: Entity? = null,
     placeOnce: Boolean = false,
+    scale: Float = 1f,
     components: (Session) -> List<Component> = { emptyList() },
     content: @Composable () -> Unit,
 ): Entity? {
@@ -89,10 +97,18 @@ internal fun WorldPanel(
     val entity = remember(session) {
         runCatching {
             PanelEntity.create(session, view, FloatSize2d(widthDp * metresPerDp, heightDp * metresPerDp), name,
-                parent = session.scene.activitySpace).also { e -> components(session).forEach { e.addComponent(it) } }
+                parent = session.scene.activitySpace).also { e ->
+                // Square corners: the content draws its own rounded glass. SceneCore otherwise rounds every panel's
+                // corners by 4 cm (at most half its shorter side), which on a small panel cuts off the corners of
+                // its content: the corner handles of a card, the corner buttons of a menu.
+                e.cornerRadius = 0f
+                components(session).forEach { e.addComponent(it) }
+            }
         }.onFailure { Log.w(ArCoreHandSource.TAG, "panel $name not created", it) }.getOrNull()
     }
     val placed = remember(entity) { booleanArrayOf(false) }
+    // The size and scale last set on the entity: width, height (metres) and scale.
+    val applied = remember(entity) { floatArrayOf(widthDp * metresPerDp, heightDp * metresPerDp, 1f) }
     // Gone with the page (another tab, or Simulated mode): hidden, then disposed, so no panel of one page is left
     // floating over another and none piles up over tab visits.
     DisposableEffect(entity) { onDispose { entity?.let(::disposePanel); view.disposeComposition() } }
@@ -100,7 +116,8 @@ internal fun WorldPanel(
         val e = entity ?: return@SideEffect
         runCatching {
             val w = widthDp * metresPerDp; val h = heightDp * metresPerDp
-            if (e.size.width != w || e.size.height != h) e.size = FloatSize2d(w, h)
+            if (applied[0] != w || applied[1] != h) { e.size = FloatSize2d(w, h); applied[0] = w; applied[1] = h }
+            if (applied[2] != scale) { e.setScale(scale); applied[2] = scale }
             if (!placeOnce || !placed[0]) {
                 val target = parent ?: session.scene.activitySpace
                 if (e.parent != target) e.parent = target
@@ -122,19 +139,41 @@ private fun disposePanel(e: Entity) {
     runCatching { e.dispose() }.onFailure { Log.w(ArCoreHandSource.TAG, "panel not disposed", it) }
 }
 
-/** [content] laid out at [widthDp] x [heightDp] and scaled to fill the space it gets. */
+/**
+ * [content] laid out [widthDp] wide and at least [heightDp] tall, and scaled to fill the space it gets. Content that
+ * needs more height than [heightDp] is shrunk to fit, width and height alike, and centred: see [fitScale].
+ */
 @Composable
-private fun FitDp(widthDp: Float, heightDp: Float, swallowInput: Boolean, content: @Composable () -> Unit) {
-    val density = LocalDensity.current.density
+internal fun FitDp(widthDp: Float, heightDp: Float, swallowInput: Boolean, content: @Composable () -> Unit) {
     val block = if (swallowInput) Modifier.pointerInput(Unit) {
         // Consumed in the first pass, so no clickable below ever sees the system's pointer.
         awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
     } else Modifier
-    BoxWithConstraints(Modifier.fillMaxSize().then(block)) {
-        val sx = constraints.maxWidth / (widthDp * density)
-        val sy = constraints.maxHeight / (heightDp * density)
-        Box(Modifier.requiredSize(widthDp.dp, heightDp.dp).graphicsLayer { scaleX = sx; scaleY = sy }) { content() }
+    Layout(content = { Box { content() } }, modifier = Modifier.fillMaxSize().then(block)) { measurables, constraints ->
+        val w = (widthDp * density).roundToInt().coerceAtLeast(1)
+        val h = (heightDp * density).roundToInt().coerceAtLeast(1)
+        // Laid out at the panel's width and at least its height; a taller result is what would have been cut off.
+        val p = measurables.first().measure(Constraints(minWidth = w, maxWidth = w, minHeight = h))
+        val k = fitScale(constraints.maxWidth, constraints.maxHeight, w, h, p.height)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            // Centred in the surface, then scaled about its centre.
+            p.placeWithLayer((constraints.maxWidth - p.width) / 2, (constraints.maxHeight - p.height) / 2) {
+                scaleX = k.first; scaleY = k.second
+            }
+        }
     }
+}
+
+/**
+ * The scale (x, y) that draws content laid out [layoutW] x [contentH] px (in a panel laid out [layoutW] x [layoutH]
+ * px) on a [surfaceW] x [surfaceH] px surface: the panel's own fit, times a uniform shrink when the content is taller
+ * than the panel. The content then fits the surface and keeps its proportions.
+ */
+internal fun fitScale(surfaceW: Int, surfaceH: Int, layoutW: Int, layoutH: Int, contentH: Int): Pair<Float, Float> {
+    val sx = surfaceW.toFloat() / layoutW
+    val sy = surfaceH.toFloat() / layoutH
+    val shrink = if (contentH > layoutH) layoutH.toFloat() / contentH else 1f
+    return sx * shrink to sy * shrink
 }
 
 /** The toolkit pose as a Jetpack XR pose. */

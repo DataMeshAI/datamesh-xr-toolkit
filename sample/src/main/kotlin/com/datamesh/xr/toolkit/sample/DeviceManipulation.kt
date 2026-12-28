@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,10 +35,13 @@ import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.ArPlacement
 import com.datamesh.xr.toolkit.solvers.manipulation.AppBarPlacement
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandle
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
+import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
@@ -53,29 +56,43 @@ import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 
 /**
- * The manipulated card: its face in dp, inside a margin that holds the handles. It starts at arm's reach beside the
- * main panel, about 19 cm wide (some 18 degrees), big enough to pinch directly or to hit with the hand ray.
+ * The manipulated card, in dp. It starts at arm's reach beside the main panel, about 17 cm wide (some 16 degrees), big
+ * enough to pinch directly or to hit with the hand ray.
  */
-private const val ObjWidthDp = 320f
-private const val ObjHeightDp = 200f
-private const val ObjMarginDp = 16f
-private val ObjMetresPerDp = ArPlacement.mmPerDp(0.6f) / 1000f
+internal const val ObjWidthDp = 320f
+internal const val ObjHeightDp = 200f
+internal val ObjMetresPerDp = ArPlacement.mmPerDp(0.6f) / 1000f
 
-/** How far from the eye the card starts: arm's reach, for a direct pinch. */
+/** The card's half size for the toolkit, metres: its face, and a thin depth so the handles sit on the face. */
+internal val ObjHalfExtents = Vec3(ObjWidthDp / 2 * ObjMetresPerDp, ObjHeightDp / 2 * ObjMetresPerDp, 0.002f)
+
+/**
+ * How far the card scales: half to twice its size (8 to 33 cm wide at arm's reach), so it stays well inside the
+ * glasses' view and its handles stay big enough to aim at.
+ */
+internal val ObjConstraints = ManipulationConstraints(keepUpright = true, minScale = 0.5f, maxScale = 2f)
+
+/** A bounds handle's panel, dp at the card's scale: about 1.2 cm, the same at any card scale. */
+internal const val HandleDp = 24f
+
+/** How far the card starts from the eye: arm's reach, for a direct pinch. */
 private const val ObjDistanceM = 0.6f
 private val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
+
+/** Room under the card for the app bar when the card is placed, metres. */
+private val ObjBarRoomM = (XrAppBarLayout.heightDp + 16f) * AppBarMpd
 
 /**
  * Object manipulation on real hands: a card beside the main panel, grabbed with the hand ray and a pinch (or a pinch at it), moved
  * and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The app bar under it (a panel that
- * takes the system's pointer) shows the corner and side handles of a [BoundsControl].
+ * takes the system's pointer) shows the corner and side handles of a [BoundsControl], each in its own small panel.
  */
 @Composable
 internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier) {
     val res = LocalContext.current.resources
     val manipulator = remember {
-        ObjectManipulator(ManipulationTransform(), Vec3(ObjWidthDp / 2 * ObjMetresPerDp, ObjHeightDp / 2 * ObjMetresPerDp, 0.01f),
-            ObjectManipulatorConfig(constraints = ManipulationConstraints(keepUpright = true))).also { it.bounds = BoundsControl() }
+        ObjectManipulator(ManipulationTransform(), ObjHalfExtents, ObjectManipulatorConfig(constraints = ObjConstraints))
+            .also { it.bounds = BoundsControl() }
     }
     var placed by remember { mutableStateOf(false) }
     // Where the card was placed from; until it is first grabbed it goes back beside the main panel when that moves.
@@ -97,9 +114,10 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
                 placedBeside = main
                 // At arm's reach beside the main panel as the wearer sees it (with room under it for the app bar); in the
                 // slot when the head pose is not in front of the main panel; ahead of the eye only without a main panel.
-                val w = (ObjWidthDp + 2 * ObjMarginDp) * ObjMetresPerDp; val h = (ObjHeightDp + 2 * ObjMarginDp) * ObjMetresPerDp
+                val w = ObjWidthDp * ObjMetresPerDp; val h = ObjHeightDp * ObjMetresPerDp
+                val room = h + ObjBarRoomM
                 val at = main?.let { m ->
-                    SidePanels.near(m, head.position, Side.RIGHT, w, h * 1.5f, ObjDistanceM)?.let { p -> Pose3(p.position + Vec3(0f, h * 0.25f, 0f), p.rotation) }
+                    SidePanels.near(m, head.position, Side.RIGHT, w, room, ObjDistanceM)?.let { p -> Pose3(p.position + Vec3(0f, (room - h) / 2, 0f), p.rotation) }
                         ?: SidePanels.pose(m, Side.RIGHT, w, h)
                 } ?: ahead(head, ObjDistanceM, upM = -0.25f)
                 manipulator.transform = ManipulationTransform(at)
@@ -129,33 +147,39 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
     }
     val s = state ?: return
     val scale = s.transform.scale
-    val wDp = ObjWidthDp + 2 * ObjMarginDp; val hDp = ObjHeightDp + 2 * ObjMarginDp
-    val card = WorldPanel(device, s.transform.pose.takeIf { placed }, wDp, hDp, ObjMetresPerDp * scale, "manipulated", toolkitInput = true) {
+    // The card's panel keeps its size and is scaled as an entity about its centre: nothing is laid out again.
+    val card = WorldPanel(device, s.transform.pose.takeIf { placed }, ObjWidthDp, ObjHeightDp, ObjMetresPerDp, "manipulated",
+        toolkitInput = true, scale = scale) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val held = s.phase != ManipulationPhase.IDLE
-            Box(Modifier.size(wDp.dp, hDp.dp)) {
-                Box(Modifier.padding(ObjMarginDp.dp).size(ObjWidthDp.dp, ObjHeightDp.dp)
-                    .xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors)
-                    .then(if (held || s.hovered.isNotEmpty()) Modifier.border(3.dp, if (held) Color(0xFFFFC857) else theme.colors.nearGlow, theme.shapes.panel) else Modifier),
-                    contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.device_manip_card), style = XrType.Body, color = theme.colors.textHi)
-                }
+            Box(Modifier.size(ObjWidthDp.dp, ObjHeightDp.dp)
+                .xrGlass(theme.colors.panel, theme.shapes.panel, theme.colors)
+                .then(if (held || s.hovered.isNotEmpty()) Modifier.border(3.dp, if (held) Color(0xFFFFC857) else theme.colors.nearGlow, theme.shapes.panel) else Modifier),
+                contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.device_manip_card), style = XrType.Body, color = theme.colors.textHi)
                 // The system draws no ray for toolkit targets, so a dot marks where each hand's ray meets the card.
                 s.rayHits.values.forEach { hit ->
-                    val local = s.transform.pose.inverseTransformPoint(hit)
-                    val x = wDp / 2 + local.x / (ObjMetresPerDp * scale); val y = hDp / 2 - local.y / (ObjMetresPerDp * scale)
-                    val r = if (held) 6f else 9f
-                    Box(Modifier.offset((x - r).dp, (y - r).dp).size((2 * r).dp).background(Color.White.copy(alpha = if (held) 1f else 0.7f), CircleShape))
+                    val (x, y) = cardDp(s.transform, hit)
+                    val r = (if (held) 6f else 9f) / scale
+                    Box(Modifier.align(Alignment.TopStart).offset((x - r).dp, (y - r).dp).size((2 * r).dp)
+                        .background(Color.White.copy(alpha = if (held) 1f else 0.7f), CircleShape))
                 }
-                if (adjusting) {
-                    // The flat box's corner handles meet at the card's corners and its vertical-edge handles at its sides.
-                    val spots = listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f, 0f to 0.5f, 1f to 0.5f)
-                    spots.forEachIndexed { i, (u, v) ->
-                        val x = ObjMarginDp + u * ObjWidthDp; val y = ObjMarginDp + v * ObjHeightDp
-                        Box(Modifier.offset((x - 8).dp, (y - 8).dp).size(16.dp)
-                            .background(Color.White, if (i < 4) RectangleShape else CircleShape))
-                    }
+            }
+        }
+    }
+    // Adjust: each handle the wearer can grab is its own small panel at the handle's place, the same place the toolkit's
+    // hit test uses, so no handle is cut off by the card's edge and each stays the same size at any card scale.
+    val front = remember(s.bounds, adjusting) { if (adjusting) frontHandles(manipulator.bounds!!, s.bounds) else emptyList() }
+    for (slot in 0 until FrontHandleSlots) {
+        val h = front.getOrNull(slot)
+        val lit = h != null && (s.handle?.index == h.index || s.hoveredHandle?.index == h.index)
+        key(slot) {
+            WorldPanel(device, h?.let { handlePose(s.transform, it) }, HandleDp, HandleDp, ObjMetresPerDp, "bounds-handle-$slot", toolkitInput = true) {
+                Box(Modifier.size(HandleDp.dp), contentAlignment = Alignment.Center) {
+                    val d = if (lit) HandleDp else HandleDp * 0.7f
+                    Box(Modifier.size(d.dp).border(2.dp, Color.Black.copy(alpha = 0.6f), if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape)
+                        .background(if (lit) Color(0xFFFFC857) else Color.White, if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape))
                 }
             }
         }
@@ -171,4 +195,24 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
                 adjustIcon = Icons.Filled.Edit, doneIcon = Icons.Filled.Check)
         }
     }
+}
+
+/** Front handles of a card: four corners and two sides (upright). */
+private const val FrontHandleSlots = 6
+
+/**
+ * The handles of [bounds] around [box] on the card's face side (its +Z): the ones drawn. The back corners and edges of
+ * the thin box sit right behind them, and a ray from the front reaches the front ones first.
+ */
+internal fun frontHandles(bounds: BoundsControl, box: OrientedBox): List<BoundsHandle> =
+    bounds.handles(box, ObjConstraints).filter { box.pose.inverseTransformPoint(it.position).z > 0f }
+
+/** A handle's panel: at the handle, turned like the card. */
+internal fun handlePose(card: ManipulationTransform, handle: BoundsHandle): Pose3 = Pose3(handle.position, card.pose.rotation)
+
+/** Where [point] (ActivitySpace) falls on the card at [card], in the card's dp (top-left origin, unscaled layout). */
+internal fun cardDp(card: ManipulationTransform, point: Vec3): Pair<Float, Float> {
+    val local = card.pose.inverseTransformPoint(point)
+    val k = ObjMetresPerDp * card.scale
+    return ObjWidthDp / 2 + local.x / k to ObjHeightDp / 2 - local.y / k
 }
