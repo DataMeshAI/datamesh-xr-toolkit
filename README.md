@@ -4,6 +4,7 @@
 [![CI](https://github.com/DataMeshAI/datamesh-xr-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DataMeshAI/datamesh-xr-toolkit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![JitPack](https://jitpack.io/v/DataMeshAI/datamesh-xr-toolkit.svg)](https://jitpack.io/#DataMeshAI/datamesh-xr-toolkit)
+[![Docs](https://img.shields.io/badge/docs-datameshai.github.io-blue)](https://datameshai.github.io/datamesh-xr-toolkit/)
 
 Interaction and UI building blocks for **native Android XR apps** (Kotlin, Jetpack Compose, Jetpack XR): hand input
 and gesture recognizers (palm up, poke, far pinch, head-gaze dwell), one shared interaction state for every input,
@@ -16,6 +17,25 @@ engine, all plain Kotlin, testable from the command line.
 
 > **Status: 0.6 (pre-release); Godot plugin 0.3.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
+
+Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
+
+## UX building blocks
+
+Recorded from the [sample app](#sample-app) on simulated hands (no headset, no emulator); each name links to its docs.
+
+| Preview | Component | What it does |
+|---|---|---|
+| <img src="docs/images/blocks/hand-menu.webp" width="280" alt="A left palm turns up, the hand menu appears beside it, the right index finger pokes a button, the palm turns away and the menu hides"> | [`HandMenu`](docs/commands.md) | Up to 8 buttons beside the raised palm; poke one with the other hand. Turning the palm away hides it. |
+| <img src="docs/images/blocks/pressable-button.webp" width="280" alt="Three buttons; a fingertip pokes the first and then the second: glow, press depth, release"> | [`PressableButton`](docs/ui.md) | Proximity glow as the fingertip nears, press depth as it pushes in, a click on release. |
+| <img src="docs/images/blocks/far-pinch.webp" width="280" alt="A hand ray aims at a far panel and pinches a button, then selects a hand-menu button from afar"> | [`HandRay`, `FarPointer`](docs/far-interaction.md) | Far pinch: aim the hand ray at a target out of reach, pinch to press, release to select. |
+| <img src="docs/images/blocks/object-manipulation.webp" width="280" alt="A cube is grabbed and turned, its bounds handles scale and rotate it, then two hands scale it up"> | [`ObjectManipulator`, `BoundsControl`, `XrAppBar`](docs/manipulation.md) | Grab, move and turn with one hand; Adjust shows bounds handles (corners scale, edges turn); two hands scale. |
+| <img src="docs/images/blocks/near-menu.webp" width="280" alt="Top-down view: a near menu follows the turning head, is pinned, and stays as the head walks away"> | [`NearMenu`](docs/placement.md) | A floating menu that follows the wearer lazily, or stays where it is pinned. |
+| <img src="docs/images/blocks/focus-list.webp" width="280" alt="An accent outline moves down a command list and along a row as D-pad keys are pressed"> | [`XrFocusList`, `XrFocusRow`](docs/commands.md#focus-list) | Commands for a touchpad or D-pad on screens with no hands: focus outline, confirm, move between list and row. |
+
+**[See all components on the docs site →](https://datameshai.github.io/datamesh-xr-toolkit/gallery.html)** (tap to
+place, controls, lists with flick scrolling, dialogs, the hand coach, Say-it hints, dwell, the directional arrow, the
+pinch-drag stick, hold to confirm, diagnostics, themes, replay, and the Godot plugin).
 
 ![Component gallery: the Additive and MRTK3-style presets side by side](docs/images/gallery.png)
 
@@ -142,6 +162,9 @@ synthesised cues, and simulated hands and replay that drive Godot's own `XRHandT
 same type names and semantics as the Kotlin libraries, and both replay the same [conformance fixtures](conformance/)
 frame by frame. It is released separately (tags `godot-<version>`); see [Godot](docs/godot.md) for what is verified
 headless and what still needs a device.
+
+Clips of the Godot hand menu, far ray, object manipulation, buttons and pinch-drag stick are in the
+[gallery](https://datameshai.github.io/datamesh-xr-toolkit/gallery.html#godot-plugin).
 
 ## Quick start: a hand menu
 

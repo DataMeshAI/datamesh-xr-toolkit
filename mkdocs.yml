@@ -1,0 +1,122 @@
+# Copyright 2026 DataMesh
+# SPDX-License-Identifier: Apache-2.0
+#
+# The documentation site (https://datameshai.github.io/datamesh-xr-toolkit/), built from docs/ by MkDocs Material.
+# Local preview: pip install -r requirements-docs.txt && mkdocs serve. CI builds it with --strict on every pull request
+# and deploys it to GitHub Pages from main (.github/workflows/docs.yml).
+site_name: DataMesh XR Toolkit
+site_description: Interaction and UI building blocks for native Android XR apps (Kotlin, Jetpack Compose, Jetpack XR) and Godot.
+site_url: https://datameshai.github.io/datamesh-xr-toolkit/
+repo_url: https://github.com/DataMeshAI/datamesh-xr-toolkit
+repo_name: DataMeshAI/datamesh-xr-toolkit
+edit_uri: edit/main/docs/
+copyright: Copyright 2026 DataMesh. Apache License 2.0.
+docs_dir: docs
+# Pages are page.html, so the gallery's video paths (plain HTML, not rewritten by MkDocs) are the same relative paths
+# on the site as in the repository, where scripts/check-links.py checks them.
+use_directory_urls: false
+
+hooks:
+  - scripts/mkdocs_hooks.py
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.details
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - UX building blocks: gallery.md
+  - Modules:
+      - toolkit-core: core.md
+      - toolkit-solvers: solvers.md
+      - toolkit-commands: commands.md
+      - toolkit-ui: ui.md
+      - toolkit-voice: voice.md
+      - toolkit-sim: sim.md
+  - Guides:
+      - Interaction state: interaction-state.md
+      - Input modality: input-modality.md
+      - Far interaction: far-interaction.md
+      - Head-gaze dwell: dwell.md
+      - Placement: placement.md
+      - Manipulation: manipulation.md
+      - Controls: controls.md
+      - Themes: themes.md
+      - Hand coach: hand-coach.md
+      - Voice feedback: voice-feedback.md
+      - Audio: audio.md
+      - Accessibility: accessibility.md
+      - Diagnostics: diagnostics.md
+      - Performance: performance.md
+      - Hand recording: recording.md
+  - Tutorials:
+      - Overview: tutorials/README.md
+      - K1 Hand menu: tutorials/k1-hand-menu.md
+      - K2 Voice commands: tutorials/k2-voice-commands.md
+      - K3 Content on a wall: tutorials/k3-content-on-a-wall.md
+      - K4 Simulated hands and replay: tutorials/k4-simulated-hands-and-replay.md
+      - K5 Constrained grab: tutorials/k5-constrained-grab.md
+      - G1 Button row (Godot): tutorials/g1-button-row.md
+      - G2 Simulated hands and replay (Godot): tutorials/g2-simulated-hands-and-replay.md
+      - G3 Hand menu (Godot): tutorials/g3-hand-menu.md
+  - Godot plugin: godot.md
+  - Conformance:
+      - Fixtures: conformance.md
+      - Specification: spec/README.md
+      - Hand recording format: spec/recording.md
+      - Thresholds: spec/thresholds.md
+  - Contributing:
+      - Contributing: contributing.md
+      - Releasing: releasing.md

@@ -1,0 +1,31 @@
+/* Copyright 2026 DataMesh */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* UX building blocks gallery: a responsive grid of looping clips with captions. */
+.xr-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+.md-typeset .xr-block {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+.md-typeset .xr-block video {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+.md-typeset .xr-block figcaption {
+  max-width: none;
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.8rem;
+  text-align: left;
+  font-style: normal;
+}

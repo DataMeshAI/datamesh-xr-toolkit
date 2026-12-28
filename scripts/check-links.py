@@ -4,7 +4,8 @@
 
 """Checks that the links in the repository's Markdown files resolve.
 
-Checked: relative links and their #anchors, and links to this repository on GitHub
+Checked: relative links and their #anchors, the src, poster and href paths of inline HTML (the docs site's video
+gallery), and links to this repository on GitHub
 (https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/...), which are mapped to the local file. Those absolute
 links are used by files that are read outside the repository (the skill, the starter template). Other external URLs
 are not fetched. Anchors follow GitHub's heading slugs.
@@ -125,6 +126,8 @@ def main():
             text = f.read()
         for number, line in lines_outside_code(text):
             targets = INLINE_LINK.findall(line)
+            for tag in re.findall(r"<(?:video|source|img|a|audio)\b[^>]*>", line, re.I):
+                targets += re.findall(r"\s(?:src|poster|href)=\"([^\"]+)\"", tag, re.I)
             m = REF_DEF.match(line)
             if m:
                 targets.append(m.group(1))

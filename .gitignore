@@ -12,3 +12,7 @@ captures/
 *.p12
 *.gpg
 secring.*
+# The documentation site, built by mkdocs (mkdocs.yml), and a local virtualenv for it.
+site/
+.venv/
+__pycache__/

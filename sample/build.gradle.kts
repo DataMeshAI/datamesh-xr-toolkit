@@ -31,6 +31,11 @@ android {
             // Gallery screenshots (Robolectric, native graphics) are written to build/screenshots, or to -Pscreenshots=<dir>.
             test.systemProperty("screenshots.dir", project.findProperty("screenshots")?.toString()
                 ?: layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            // BlockFramesTest records the docs' building-block previews only when given -Pblocks=<dir>
+            // (scripts/record-blocks.sh); otherwise it is skipped.
+            project.findProperty("blocks")?.let { test.systemProperty("blocks.dir", it.toString()) }
+            // Recording reruns whenever asked, even with unchanged inputs.
+            if (project.hasProperty("blocks")) test.outputs.upToDateWhen { false }
         }
     }
 }

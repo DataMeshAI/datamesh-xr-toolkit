@@ -28,3 +28,44 @@ from central.sonatype.com for the verified `com.datamesh` namespace), and `SIGNI
 6. Open `https://jitpack.io/#DataMeshAI/datamesh-xr-toolkit/0.1.0` to trigger the build and check the log. JitPack
    runs `./gradlew publishToMavenLocal` with JDK 17 (see `jitpack.yml`) and serves each module as
    `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:0.1.0`.
+
+## Documentation site
+
+The site at <https://datameshai.github.io/datamesh-xr-toolkit/> is built from `docs/` with MkDocs Material
+(`mkdocs.yml`, versions pinned in `requirements-docs.txt`). The `Docs` workflow builds it with `--strict` on every pull
+request and deploys it to GitHub Pages on every push to `main`; nothing needs to be done at release time. To preview:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-docs.txt
+.venv/bin/mkdocs serve        # or: .venv/bin/mkdocs build --strict
+```
+
+Pages are written to be read on GitHub as well: links that leave `docs/` are turned into links to the site's own pages
+or to the files on GitHub by `scripts/mkdocs_hooks.py`, which also adds the conformance fixtures' README and
+CONTRIBUTING.md as pages. `scripts/check-links.py` checks the same links in the source files.
+
+## Building-block previews
+
+The [UX building blocks](gallery.md) clips (`docs/assets/blocks/<clip>.mp4`, `.webm`, `.poster.webp`) and the
+animated WebP previews in README.md (`docs/images/blocks/<clip>.webp`) are committed assets; CI does not build them.
+**Regenerate them when a component's look changes**, and commit the results:
+
+```bash
+FFMPEG=/path/to/ffmpeg GODOT=/path/to/Godot_mono scripts/record-blocks.sh   # GODOT is optional
+```
+
+- The Kotlin clips come from `sample/src/test/.../BlockFramesTest.kt`: Robolectric plays each demo (or a small
+  scripted scene) on the main looper's virtual clock and writes PNG frames at 15 fps. No device or emulator is needed,
+  and the frames are the same on every run. The test is skipped unless `-Pblocks=<dir>` is given, so the normal unit
+  tests do not record anything.
+- The Godot clips come from the demo's self-playing script on its 16 ms virtual clock (`godot/tests/Screenshots.cs
+  --frames=<dir>`). Godot renders them, so this part needs a display and the .NET SDK the project targets; without
+  `GODOT` it is skipped and the committed Godot clips stay as they are.
+- The `CLIPS` table in the script sets each clip's crop, its poster frame and whether it also gets a README preview.
+  `SKIP_RECORD=1` re-encodes the frames already recorded (to try another crop); `ONLY="hand-menu far-pinch"` limits it
+  to some clips.
+- ffmpeg needs libx264, libvpx-vp9 and libwebp. Keep the README previews at 1.5 MB or less each and the site's clips
+  small (about 640 px wide, a few seconds); the script prints the totals.
+
+To add a clip: add a test to `BlockFramesTest` (a demo with a time window, or a scene), a row to `CLIPS`, and a card
+to `docs/gallery.md`.

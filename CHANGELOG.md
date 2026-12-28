@@ -6,6 +6,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- A documentation site, <https://datameshai.github.io/datamesh-xr-toolkit/> (MkDocs Material from `docs/`, deployed
+  to GitHub Pages by the `Docs` workflow), with a UX building-blocks gallery: every component as a short looping clip
+  recorded from the sample on simulated hands, and Godot clips. README.md shows six of them as animated previews;
+  `scripts/record-blocks.sh` regenerates them (see docs/releasing.md).
+
 ### Changed
 
 - README states 0.6 and the Godot plugin 0.3 in its status line and Godot section; a new CI check,
