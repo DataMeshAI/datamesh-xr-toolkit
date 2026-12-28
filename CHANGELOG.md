@@ -12,7 +12,7 @@ Before 1.0, minor versions may contain breaking API changes.
   default) lets the stick's centre trail a hand that moves past full deflection, so moving back eases the stick at once
   instead of after the overshoot is undone. `PinchDragStick.center` says where to draw it.
 - Docs: [Android XR gotchas](docs/android-xr-gotchas.md), what to watch for on real hardware (panel corner rounding,
-  Full Space render scale, per-frame resizes, field of view, input and tooling).
+  Full Space render scale, per-frame resizes, field of view, input, additive glows in Godot and tooling).
 
 ## [0.6.1] - 2026-12-28
 

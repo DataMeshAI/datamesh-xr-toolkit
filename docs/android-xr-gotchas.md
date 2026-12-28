@@ -1,8 +1,9 @@
 # Android XR gotchas
 
 Things that cost us time on real Android XR hardware (an XREAL Aura and the Android XR emulator) and that will catch
-anyone building spatial panels with Jetpack XR. Each item says what happens, how to recognise it and what the sample
-app does about it. Versions: SceneCore 1.0.1, Compose for XR 1.0.0-rc02, ARCore for Jetpack XR 1.0.0.
+anyone building spatial panels with Jetpack XR. One section is for apps made with Godot. Each item says what happens,
+how to recognise it and what the sample app does about it. Versions: SceneCore 1.0.1, Compose for XR 1.0.0-rc02, ARCore
+for Jetpack XR 1.0.0.
 
 ## Panels
 
@@ -81,6 +82,36 @@ Android XR uses "palm towards you, then pinch" to open the system launcher. A pa
 
 The glasses report themselves as a game controller (the name contains "XREAL"). Don't count connected gamepads to
 decide whether the user has a controller; filter the headset out (`XrDevice.IsHeadsetGamepad` in the Godot plugin).
+
+## Rendering in Godot
+
+### Additive glows turn into black squares over passthrough
+
+**What happens.** With a transparent background, the system shows the room wherever your frame's alpha is low. A
+`blend_add` shader (or a material with `blend_mode = Add`) adds its light to the colour, but it also adds its `ALPHA` to
+the frame's alpha, and `ALPHA` is 1 when a shader does not set it. A glow, flare or particle on a quad then makes the
+whole quad opaque: its dark corners hide the room, so the glow sits in a black square. In front of opaque content the
+same shader looks right, which is why this is easy to miss on a desktop.
+
+**How to recognise it.** Dark rectangles around lights that face the user, only where the room is behind them. To test
+for it without a headset, render with `transparent_bg = true` on the viewport, once with the glow and once without, and
+compare the alpha of the two images: a glow must not raise it anywhere.
+
+**Fix.** Use premultiplied blending with an alpha of zero, which adds light and leaves the frame's alpha alone:
+
+```glsl
+shader_type spatial;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled;
+
+void fragment() {
+	float glow = pow(max(1.0 - length(UV - 0.5) * 2.0, 0.0), 2.0);
+	ALBEDO = vec3(0.4, 0.8, 1.0) * glow;
+	ALPHA = 0.0;
+}
+```
+
+Checked with Godot 4.8 and the Mobile renderer. On displays that add light to the room (an additive blend mode) black is
+transparent anyway, so the square does not show there.
 
 ## Tooling
 
