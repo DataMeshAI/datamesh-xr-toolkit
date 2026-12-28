@@ -82,6 +82,28 @@ internal object SidePanels {
         pose(main, side, widthM, heightM, aboveBelowTopM + aboveM + StackGapM)
 
     /**
+     * A panel made for arm's reach ([widthM] x [heightM], seen from [distanceM]) beside [main] as the eye at [eye] sees
+     * it: laid out in the slot at its size scaled to the slot's distance, then pulled along the line of sight to
+     * [distanceM] and turned to face the eye. It covers the slot's place in view, so it stays clear of the main panel,
+     * and can be poked or grabbed directly. Null when [eye] is not in front of the main panel (0.3 m to 4 m out along
+     * its face), as with an emulator's head: then use [pose].
+     */
+    fun near(main: MainPanel, eye: Vec3?, side: Side, widthM: Float, heightM: Float, distanceM: Float, belowTopM: Float = 0f): Pose3? {
+        if (eye == null || upright(main.pose).inverseTransformPoint(eye).z !in 0.3f..4f) return null
+        // The slot's distance depends on its size; a few steps settle it. 15 % extra covers the panel facing the eye
+        // where the slot is turned.
+        var k = eye.distanceTo(main.pose.position) / distanceM * 1.15f
+        var slot = pose(main, side, widthM * k, heightM * k, belowTopM)
+        repeat(3) {
+            k = eye.distanceTo(slot.position) / distanceM * 1.15f
+            slot = pose(main, side, widthM * k, heightM * k, belowTopM)
+        }
+        val ray = (slot.position - eye).normalized()
+        val flat = Vec3(ray.x, 0f, ray.z).normalized().let { if (it == Vec3.ZERO) Vec3.FORWARD else it }
+        return Pose3(eye + ray * distanceM, Quat.lookRotation(flat))
+    }
+
+    /**
      * Where [point] (ActivitySpace) falls on the plane of [main], as seen from [eye]: the main panel's local x and y in
      * metres, or null when the point is not between the eye and the panel's plane or beyond it.
      */

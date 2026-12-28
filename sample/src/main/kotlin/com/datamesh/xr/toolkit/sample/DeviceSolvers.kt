@@ -127,7 +127,12 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
             // The label waits while the gaze is on the main panel, so it never lands in front of what is being read.
             val gaze = Ray3.of(head.position, head.forward)
             if (!holding && !device.rayOnSystemPanel(gaze, emptyList())) label = magnet.update(gaze, f.timeMs)
-            val at = label ?: return@collect
+            val at = label ?: run {
+                // No label yet: the gaze has stayed on the main panel since the page opened.
+                lines = listOf(res.getString(R.string.solvers_device_waiting), res.getString(R.string.ro_planes, device.planes.name.lowercase()),
+                    res.getString(R.string.solvers_device_dwell, dwellResult.progress * 100f, selected ?: res.getString(R.string.ro_none)))
+                return@collect
+            }
             scale = size.update(head.position, at.position, f.timeMs)
             val s = indicator.update(head, at.position)
             arrow = s

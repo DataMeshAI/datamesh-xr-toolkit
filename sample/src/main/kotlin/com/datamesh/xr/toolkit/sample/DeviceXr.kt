@@ -213,6 +213,18 @@ internal class DeviceXr(val activity: ComponentActivity) {
         }
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not read", it) }.getOrNull()
 
+    /**
+     * Makes the main panel at least [MainPanelWidthM] x [MainPanelHeightM] (as SceneCore reports it, before the system's
+     * Full Space scale). An XREAL Aura opens it at 0.53 m x 0.33 m, drawn about 0.95 m wide at 1.75 m (some 31
+     * degrees); this makes it about 1.5 m wide there (some 46 degrees, inside the glasses' view). SceneCore keeps the
+     * pixel density, so the window grows in dp, and [xrContentScale] spends the room on larger text and targets. A
+     * panel that is already larger (the emulator's 1.28 m) is left alone.
+     */
+    private fun sizeMainPanel(s: Session) = runCatching {
+        val e = s.scene.mainPanelEntity
+        if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
+
     /** Whether the ray from a hand (or the gaze) meets the main panel or [others]: a pinch there belongs to the system's input. */
     fun rayOnSystemPanel(ray: Ray3, others: List<FarTarget>): Boolean {
         val main = mainPanel()?.let { m ->
@@ -221,15 +233,6 @@ internal class DeviceXr(val activity: ComponentActivity) {
         return FarPointer.hitTest(ray, listOfNotNull(main) + others) != null
     }
 
-    /**
-     * Gives the main panel its headset size, [MainPanelWidthM] x [MainPanelHeightM], once Full Space is on. SceneCore
-     * keeps the panel's pixel density, so the window grows in dp; the sample's content scale ([XrContentScale]) then
-     * spends that room on larger text and targets.
-     */
-    private fun sizeMainPanel(s: Session) = runCatching {
-        val e = s.scene.mainPanelEntity
-        if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
-    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
 
     /** Device tracking on (other settings kept). `Config.copy` is restricted API in xr-runtime 1.0.0, as in the library. */
     @SuppressLint("RestrictedApi")
@@ -240,9 +243,9 @@ internal class DeviceXr(val activity: ComponentActivity) {
     }.onFailure { Log.w(ArCoreHandSource.TAG, "device tracking configure failed", it) }.getOrDefault(false)
 
     companion object {
-        /** The main panel's size in Device mode, metres: landscape, 1.6 m by 1.0 m. */
-        const val MainPanelWidthM = 1.6f
-        const val MainPanelHeightM = 1.0f
+        /** The least main panel size in Device mode, metres as SceneCore reports it: landscape, 16:10. */
+        const val MainPanelWidthM = 0.85f
+        const val MainPanelHeightM = 0.53f
 
         /** The Android XR spatial API (`PackageManager.FEATURE_XR_API_SPATIAL`). */
         const val FEATURE_XR_SPATIAL = "android.software.xr.api.spatial"

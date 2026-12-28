@@ -17,8 +17,8 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - README states 0.6 and the Godot plugin 0.3 in its status line and Godot section; a new CI check,
   `scripts/check-readme.py`, fails when README.md falls behind `VERSION_NAME` or the plugin version.
-- **Sample** on a headset: the main panel is landscape (1.6 m by 1.0 m in Device mode) and draws its content 1.2 times
-  larger; the tabs are a scrolling rail on wide windows (the tab row stays on a phone held upright) and every tab
+- **Sample** on a headset: Device mode makes the main panel larger (at least 0.85 m by 0.53 m) and lays it out about
+  1100 dp wide, with text and targets drawn larger to fill it (1.3 times on an XREAL Aura); the tabs are a scrolling rail on wide windows (the tab row stays on a phone held upright) and every tab
   scrolls instead of being clipped. Device mode's secondary panels (far target, near menu, grab card, dwell buttons,
   surface panel, readout) start beside the main panel instead of ahead of the head, follow it when the system moves
   or resizes it, and are removed when their tab is left. The main panel's pose and size are read through a child

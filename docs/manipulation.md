@@ -143,5 +143,5 @@ and supplies every label and icon. Touch and the system pointer press the button
 The sample's Manipulation tab plays a loop with simulated hands: one hand grabs the cube, moves and turns it; Adjust
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
 pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
-for the same script. In Device mode the same manipulator holds a card beside the main panel on the device's
+for the same script. In Device mode the same manipulator holds a card at arm's reach beside the main panel on the device's
 hands, kept upright, with an app bar panel under it.

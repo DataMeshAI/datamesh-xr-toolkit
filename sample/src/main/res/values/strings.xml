@@ -249,9 +249,10 @@
     <string name="manip_c_upright">Turn upright</string>
     <string name="manip_c_distance">Keep distance</string>
     <string name="manip_c_face">Face me</string>
-    <string name="device_manip_intro">Real hands. Point at the card right of this panel and pinch (or walk up and pinch it) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
+    <string name="device_manip_intro">Real hands. Pinch the card at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
     <string name="device_manip_card">Grab me</string>
     <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>
+    <string name="ro_manip_aim">Card %1$s from the eye · near: %2$s · ray on it: %3$s</string>
     <!-- Replay demo -->
     <string name="replay_intro">A recorded hand drives the hand-menu engine: the bundled text recording (a palm up, then a poke on the second button) plays on loop. While this tab is shown it also takes adb commands: hand commands, and record_start / record_stop / replay to record your own takes into the sample\'s files. See docs/recording.md.</string>
     <string name="replay_play">Replay bundled</string>

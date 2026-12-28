@@ -26,6 +26,7 @@
     <string name="solvers_device_snapping">Snaps where you look</string>
     <string name="solvers_device_label">Label: %1$.2f m from the eye · scale %2$.2f</string>
     <string name="solvers_device_surface">%1$s at %2$.2f m</string>
+    <string name="solvers_device_waiting">Label: waiting until you look away from this panel</string>
     <string name="solvers_device_no_surface">no plane hit, floating 1.5 m ahead</string>
     <string name="solvers_device_arrow">Label %1$.0f° left, %2$.0f° up of the gaze · %3$s</string>
     <string name="solvers_dwell_title">Head-gaze dwell</string>

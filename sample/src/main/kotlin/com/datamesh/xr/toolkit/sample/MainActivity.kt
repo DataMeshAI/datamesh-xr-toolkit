@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
@@ -120,9 +121,9 @@ class MainActivity : ComponentActivity() {
         val asked = intent.getStringExtra("mode")
         device.create { session -> if (session != null && asked != "simulated") enterDevice() }
         setContent {
-            // On a headset everything on the main panel is drawn larger (text and targets alike): see XrContentScale.
+            // On a headset everything on the main panel is drawn larger (text and targets alike): see xrContentScale.
             val base = LocalDensity.current
-            val scale = if (device.xrCapable) XrContentScale else 1f
+            val scale = if (device.xrCapable) xrContentScale(LocalConfiguration.current.screenWidthDp) else 1f
             CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
                 MaterialTheme(colorScheme = AdditiveColors.scheme) {
                     Surface(Modifier.fillMaxSize(), color = Color.Black) {
@@ -202,12 +203,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** How wide, in dp, the sample lays out its main panel on a headset: about a small landscape tablet's width. */
+internal const val XrLayoutWidthDp = 1100f
+
 /**
- * How much larger the main panel draws everything on a headset than on a phone: text, icons and targets alike (the
- * 17 sp body text reads at about 20 sp, a 48 dp target is about 58 dp). The main panel is made larger to match in
- * Device mode ([DeviceXr.MainPanelWidthM]), so the layout keeps about 1330 x 830 dp.
+ * How much larger the main panel draws everything on a headset than on a phone: text, icons and targets alike, so that
+ * a main panel [widthDp] wide is laid out [XrLayoutWidthDp] wide (between 1 and 2 times). In Device mode the main panel
+ * is about 1445 dp wide on an XREAL Aura ([DeviceXr.MainPanelWidthM]), so 1.3 times: 17 sp body text reads at about
+ * 22 sp and a 48 dp target is about 63 dp, about 0.8 and 2.2 degrees at the panel's distance.
  */
-internal const val XrContentScale = 1.2f
+internal fun xrContentScale(widthDp: Int): Float = (widthDp / XrLayoutWidthDp).coerceIn(1f, 2f)
 
 /** From this width (and wider than tall) the tabs move from a row on top to a rail on the left. */
 internal val RailMinWidth = 600.dp

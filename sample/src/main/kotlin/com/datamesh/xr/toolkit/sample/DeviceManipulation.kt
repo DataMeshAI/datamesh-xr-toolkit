@@ -53,13 +53,16 @@ import com.datamesh.xr.toolkit.ui.xrGlass
 import java.util.Locale
 
 /**
- * The manipulated card: its face in dp, inside a margin that holds the handles. It starts beside the main panel, about
- * 30 cm wide: some 11 degrees at the main panel's distance, a small object rather than a second panel.
+ * The manipulated card: its face in dp, inside a margin that holds the handles. It starts at arm's reach beside the
+ * main panel, about 19 cm wide (some 18 degrees), big enough to pinch directly or to hit with the hand ray.
  */
 private const val ObjWidthDp = 320f
 private const val ObjHeightDp = 200f
 private const val ObjMarginDp = 16f
-private val ObjMetresPerDp = ArPlacement.mmPerDp(1f) / 1000f
+private val ObjMetresPerDp = ArPlacement.mmPerDp(0.6f) / 1000f
+
+/** How far from the eye the card starts: arm's reach, for a direct pinch. */
+private const val ObjDistanceM = 0.6f
 private val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
 
 /**
@@ -82,6 +85,7 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
     var state by remember { mutableStateOf<ManipulationState?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
+    val log = remember { ReadoutLog("manipulation") }
     // TalkBack: grab and release are announced; the card entity has a description (docs/accessibility.md).
     val announcer = rememberXrAnnouncer()
 
@@ -91,9 +95,14 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             val main = device.mainPanel()
             if (head != null && (!placed || (!grabbed && main != null && main.movedFrom(placedBeside)))) {
                 placedBeside = main
-                // Beside the main panel (the app bar goes under it); ahead of the eye only without a main panel.
+                // At arm's reach beside the main panel as the wearer sees it (with room under it for the app bar); in the
+                // slot when the head pose is not in front of the main panel; ahead of the eye only without a main panel.
                 val w = (ObjWidthDp + 2 * ObjMarginDp) * ObjMetresPerDp; val h = (ObjHeightDp + 2 * ObjMarginDp) * ObjMetresPerDp
-                manipulator.transform = ManipulationTransform(main?.let { SidePanels.pose(it, Side.RIGHT, w, h) } ?: ahead(head, 1f, upM = -0.25f))
+                val at = main?.let { m ->
+                    SidePanels.near(m, head.position, Side.RIGHT, w, h * 1.5f, ObjDistanceM)?.let { p -> Pose3(p.position + Vec3(0f, h * 0.25f, 0f), p.rotation) }
+                        ?: SidePanels.pose(m, Side.RIGHT, w, h)
+                } ?: ahead(head, ObjDistanceM, upM = -0.25f)
+                manipulator.transform = ManipulationTransform(at)
                 placed = true
             }
             manipulator.bounds?.visible = adjusting
@@ -104,8 +113,13 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
             if (s.ended) announcer.announce(res.getString(R.string.a11y_manip_released))
             hudPose = hudPose(main, Side.LEFT)
             val p = s.transform.pose.position
+            val eye = head?.position
             lines = handLines(res, f) + res.getString(R.string.ro_manip, s.phase.name.lowercase(Locale.ROOT), s.transform.scale,
-                String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", p.x, p.y, p.z))
+                String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", p.x, p.y, p.z)) +
+                res.getString(R.string.ro_manip_aim, eye?.let { String.format(Locale.ROOT, "%.2f m", it.distanceTo(p)) } ?: "–",
+                    s.hovered.joinToString { sideName(res, it) }.ifEmpty { res.getString(R.string.ro_none) },
+                    s.rayHits.keys.joinToString { sideName(res, it) }.ifEmpty { res.getString(R.string.ro_none) })
+            log.maybeLog(f.timeMs, lines)
         }
     }
 
@@ -126,6 +140,13 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
                     .then(if (held || s.hovered.isNotEmpty()) Modifier.border(3.dp, if (held) Color(0xFFFFC857) else theme.colors.nearGlow, theme.shapes.panel) else Modifier),
                     contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.device_manip_card), style = XrType.Body, color = theme.colors.textHi)
+                }
+                // The system draws no ray for toolkit targets, so a dot marks where each hand's ray meets the card.
+                s.rayHits.values.forEach { hit ->
+                    val local = s.transform.pose.inverseTransformPoint(hit)
+                    val x = wDp / 2 + local.x / (ObjMetresPerDp * scale); val y = hDp / 2 - local.y / (ObjMetresPerDp * scale)
+                    val r = if (held) 6f else 9f
+                    Box(Modifier.offset((x - r).dp, (y - r).dp).size((2 * r).dp).background(Color.White.copy(alpha = if (held) 1f else 0.7f), CircleShape))
                 }
                 if (adjusting) {
                     // The flat box's corner handles meet at the card's corners and its vertical-edge handles at its sides.

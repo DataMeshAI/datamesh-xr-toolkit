@@ -49,6 +49,8 @@ class SidePanelsTest {
             // The far-pinch target, the near menu in its slot, the grab card.
             assertBeside(m, eye, SidePanels.pose(m, side, 0.42f, 0.14f), 0.42f, 0.14f, "far target $side")
             assertBeside(m, eye, SidePanels.pose(m, side, 0.33f, 0.4f), 0.33f, 0.4f, "near menu $side")
+            // The grab card at arm's reach, seen from this eye.
+            assertBeside(m, eye, SidePanels.near(m, eye, side, 0.19f, 0.13f, 0.6f)!!, 0.19f, 0.13f, "card $side")
         }
     }
 
@@ -61,5 +63,17 @@ class SidePanelsTest {
         assertTrue(right.rotation.rotate(Vec3(0f, 0f, 1f)).x < 0f)
         assertTrue(left.rotation.rotate(Vec3(0f, 0f, 1f)).x > 0f)
         assertEquals(1.4f + 0.5f - 0.15f, right.position.y, 1e-4f)
+    }
+
+    @Test fun nearPanelsAreAtArmsReachFacingTheEyeOrNullForAnImplausibleHead() {
+        val m = mains[0]
+        val eye = Vec3(0f, 1.5f, 0f)
+        val p = SidePanels.near(m, eye, Side.RIGHT, 0.2f, 0.1f, 0.6f)!!
+        assertEquals(0.6f, p.position.distanceTo(eye), 1e-4f)
+        val face = p.rotation.rotate(Vec3(0f, 0f, 1f))
+        val toEye = (eye - p.position).let { Vec3(it.x, 0f, it.z).normalized() }
+        assertEquals(1f, face.x * toEye.x + face.z * toEye.z, 1e-3f)
+        // An emulator-style head beside the panel's plane, not in front of it.
+        assertEquals(null, SidePanels.near(m, Vec3(0f, 3f, -1.5f), Side.RIGHT, 0.2f, 0.1f, 0.6f))
     }
 }

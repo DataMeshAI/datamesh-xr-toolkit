@@ -323,7 +323,7 @@ What each screen shows in Device mode:
 | Far pinch | Point at the three-button panel right of the main panel (**Recentre** puts it back there), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
 | Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
 | Placement | The near menu starts pinned right of the main panel: unpin it, pin it and walk away from it (**Recentre** puts it back); **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card (it is a child of the anchor's Jetpack `AnchorSpace`); **Surface panel** shows a panel to drag onto a wall or table with the system's move gesture | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors.anchorSpace`, SceneCore anchorable `MovableComponent` |
-| Manipulation | Point at the card right of the main panel and pinch (or walk up and pinch it), then move your hand; pinch with both hands to scale; **Adjust** shows the bounds handles | `ObjectManipulator`, `BoundsControl`, `XrAppBar`, `AppBarPlacement` |
+| Manipulation | Pinch the card at arm's reach right of the main panel (or point at it, a dot shows where your ray meets it, and pinch), then move your hand; pinch with both hands to scale; **Adjust** shows the bounds handles | `ObjectManipulator`, `BoundsControl`, `XrAppBar`, `AppBarPlacement` |
 | Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back; look at one of the three buttons left of the main panel for a second to select it (the label waits while you look at the main panel) | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `HeadGazeDwell`, `XrDwellRing`, `ArCoreWorldAnchors` |
 
 Every Device screen lists its live values on the main panel and on a readout panel beside it: which hands
@@ -342,8 +342,8 @@ The far panel and the hand menu are toolkit targets: the sample ignores the syst
 fires once, from the toolkit (see [far interaction](docs/far-interaction.md#one-activation-per-button)). The near menu
 uses the system's pointer as usual.
 
-On a headset the sample's main panel is landscape, 1.6 m by 1.0 m, and draws its content 1.2 times larger than on a
-phone; the tabs are a rail on the left and each tab scrolls. Every secondary panel (the far panel, the near menu, the
+On a headset Device mode makes the main panel at least 0.85 m by 0.53 m (about 1.5 m wide as drawn on an XREAL Aura,
+inside its view) and lays it out about 1100 dp wide, drawing text and targets larger to fill it (1.3 times there); the tabs are a rail on the left and each tab scrolls. Every secondary panel (the far panel, the near menu, the
 card, the dwell buttons, the readout) starts beside the main panel, never in front of it, and goes away when you leave
 its tab. To switch tabs from a computer while the sample runs, send the same `am start` without `-S`.
 

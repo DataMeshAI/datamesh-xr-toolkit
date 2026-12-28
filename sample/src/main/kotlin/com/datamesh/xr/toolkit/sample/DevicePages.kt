@@ -140,7 +140,7 @@ internal fun ahead(head: Pose3, distanceM: Float, rightM: Float = 0f, upM: Float
 private fun v3(v: Vec3) = String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", v.x, v.y, v.z)
 
 /** Logs a page's readout under XrToolkitHands at most once a second. */
-private class ReadoutLog(private val page: String) {
+internal class ReadoutLog(private val page: String) {
     private var lastMs = 0L
     fun maybeLog(nowMs: Long, lines: List<String>) {
         if (nowMs - lastMs < 1_000) return
@@ -162,7 +162,7 @@ private fun pinchLine(res: Resources, side: HandSide, hand: HandFrame?, pinching
         if (pinching) res.getString(R.string.ro_pinching) else "")
 }
 
-private fun sideName(res: Resources, side: HandSide) = res.getString(if (side == HandSide.LEFT) R.string.ro_left else R.string.ro_right)
+internal fun sideName(res: Resources, side: HandSide) = res.getString(if (side == HandSide.LEFT) R.string.ro_left else R.string.ro_right)
 
 /**
  * A page's frame: [intro], the [buttons], the readout [lines] on the main panel (side by side on a wide panel), and the

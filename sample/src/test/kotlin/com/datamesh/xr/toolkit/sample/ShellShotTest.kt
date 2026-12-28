@@ -28,13 +28,13 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
 
 /**
- * The sample's frame ([SampleShell]) with every tab, as a headset's main panel lays it out: landscape, about 1330 x 830 dp
- * (the Device-mode panel at the headset content scale). `shell-<n>.png` in the `screenshots.dir` directory; open them
+ * The sample's frame ([SampleShell]) with every tab, as a headset's main panel lays it out: landscape, about 1100 x 690 dp
+ * (a headset panel at its content scale, [xrContentScale]). `shell-<n>.png` in the `screenshots.dir` directory; open them
  * to check that the tab rail shows every tab and no content is cut off. Checks that something rendered.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w1333dp-h833dp-mdpi")
+@Config(sdk = [35], qualifiers = "w1100dp-h690dp-mdpi")
 class ShellShotTest {
     @get:Rule val activities = ShotActivities()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
