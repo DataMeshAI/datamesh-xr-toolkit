@@ -188,6 +188,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
 
     /** An empty entity at the main panel's centre, a child of it: it reads where the main panel really is ([mainPanel]). */
     private var probe: Entity? = null
+    private var loggedMain: MainPanel? = null
 
     /**
      * The main panel's pose (ActivitySpace) and size as drawn, or null without a session. Secondary panels go beside it
@@ -206,7 +207,10 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val k = at.getScale(Space.ACTIVITY)
         val size = e.size
         MainPanel(Pose3(Vec3(p.translation.x, p.translation.y, p.translation.z), Quat(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w)),
-            size.width * k, size.height * k)
+            size.width * k, size.height * k).also { m ->
+            // Logged when it changes, to check the side slots against the main panel on a new device.
+            if (m.movedFrom(loggedMain)) { loggedMain = m; Log.i(ArCoreHandSource.TAG, "main panel as drawn: $m (scale $k), head ${frame.head?.position}") }
+        }
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not read", it) }.getOrNull()
 
     /** Whether the ray from a hand (or the gaze) meets the main panel or [others]: a pinch there belongs to the system's input. */
