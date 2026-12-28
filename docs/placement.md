@@ -143,8 +143,29 @@ if (tap.confirm(nowMs)) {
   yourself.
 - While placing, keep the preview a child of ActivitySpace and set its pose from `tap.aim(ray)` as before.
 
-The sample's Device mode does exactly this on its Placement screen: once placed, the card is a child of the anchor's
-`AnchorSpace`, and the readout shows the space's state and position.
+The sample's Device mode does exactly this on its Placement screen: once placed, the 3D model (or the card) is a
+child of the anchor's `AnchorSpace`, and the readout shows the space's state and position.
+
+### 3D models
+
+A glTF model places the same way: while placing, a `GltfModelEntity` (a child of ActivitySpace) at the preview pose;
+on confirm, a child of the `AnchorSpace` at `Pose.Identity`. Give the model its origin at the middle of its base (as
+most glTF models of objects have it) and it stands on the floor or the table top where the ray met it, upright and
+facing the wearer, with no offset. On a wall the preview pose's +Z is the wall's normal and the base is at the hit
+point, so push the model out by half its depth (its `ModelBounds.halfExtents.z`) or it sinks into the wall:
+
+```kotlin
+val onWall = tap.surface?.let { (it.normal dot Vec3.UP) < cos(CardPlacement.rad(TapToPlaceConfig().floorMaxTiltDeg)) } == true
+val local = if (onWall) Pose3(Vec3(0f, 0f, bounds.halfExtents.z)) else Pose3()
+// Placing: the model's ActivitySpace pose is tap.pose!!.compose(local) (as a Jetpack Pose for setPose);
+// placed: local, relative to the AnchorSpace.
+```
+
+Snapping to the plane is `TapToPlace` itself: the preview moves from surface to surface as the ray sweeps over them
+(surface magnetism while placing), and the anchor keeps it there once confirmed (world lock). For content that keeps
+following a gaze or a ray over surfaces without being anchored, use [`SurfaceMagnetism`](solvers.md#surface-magnetism).
+
+![The 3D model placed on the Android XR emulator's floor](assets/blocks/placement-3d.poster.webp)
 
 ### Pinch to place
 
@@ -173,13 +194,15 @@ hands-free recording, and any button takes over. `PlacementShotTest` renders it 
 ## On a device
 
 Checked on the Android XR emulator: tap to place on its simulated room's wall, the card on the Jetpack `AnchorSpace`
-(anchored, its pose unchanged while the head stood still), placing again and clearing. Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
+(anchored, its pose unchanged while the head stood still), placing again and clearing; and the 3D model previewed on
+the emulator's floor plane and anchored there with a pinch. Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
 pose's normal axis on planes, and how often anchors re-pose while the wearer walks.
 
 The sample's **Device** mode is made for this (see "Testing on a device" in the README). Its Placement screen runs
 `NearMenuPlacement` on the real head pose and `TapToPlace` on `ArCoreWorldAnchors`. It shows the near menu's state and
 distance, the aim (right-hand ray, or gaze when no hand is seen), the plane hit with its normal and whether it counts as
-a floor or a wall, and the anchor's tracking, including how long it has been lost. Without planes the preview floats
+a floor or a wall, and the anchor's tracking, including how long it has been lost. It places the sample's 3D model by
+default (see [3D models](#3d-models)); the "Placing:" button switches to a flat card. Without planes the preview floats
 `TapToPlaceConfig.defaultDistanceM` along the ray. If the runtime cannot make an anchor, the screen says so.
 
 The same screen's **Surface panel** button shows a panel with SceneCore's anchorable `MovableComponent`, limited to

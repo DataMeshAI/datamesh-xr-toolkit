@@ -161,6 +161,7 @@
     <string name="device_status_unsupported">Hand tracking is not available on this device.</string>
     <string name="device_status_starting">Starting hand tracking…</string>
     <string name="device_status_ok">Hand tracking OK.</string>
+    <string name="device_status_home_space">In Home Space: 3D content and the panels beside this one need Full Space. Asking for it…</string>
     <string name="device_status_no_hands">Hand tracking on, no hands seen.</string>
     <string name="device_head_missing">No head pose (head tracking: %1$s).</string>
     <string name="device_readout">Live values (also in logcat, tag XrToolkitHands)</string>
@@ -169,8 +170,10 @@
     <!-- Device-mode pages -->
     <string name="device_far_intro">Real hands. Point at the button panel right of this one (about 1.5 m away) with either hand: the ray starts at the index knuckle. Hover glows, a pinch presses, the release selects; dragging off cancels. The panel is a toolkit target: the system\'s own pinch is ignored on it, so a button fires once.</string>
     <string name="device_hand_intro">Real hands. Turn one open palm toward your eyes: the hand menu appears beside it after about 0.3 s. Poke a button with the other hand\'s index finger. The menu is poked only (the system\'s pinch is ignored on it), so a button fires once.</string>
-    <string name="device_placement_intro">Real head pose and ARCore. The near menu starts pinned right of this panel; unpin it and it follows lazily at arm\'s reach, pin it again, walk away, and it stays. Recentre puts it back. Tap to place: press Place, aim with the right hand\'s ray (or your gaze when no hand is seen) at the floor, a table or a wall, then pinch or press Confirm. The card is anchored: walk around and it should stay put.</string>
+    <string name="device_placement_intro">Real head pose and ARCore. The near menu starts pinned right of this panel; unpin it and it follows lazily at arm\'s reach, pin it again, walk away, and it stays. Recentre puts it back. Tap to place: press Place, aim with the right hand\'s ray (or your gaze when no hand is seen) at the floor, a table or a wall, then pinch or press Confirm. The 3D model stands on a floor or a table (or hangs on a wall) and is anchored there: walk around it and it should stay put. Placing: switches to a flat card.</string>
     <string name="device_place">Place</string>
+    <string name="device_place_model">Placing: 3D model</string>
+    <string name="device_place_card">Placing: card</string>
     <string name="device_confirm">Confirm</string>
     <string name="device_cancel">Cancel</string>
     <string name="device_clear">Clear</string>
@@ -219,7 +222,7 @@
     <string name="ro_floor">floor or table</string>
     <string name="ro_wall">wall</string>
     <string name="ro_anchor">Anchor: %1$s</string>
-    <string name="ro_anchor_space">Jetpack AnchorSpace: %1$s at %2$s (the card is its child)</string>
+    <string name="ro_anchor_space">Jetpack AnchorSpace: %1$s at %2$s (the placed content is its child)</string>
     <string name="ro_anchor_tracking">%1$s, at %2$s</string>
     <string name="ro_anchor_lost">%1$s for %2$.1f s, holding the last pose</string>
 
@@ -252,6 +255,19 @@
     <string name="device_manip_intro">Real hands. Pinch the card at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
     <string name="device_manip_card">Grab me</string>
     <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>
+    <string name="device_manip_model_intro">Real hands, a 3D model. Pinch the vice at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles round its bounds: drag a corner to scale, an edge to turn. Reset puts it back.</string>
+    <string name="device_manip_show_card">Show a panel card</string>
+    <string name="device_manip_show_model">Show the 3D model</string>
+    <string name="device_c_yaw_on">Turn: vertical axis only</string>
+    <string name="device_c_yaw_off">Turn: any axis</string>
+    <string name="device_c_limits_on">Scale: 0.5 to 2 times</string>
+    <string name="device_c_limits_off">Scale: 0.25 to 4 times</string>
+    <string name="device_c_face_on">Face me: on</string>
+    <string name="device_c_face_off">Face me: off</string>
+    <string name="ro_model_aim">Model %1$s from the eye · near: %2$s · ray on it: %3$s</string>
+    <string name="ro_model_box">Bounds %1$.0f x %2$.0f x %3$.0f cm · heading %4$.0f° · handle: %5$s</string>
+    <string name="ro_handle_corner">corner %1$d</string>
+    <string name="ro_handle_edge">edge %1$d</string>
     <string name="ro_manip_aim">Card %1$s from the eye · near: %2$s · ray on it: %3$s</string>
     <!-- Replay demo -->
     <string name="replay_intro">A recorded hand drives the hand-menu engine: the bundled text recording (a palm up, then a poke on the second button) plays on loop. While this tab is shown it also takes adb commands: hand commands, and record_start / record_stop / replay to record your own takes into the sample\'s files. See docs/recording.md.</string>

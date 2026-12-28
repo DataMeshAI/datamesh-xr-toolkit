@@ -746,7 +746,11 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ConstraintSpace 
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulationKt {
 	public static final fun applyManipulation (Landroidx/xr/scenecore/Entity;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
+	public static final fun applyManipulation (Landroidx/xr/scenecore/Entity;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;)V
 	public static final fun manipulationTransform (Landroidx/xr/scenecore/Entity;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static final fun manipulationTransform (Landroidx/xr/scenecore/Entity;Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static final fun modelBounds (Landroidx/xr/scenecore/GltfModelEntity;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;
+	public static final fun toModelBounds (Landroidx/xr/runtime/math/BoundingBox;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;
 }
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationConstraints {
@@ -846,6 +850,28 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationTran
 	public final fun getScale ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ModelBounds {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun box (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+	public final fun component1 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun component2 ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun copy (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;
+	public final fun entityPose (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCentre ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun transformOf (Lcom/datamesh/xr/toolkit/math/Pose3;F)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+	public static synthetic fun transformOf$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;Lcom/datamesh/xr/toolkit/math/Pose3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ModelBounds$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ModelBounds;
 }
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulator {

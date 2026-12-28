@@ -61,6 +61,11 @@ FFMPEG=/path/to/ffmpeg GODOT=/path/to/Godot_mono scripts/record-blocks.sh   # GO
 - The Godot clips come from the demo's self-playing script on its 16 ms virtual clock (`godot/tests/Screenshots.cs
   --frames=<dir>`). Godot renders them, so this part needs a display and the .NET SDK the project targets; without
   `GODOT` it is skipped and the committed Godot clips stay as they are.
+- The 3D clips (`manipulation-3d`, `placement-3d`) are glTF models that Robolectric cannot render: they are screen
+  recordings from the Android XR emulator in the sample's Device mode, passed in with
+  `EMULATOR="manipulation-3d=manip.mp4@2 placement-3d=place.mp4"` (`<clip>=<recording>[@<speed-up>]`). Record with
+  `adb shell screenrecord /sdcard/<clip>.mp4` while the scene plays, then `adb pull` it; the script takes 15 fps frames
+  from each into the work dir. Without `EMULATOR` the committed 3D clips stay as they are.
 - The `CLIPS` table in the script sets each clip's crop, its poster frame and whether it also gets a README preview.
   `SKIP_RECORD=1` re-encodes the frames already recorded (to try another crop); `ONLY="hand-menu far-pinch"` limits it
   to some clips.

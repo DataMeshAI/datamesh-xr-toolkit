@@ -186,6 +186,11 @@ class MainActivity : ComponentActivity() {
         outState.putInt(KEY_TAB, tab)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (mode == SampleMode.DEVICE) device.resume()
+    }
+
     private fun enterDevice() {
         if (device.session == null) return
         mode = SampleMode.DEVICE

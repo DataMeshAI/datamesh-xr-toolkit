@@ -32,6 +32,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -404,6 +405,10 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     var view by remember { mutableStateOf(PlacementView()) }
     var anchorFailed by remember { mutableStateOf(false) }
     var surfacePanel by remember { mutableStateOf(false) }
+    // What tap to place places: the 3D model (the default) or a flat card.
+    var placeModel by rememberSaveable { mutableStateOf(true) }
+    // Whether the content was placed on a wall (else a floor or table top, or in the air).
+    var onWall by remember { mutableStateOf(false) }
     // Once placed, the card is a child of the anchor's SceneCore AnchorSpace: Jetpack XR keeps it on the anchor.
     var space by remember { mutableStateOf<AnchorSpace?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
@@ -420,6 +425,7 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     val placedText = stringResource(R.string.a11y_placed)
 
     fun confirm(t: Long) {
+        onWall = tap.surface?.let { (it.normal dot Vec3.UP) < cos(CardPlacement.rad(TapToPlaceConfig().floorMaxTiltDeg)) } ?: false
         anchorFailed = !tap.confirm(t)
         if (!anchorFailed) sound[0]?.let { XrAudioFeedback().play(it, XrSound.PRESS) }
         if (!anchorFailed) announcer.announce(placedText)
@@ -510,6 +516,9 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { confirm(nowMs) }) { Text(stringResource(R.string.device_confirm)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACING, onClick = { tap.cancel() }) { Text(stringResource(R.string.device_cancel)) }
         OutlinedButton(enabled = view.phase == TapToPlace.Phase.PLACED, onClick = { tap.clear() }) { Text(stringResource(R.string.device_clear)) }
+        OutlinedButton(onClick = { placeModel = !placeModel }) {
+            Text(stringResource(if (placeModel) R.string.device_place_model else R.string.device_place_card))
+        }
         OutlinedButton(onClick = { surfacePanel = !surfacePanel }) {
             Text(stringResource(if (surfacePanel) R.string.device_surface_panel_hide else R.string.device_surface_panel))
         }
@@ -529,7 +538,19 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
     val lift = Pose3(Vec3(0f, CardHeightDp * CardMetresPerDp / 2, 0f))
     val onAnchor = space
     val card = if (onAnchor != null) lift else view.cardPose?.compose(lift)
-    val cardEntity = WorldPanel(device, card, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true, parent = onAnchor) {
+    // The model's origin is the middle of its base: on a floor or a table it stands there as it is; on a wall it is
+    // pushed out by half its depth so it does not sink into the wall.
+    val wall = if (view.phase == TapToPlace.Phase.PLACING) tap.surface?.let { (it.normal dot Vec3.UP) < cos(CardPlacement.rad(tapConfig.floorMaxTiltDeg)) } ?: false else onWall
+    // On a floor or a table, turned a little from facing the wearer for a three-quarter view (as on the manipulation
+    // page); on a wall, square to it.
+    val out = if (wall) Pose3(Vec3(0f, 0f, SampleModel.Bounds.halfExtents.z)) else Pose3(Vec3.ZERO, ModelTurn)
+    val modelPose = if (onAnchor != null) out else view.cardPose?.compose(out)
+    val model = WorldModel(device, device.model, "placed-model", visible = placeModel && modelPose != null, parent = onAnchor) { e, _ ->
+        modelPose?.let { e.setPose(it.toRuntime()) }
+    }
+    val modelDescription = stringResource(if (view.phase == TapToPlace.Phase.PLACED) R.string.a11y_place_model else R.string.a11y_place_preview)
+    LaunchedEffect(model, modelDescription) { model?.let { runCatching { it.first.contentDescription = modelDescription } } }
+    val cardEntity = WorldPanel(device, card?.takeIf { !placeModel }, CardWidthDp, CardHeightDp, CardMetresPerDp, "placed-card", toolkitInput = true, parent = onAnchor) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val placed = view.phase == TapToPlace.Phase.PLACED

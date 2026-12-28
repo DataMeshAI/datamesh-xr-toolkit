@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -77,18 +78,34 @@ internal const val HandleDp = 24f
 
 /** How far the card starts from the eye: arm's reach, for a direct pinch. */
 internal const val ObjDistanceM = 0.6f
-private val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
+internal val AppBarMpd = ArPlacement.mmPerDp(0.6f) / 1000f
 
 /** Room under the card for the app bar when the card is placed, metres. */
-private val ObjBarRoomM = (XrAppBarLayout.heightDp + 16f) * AppBarMpd
+internal val ObjBarRoomM = (XrAppBarLayout.heightDp + 16f) * AppBarMpd
 
 /**
- * Object manipulation on real hands: a card beside the main panel, grabbed with the hand ray and a pinch (or a pinch at it), moved
- * and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The app bar under it (a panel that
- * takes the system's pointer) shows the corner and side handles of a [BoundsControl], each in its own small panel.
+ * Object manipulation on real hands. By default a 3D model ([ModelManipulation]); a switch on the page shows a flat
+ * card instead ([CardManipulation]), for content that is a panel.
  */
 @Composable
 internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier) {
+    var model by rememberSaveable { mutableStateOf(true) }
+    val switch = @Composable {
+        OutlinedButton(onClick = { model = !model }) {
+            Text(stringResource(if (model) R.string.device_manip_show_card else R.string.device_manip_show_model))
+        }
+    }
+    if (model) ModelManipulation(device, modifier, switch) else CardManipulation(device, modifier, switch)
+}
+
+/**
+ * Object manipulation of a panel: a card beside the main panel, grabbed with the hand ray and a pinch (or a pinch at
+ * it), moved and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The app bar under it (a
+ * panel that takes the system's pointer) shows the corner and side handles of a [BoundsControl], each in its own small
+ * panel. [extra] adds buttons to the page.
+ */
+@Composable
+private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Composable () -> Unit) {
     val res = LocalContext.current.resources
     val manipulator = remember {
         ObjectManipulator(ManipulationTransform(), ObjHalfExtents, ObjectManipulatorConfig(constraints = ObjConstraints))
@@ -145,6 +162,7 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
     SideColumn(device, device.mainPanel()?.let { listOf(cardSlot(it, device.frame.head?.position), HudSize) } ?: emptyList())
     DevicePage(device, modifier, stringResource(R.string.device_manip_intro), lines, hudPose) {
         OutlinedButton(onClick = { placed = false; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
+        extra()
         XrAnnouncerHost(announcer)
     }
     val s = state ?: return
@@ -224,8 +242,14 @@ internal fun cardDp(card: ManipulationTransform, point: Vec3): Pair<Float, Float
  * the app bar under it, at arm's reach as seen from [eye] ([SidePanels.near]), or the card itself in the slot when the
  * eye is not in front of the main panel.
  */
-internal fun cardSlot(main: MainPanel, eye: Vec3?): Pair<Float, Float> {
-    val w = ObjWidthDp * ObjMetresPerDp; val h = ObjHeightDp * ObjMetresPerDp
+internal fun cardSlot(main: MainPanel, eye: Vec3?): Pair<Float, Float> =
+    armsReachSlot(main, eye, ObjWidthDp * ObjMetresPerDp, ObjHeightDp * ObjMetresPerDp)
+
+/**
+ * The place an object [w] x [h] (metres, as seen from the front at arm's reach) and the app bar under it take at the
+ * top of the column right of [main], as [cardSlot] does for the card.
+ */
+internal fun armsReachSlot(main: MainPanel, eye: Vec3?, w: Float, h: Float): Pair<Float, Float> {
     val room = h + ObjBarRoomM
     val k = eye?.let { SidePanels.nearScale(main, it, Side.RIGHT, w, room, ObjDistanceM) } ?: return w to h
     return w * k to room * k

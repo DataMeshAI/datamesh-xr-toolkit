@@ -6,13 +6,46 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+3D models: the manipulation, placement and solver pieces were built for SceneCore entities, and now there is the
+adapter for a glTF model whose origin is not the centre of its bounds, and the sample's Device mode uses a real 3D
+model. New API only (`ModelBounds` and four functions in toolkit-solvers, `PinchDragStick.followHand` in
+toolkit-core); nothing changed or removed. The Godot plugin 0.4.0 is released alongside, with `FollowHand`.
+
 ### Added
 
+- **toolkit-solvers**: `ModelBounds` (a model's bounding box in model space: `centre`, `halfExtents`, `of(min, max)`,
+  `entityPose(transform)`, `transformOf(entityPose, scale)`, `box(transform)`), `GltfModelEntity.modelBounds()`,
+  `BoundingBox.toModelBounds()`, and `Entity.applyManipulation(transform, bounds)` /
+  `Entity.manipulationTransform(bounds)`. `ObjectManipulator` and `BoundsControl` treat a transform's pose as the
+  centre of the bounds; these put a model whose origin is elsewhere (usually the middle of its base) where its bounds
+  are, so what is hit tested is the model's own bounding box. See [manipulation](docs/manipulation.md#3d-models).
+- **Sample**: a 3D model, "Bench Vice 01" from Poly Haven (CC0, 0.77 MB GLB; see NOTICE). In Device mode the
+  Manipulation tab holds it at arm's reach (near grab, far grab with a ray marker, two-hand scale and turn), with an
+  app bar (Adjust, Done, Reset), handles round its bounding box turned to the eye, the box drawn as an outline (a glTF
+  model the sample writes in code), and buttons for the constraints (vertical axis only, scale limits, face me); a
+  switch shows the earlier panel card. Placement places the model on a floor, a table or a wall and anchors it on the
+  Jetpack `AnchorSpace` (a switch places the card). Solvers snaps the model where you look, with a constant-view-size
+  label above it and the arrow pointing back to it. Gallery clips of the first two, recorded on the Android XR
+  emulator: `manipulation-3d` and `placement-3d`.
 - **toolkit-core** and the **Godot plugin**: `PinchDragStick.followHand` (`FollowHand` in C# and on `XrPinchStick`, off by
   default) lets the stick's centre trail a hand that moves past full deflection, so moving back eases the stick at once
-  instead of after the overshoot is undone. `PinchDragStick.center` says where to draw it.
+  instead of after the overshoot is undone. `PinchDragStick.center` says where to draw it. The Godot
+  plugin's is in 0.4.0.
 - Docs: [Android XR gotchas](docs/android-xr-gotchas.md), what to watch for on real hardware (panel corner rounding,
-  Full Space render scale, per-frame resizes, field of view, input, additive glows in Godot and tooling).
+  Full Space render scale, per-frame resizes, field of view, input, additive glows in Godot and tooling), and 3D models
+  (a glTF entity needs a parent, loads are cancelled when Full Space starts, models are drawn in metres).
+
+### Fixed
+
+- **Sample**, Device mode: resizing the main panel could restart the activity, which sized it up and fitted it again,
+  about once a second (seen on the emulator), and a main panel fitted narrower than tall crashed on an XREAL Aura in
+  the system's layout. The main panel is now sized up once per process, in Full Space, and never fitted narrower than
+  1.15 times its height.
+- **Sample**, Device mode: in Home Space SceneCore draws nothing but the main panel, so the secondary panels and the
+  3D model disappeared when the system put the app there. Device mode now asks for Full Space again whenever it is
+  lost, and the status line says so.
 
 ## [0.6.1] - 2026-12-28
 
@@ -688,7 +721,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...HEAD
+[0.7.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...0.7.0
 [0.6.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.4.0...0.5.0

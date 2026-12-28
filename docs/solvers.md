@@ -101,8 +101,9 @@ val magnet = SurfaceMagnetism(anchors, SurfaceMagnetismConfig(orientation = Magn
 val pose = magnet.update(Ray3.of(head.position, head.forward), nowMs) // null until the first hit
 ```
 
-The sample's **Solvers** tab shows all three on simulated heads; in Device mode a label snaps where you look, keeps its
-apparent size, and once held, an arrow points back to it when you look away.
+The sample's **Solvers** tab shows all three on simulated heads. In Device mode the sample's 3D model (a glTF entity)
+snaps where you look, standing on a floor or a table (on a wall, pushed out by half its depth so it does not sink in);
+a label above it keeps its apparent size, and once held, an arrow points back to the model when you look away.
 
 ## Solver chain
 

@@ -68,8 +68,10 @@ Read [Public API](CONTRIBUTING.md#public-api) before changing anything public.
   or other attribution for an assistant or tool, in commits, pull request descriptions or comments.
 - Every new source file starts with the licence header in [Style](CONTRIBUTING.md#style). Ported code keeps its
   licence: add a header line and a [NOTICE](NOTICE) entry.
-- No binary assets (the Gradle wrapper jars are the exception): icons are vectors, sounds are synthesised at run time,
-  hand recordings are text.
+- No binary assets in the libraries: icons are vectors, sounds are synthesised at run time, hand recordings are text.
+  The exceptions are the Gradle wrapper jars, the documentation previews (`docs/assets`, `docs/images`) and the
+  sample's one 3D model (`sample/src/main/assets/models`, CC0, recorded in [NOTICE](NOTICE), kept under 2 MB;
+  `SampleModelTest` checks the size). Make other 3D shapes in code, as the sample's `OutlineGlb` does.
 - Add user-visible changes to [CHANGELOG.md](CHANGELOG.md) under "Unreleased", under the module's bold heading, and
   update the module's page in `docs/`.
 

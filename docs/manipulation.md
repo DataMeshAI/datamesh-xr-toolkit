@@ -15,6 +15,7 @@ and unit-tested; `XrAppBar` is in toolkit-ui. Everything works in ActivitySpace 
 | `OrientedBox` | An object's bounds: corners, point distance, ray hit |
 | `AppBarPlacement.pose(box, eye)` | Where the app bar goes: under the bounds, at the front, facing the user |
 | `Entity.applyManipulation(transform)` / `Entity.manipulationTransform()` | The SceneCore adapter: writes and reads an entity's ActivitySpace pose and scale |
+| `ModelBounds`, `GltfModelEntity.modelBounds()`, `Entity.applyManipulation(transform, bounds)` / `Entity.manipulationTransform(bounds)` | 3D models whose origin is not the centre of their bounds ([3D models](#3d-models)) |
 | `XrAppBar(adjusting, onAdjustingChange, adjustLabel, doneLabel, ...)` | Adjust (or Done while adjusting) and an optional Remove; `XrAppBarLayout` has the button rectangles for a hit test |
 
 ## Grabbing
@@ -79,6 +80,54 @@ are, and turns a small app bar panel into a circle. Draw each handle at its `Bou
 small panel of its own), so what is drawn is where `hitTest` looks. To scale a panel, scale the entity
 (`applyManipulation` or `Entity.setScale`) instead of resizing the panel: the content is not laid out again and the
 centre stays put.
+
+## 3D models
+
+A SceneCore `GltfModelEntity` is manipulated like any entity, with one difference: `ObjectManipulator` and
+`BoundsControl` treat the transform's pose as the **centre of the object's bounds**, and a glTF model's origin is
+usually elsewhere (a machine or a piece of furniture has it at the middle of its base, so it stands where it is put).
+`ModelBounds` (toolkit-solvers, 0.7) holds a model's bounding box in its own model space, its `centre` and its
+`halfExtents`, and converts between the two poses:
+
+```kotlin
+val model = GltfModel.create(session, Paths.get("models/part.glb"))
+// Give a glTF entity a parent: one created without a parent has none, and reading its ActivitySpace pose throws.
+val entity = GltfModelEntity.create(session, model, Pose.Identity, session.scene.activitySpace)
+val bounds = entity.modelBounds()                      // SceneCore's bounding box, model space, unscaled
+
+val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds.halfExtents)
+    .also { it.bounds = BoundsControl() }
+
+LaunchedEffect(hands) {
+    hands.frames.collect { frame ->
+        val state = manipulator.update(frame)
+        entity.applyManipulation(state.transform, bounds)    // the centre of the bounds at the manipulated pose
+    }
+}
+```
+
+`entity.modelBounds()` is SceneCore's `getGltfModelBoundingBox()` as `ModelBounds`; it is available as soon as the
+entity exists. `ModelBounds.of(min, max)` builds one from known corners, and `bounds.entityPose(transform)` /
+`bounds.transformOf(entityPose, scale)` do the conversion without an entity (for a child of an `AnchorSpace`, for
+example). What the toolkit hit tests is then exactly the model's bounding box: `bounds.box(transform)` is the
+manipulator's `box`.
+
+Drawing the handles and the cursor:
+
+- **Handles.** A 3D object is seen from any side, so draw every handle `BoundsControl.handles` returns (eight corners
+  and twelve edges, or the four vertical edges with `keepUpright`), each at its `position` and turned to face the
+  eye. Panels turned with the object go edge-on as it turns. Small panels with `cornerRadius = 0` work, or small glTF
+  models.
+- **Cursor.** The system draws no pointer on a glTF entity, and a pinch at a model is not a system click: the toolkit's
+  `HandRay` is the only pointer there. Draw a marker at `ManipulationState.rayHits` so the wearer sees where the ray
+  meets the bounds.
+- **Bounds.** Drawing the box itself (`state.bounds`) while adjusting or while a hand is on the model shows what the
+  handles belong to and what a grab will hit.
+- **Size.** glTF entities are drawn in real metres. Keep the model small enough to stay in the glasses' view with its
+  handles at the largest scale you allow (the sample's 17 cm model at 0.6 m spans about 16 degrees; at twice the size
+  about 32).
+- **Loading.** `GltfModel.create` is cancelled when the renderer restarts, which happens when the app enters Full
+  Space. Load after `requestFullSpace()`, and try again on a `CancellationException` (the sample's `SampleModel.load`).
 
 ## Constraints
 
@@ -156,6 +205,21 @@ and supplies every label and icon. Touch and the system pointer press the button
 The sample's Manipulation tab plays a loop with simulated hands: one hand grabs the cube, moves and turns it; Adjust
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
 pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
-for the same script. In Device mode the same manipulator holds a card at arm's reach beside the main panel on the device's
-hands, kept upright, with an app bar panel under it; in Adjust each handle is a small panel of its own at the handle's
-place, and the card scales between half and twice its size.
+for the same script.
+
+In Device mode (Android XR, real hands) the tab shows a **3D model**: a bench vice (a `GltfModelEntity`, 17 cm long)
+at arm's reach beside the main panel, about 0.6 m from the eye. Pinch it, or point at it and pinch (a dot marks the
+toolkit's ray on its bounds), to move and turn it; pinch it with both hands to scale it. The app bar under it has
+Adjust (the handles round its bounding box, and the box drawn as a thin outline), Done and Reset. Buttons on the page
+switch the constraints: turning about the vertical axis only (`keepUpright`, on by default), scale limits (half to
+twice its starting size, or a quarter to four times) and face me (`TransformConstraints.faceUser`). The outline turns
+amber while the model is held. A switch on the page shows the earlier flat card instead (a panel scaled as an entity,
+for content that is a panel). The sample's code is in `DeviceModelManipulation.kt` and `WorldModel.kt`.
+
+![The 3D model in Device mode with its bounds handles, on the Android XR emulator](assets/blocks/manipulation-3d.poster.webp)
+
+The model is "Bench Vice 01" from [Poly Haven](https://polyhaven.com/a/bench_vice_01) (modelled and textured by
+Antanas Kep, rigged by Yann Kervran), under CC0. For the sample its rig was removed, it was scaled to 17 cm and its
+textures reduced (a 1024 px base colour, made a little brighter for additive displays, and 512 px normal and
+roughness-metallic maps), to 0.77 MB. The outline round it is a glTF model the sample writes in code
+(`OutlineGlb`).

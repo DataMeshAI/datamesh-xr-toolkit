@@ -111,7 +111,7 @@ internal fun WorldPanel(
     val applied = remember(entity) { floatArrayOf(widthDp * metresPerDp, heightDp * metresPerDp, 1f) }
     // Gone with the page (another tab, or Simulated mode): hidden, then disposed, so no panel of one page is left
     // floating over another and none piles up over tab visits.
-    DisposableEffect(entity) { onDispose { entity?.let(::disposePanel); view.disposeComposition() } }
+    DisposableEffect(entity) { onDispose { entity?.let(::disposeEntity); view.disposeComposition() } }
     SideEffect {
         val e = entity ?: return@SideEffect
         runCatching {
@@ -130,11 +130,11 @@ internal fun WorldPanel(
 }
 
 /**
- * Hides [e] and disposes it. `Entity.dispose` is restricted API in SceneCore 1.0.1 (as `Config.copy` is in the runtime,
+ * Hides [e] (a panel or a model) and disposes it. `Entity.dispose` is restricted API in SceneCore 1.0.1 (as `Config.copy` is in the runtime,
  * see DeviceXr), but it is the only way to release a panel; detaching alone leaves the entity and its view behind.
  */
 @SuppressLint("RestrictedApi")
-private fun disposePanel(e: Entity) {
+internal fun disposeEntity(e: Entity) {
     runCatching { e.setEnabled(false) }
     runCatching { e.dispose() }.onFailure { Log.w(ArCoreHandSource.TAG, "panel not disposed", it) }
 }

@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.6 (pre-release, 0.6.1); Godot plugin 0.3.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.7 (pre-release, 0.7.0); Godot plugin 0.4.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.6.1"
+    val xrToolkit = "0.7.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -153,7 +153,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking (Android XR, Meta Quest, Pico), currently **0.3**. It has the palm-up hand menu, far pointing with ray and
+hand tracking (Android XR, Meta Quest, Pico), currently **0.4**. It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
 confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
@@ -325,9 +325,9 @@ What each screen shows in Device mode:
 |---|---|---|
 | Far pinch | Point at the three-button panel right of the main panel (**Recentre** puts it back there), pinch to press, release to select | `HandRay`, `PinchRecognizer`, `FarPointer` |
 | Hand menu | Turn an open palm toward your eyes, poke the menu with the other index finger | `HandMenuEngine` (`PalmUpRecognizer`, `HandConstraintSolver`, `PokeStateMachine`) |
-| Placement | The near menu starts pinned right of the main panel: unpin it, pin it and walk away from it (**Recentre** puts it back); **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the card (it is a child of the anchor's Jetpack `AnchorSpace`); **Surface panel** shows a panel to drag onto a wall or table with the system's move gesture | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors.anchorSpace`, SceneCore anchorable `MovableComponent` |
-| Manipulation | Pinch the card at arm's reach right of the main panel (or point at it, a dot shows where your ray meets it, and pinch), then move your hand; pinch with both hands to scale; **Adjust** shows the bounds handles | `ObjectManipulator`, `BoundsControl`, `XrAppBar`, `AppBarPlacement` |
-| Solvers | Look at a floor, table or wall: the label snaps there and keeps its apparent size; press **Hold**, look away, and follow the arrow back; look at one of the three buttons left of the main panel for a second to select it (the label waits while you look at the main panel) | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `HeadGazeDwell`, `XrDwellRing`, `ArCoreWorldAnchors` |
+| Placement | The near menu starts pinned right of the main panel: unpin it, pin it and walk away from it (**Recentre** puts it back); **Place**, aim the right hand's ray (or your gaze) at a floor, table or wall, pinch or **Confirm**, then walk around the 3D model standing there (a glTF entity, a child of the anchor's Jetpack `AnchorSpace`; **Placing:** switches to a flat card); **Surface panel** shows a panel to drag onto a wall or table with the system's move gesture | `NearMenuPlacement`, `FollowSolver`, `TapToPlace`, `WorldLock`, `ArCoreWorldAnchors.anchorSpace`, SceneCore anchorable `MovableComponent` |
+| Manipulation | Pinch the 3D model (a bench vice, a glTF entity) at arm's reach right of the main panel, or point at it (a dot shows where your ray meets it) and pinch, then move your hand; pinch with both hands to scale; **Adjust** on the bar under it shows the handles round its bounds (drag a corner to scale, an edge to turn), **Reset** puts it back; buttons switch the constraints (vertical axis only, scale limits, face me) and **Show a panel card** switches to a flat card | `ObjectManipulator`, `BoundsControl`, `ModelBounds`, `TransformConstraints`, `XrAppBar`, `AppBarPlacement` |
+| Solvers | Look at a floor, table or wall: the 3D model snaps there, standing on floors and tables, and the label above it keeps its apparent size; press **Hold**, look away, and follow the arrow back; look at one of the three buttons right of the main panel for a second to select it (the label waits while you look at the main panel) | `SurfaceMagnetism`, `ConstantViewSize`, `DirectionalIndicator`, `XrDirectionalArrow`, `HeadGazeDwell`, `XrDwellRing`, `ArCoreWorldAnchors` |
 
 Every Device screen lists its live values on the main panel and on a readout panel beside it: which hands
 are tracked, the palm-to-eye angle and the open-hand distance, the poke depth, the pinch distance, the ray, the hit,
@@ -354,7 +354,16 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 
 Feedback decides the order.
 
-**New in 0.6** (see the [changelog](CHANGELOG.md)): Godot parity and finer focus.
+**New in 0.7** (see the [changelog](CHANGELOG.md)): 3D models.
+
+- `ModelBounds` and `GltfModelEntity.modelBounds()`: manipulate, bound and place a glTF model whose origin is not the
+  centre of its bounds (`applyManipulation(transform, bounds)`).
+- The sample's Device mode manipulates, places and snaps a real 3D model (a CC0 bench vice) with bounds handles round
+  it, instead of a flat card.
+- `PinchDragStick.followHand` (and `FollowHand` in Godot plugin 0.4): the stick's centre trails a hand that moves
+  past full deflection.
+
+**New in 0.6**: Godot parity and finer focus.
 
 - 0.6.1 (with Godot plugin 0.3.1): bounds handles grab the handle under the ray at any scale, and the sample's
   Device-mode panels are no longer cut off on a headset (square panel corners, the grab card scaled about its centre)

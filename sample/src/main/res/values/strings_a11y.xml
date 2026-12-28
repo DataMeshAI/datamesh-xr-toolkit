@@ -3,10 +3,14 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
     <!-- TalkBack: descriptions of the 3D content and announcements on the Device pages (XrAnnouncer). -->
+    <string name="a11y_manip_model">Bench vice, a 3D model you can grab, move, turn and scale</string>
+    <string name="a11y_model_grabbed">Model grabbed</string>
+    <string name="a11y_model_released">Model released</string>
     <string name="a11y_manip_card">Card you can grab, move, turn and scale</string>
     <string name="a11y_manip_grabbed">Card grabbed</string>
     <string name="a11y_manip_released">Card released</string>
     <string name="a11y_place_preview">Card preview, following your aim</string>
+    <string name="a11y_place_model">Bench vice, a 3D model anchored to the surface</string>
     <string name="a11y_place_card">Card placed on the surface</string>
     <string name="a11y_placed">Card placed</string>
 </resources>

@@ -74,6 +74,17 @@ Commands for a touchpad or D-pad on screens with no hands: focus moves with an a
 <div class="xr-blocks" markdown>
 
 <figure class="xr-block" markdown>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/blocks/placement-3d.poster.webp" title="TapToPlace with a 3D model">
+<source src="assets/blocks/placement-3d.webm" type="video/webm">
+<source src="assets/blocks/placement-3d.mp4" type="video/mp4">
+</video>
+<figcaption markdown>
+**[TapToPlace with a 3D model](placement.md#3d-models)**<br>
+Device mode on the Android XR emulator: the model previews on the floor plane under the hand ray, a pinch anchors it on a Jetpack AnchorSpace.
+</figcaption>
+</figure>
+
+<figure class="xr-block" markdown>
 <video autoplay loop muted playsinline preload="metadata" poster="assets/blocks/far-pinch.poster.webp" title="HandRay, FarPointer">
 <source src="assets/blocks/far-pinch.webm" type="video/webm">
 <source src="assets/blocks/far-pinch.mp4" type="video/mp4">
@@ -144,6 +155,17 @@ A label that keeps its apparent size as it moves from 1 m to 4 m away, beside on
 ## Manipulation
 
 <div class="xr-blocks" markdown>
+
+<figure class="xr-block" markdown>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/blocks/manipulation-3d.poster.webp" title="A 3D model: ObjectManipulator, BoundsControl, ModelBounds">
+<source src="assets/blocks/manipulation-3d.webm" type="video/webm">
+<source src="assets/blocks/manipulation-3d.mp4" type="video/mp4">
+</video>
+<figcaption markdown>
+**[A 3D model: ObjectManipulator, BoundsControl, ModelBounds](manipulation.md#3d-models)**<br>
+A glTF model in Device mode on the Android XR emulator (simulated hands, time lapse): a far grab, Adjust, a corner scales it, an edge turns it, Done, two hands scale it.
+</figcaption>
+</figure>
 
 <figure class="xr-block" markdown>
 <video autoplay loop muted playsinline preload="metadata" poster="assets/blocks/object-manipulation.poster.webp" title="ObjectManipulator, BoundsControl, XrAppBar">

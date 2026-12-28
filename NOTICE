@@ -140,3 +140,18 @@ later; it is used here under the Apache License, Version 2.0. Apps that use the
 module ship these libraries (including their native code) and should keep their
 notices. No speech model is bundled; models are downloaded by the app and carry
 their own licences.
+
+-------------------------------------------------------------------------------
+Bench Vice 01 (3D model in the sample app)
+https://polyhaven.com/a/bench_vice_01
+-------------------------------------------------------------------------------
+
+  sample/src/main/assets/models/bench_vice.glb
+      "Bench Vice 01" from Poly Haven, modelled and textured by Antanas Kep
+      and rigged by Yann Kervran, released under CC0 1.0 Universal (public
+      domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).
+      Modified for the sample: the rig removed, scaled to 17 cm, turned, its
+      origin moved to the middle of its base, the base colour texture made
+      brighter and the textures reduced (1024 px base colour, 512 px normal
+      and roughness-metallic maps). No attribution is required; it is given
+      here as a courtesy.

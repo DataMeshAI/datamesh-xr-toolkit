@@ -1,0 +1,227 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.sample
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.HandSide
+import com.datamesh.xr.toolkit.input.HeadPose
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.manipulation.AppBarPlacement
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
+import com.datamesh.xr.toolkit.solvers.manipulation.ModelBounds
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
+import com.datamesh.xr.toolkit.solvers.manipulation.applyManipulation
+import com.datamesh.xr.toolkit.theme.XrThemeProvider
+import com.datamesh.xr.toolkit.theme.XrThemes
+import com.datamesh.xr.toolkit.ui.XrAppBar
+import com.datamesh.xr.toolkit.ui.XrAppBarLayout
+import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncerHost
+import com.datamesh.xr.toolkit.ui.feedback.rememberXrAnnouncer
+import java.util.Locale
+
+/** How the model is turned from facing the eye: a three-quarter view, so it reads as a solid. */
+internal val ModelTurn: Quat = Quat.axisAngle(Vec3.UP, -0.45f)
+
+/** The most handles a box has: eight corners and twelve edges. */
+private const val MaxHandles = 20
+
+/** The ray marker's panel, dp at the handles' scale. */
+private const val MarkerDp = 16f
+
+/**
+ * What the model may do. [yawOnly] turns it about the vertical only (it stays upright); [limits] keeps its scale
+ * between half and twice [startScale], else between a quarter and four times (the toolkit's default range).
+ */
+internal fun modelConstraints(yawOnly: Boolean, limits: Boolean, startScale: Float): ManipulationConstraints =
+    ManipulationConstraints(keepUpright = yawOnly, minScale = startScale * (if (limits) 0.5f else 0.25f),
+        maxScale = startScale * (if (limits) 2f else 4f))
+
+/**
+ * Where the model starts, the centre of its bounds ([half] its unscaled size): at arm's reach beside [main] as the eye
+ * sees it, with room under it for the app bar, turned a little ([ModelTurn]). The eye is [head] when it is in front
+ * of the main panel, else where the wearer would be ([SidePanels.eye]; an emulator's head pose is fixed and not where
+ * its camera is). Ahead of the head without a main panel.
+ */
+internal fun modelStart(main: MainPanel?, head: Pose3, half: Vec3): ManipulationTransform {
+    val w = 2 * half.x; val h = 2 * half.y
+    val room = h + ObjBarRoomM
+    val p = main?.let { SidePanels.near(it, SidePanels.eye(it, head.position), Side.RIGHT, w, room, ObjDistanceM) }
+        ?: return ahead(head, ObjDistanceM, upM = -0.15f).let { ManipulationTransform(Pose3(it.position, it.rotation * ModelTurn)) }
+    return ManipulationTransform(Pose3(p.position + Vec3(0f, (room - h) / 2, 0f), p.rotation * ModelTurn))
+}
+
+/**
+ * The place the model and its app bar take at the top of the column right of [main] (width, height, metres), seen from
+ * the usual eye in front of the main panel. Not from the head: the column would change as the head moves, and the main
+ * panel would be fitted again and again.
+ */
+internal fun modelSlot(main: MainPanel, half: Vec3): Pair<Float, Float> =
+    armsReachSlot(main, SidePanels.eye(main, null), 2 * half.x, 2 * half.y)
+
+/**
+ * Object manipulation of a 3D model on real hands: the sample's glTF model ([SampleModel], a SceneCore
+ * `GltfModelEntity`) at arm's reach beside the main panel. Pinch it (near), or point at it and pinch (far, a dot marks
+ * the toolkit's ray), to move and turn it; pinch it with both hands to scale and turn it. The app bar under it shows
+ * the [BoundsControl]'s handles round the model's bounds (Adjust), puts it back (Reset), and hides them (Done).
+ *
+ * The toolkit's bounds are the model's own bounding box ([ModelBounds]); the model's origin is at its base, so it is
+ * placed with `applyManipulation(transform, bounds)`, which puts the centre of the bounds at the manipulated pose. Each
+ * handle and the ray marker are small panels of their own, turned to the eye, at the place the toolkit hit tests.
+ * Buttons on the page switch the constraints: turn about the vertical only, scale limits, and face me.
+ */
+@Composable
+internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Composable () -> Unit) {
+    val res = LocalContext.current.resources
+    val manipulator = remember {
+        ObjectManipulator(ManipulationTransform(), Vec3(0.1f, 0.1f, 0.1f), ObjectManipulatorConfig()).also { it.bounds = BoundsControl() }
+    }
+    var bounds by remember { mutableStateOf<ModelBounds?>(null) }
+    var yawOnly by remember { mutableStateOf(true) }
+    var limits by remember { mutableStateOf(true) }
+    var faceMe by remember { mutableStateOf(false) }
+    var start by remember { mutableStateOf<ManipulationTransform?>(null) }
+    val constraints = modelConstraints(yawOnly, limits, start?.scale ?: 1f)
+    val latestConstraints by rememberUpdatedState(constraints)
+    LaunchedEffect(faceMe) { manipulator.transformConstraints = if (faceMe) listOf(TransformConstraints.faceUser()) else emptyList() }
+    var placedBeside by remember { mutableStateOf<MainPanel?>(null) }
+    var grabbed by remember { mutableStateOf(false) }
+    var adjusting by remember { mutableStateOf(false) }
+    var state by remember { mutableStateOf<ManipulationState?>(null) }
+    var lines by remember { mutableStateOf(emptyList<String>()) }
+    var hudPose by remember { mutableStateOf<Pose3?>(null) }
+    val log = remember { ReadoutLog("manipulation-3d") }
+    val announcer = rememberXrAnnouncer()
+
+    LaunchedEffect(device) {
+        snapshotFlow { device.frame }.collect { f ->
+            val head = f.head
+            val main = device.mainPanel()
+            val b = bounds
+            manipulator.config = manipulator.config.copy(constraints = latestConstraints)
+            if (b != null && head != null && (start == null || (!grabbed && main != null && main.movedFrom(placedBeside)))) {
+                placedBeside = main
+                manipulator.halfExtents = b.halfExtents
+                val t = modelStart(main, head, b.halfExtents)
+                start = t
+                manipulator.transform = t
+            }
+            manipulator.bounds?.visible = adjusting
+            val s = manipulator.update(f)
+            state = s
+            if (s.started) { grabbed = true; announcer.announce(res.getString(R.string.a11y_model_grabbed)) }
+            if (s.ended) announcer.announce(res.getString(R.string.a11y_model_released))
+            val slot = main?.let { m -> modelSlot(m, (b ?: SampleModel.Bounds).halfExtents) }
+            hudPose = main?.let { hudPose(it, Side.RIGHT, (slot?.second ?: 0f) + SidePanels.StackGapM) }
+            val p = s.transform.pose.position
+            val eye = head?.position
+            val yaw = Math.toDegrees(2.0 * kotlin.math.atan2(s.transform.pose.rotation.y.toDouble(), s.transform.pose.rotation.w.toDouble()))
+            lines = handLines(res, f) + res.getString(R.string.ro_manip, s.phase.name.lowercase(Locale.ROOT), s.transform.scale,
+                String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", p.x, p.y, p.z)) +
+                res.getString(R.string.ro_model_aim, eye?.let { String.format(Locale.ROOT, "%.2f m", it.distanceTo(p)) } ?: "–",
+                    s.hovered.joinToString { sideName(res, it) }.ifEmpty { res.getString(R.string.ro_none) },
+                    s.rayHits.keys.joinToString { sideName(res, it) }.ifEmpty { res.getString(R.string.ro_none) }) +
+                res.getString(R.string.ro_model_box, s.bounds.halfExtents.x * 200f, s.bounds.halfExtents.y * 200f, s.bounds.halfExtents.z * 200f, yaw,
+                    s.handle?.let { res.getString(if (it.kind == BoundsHandleKind.SCALE) R.string.ro_handle_corner else R.string.ro_handle_edge, it.index) }
+                        ?: res.getString(R.string.ro_none))
+            log.maybeLog(f.timeMs, lines)
+        }
+    }
+
+    // Laid out from the model's known size, so the column is there from the start, as for the other pages.
+    val slot = device.mainPanel()?.let { m -> modelSlot(m, (bounds ?: SampleModel.Bounds).halfExtents) }
+    SideColumn(device, if (slot != null) listOf(slot, HudSize) else emptyList())
+    DevicePage(device, modifier, stringResource(R.string.device_manip_model_intro), lines, hudPose) {
+        OutlinedButton(onClick = { start = null; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
+        OutlinedButton(onClick = { yawOnly = !yawOnly }) { Text(stringResource(if (yawOnly) R.string.device_c_yaw_on else R.string.device_c_yaw_off)) }
+        OutlinedButton(onClick = { limits = !limits }) { Text(stringResource(if (limits) R.string.device_c_limits_on else R.string.device_c_limits_off)) }
+        OutlinedButton(onClick = { faceMe = !faceMe }) { Text(stringResource(if (faceMe) R.string.device_c_face_on else R.string.device_c_face_off)) }
+        extra()
+        XrAnnouncerHost(announcer)
+    }
+    val s = state
+    val shown = s != null && start != null
+    val made = WorldModel(device, device.model, "model", visible = shown) { e, b -> s?.let { e.applyManipulation(it.transform, b) } }
+    LaunchedEffect(made) { made?.let { (e, b) -> bounds = b; runCatching { e.contentDescription = res.getString(R.string.a11y_manip_model) } } }
+    if (s == null || !shown) return
+
+    val held = s.phase != ManipulationPhase.IDLE
+    // Handles, markers and the bar turn to the eye: the head when it is in front of the main panel, else where the
+    // wearer would be (an emulator's head pose is fixed and not where its camera is).
+    val eye = device.mainPanel()?.let { SidePanels.eye(it, device.frame.head?.position) } ?: device.frame.head?.position
+    // The bounds: white while adjusting or a hand is on the model, amber while it is held.
+    val outline = s.transform.takeIf { adjusting || s.hovered.isNotEmpty() || held }
+    BoxOutline(device, bounds?.halfExtents, outline?.takeIf { !held }, 0xFFFFFFFFL, "model-outline")
+    BoxOutline(device, bounds?.halfExtents, outline?.takeIf { held }, 0xFFC857FFL, "model-outline-held")
+    // Handles and markers keep the size they had at the start, wherever the model is scaled to.
+    val mpd = ObjMetresPerDp * (start?.scale ?: 1f)
+    val handles = remember(s.bounds, adjusting, constraints) { if (adjusting) manipulator.bounds!!.handles(s.bounds, constraints) else emptyList() }
+    for (i in 0 until MaxHandles) {
+        val h = handles.getOrNull(i)
+        val lit = h != null && (s.handle?.index == h.index || s.hoveredHandle?.index == h.index)
+        key(i) {
+            WorldPanel(device, h?.let { facing(it.position, eye) }, HandleDp, HandleDp, mpd, "model-handle-$i", toolkitInput = true) {
+                val shape = if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape
+                Box(Modifier.size(HandleDp.dp), contentAlignment = Alignment.Center) {
+                    val d = if (lit) HandleDp else HandleDp * 0.7f
+                    Box(Modifier.size(d.dp).border(2.dp, Color.Black.copy(alpha = 0.6f), shape).background(if (lit) Color(0xFFFFC857) else Color.White, shape))
+                }
+            }
+        }
+    }
+    // The system draws no pointer on a 3D model, so a dot marks where each hand's ray meets its bounds.
+    for (side in HandSide.entries) {
+        val hit = s.rayHits[side]
+        key(side) {
+            WorldPanel(device, hit?.let { facing(it, eye) }, MarkerDp, MarkerDp, mpd, "model-ray-${side.name.lowercase()}", toolkitInput = true) {
+                Box(Modifier.size(MarkerDp.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size((if (held) 8f else 12f).dp).background(Color.White.copy(alpha = if (held) 1f else 0.75f), CircleShape))
+                }
+            }
+        }
+    }
+    val barPose = AppBarPlacement.pose(s.bounds, eye ?: HeadPose.DEFAULT.position)
+    val count = XrAppBarLayout.count(removable = true)
+    WorldPanel(device, barPose, XrAppBarLayout.widthDp(count), XrAppBarLayout.heightDp, AppBarMpd * (start?.scale ?: 1f), "model-app-bar", toolkitInput = false) {
+        XrThemeProvider(XrThemes.Mrtk3Style) {
+            XrAppBar(adjusting, { adjusting = it }, stringResource(R.string.manip_adjust), stringResource(R.string.manip_done),
+                removeLabel = stringResource(R.string.manip_reset), onRemove = { start = null; grabbed = false; manipulator.release() },
+                adjustIcon = Icons.Filled.Edit, doneIcon = Icons.Filled.Check, removeIcon = Icons.Filled.Refresh)
+        }
+    }
+}

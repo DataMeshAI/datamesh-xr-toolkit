@@ -64,6 +64,41 @@ private const val LabelWidthDp = 200f
 private const val LabelHeightDp = 80f
 private const val LabelMetresPerDp = ArPlacement.MmPerDpAt1m / 1000f
 
+/**
+ * Where the solvers page puts the model: where the gaze snapped ([SurfaceMagnetism]), standing on a floor or a table
+ * ([modelOnSurface]), or [ModelFloatM] ahead of the head when no plane is hit. While [update] is told to stay (Hold is
+ * on, or the gaze is on the main panel) it keeps its pose, so the model neither follows the gaze nor the head.
+ */
+internal class SolverModel {
+    /** The model's pose, or null before the first snap. */
+    var pose: Pose3? = null
+        private set
+
+    /** The pose for this frame: [snapped] (with [hit] and its [normal]) unless [stay]. */
+    fun update(stay: Boolean, snapped: Pose3?, hit: Boolean, normal: Vec3?, head: Pose3): Pose3? {
+        if (stay || snapped == null) return pose
+        return (if (hit) modelOnSurface(snapped, normal) else ahead(head, ModelFloatM, upM = -0.1f)).also { pose = it }
+    }
+}
+
+/** How far ahead the model floats when the gaze meets no plane, metres: in front of the main panel. */
+private const val ModelFloatM = 0.8f
+
+/** Space between the model's top and its label, metres. */
+private const val LabelGapM = 0.03f
+
+/**
+ * The model's pose for a [SurfaceMagnetism] pose [at] on a surface with [normal] (null: floating): its base on a floor
+ * or a table; pushed out by half its depth from a wall, so it does not sink into it.
+ */
+internal fun modelOnSurface(at: Pose3, normal: Vec3?): Pose3 {
+    val wall = normal != null && normal.y < FloorNormalY
+    return if (wall) at.compose(Pose3(Vec3(0f, 0f, SampleModel.Bounds.halfExtents.z))) else at
+}
+
+/** A surface whose normal's vertical part is at least this counts as a floor or table top (as the readout's 0.8). */
+private const val FloorNormalY = 0.8f
+
 /** The arrow's own small panel, 1 m ahead of the eye at the view edge. */
 private const val ArrowDp = 72f
 private const val ArrowDistanceM = 1f
@@ -86,10 +121,12 @@ private val DwellButtons = (-1..1).map { i ->
 }
 
 /**
- * Solvers on the device's head pose and planes: a label snaps onto the surface the gaze meets ([SurfaceMagnetism] on
- * the device's anchors, floating 1.5 m ahead when no plane is hit) and keeps its apparent size ([ConstantViewSize]).
- * Hold it, look away, and an arrow at the edge of view points back to it ([DirectionalIndicator]). Three buttons to the
- * left select by head-gaze dwell ([HeadGazeDwell], [XrDwellRing]).
+ * Solvers on the device's head pose and planes: the 3D model ([SampleModel]) snaps onto the surface the gaze meets
+ * ([SurfaceMagnetism] on the device's anchors; floating 0.8 m ahead, in front of the main panel, when no plane is hit),
+ * standing on a floor or a
+ * table, and its label floats above it at the same apparent size near or far ([ConstantViewSize]). Hold it, look away,
+ * and an arrow at the edge of view points back to it ([DirectionalIndicator]). Three buttons beside the main panel
+ * select by head-gaze dwell ([HeadGazeDwell], [XrDwellRing]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -105,6 +142,8 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
     val holding by rememberUpdatedState(held)
     var label by remember { mutableStateOf<Pose3?>(null) }
     var scale by remember { mutableStateOf(1f) }
+    var modelPose by remember { mutableStateOf<Pose3?>(null) }
+    val follower = remember { SolverModel() }
     var arrow by remember { mutableStateOf<IndicatorState?>(null) }
     var arrowPose by remember { mutableStateOf<Pose3?>(null) }
     var lines by remember { mutableStateOf(emptyList<String>()) }
@@ -129,15 +168,21 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
             dwellResult.clicked?.let { (_, b) -> latest.getOrNull(b)?.onClick?.invoke() }
             // The label waits while the gaze is on the main panel, so it never lands in front of what is being read.
             val gaze = Ray3.of(head.position, head.forward)
-            if (!holding && !device.rayOnSystemPanel(gaze, emptyList())) label = magnet.update(gaze, f.timeMs)
+            val onPanel = device.rayOnSystemPanel(gaze, emptyList())
+            if (!holding && !onPanel) label = magnet.update(gaze, f.timeMs)
             val at = label ?: run {
                 // No label yet: the gaze has stayed on the main panel since the page opened.
                 lines = listOf(res.getString(R.string.solvers_device_waiting), res.getString(R.string.ro_planes, device.planes.name.lowercase()),
                     res.getString(R.string.solvers_device_dwell, dwellResult.progress * 100f, selected ?: res.getString(R.string.ro_none)))
                 return@collect
             }
-            scale = size.update(head.position, at.position, f.timeMs)
-            val s = indicator.update(head, at.position)
+            // The model stands where the gaze snapped (on a wall, pushed out by half its depth); the label above it.
+            // With no plane hit, nearer than the label's 1.5 m: at that distance it would be inside the main panel.
+            val model = follower.update(holding || onPanel, at, magnet.surface != null, magnet.surface?.normal, head) ?: at
+            modelPose = model
+            val labelAt = model.transformPoint(Vec3(0f, 2 * SampleModel.Bounds.halfExtents.y + LabelGapM, 0f))
+            scale = size.update(head.position, labelAt, f.timeMs)
+            val s = indicator.update(head, model.transformPoint(SampleModel.Bounds.centre))
             arrow = s
             arrowPose = if (!s.outOfView) null else {
                 val c = indicator.config
@@ -149,7 +194,8 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
                 res.getString(if (it.normal.y > 0.8f) R.string.ro_floor else R.string.ro_wall), it.distance) }
                 ?: res.getString(R.string.solvers_device_no_surface)
             lines = listOf(
-                res.getString(R.string.solvers_device_label, at.position.distanceTo(head.position), scale),
+                res.getString(if (holding) R.string.solvers_device_held_line else R.string.solvers_device_following_line),
+                res.getString(R.string.solvers_device_label, model.position.distanceTo(head.position), scale),
                 res.getString(R.string.ro_surface, surface),
                 res.getString(R.string.ro_planes, device.planes.name.lowercase()),
                 res.getString(R.string.solvers_device_arrow, s.offset.yaw, s.offset.pitch,
@@ -172,8 +218,9 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.device_readout), style = XrType.Meta, color = colors.meta)
         lines.forEach { Text(it, style = XrType.Body, color = colors.textHi) }
     }
-    // The label's anchor point is its bottom centre, so on a floor or a table it stands on the surface.
-    val standing = label?.compose(Pose3(Vec3(0f, LabelHeightDp * scale * LabelMetresPerDp / 2, 0f)))
+    WorldModel(device, device.model, "solver-model", visible = modelPose != null) { e, _ -> modelPose?.let { e.setPose(it.toRuntime()) } }
+    // The label's anchor point is its bottom centre, just above the model.
+    val standing = modelPose?.compose(Pose3(Vec3(0f, 2 * SampleModel.Bounds.halfExtents.y + LabelGapM + LabelHeightDp * scale * LabelMetresPerDp / 2, 0f)))
     WorldPanel(device, standing, LabelWidthDp * scale, LabelHeightDp * scale, LabelMetresPerDp, "solver-label", toolkitInput = true) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current

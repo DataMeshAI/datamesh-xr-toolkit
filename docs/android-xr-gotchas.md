@@ -59,6 +59,52 @@ the content down to fit and centre it (`FitDp` in the sample). `PanelFitTest` ch
 or re-anchored. Plan for it: hide entities you no longer need, release ARCore anchors with `Anchor.detach()`, and
 reuse entities where you can. [Placement](placement.md) describes how the toolkit handles anchors.
 
+### Resizing the main panel can restart the activity
+
+**What happens.** Changing the main panel's size changes the window's configuration. When the shape changes enough
+(on the emulator, a landscape window made square or portrait), the activity is restarted. Code that sizes the main
+panel up in `onCreate` or on entering Full Space, and fits it narrower later, then restarts the activity, sizes it up,
+fits it again, and so on, about once a second.
+
+On an XREAL Aura a main panel fitted narrower than tall crashed instead, in the system's layout
+(`NullPointerException` in `DecorView.onMeasure`).
+
+**Fix.** Size the main panel once per process, not once per activity, and never make it square or portrait (the
+sample's `DeviceXr.sizeMainPanel` and `landscapeWidth`).
+
+## 3D models
+
+### Nothing but the main panel is drawn in Home Space
+
+SceneCore draws entities (glTF models, and panels other than the main panel) only in Full Space, when the scene's
+`spatialCapabilities` include `SPATIAL_3D_CONTENT`. An app that asked for Full Space once can find itself in Home
+Space later (we saw it after a system update on an XREAL Aura: `dumpsys activity` showed `xrDesktopMode=home-space`):
+the models load and the poses are right, but nothing is seen. Listen with `addSpatialCapabilitiesChangedListener` and
+ask for Full Space again when it goes, as the sample's `DeviceXr` does, and say so on the main panel.
+
+### A glTF entity needs a parent
+
+`GltfModelEntity.create(session, model, pose)` without a parent makes an entity with no parent at all, not a child of
+ActivitySpace: it is not shown, and reading its pose in ActivitySpace throws `IllegalStateException`. Pass
+`session.scene.activitySpace` (or an `AnchorSpace`) as the parent.
+
+### Loading a model is cancelled when Full Space starts
+
+`GltfModel.create` throws a `CancellationException` when the renderer restarts, which happens when the app enters Full
+Space. Load models after `requestFullSpace()`, and try again when the load is cancelled while your own coroutine is
+still active (the sample's `SampleModel.load`).
+
+### Models are drawn in metres
+
+Unlike the main panel in Full Space, glTF entities, and panels other than the main panel, are drawn at the size they
+are given. A 17 cm model is 17 cm. Size models for the glasses' field of view at the largest scale you allow.
+
+### Turning things to face the emulator's head
+
+The emulator's head pose is fixed and is not where its camera is: content turned to face the reported head (handle
+panels, a cursor) is seen edge-on. Where it matters, turn it toward an eye in front of the main panel when the head is
+not there (the sample's `SidePanels.eye`).
+
 ## Input
 
 ### The system's cursor is not your ray
@@ -67,6 +113,13 @@ The system draws its own pointer for its hand ray on 2D panels. A toolkit `HandR
 and does not point exactly where the system cursor is. If users aim with the system cursor at a toolkit target, they
 miss. Draw your own hit marker on toolkit targets (the sample shows a white dot where the toolkit ray hits) and keep
 each control on one input path ([Far interaction](far-interaction.md)).
+
+### The hand outline is the system's
+
+On an XREAL Aura the system draws its own grey hand shape with a white outline over tracked hands. It is not the app's
+and is drawn by the system's own rules, so it can look as if it sits in front of some content and not other content.
+The toolkit and the sample draw no hand in Device mode (the real hand is seen through the glasses); they draw only
+their own cursor, a dot where the toolkit's ray meets a target.
 
 ### Objects out of reach
 

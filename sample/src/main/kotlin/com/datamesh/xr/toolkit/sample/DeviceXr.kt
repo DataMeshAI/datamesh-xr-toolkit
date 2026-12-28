@@ -23,7 +23,9 @@ import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
 import androidx.xr.scenecore.Entity
+import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.Space
+import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.anchors.ArCoreWorldAnchors
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
@@ -68,7 +70,8 @@ internal enum class Feature {
 
 /**
  * The device side of the sample, one per activity: the Jetpack XR session, one [ArCoreHandSource], head tracking (for
- * palm up, the hand ray and the near menu), plane tracking and [ArCoreWorldAnchors] (for tap to place). Kept above the
+ * palm up, the hand ray and the near menu), plane tracking and [ArCoreWorldAnchors] (for tap to place), and the 3D
+ * [model] the manipulation, placement and solver pages show. Kept above the
  * pages so switching tabs does not reconfigure the session. Everything runs on the main thread.
  *
  * [create] makes the session only when the device has the Android XR spatial API, so phones and the screenshot tests
@@ -106,11 +109,23 @@ internal class DeviceXr(val activity: ComponentActivity) {
     var lastHandMs by mutableStateOf(0L)
         private set
 
+    /**
+     * Whether the app can show 3D content (SceneCore's `SPATIAL_3D_CONTENT`): only in Full Space. In Home Space no
+     * entity but the main panel is drawn, so Device mode asks for Full Space again whenever it is lost.
+     */
+    var fullSpace by mutableStateOf(true)
+        private set
+
+    /** The sample's 3D model ([SampleModel]), once loaded: shared by the pages that show it. */
+    var model by mutableStateOf<GltfModel?>(null)
+        private set
+
     /** The anchors and hit tests, once there is a session. */
     var anchors: ArCoreWorldAnchors? = null
         private set
 
     private var source: ArCoreHandSource? = null
+    private var modelJob: Job? = null
     private var jobs: List<Job> = emptyList()
 
     /** Makes the session (Android XR devices only). Calls [onReady] with the outcome. */
@@ -131,7 +146,17 @@ internal class DeviceXr(val activity: ComponentActivity) {
     fun start() {
         val s = session ?: return
         if (jobs.isNotEmpty()) return
-        runCatching { s.scene.requestFullSpace() }.onFailure { Log.w(ArCoreHandSource.TAG, "full space refused", it) }
+        requestFullSpace(s)
+        if (capabilities == null) {
+            capabilities = java.util.function.Consumer<Set<SpatialCapability>> { caps ->
+                fullSpace = SpatialCapability.SPATIAL_3D_CONTENT in caps
+                Log.i(ArCoreHandSource.TAG, "spatial capabilities: $caps")
+                if (fullSpace) sizeMainPanel(s)
+                // Back in Home Space (the system, or a restart, put the app there) while Device mode runs: ask again.
+                if (!fullSpace && jobs.isNotEmpty()) requestFullSpace(s)
+            }.also { runCatching { s.scene.addSpatialCapabilitiesChangedListener(it) } }
+        }
+        fullSpace = runCatching { SpatialCapability.SPATIAL_3D_CONTENT in s.scene.spatialCapabilities }.getOrDefault(true)
         sizeMainPanel(s)
         head = when {
             !granted(activity, PERMISSION_HEAD) -> Feature.NO_PERMISSION
@@ -157,7 +182,20 @@ internal class DeviceXr(val activity: ComponentActivity) {
             },
         )
         jobs = jobs + fitJob()
+        // After Full Space is asked for: entering it restarts the renderer, which cancels models still loading.
+        if (model == null && modelJob?.isActive != true) modelJob = activity.lifecycleScope.launch { model = SampleModel.load(s) }
         Log.i(ArCoreHandSource.TAG, "device mode: head=$head planes=$planes")
+    }
+
+    private var capabilities: java.util.function.Consumer<Set<SpatialCapability>>? = null
+
+    private fun requestFullSpace(s: Session) =
+        runCatching { s.scene.requestFullSpace() }.onFailure { Log.w(ArCoreHandSource.TAG, "full space refused", it) }
+
+    /** Asks for Full Space again if Device mode runs and the app is not in it (call when the activity resumes). */
+    fun resume() {
+        val s = session ?: return
+        if (jobs.isNotEmpty() && runCatching { SpatialCapability.SPATIAL_3D_CONTENT !in s.scene.spatialCapabilities }.getOrDefault(false)) requestFullSpace(s)
     }
 
     /** Stops the hands (hand tracking costs power). Head and plane tracking stay as configured. */
@@ -175,6 +213,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
     @StringRes
     fun status(nowMs: Long): Int = when {
         session == null -> R.string.device_status_no_session
+        !fullSpace -> R.string.device_status_home_space
         hands == HandAvailability.NO_PERMISSION -> R.string.device_status_denied
         hands == HandAvailability.UNSUPPORTED -> R.string.device_status_unsupported
         hands != HandAvailability.RUNNING -> R.string.device_status_starting
@@ -226,6 +265,11 @@ internal class DeviceXr(val activity: ComponentActivity) {
      * panel that is already larger (the emulator's 1.28 m) is left alone.
      */
     private fun sizeMainPanel(s: Session) = runCatching {
+        // Once per process: a resize that changes the window's shape restarts the activity, and the next one would
+        // otherwise undo the fit (fitMainPanel) that caused it, and so on without end. Only in Full Space: in Home
+        // Space the size does not take, so it is tried again when Full Space comes (start's capabilities listener).
+        if (mainPanelSized || !fullSpace) return@runCatching
+        mainPanelSized = true
         val e = s.scene.mainPanelEntity
         if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
@@ -262,7 +306,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val from = MainPanel(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
             Quat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)), size.width * k, size.height * k)
         val fitted = SidePanels.fit(from, SidePanels.eye(from, frame.head?.position), column)
-        e.size = FloatSize2d(fitted.widthM / k, size.height)
+        e.size = FloatSize2d(landscapeWidth(fitted.widthM / k, size.height), size.height)
         e.setPose(fitted.pose.toRuntime())
         Log.i(ArCoreHandSource.TAG, "main panel fitted to a ${column.size}-panel column: ${fitted.widthM} m wide as drawn (scale $k), at ${fitted.pose.position}")
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not fitted", it) }
@@ -293,6 +337,19 @@ internal class DeviceXr(val activity: ComponentActivity) {
     }.onFailure { Log.w(ArCoreHandSource.TAG, "device tracking configure failed", it) }.getOrDefault(false)
 
     companion object {
+        /** A landscape window's least width for its [heightM]: the main panel is never fitted narrower than this. */
+        const val MinAspect = 1.15f
+
+        /**
+         * [widthM], or more so that a main panel [heightM] tall stays landscape (at least [MinAspect] times as wide as
+         * tall). A window that turns square or portrait is a configuration change: on the emulator it restarts the
+         * activity, and on an XREAL Aura it crashed in the system's layout (a null child in DecorView.onMeasure).
+         */
+        fun landscapeWidth(widthM: Float, heightM: Float): Float = widthM.coerceAtLeast(heightM * MinAspect)
+
+        /** Whether [sizeMainPanel] has run in this process. */
+        private var mainPanelSized = false
+
         /** The least main panel size in Device mode, metres as SceneCore reports it: landscape, 16:10. */
         const val MainPanelWidthM = 0.85f
         const val MainPanelHeightM = 0.53f
