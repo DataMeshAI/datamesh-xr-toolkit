@@ -217,8 +217,11 @@ internal fun xrContentScale(widthDp: Int): Float = (widthDp / XrLayoutWidthDp).c
 /** From this width (and wider than tall) the tabs move from a row on top to a rail on the left. */
 internal val RailMinWidth = 600.dp
 
-/** The least height a tab is laid out at: shorter windows scroll the tab instead of squashing or clipping it. */
-internal val TabMinHeight = 640.dp
+/**
+ * The least height a tab is laid out at: shorter windows scroll the tab instead of squashing or clipping it. The demos
+ * are designed (and their screenshot tests drawn) about 900 dp tall.
+ */
+internal val TabMinHeight = 900.dp
 
 /**
  * The sample's frame, responsive to the window: on a wide window (a headset's landscape panel, a tablet, a phone on its
