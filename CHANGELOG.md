@@ -15,6 +15,9 @@ Before 1.0, minor versions may contain breaking API changes.
   - The Far pinch panel takes system clicks by default. **Input: toolkit ray** switches back to the toolkit's
     `FarPointer`, with its own cursor.
   - Simulated mode and replay still use the toolkit's ray.
+  - The vice page's text no longer mentions a dot for your ray.
+  - Checked on the Android XR emulator with its mouse, which is a system pointer: the vice and the card drag, and the
+    Far pinch buttons click.
   - The screenshots are unchanged.
 
 ## [0.10.1] - 2026-12-30

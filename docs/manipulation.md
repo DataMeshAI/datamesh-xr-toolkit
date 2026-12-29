@@ -382,7 +382,8 @@ twice its starting size, or a quarter to four times) and face me (`TransformCons
 amber while the model is held. A switch on the page shows the earlier flat card instead (a panel scaled as an entity,
 for content that is a panel). The card and its handle panels each have an `InteractableComponent` feeding the same
 `SystemRayInput`, so the system's cursor grabs the card too and is the only cursor on it (a panel entity delivers
-these events as a glTF entity does; SceneCore's own movable panels use the same listener). The sample's code is in `DeviceModelManipulation.kt` and `WorldModel.kt`.
+these events as a glTF entity does; SceneCore's own movable panels use the same listener). On the Android XR emulator
+the system's mouse pointer drags the vice and the card this way. The sample's code is in `DeviceModelManipulation.kt` and `WorldModel.kt`.
 
 ![The 3D model in Device mode with its bounds handles, on the Android XR emulator](assets/blocks/manipulation-3d.poster.webp)
 

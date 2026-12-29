@@ -260,7 +260,8 @@ These were checked with unit tests and the simulator only:
 - That the wearer sees one dot with `SystemRayInput` and `drawCursor` off (the default) on the Aura, and whether `SystemRayConfig.hoverHoldMs` (100 ms)
   keeps the hover steady. The log there shows the system's presses grabbing, dragging, pushing, pulling and releasing
   the vice ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)).
-- Whether the system sends `InteractableComponent` events for a panel entity (the sample's bounds handles have one).
+- That the system's hand pointer sends `InteractableComponent` events for a panel entity as its mouse pointer does on
+  the Android XR emulator (where the sample's card is dragged that way).
 - `ManipulationSmoothing`'s defaults and `rayPaddingDeg` with real hand tracking.
 - How far the hand ray moves on a real device while the fingers close, and whether `farGrabGraceMs` (200 ms) and
   `farGrabGraceDeg` (5 degrees) cover it. The unit tests and the emulator check script that drift.

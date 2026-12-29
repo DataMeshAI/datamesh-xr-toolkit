@@ -257,7 +257,7 @@
     <string name="device_manip_intro">Real hands. Pinch the card at arm\'s reach right of this panel (or point at it with the system\'s cursor and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
     <string name="device_manip_card">Grab me</string>
     <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>
-    <string name="device_manip_model_intro">Real hands, a 3D model. Pinch the vice at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles round its bounds: drag a corner to scale, an edge to turn. Reset puts it back.</string>
+    <string name="device_manip_model_intro">Real hands, a 3D model. Pinch the vice at arm\'s reach right of this panel (or point at it with the system\'s cursor and pinch) to hold it: it moves and turns with your hand. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles round its bounds: drag a corner to scale, an edge to turn. Reset puts it back.</string>
     <string name="device_manip_show_card">Show a panel card</string>
     <string name="device_manip_show_model">Show the 3D model</string>
     <string name="device_c_yaw_on">Turn: vertical axis only</string>
