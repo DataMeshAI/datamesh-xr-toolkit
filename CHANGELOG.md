@@ -9,8 +9,10 @@ Before 1.0, minor versions may contain breaking API changes.
 ## [0.9.0] - 2026-12-29
 
 Steadier grabs and 3D objects that are easy to point at, after testing on an XREAL Aura: a held glTF model trembled with
-the hand tracking's jitter, a small model was hard to point at from a distance, and the system's cursor passed through
-the model onto the panel behind it. New API only (`ManipulationSmoothing`, three members of `ObjectManipulator` and
+the hand tracking's jitter, a small model was hard to point at from a distance, and the dot the wearer aimed with
+landed on the panel behind it. That dot is the system's cursor, which passes through a glTF model that has no
+`InteractableComponent` (shown on the Android XR emulator with its mouse pointer; to be confirmed with hands on a
+device). New API only (`ManipulationSmoothing`, three members of `ObjectManipulator` and
 `ArCoreHandSource.enableDeviceTracking`); nothing changed or removed, and every new setting is off unless an app turns
 it on, so existing apps behave as before. Godot plugin 0.5.0 is released alongside with the same additions.
 
@@ -52,7 +54,8 @@ it on, so existing apps behave as before. Godot plugin 0.5.0 is released alongsi
 ### Changed
 
 - **Sample**: Device mode turns on smoothing and 1.5 degrees of ray padding for the vice and the card, gives the vice
-  an `InteractableComponent` so the system's pointer stops at it instead of passing through to a panel behind, and
+  an `InteractableComponent` so the system's pointer stops at it instead of passing through to a panel behind (seen
+  with the emulator's mouse pointer), and
   turns device tracking on with `ArCoreHandSource.enableDeviceTracking`. The screenshots are unchanged.
 - Docs: the `InputArbiter` recipe in [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter)
   gave panels a higher priority than objects, so a panel behind an object took the hand through it. It now gives them

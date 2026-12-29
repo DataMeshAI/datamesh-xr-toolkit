@@ -159,7 +159,8 @@ internal fun facing(at: Vec3, eye: Vec3?): Pose3 {
 internal fun stopSystemPointer(session: Session, entity: Entity) {
     runCatching {
         entity.addComponent(InteractableComponent.create(session) { e ->
-            if (e.action != InputEvent.Action.HOVER_MOVE) {
+            if (e.action == InputEvent.Action.HOVER_ENTER || e.action == InputEvent.Action.HOVER_EXIT ||
+                e.action == InputEvent.Action.DOWN || e.action == InputEvent.Action.UP) {
                 Log.i(ArCoreHandSource.TAG, "system pointer on model: ${e.action} source=${e.source} hits=${e.hitInfoList.size}")
             }
         })

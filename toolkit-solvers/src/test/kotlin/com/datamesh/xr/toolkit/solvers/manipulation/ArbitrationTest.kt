@@ -44,7 +44,7 @@ class ArbitrationTest {
         arbiter: InputArbiter?,
         pinches: List<Boolean> = listOf(false, false, true, true, false, false),
         objectAtM: Float = 1.5f,
-        panelPriority: Int = 10,
+        panelPriority: Int = 0,
         targets: (Int) -> List<FarTarget>,
     ): Pair<Int, List<ManipulationPhase>> {
         val pointer = FarPointer()
@@ -111,7 +111,7 @@ class ArbitrationTest {
 
     @Test fun anObjectInFrontOfAPanelWinsAtTheSamePriority() {
         // The object 0.5 m along the ray, the panel behind it at 0.8 m: with equal priorities the nearer hit wins.
-        val (clicks, phases) = run(InputArbiter(), objectAtM = 0.5f, panelPriority = 0) { listOf(panel) }
+        val (clicks, phases) = run(InputArbiter(), objectAtM = 0.5f) { listOf(panel) }
         assertEquals(0, clicks)
         assertTrue(ManipulationPhase.FAR in phases)
     }

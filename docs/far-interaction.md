@@ -238,6 +238,9 @@ These were checked with unit tests and the simulator only:
 - Pinch thresholds on real hands.
 - How the system's own panel input coexists with the toolkit's pointer in one scene: whether the system draws its
   own ray and feedback there, and which panels receive system input in a given setup.
+- That an `InteractableComponent` stops the system's **hand** ray at a glTF model, and whether the system then draws
+  its cursor on the model. On the emulator it stopped the system's mouse pointer.
+- `ManipulationSmoothing`'s defaults and `rayPaddingDeg` with real hand tracking.
 
 The sample's **Device** mode checks these on hardware (see "Testing on a device" in the README). Its Far pinch screen
 puts the three-button panel in a SceneCore panel beside the main panel and selects with either hand's `FarPointer`. It shows each
