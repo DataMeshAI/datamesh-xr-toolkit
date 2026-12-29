@@ -55,7 +55,13 @@ The agent had no adb access. For prompts 3 and 4 the debug build was installed o
 the adb commands were sent from there, and the screenshots and logcat were put in `app/build/emulator/`. The four
 prompts took about 33 minutes of agent time.
 
-**Manual changes.** No code was edited by hand. After the session:
+**Manual changes.** After the session:
+
+- One code fix by hand, found on an XREAL Aura: the palm-up hand menu never appeared with real hands, because the
+  app did not turn on Jetpack XR device tracking, so the toolkit got no head pose and its palm-up check could not
+  pass (the emulator test path uses simulated hands and a simulated head, so it did not show this). `AppXr.kt` now
+  turns device tracking on (`DeviceTrackingMode.LAST_KNOWN`) right after making the session, as the toolkit's sample
+  does; the comment there marks it as a manual fix.
 
 - `GrabProbeTest.kt`, a scratch test the agent wrote while looking into prompt 4 and asked to have deleted, is not
   included.
