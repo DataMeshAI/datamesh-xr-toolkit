@@ -139,6 +139,7 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val log = remember { ReadoutLog("manipulation-3d") }
+    val pinchLog = remember { PinchStartLog("manipulation-3d") }
     val announcer = rememberXrAnnouncer()
 
     LaunchedEffect(device) {
@@ -156,6 +157,7 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
             }
             manipulator.bounds?.visible = adjusting
             val s = manipulator.update(f)
+            pinchLog.update(f, s, manipulator)
             state = s
             if (s.started) { grabbed = true; announcer.announce(res.getString(R.string.a11y_model_grabbed)) }
             if (s.ended) announcer.announce(res.getString(R.string.a11y_model_released))

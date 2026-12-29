@@ -156,6 +156,8 @@ val handRay = HandRay.compute(frame.right, frame.head)
 val pinching = handPinch.update(frame.right)
 val panelHit = handRay?.let { FarPointer.hitTest(it, panels) }
 val objectM = handRay?.let { manipulator.rayHit(it) }
+// The ray just slipped off the object as the fingers close: keep claiming, so it still sees the pinch (0.9.1).
+val objectGrace = objectM == null && handRay != null && manipulator.farGrabGrace(HandSide.RIGHT, handRay, frame.timeMs)
 val owner = arbiter.owner(HandSide.RIGHT)
 
 fun panelTurn() {
@@ -167,7 +169,7 @@ fun panelTurn() {
 }
 fun objectTurn() {
     val engaged = HandSide.RIGHT in lastObject.grabbing || (owner == manipulator && pinching)
-    if (objectM != null || engaged) arbiter.claim(HandSide.RIGHT, manipulator, priority = 0, distanceM = objectM ?: 0f, engaged = engaged)
+    if (objectM != null || objectGrace || engaged) arbiter.claim(HandSide.RIGHT, manipulator, priority = 0, distanceM = objectM ?: 0f, engaged = engaged)
     else arbiter.release(HandSide.RIGHT, manipulator)
 }
 if (owner == manipulator) { objectTurn(); panelTurn() } else { panelTurn(); objectTurn() }
@@ -181,7 +183,9 @@ Priorities are yours to choose; give UI that floats in front of content (the han
 behind it: without the arbiter one pinch clicks the panel and grabs the object; with it, the panel in front wins (also
 when it appears in front of an object already hovered), an object in front of the panel wins at the same priority (a
 panel given a higher priority takes the hand through it), a held object keeps the hand, a pinch held across a change of
-owner reaches nobody, and a system panel stand-in stops the ray.
+owner reaches nobody, and a system panel stand-in stops the ray. `FarGrabAcquisitionTest.anArbitratedObjectKeepsTheHandThroughTheGrace`
+runs it with a panel behind the object and the ray slipping onto the panel as the fingers close: without
+`objectGrace` the panel takes the hand and the pinch presses it; with it the object is grabbed.
 
 In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrHandMenu`, `XrFarPointer` and
 `XrPinchStick` take one through an optional `Arbiter` property; see
@@ -192,7 +196,8 @@ In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrH
 The toolkit's far pointer and the system's pointer are separate rays from the same hand. On a 3D model:
 
 - **The toolkit's ray** hits the model's bounds (`ObjectManipulator.rayHit`, with `rayPaddingDeg` so small, far objects
-  are easy to hit) and reports where in `ManipulationState.rayHits`. Draw your own cursor there: the system draws
+  are easy to hit) and reports where in `ManipulationState.rayHits`. A pinch grabs what that dot was on, also when
+  closing the fingers moves the ray off it ([how a far grab starts](manipulation.md#how-a-far-grab-starts)). Draw your own cursor there: the system draws
   none for the toolkit. The sample draws a small white dot, a panel of its own turned to the eye
   (`DeviceModelManipulation.kt`).
 - **The system's ray** ignores a glTF entity that has no `InteractableComponent` and puts its cursor on the panel

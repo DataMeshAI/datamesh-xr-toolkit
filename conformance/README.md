@@ -417,6 +417,8 @@ Config: the `ObjectManipulatorConfig` keys `nearGrabM = 0.03`, `nearHoverM = 0.0
 | `bounds` | Optional: `true` sets a default `BoundsControl` with `visible = true` |
 | `smoothing` | Optional: an object sets `ObjectManipulator.smoothing` to a `ManipulationSmoothing` with these overrides (`{}` for the defaults: `positionMinCutoffHz = 1`, `positionBeta = 10`, `rotationMinCutoffHz = 1`, `rotationBeta = 1.5`, `scaleMinCutoffHz = 1`, `scaleBeta = 3`, `derivativeCutoffHz = 1`, `trackingGraceMs = 150`). Absent: no smoothing |
 | `rayPaddingDeg` | Optional: `ObjectManipulator.rayPaddingDeg`, degrees (default 0) |
+| `farGrabGraceMs` | Optional: `ObjectManipulator.farGrabGraceMs`, milliseconds (default 200) |
+| `farGrabGraceDeg` | Optional: `ObjectManipulator.farGrabGraceDeg`, degrees (default 5) |
 
 Each entry of the scene's `constraints` is an object with one key, the Kotlin factory name, and its arguments:
 `{"moveAxes":[x, y, z]}` (booleans; a fourth element `"local"` or `"world"` picks the space, default world),
@@ -441,7 +443,8 @@ bounds before this frame (`OrientedBox` of the transform and `halfExtents * scal
 1. visible bounds and no hand holding: a handle within `nearRadiusM = 0.03` of the grip (the nearest), else one the ray
    passes within `farRadiusM = 0.05` of (the nearest along the ray): drag it;
 2. the grip within `nearGrabM` of the box (0 inside): `NEAR`;
-3. `farGrab` and the ray enters the box (slab test; a ray starting inside hits at 0): `FAR`.
+3. `farGrab` and the ray enters the box (slab test; a ray starting inside hits at 0): `FAR`; also `FAR` when it misses
+   but the far-grab grace holds (below).
 
 Whenever the set of holding hands changes, the current transform and each holder's grip (and, for `FAR`, its ray and
 the distance along it where it enters the box, else the projection of the centre on the ray, at least 0) become the new
@@ -462,6 +465,12 @@ With `rayPaddingDeg` above 0, a ray that misses the box is tested again against 
 `r = along * tan(rayPaddingDeg)` on every half extent, where `along` is the projection of the box centre on the ray
 (no hit when it is not positive); this padded test decides far grabs (step 3 above) and hover. A far grab's start
 distance is unchanged (where the ray enters the box, else the projection of the centre).
+
+The far-grab grace: after each frame, a hand that holds nothing, has a ray and is not on a bounds handle (no handle
+hit) records the frame's `t` as `lastOn` when the ray hits the box after this frame (the padded test above). At step 3,
+a ray that misses still grabs (`FAR`) when `farGrabGraceMs > 0`, the hand has a `lastOn`, `0 <= t - lastOn <=
+farGrabGraceMs`, and the ray hits the box grown as above by `max(rayPaddingDeg, 0) + max(farGrabGraceDeg, 0)` degrees.
+The grab starts from the ray of this frame (start distance: the projection of the centre, as for a padded hit).
 
 With `smoothing`, a holding hand whose grip is missing (untracked) keeps holding, with its last grip and ray and without
 feeding its pinch or ray, while `t - lastSeen <= trackingGraceMs` (`lastSeen`: the last frame with a grip). After the
@@ -487,7 +496,10 @@ The output is `(p, q, s)`, which is also the transform the next restart starts f
 (two-handed scale and turn, then one hand carries on), `manip-handle` (a corner handle dragged out, `bounds: true`),
 `manip-near-smoothed` and `manip-two-hands-smoothed` (the near and two-hands recordings with `smoothing: {}`) and
 `manip-far-padded` (the far recording with the box 13 cm aside, so only 2 degrees of padding let the ray grab it;
-smoothing on).
+smoothing on), `manip-far-drift` (a 10 cm box whose padding the ray is in while the fingers are open; the hand drifts
+1.2 cm as they close, so the ray is off the box on the pinch's frame and only the grace grabs it; since 0.9.1 and
+Godot plugin 0.5.1) and `manip-far-drift-no-grace` (the same with `farGrabGraceMs` 0: nothing is grabbed). The existing
+expected files did not change with the grace (on by default): in them every far pinch starts with the ray on the box.
 
 ## Adding or changing a case
 

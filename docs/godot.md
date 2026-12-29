@@ -106,6 +106,10 @@ manipulator.TransformConstraints = new[] { TransformConstraints.MoveAxes(true, f
   small or far objects; the arbitration and occlusion tests use the same padded test (`ObjectManipulator.RayHit`).
   Turn both on for real hands (`Smooth = true`, `RayPaddingDeg = 1.5`). Same semantics as Kotlin, checked by the
   `manip-*-smoothed` and `manip-far-padded` conformance cases ([manipulation: smoothing](manipulation.md#smoothing)).
+- **Far-grab grace (plugin 0.5.1).** `FarGrabGraceMs` (exported, 200) and `FarGrabGraceDeg` (exported, 5): a far pinch
+  grabs the object the ray was on just before, even when closing the fingers moved the ray off it; the node's
+  arbitration keeps the hand during the grace (`ObjectManipulator.FarGrabGrace`). On by default, as in Kotlin; checked
+  by the `manip-far-drift` conformance cases ([how a far grab starts](manipulation.md#how-a-far-grab-starts)).
 - **Constraints.** `TransformConstraints` takes a list of the core's `TransformConstraint`s, run in order after the
   settings above, on every kind of grab: `MoveAxes`, `RotationAxes`, `FaceUser`, `FixedDistance`,
   `FixedRotationToUser`, `FixedRotationToWorld` and `OnlyIn(phases, constraint)`, or your own subclass. Give each

@@ -935,9 +935,12 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ModelBounds$Comp
 public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulator {
 	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun farGrabGrace (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Ray3;J)Z
 	public final fun getBounds ()Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;
 	public final fun getBox ()Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
+	public final fun getFarGrabGraceDeg ()F
+	public final fun getFarGrabGraceMs ()J
 	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun getRayPaddingDeg ()F
 	public final fun getSmoothing ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;
@@ -947,6 +950,8 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulato
 	public final fun release ()V
 	public final fun setBounds (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;)V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
+	public final fun setFarGrabGraceDeg (F)V
+	public final fun setFarGrabGraceMs (J)V
 	public final fun setHalfExtents (Lcom/datamesh/xr/toolkit/math/Vec3;)V
 	public final fun setRayPaddingDeg (F)V
 	public final fun setSmoothing (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;)V

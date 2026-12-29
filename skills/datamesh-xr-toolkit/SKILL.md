@@ -50,7 +50,7 @@ The current version is the `val xrToolkit` in the block below. All `com.datamesh
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    val xrToolkit = "0.9.0"
+    val xrToolkit = "0.9.1"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
@@ -109,6 +109,8 @@ Four things that work in the simulator and fail on glasses if you skip them
 4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
    `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
    give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.
+   A far pinch grabs the object the ray was on just before (`farGrabGraceMs`, on by default); with an arbiter, keep
+   claiming the hand for the object while `manipulator.farGrabGrace(side, ray, frame.timeMs)` is true.
 
 ```kotlin
 ArCoreHandSource.enableDeviceTracking(session)

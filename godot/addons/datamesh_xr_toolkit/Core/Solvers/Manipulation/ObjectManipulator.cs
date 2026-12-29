@@ -185,7 +185,10 @@ public sealed record ManipulationState(
 /// <list type="bullet">
 /// <item>A pinch that starts at the object (within <see cref="ObjectManipulatorConfig.NearGrabM"/> of its bounds)
 /// holds it near: it moves and turns with the hand (<see cref="ManipulationMath.OneHandNear"/>).</item>
-/// <item>A pinch that starts while the hand ray points at it holds it from afar (<see cref="ManipulationMath.OneHandFar"/>).</item>
+/// <item>A pinch that starts while the hand ray points at it holds it from afar (<see cref="ManipulationMath.OneHandFar"/>).
+/// So does one that starts within <see cref="FarGrabGraceMs"/> of the ray last pointing at it, while the ray is still
+/// within <see cref="FarGrabGraceDeg"/> of it: closing the fingers moves the ray, and the pinch grabs the object the ray
+/// was on.</item>
 /// <item>With both hands holding it, it moves, turns and scales between them (<see cref="ManipulationMath.TwoHands"/>).</item>
 /// <item>When <see cref="Bounds"/> is set and visible, a pinch at one of its handles drags that handle instead.</item>
 /// <item><see cref="TransformConstraints"/>, when set, limit every result after <see cref="ObjectManipulatorConfig.Constraints"/>.</item>
@@ -216,6 +219,9 @@ public sealed class ObjectManipulator
         public float StartDistance;
         public float Distance;
         public long SeenMs;
+        /// <summary>The last frame the ray was on the object, if <see cref="RayOnSeen"/>.</summary>
+        public long RayOnMs;
+        public bool RayOnSeen;
 
         public Hand(HandSide side, ObjectManipulatorConfig config)
         {
@@ -291,6 +297,24 @@ public sealed class ObjectManipulator
     /// </summary>
     public float RayPaddingDeg { get; set; }
 
+    /// <summary>
+    /// How long after the hand ray was last on the object (with <see cref="RayPaddingDeg"/>) a pinch still grabs it from
+    /// afar, milliseconds. Closing the fingers moves the hand, and with it the ray: on the frame the pinch is recognised
+    /// the ray has often slipped a few degrees off a small, far object it was on while the fingers were open. Within this
+    /// time (and <see cref="FarGrabGraceDeg"/>) the pinch grabs the object the ray was on, the one drawn as hovered. 0
+    /// grabs only with the ray on the object on the pinch's first frame. 200 (the default) is a starting point to tune on
+    /// a device. The grab starts from the ray as it is on that frame, so the object does not jump. See
+    /// <see cref="FarGrabGrace"/>.
+    /// </summary>
+    public long FarGrabGraceMs { get; set; } = 200L;
+
+    /// <summary>
+    /// How far beyond <see cref="RayPaddingDeg"/>, in degrees seen from the ray's origin, the ray may have moved off the
+    /// object and still grab it within <see cref="FarGrabGraceMs"/>. A flick of the ray to something else does not grab
+    /// the object it left. 5 (the default) covers the ray's movement while the fingers close.
+    /// </summary>
+    public float FarGrabGraceDeg { get; set; } = 5f;
+
     /// <summary>The object's unscaled half size along its local axes, metres.</summary>
     public Vec3 HalfExtents { get; set; }
 
@@ -335,10 +359,33 @@ public sealed class ObjectManipulator
     /// </summary>
     public float? RayHit(Ray3 ray) => RayHit(Box, ray);
 
-    private float? RayHit(OrientedBox box, Ray3 ray)
+    /// <summary>
+    /// Whether a pinch starting now with <paramref name="side"/>'s hand ray at <paramref name="ray"/> would grab the
+    /// object from afar through <see cref="FarGrabGraceMs"/> alone: the ray misses the object (<see cref="RayHit(Ray3)"/>
+    /// is null), but it was on it within <see cref="FarGrabGraceMs"/> before <paramref name="timeMs"/> (in the frames this
+    /// manipulator has seen) and is within <see cref="FarGrabGraceDeg"/> of it. For an <c>InputArbiter</c>: while this is
+    /// true the object should keep claiming the hand, so that it still sees the pinch.
+    /// </summary>
+    public bool FarGrabGrace(HandSide side, Ray3 ray, long timeMs)
+    {
+        OrientedBox box = Box;
+        return RayHit(box, ray) == null && InGrace(hands[side == HandSide.Left ? 0 : 1], box, ray, timeMs);
+    }
+
+    /// <summary>Whether <paramref name="h"/>'s ray was on the object within the grace and <paramref name="ray"/> is within the grace angle.</summary>
+    private bool InGrace(Hand h, OrientedBox box, Ray3 ray, long timeMs)
+    {
+        long grace = FarGrabGraceMs;
+        if (grace <= 0L || !h.RayOnSeen) return false;
+        long since = timeMs - h.RayOnMs;
+        return since >= 0L && since <= grace && RayHit(box, ray, MathF.Max(RayPaddingDeg, 0f) + MathF.Max(FarGrabGraceDeg, 0f)) != null;
+    }
+
+    private float? RayHit(OrientedBox box, Ray3 ray) => RayHit(box, ray, RayPaddingDeg);
+
+    private float? RayHit(OrientedBox box, Ray3 ray, float pad)
     {
         if (box.Intersect(ray) is float t) return t;
-        float pad = RayPaddingDeg;
         if (pad <= 0f) return null;
         Vec3 c = box.Pose.Position;
         float along = (c.X - ray.Origin.X) * ray.Direction.X + (c.Y - ray.Origin.Y) * ray.Direction.Y + (c.Z - ray.Origin.Z) * ray.Direction.Z;
@@ -410,7 +457,8 @@ public sealed class ObjectManipulator
                 h.StartDistance = fh.DistanceM;
             }
             else if (box.DistanceTo(grip.Position) <= Config.NearGrabM) h.Mode = Mode.Near;
-            else if (Config.FarGrab && h.Ray is Ray3 r1 && RayHit(box, r1) != null) h.Mode = Mode.Far;
+            // The ray on the object, or just off it after it was on it (the hover drawn on the frames before).
+            else if (Config.FarGrab && h.Ray is Ray3 r1 && (RayHit(box, r1) != null || InGrace(h, box, r1, frame.TimeMs))) h.Mode = Mode.Far;
             if (h.Mode != Mode.None) changed = true;
         }
         // 3. Whenever the set of holding hands changes, continue from where the object is.
@@ -569,6 +617,8 @@ public sealed class ObjectManipulator
                     float? t = ray is Ray3 r3 ? handleT ?? RayHit(box, r3) : null;
                     bool near = grip is Pose3 g2 && box.DistanceTo(g2.Position) <= Config.NearHoverM;
                     if (near || t != null || nearHandle != null) hovered |= bit;
+                    // The hover a pinch soon after may still grab (FarGrabGraceMs).
+                    if (t != null && handleT == null) { h.RayOnMs = lastMs; h.RayOnSeen = true; }
                     // A hit in the padding beside the bounds is drawn on the bounds, at the point nearest the ray.
                     if (t is float tv)
                     {

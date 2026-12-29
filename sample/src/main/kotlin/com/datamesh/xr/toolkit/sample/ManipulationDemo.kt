@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandRay
 import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.HeadPose
@@ -87,6 +88,9 @@ private const val ManipStepMs = 16L
 
 /** One pass of the auto-play script, milliseconds. */
 private const val ManipLoopMs = 18_000L
+
+/** One pass of the far-grab drift script ([ManipulationScene.farDriftM]), milliseconds. */
+private const val FarDriftLoopMs = 4_000L
 
 /** The app bar's scale: a card's angular size at arm's reach. */
 private val AppBarMetresPerDp = ArPlacement.mmPerDp(0.5f) / 1000f
@@ -145,6 +149,9 @@ private class HandAnim(rest: Vec3) {
 internal class ManipulationScene {
     val halfExtents = Vec3(0.06f, 0.06f, 0.06f)
     val home = ManipulationTransform(Pose3(Vec3(0f, 1.3f, -0.55f), Quat.axisAngle(Vec3.UP, rad(-15f))), 1f)
+
+    /** Where the cube starts in the far-grab drift check ([farDriftM]): 1.4 m ahead, out of reach. */
+    private val farHome = ManipulationTransform(Pose3(Vec3(0.1f, 1.3f, -1.4f), Quat.axisAngle(Vec3.UP, rad(-15f))), 1f)
     val bounds = BoundsControl()
     val manipulator = ObjectManipulator(home, halfExtents).also { it.bounds = bounds }
     private val restRight = Vec3(0.2f, 1.1f, -0.3f)
@@ -189,11 +196,42 @@ internal class ManipulationScene {
 
     fun appBarPose(): Pose3 = AppBarPlacement.pose(state.bounds, HeadPose.DEFAULT.position)
 
+    /**
+     * The far-grab drift check, or 0 (the default) for the usual script: the cube is 1.4 m ahead and the right hand
+     * points at it, its ray just inside the cube's 1.5 degrees of ray padding, and then pinches while the hand drifts
+     * this many metres to the left (3 cm turns this ray by a few degrees: the shoulder pivot follows the hand part of the
+     * way), so the ray slips off the cube as the fingers close, then drags. adb:
+     * `am start -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 7 --es mode simulated --ef manipFarDriftM 0.03`
+     * (add `--el manipFarGraceMs 0` to see the pinch miss without the far-grab grace). Each pinch start is logged under
+     * XrToolkitHands ([PinchStartLog]).
+     */
+    var farDriftM = 0f
+        set(value) {
+            field = value
+            if (value > 0f) { manipulator.rayPaddingDeg = 1.5f; manipulator.smoothing = ManipulationSmoothing() }
+        }
+    val pinchLog = PinchStartLog("manipulation-sim")
+
+    /** Where [side]'s pinch point goes for its hand ray to pass through [target] (from rest, wrist unturned). */
+    fun aimAt(side: HandSide, target: Vec3): Vec3 {
+        val a = HandAnim(if (side == HandSide.RIGHT) restRight else restLeft)
+        var p = a.at
+        repeat(40) {
+            a.at = p
+            val ray = HandRay.compute(hand(side, a), HeadPose.DEFAULT) ?: return p
+            val toT = target - ray.origin
+            val miss = toT - ray.direction * (toT dot ray.direction)
+            p += miss * 0.15f
+        }
+        return p
+    }
+
     fun step() {
         timeMs += ManipStepMs
         right.step(timeMs); left.step(timeMs)
         frame = HandsFrame(jittered(hand(HandSide.LEFT, left)), jittered(hand(HandSide.RIGHT, right)), HeadPose.DEFAULT, timeMs)
         state = manipulator.update(frame)
+        if (farDriftM > 0f) pinchLog.update(frame, state, manipulator)
         val p = state.transform.pose.position
         val prev = lastHeld
         if (state.phase != ManipulationPhase.IDLE && prev != null) { val d = p.distanceTo(prev).toDouble(); motionSq += d * d; motionN++ }
@@ -211,7 +249,7 @@ internal class ManipulationScene {
     /** Back to the start of the script. */
     fun reset() {
         manipulator.release()
-        manipulator.transform = home
+        manipulator.transform = if (farDriftM > 0f) farHome else home
         adjusting = false
         pressing = -1
         for ((a, rest) in listOf(right to restRight, left to restLeft)) {
@@ -240,6 +278,9 @@ internal class ManipulationScene {
     fun rest(side: HandSide, ms: Long) = move(side, if (side == HandSide.RIGHT) restRight else restLeft, ms, 0f)
 
     private fun anim(side: HandSide) = if (side == HandSide.RIGHT) right else left
+
+    /** Where [side]'s pinch point is now. */
+    fun handAt(side: HandSide): Vec3 = anim(side).at
 
     private fun hand(side: HandSide, a: HandAnim): HandFrame {
         val curls = FingerCurls.AIMING.copy(pinch = a.pinch)
@@ -312,6 +353,23 @@ private fun ManipulationScene.script(prev: Long, t: Long) {
     if (at(16_000)) { rest(l, 1_000); rest(r, 1_000) }
 }
 
+/**
+ * The far-grab drift script ([ManipulationScene.farDriftM]) at loop time [t]: point at the cube's left edge (in its ray
+ * padding), pinch while the hand drifts left so the ray slips off the cube, drag it right, let go.
+ */
+internal fun ManipulationScene.farDriftScript(prev: Long, t: Long) {
+    fun at(ms: Long) = prev < ms && ms <= t
+    val r = HandSide.RIGHT
+    if (t < prev || at(0)) reset()
+    // Just beside the cube's left face, about 0.6 degrees off it at 1.4 m: in the 1.5 degrees of padding.
+    fun aim(): Vec3 { val box = state.bounds; return aimAt(r, box.centre - box.pose.right * (box.halfExtents.x + 0.015f)) }
+    if (at(100)) move(r, aim(), 700)
+    if (at(1_400)) { val a = aim(); pinch(r, true); move(r, a - Vec3(farDriftM, 0f, 0f), 200) }
+    if (at(2_000)) move(r, handAt(r) + Vec3(0.04f, 0.02f, 0f), 900)
+    if (at(3_200)) pinch(r, false)
+    if (at(3_500)) rest(r, 400)
+}
+
 /** Runs the auto-play script from its start to [toMs], stepping the scene as the demo does. */
 internal fun ManipulationScene.runScript(toMs: Long) {
     var t = 0L
@@ -344,6 +402,8 @@ fun ManipulationDemo(
             it.constraints = constraints
             it.jitterM = SampleFlags.manipJitterMm / 1000f
             if (SampleFlags.manipSmooth) it.manipulator.smoothing = ManipulationSmoothing()
+            it.farDriftM = SampleFlags.manipFarDriftM
+            SampleFlags.manipFarGraceMs?.let { ms -> it.manipulator.farGrabGraceMs = ms }
             it.reset(); it.runScript(startAtMs)
         }
     }
@@ -360,8 +420,9 @@ fun ManipulationDemo(
             while (true) {
                 delay(ManipStepMs)
                 if (auto) {
-                    val next = (loopT + ManipStepMs) % ManipLoopMs
-                    scene.script(loopT, next)
+                    val drift = scene.farDriftM > 0f
+                    val next = (loopT + ManipStepMs) % (if (drift) FarDriftLoopMs else ManipLoopMs)
+                    if (drift) scene.farDriftScript(loopT, next) else scene.script(loopT, next)
                     if (next < loopT) removed = false
                     loopT = next
                 }
@@ -443,6 +504,8 @@ private fun ManipulationViewport(scene: ManipulationScene, tick: Int, removed: B
             if (!removed) drawCube(scene, camera, tick)
             scene.frame.left?.let { drawHand(it, camera) }
             scene.frame.right?.let { drawHand(it, camera) }
+            // The far-grab drift check draws the toolkit's ray and where it meets the cube.
+            if (scene.farDriftM > 0f) drawRays(scene, camera)
         }
         val bar = scene.appBarPose()
         val projected = camera.project(bar.position)
@@ -518,6 +581,17 @@ private val HandBones: List<List<HandJoint>> = listOf(
     listOf(HandJoint.WRIST, HandJoint.RING_METACARPAL, HandJoint.RING_PROXIMAL, HandJoint.RING_INTERMEDIATE, HandJoint.RING_DISTAL, HandJoint.RING_TIP),
     listOf(HandJoint.WRIST, HandJoint.LITTLE_METACARPAL, HandJoint.LITTLE_PROXIMAL, HandJoint.LITTLE_INTERMEDIATE, HandJoint.LITTLE_DISTAL, HandJoint.LITTLE_TIP),
 )
+
+private fun DrawScope.drawRays(scene: ManipulationScene, camera: ManipCamera) {
+    val s = scene.state
+    for ((side, ray) in s.rays) {
+        val hit = s.rayHits[side]
+        val from = camera.project(ray.origin)?.first ?: continue
+        val to = camera.project(hit ?: ray.at(0.6f))?.first ?: continue
+        drawLine(Color(0x99FFFFFF), from, to, strokeWidth = 1.5.dp.toPx())
+        if (hit != null) drawCircle(Color.White, radius = 5.dp.toPx(), center = to)
+    }
+}
 
 private fun DrawScope.drawHand(hand: HandFrame, camera: ManipCamera) {
     if (!hand.tracked) return

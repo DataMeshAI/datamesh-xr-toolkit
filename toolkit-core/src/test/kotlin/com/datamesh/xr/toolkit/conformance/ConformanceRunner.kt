@@ -272,15 +272,19 @@ internal object ConformanceRunner {
 
     private fun objectManipulation(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         val config = manipulatorConfig(s.config)
-        s.scene.only("pose", "halfExtents", "constraints", "bounds", "smoothing", "rayPaddingDeg")
+        s.scene.only("pose", "halfExtents", "constraints", "bounds", "smoothing", "rayPaddingDeg", "farGrabGraceMs", "farGrabGraceDeg")
         val half = (s.scene["halfExtents"] as List<*>).map { (it as Double).toFloat() / 1000f }.let { Vec3(it[0], it[1], it[2]) }
         val m = ObjectManipulator(ManipulationTransform(pose(s.scene["pose"])), half, config)
         m.transformConstraints = (s.scene["constraints"] as List<*>? ?: emptyList<Any>()).map { constraint(it) }
         if (s.scene["bounds"] == true) m.bounds = BoundsControl().also { it.visible = true }
         m.smoothing = (s.scene["smoothing"] as Map<*, *>?)?.let { smoothing(it) }
         m.rayPaddingDeg = s.scene.float("rayPaddingDeg", 0f)
+        m.farGrabGraceMs = s.scene.long("farGrabGraceMs", 200L)
+        m.farGrabGraceDeg = s.scene.float("farGrabGraceDeg", 5f)
         val shadows = HandSide.entries.map { GuardedPinch(config.pinch, null, it.name.lowercase(Locale.ROOT)) }
         var holding = emptySet<HandSide>()
+        // Per hand: the last frame its ray was on the box while not holding (index, time, box, ray), for the grace.
+        val lastOn = arrayOfNulls<Triple<Pair<Int, Long>, OrientedBox, Ray3>>(2)
         return { i, f ->
             val box = m.box // the bounds a new grab is tested against: the transform before this frame
             val wasHolding = holding
@@ -304,8 +308,18 @@ internal object ConformanceRunner {
                         if (hand != null && hand.tracked && f.head != null) rayMargins(i, hand, f.head!!, config.ray, margins)
                         if (ray != null) slabMargins(i, name, box, ray, margins)
                         if (ray != null && m.rayPaddingDeg > 0f) paddedMargins(i, name, box, ray, m.rayPaddingDeg, margins)
+                        // A far grab through the grace: the time since the ray was last on the box, that frame's test,
+                        // and the wider test now.
+                        val on = lastOn[side.ordinal]
+                        if (ray != null && config.farGrab && m.farGrabGraceMs > 0L && on != null && paddedHit(box, ray, m.rayPaddingDeg) == null) {
+                            margins += Margin(i, "$name far grab grace time", (f.timeMs - on.first.second).toFloat(), m.farGrabGraceMs.toFloat())
+                            slabMargins(on.first.first, "$name last on", on.second, on.third, margins)
+                            if (m.rayPaddingDeg > 0f) paddedMargins(on.first.first, "$name last on", on.second, on.third, m.rayPaddingDeg, margins)
+                            paddedMargins(i, "$name grace", box, ray, m.rayPaddingDeg + m.farGrabGraceDeg, margins)
+                        }
                     }
                 }
+                if (side !in st.grabbing && st.hoveredHandle == null && ray != null && m.rayHit(ray) != null) lastOn[side.ordinal] = Triple(i to f.timeMs, m.box, ray)
                 // A far grab holds still while its ray is hidden: the palm checks must be clear while it holds.
                 if (st.phase == ManipulationPhase.FAR && side in st.grabbing && hand != null && hand.tracked && f.head != null) {
                     rayMargins(i, hand, f.head!!, config.ray, margins)
@@ -440,6 +454,16 @@ internal object ConformanceRunner {
         }
         margins += Margin(i, "$name ray on box", far - near, 0f)
         margins += Margin(i, "$name ray box ahead", far, 0f)
+    }
+
+    /** Where [ray] hits [box] grown by [padDeg] as the manipulator tests it, or null. */
+    private fun paddedHit(box: OrientedBox, ray: Ray3, padDeg: Float): Float? {
+        box.intersect(ray)?.let { return it }
+        if (padDeg <= 0f) return null
+        val along = (box.pose.position - ray.origin) dot ray.direction
+        if (along <= 0f) return null
+        val r = along * kotlin.math.tan(Math.toRadians(padDeg.toDouble()).toFloat())
+        return OrientedBox(box.pose, Vec3(box.halfExtents.x + r, box.halfExtents.y + r, box.halfExtents.z + r)).intersect(ray)
     }
 
     /** The padded box a far grab is tested against when the exact one misses ([ObjectManipulator.rayPaddingDeg]). */

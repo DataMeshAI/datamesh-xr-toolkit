@@ -6,6 +6,46 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-29
+
+A far pinch now grabs the object the wearer was pointing at. On an XREAL Aura a small model 1 to 1.5 m away was hard to
+grab from afar even with the ray's dot on it: closing the fingers moves the hand ray by a few degrees, and the grab
+tested only the ray on the frame the pinch was recognised, by which time it had often slipped off the object. Patch
+release: the fix is on by default and its tuning is new API only (nothing changed or removed). Godot plugin 0.5.1 is
+released alongside with the same fix.
+
+### Fixed
+
+- **toolkit-solvers**: `ObjectManipulator` grabs from afar when a pinch starts within `farGrabGraceMs` (200 ms) of the
+  ray last being on the object (with `rayPaddingDeg`, the hover the app draws), while the ray is still within
+  `farGrabGraceDeg` (5 degrees) beyond the padding. The grab starts from the ray as it is, so the object does not
+  jump. A pinch that starts with the ray away from the object, or after the grace, still never grabs it. Set
+  `farGrabGraceMs = 0` for the behaviour before. See [how a far grab starts](docs/manipulation.md#how-a-far-grab-starts).
+- **Godot plugin 0.5.1**: the same in the C# core's `ObjectManipulator` (`FarGrabGraceMs`, `FarGrabGraceDeg`), and
+  `XrObjectManipulator`'s arbitration keeps the hand during the grace.
+
+### Added
+
+- **toolkit-solvers**: `ObjectManipulator.farGrabGraceMs`, `farGrabGraceDeg` and `farGrabGrace(side, ray, timeMs)`,
+  the grace test alone, for an `InputArbiter` recipe: an object in its grace keeps claiming the hand, so a panel behind
+  it does not take the pinch.
+- **Godot plugin 0.5.1**: `ObjectManipulator.FarGrabGraceMs`, `FarGrabGraceDeg` and `FarGrabGrace` in the C# core;
+  `XrObjectManipulator.FarGrabGraceMs` and `FarGrabGraceDeg` (exported).
+- Conformance cases `manip-far-drift` and `manip-far-drift-no-grace` (a new recording: the ray leaves a small box as
+  the fingers close), in Kotlin and C#. The existing expected files are unchanged: in them every far pinch starts with
+  the ray on the box. `object-manipulation` takes the scene keys `farGrabGraceMs` and `farGrabGraceDeg`.
+- Allocation budgets for `farGrabGrace` (Kotlin 610 B per frame; C# 0).
+- **Sample**: the manipulation pages log one line per pinch start under `XrToolkitHands` (phase, whether the ray was
+  on the object, how long since it last was, the pinch gap), to see on a device why a far pinch did or did not grab.
+  The Manipulation tab takes `--ef manipFarDriftM <m>`: a far-grab check with the cube 1.4 m away and the hand
+  drifting while it pinches (`--el manipFarGraceMs 0` shows the miss without the grace). The screenshots are unchanged.
+
+### Changed
+
+- Docs: the `InputArbiter` recipe in [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter)
+  claims the hand for an object in its far-grab grace; new gotcha
+  [closing a pinch moves the ray](docs/android-xr-gotchas.md#closing-a-pinch-moves-the-ray); the skill says the same.
+
 ## [0.9.0] - 2026-12-29
 
 Steadier grabs and 3D objects that are easy to point at, after testing on an XREAL Aura: a held glTF model trembled with
@@ -800,7 +840,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...HEAD
+[0.9.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...0.9.1
 [0.9.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...0.9.0
 [0.8.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...0.7.0

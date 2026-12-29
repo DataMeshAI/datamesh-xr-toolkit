@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.solvers
 
 import com.datamesh.xr.toolkit.input.HandJoint
+import com.datamesh.xr.toolkit.input.HandRay
 import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Pose3
@@ -60,6 +61,13 @@ class SolverAllocationTest {
         assertAtMost("ObjectManipulator.update, near grab, smoothed", perFrame(drag, nearSmoothed) { m, f -> sink = m.update(f) }, 511.0)
         val farSmoothed = { far().also { it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = 1.5f } }
         assertAtMost("ObjectManipulator.update, far grab, smoothed and padded", perFrame(Recordings.frames("far-pointer"), farSmoothed) { m, f -> sink = m.update(f) }, 1314.0)
+        // The far-grab grace test an arbitration recipe runs every frame: the drift recording's rays against its box.
+        val driftRays = Recordings.frames("manip-far-drift").mapNotNull { f -> HandRay.compute(f.right, f.head)?.let { f.timeMs to it } }
+        val drifted = { ObjectManipulator(ManipulationTransform(Pose3(Vec3(0.2658f, 1.2614f, -1.5291f))), Vec3(0.05f, 0.05f, 0.05f)).also { m ->
+            m.rayPaddingDeg = 1.5f
+            Recordings.frames("manip-far-drift").take(10).forEach { m.update(it) } // the ray on the box: in the grace from here
+        } }
+        assertAtMost("ObjectManipulator.farGrabGrace", perFrame(driftRays, drifted) { m, (t, r) -> sink = m.farGrabGrace(HandSide.RIGHT, r, t) }, 610.0)
     }
 
     @Test fun solverChain() {

@@ -91,7 +91,9 @@ public data class ManipulationState(
  *
  * - A pinch that starts at the object (within [ObjectManipulatorConfig.nearGrabM] of its bounds) holds it near: it
  *   moves and turns with the hand ([ManipulationMath.oneHandNear]).
- * - A pinch that starts while the hand ray points at it holds it from afar ([ManipulationMath.oneHandFar]).
+ * - A pinch that starts while the hand ray points at it holds it from afar ([ManipulationMath.oneHandFar]). So does
+ *   one that starts within [farGrabGraceMs] of the ray last pointing at it, while the ray is still within
+ *   [farGrabGraceDeg] of it: closing the fingers moves the ray, and the pinch grabs the object the ray was on.
  * - With both hands holding it, it moves, turns and scales between them ([ManipulationMath.twoHands]).
  * - When [bounds] is set and visible, a pinch at one of its handles drags that handle instead.
  * - [transformConstraints], when set, limit every result after [ObjectManipulatorConfig.constraints].
@@ -137,6 +139,24 @@ public class ObjectManipulator(
      */
     public var rayPaddingDeg: Float = 0f
 
+    /**
+     * How long after the hand ray was last on the object (with [rayPaddingDeg]) a pinch still grabs it from afar,
+     * milliseconds. Closing the fingers moves the hand, and with it the ray: on the frame the pinch is recognised the ray
+     * has often slipped a few degrees off a small, far object it was on while the fingers were open. Within this time
+     * (and [farGrabGraceDeg]) the pinch grabs the object the ray was on, the one drawn as hovered. 0 grabs only with
+     * the ray on the object on the pinch's first frame. 200 (the default) is a starting point to tune on a device; the
+     * same as `NearPinchConfig.aimGraceMs` for buttons. The grab starts from the ray as it is on that frame, so the
+     * object does not jump. See [farGrabGrace].
+     */
+    public var farGrabGraceMs: Long = 200L
+
+    /**
+     * How far beyond [rayPaddingDeg], in degrees seen from the ray's origin, the ray may have moved off the object and
+     * still grab it within [farGrabGraceMs]. A flick of the ray to something else does not grab the object it left.
+     * 5 (the default) covers the ray's movement while the fingers close.
+     */
+    public var farGrabGraceDeg: Float = 5f
+
     /** The object's unscaled half size along its local axes, metres. */
     public var halfExtents: Vec3 = halfExtents
 
@@ -171,6 +191,9 @@ public class ObjectManipulator(
         var startDistance = 0f
         var distance = 0f
         var seenMs = 0L
+        /** The last frame the ray was on the object, if [rayOnSeen]. */
+        var rayOnMs = 0L
+        var rayOnSeen = false
     }
 
     // An array, left then right: per-frame loops over it allocate nothing.
@@ -199,9 +222,30 @@ public class ObjectManipulator(
      */
     public fun rayHit(ray: Ray3): Float? = rayHit(box, ray)
 
-    private fun rayHit(box: OrientedBox, ray: Ray3): Float? {
+    /**
+     * Whether a pinch starting now with [side]'s hand ray at [ray] would grab the object from afar through
+     * [farGrabGraceMs] alone: the ray misses the object ([rayHit] is null), but it was on it within [farGrabGraceMs]
+     * before [timeMs] (in the frames this manipulator has seen) and is within [farGrabGraceDeg] of it. For an
+     * `InputArbiter`: while this is true the object should keep claiming the hand, at a distance that loses to any
+     * real hit, so that it still sees the pinch (docs/far-interaction.md, "Several engines on one hand").
+     */
+    public fun farGrabGrace(side: HandSide, ray: Ray3, timeMs: Long): Boolean {
+        val box = box
+        return rayHit(box, ray) == null && inGrace(hands[if (side == HandSide.LEFT) 0 else 1], box, ray, timeMs)
+    }
+
+    /** Whether [h]'s ray was on the object within [farGrabGraceMs] of [timeMs] and [ray] is within [farGrabGraceDeg]. */
+    private fun inGrace(h: Hand, box: OrientedBox, ray: Ray3, timeMs: Long): Boolean {
+        val grace = farGrabGraceMs
+        if (grace <= 0L || !h.rayOnSeen) return false
+        val since = timeMs - h.rayOnMs
+        return since in 0L..grace && rayHit(box, ray, rayPaddingDeg.coerceAtLeast(0f) + farGrabGraceDeg.coerceAtLeast(0f)) != null
+    }
+
+    private fun rayHit(box: OrientedBox, ray: Ray3): Float? = rayHit(box, ray, rayPaddingDeg)
+
+    private fun rayHit(box: OrientedBox, ray: Ray3, pad: Float): Float? {
         box.intersect(ray)?.let { return it }
-        val pad = rayPaddingDeg
         if (pad <= 0f) return null
         val c = box.pose.position
         val along = (c.x - ray.origin.x) * ray.direction.x + (c.y - ray.origin.y) * ray.direction.y + (c.z - ray.origin.z) * ray.direction.z
@@ -239,10 +283,12 @@ public class ObjectManipulator(
                 changed = true
             }
         }
-        // 2. New grabs: a pinch that starts at a handle, at the object, or with the ray on the object.
+        // 2. New grabs: a pinch that starts at a handle, at the object, or with the ray on the object (or just off it,
+        // within the far-grab grace).
         val box = box
         for (h in hands) {
             val grip = h.grip
+            val ray = h.ray
             if (!h.justPinched || h.mode != null || grip == null) continue
             if (hands.any { it.mode == Mode.HANDLE }) continue // a handle drag is exclusive
             val b = bounds?.takeIf { it.visible && hands.none { o -> o.mode != null } }
@@ -255,7 +301,8 @@ public class ObjectManipulator(
                     h.mode = Mode.HANDLE; h.startRay = h.ray; h.startDistance = farHandle.second
                 }
                 box.distanceTo(grip.position) <= config.nearGrabM -> h.mode = Mode.NEAR
-                config.farGrab && h.ray?.let { rayHit(box, it) } != null -> h.mode = Mode.FAR
+                // The ray on the object, or just off it after it was on it (the hover drawn on the frames before).
+                config.farGrab && ray != null && (rayHit(box, ray) != null || inGrace(h, box, ray, frame.timeMs)) -> h.mode = Mode.FAR
             }
             if (h.mode != null) changed = true
         }
@@ -388,6 +435,8 @@ public class ObjectManipulator(
                     val t = if (ray != null) handleT ?: rayHit(box, ray) else null
                     val near = grip != null && box.distanceTo(grip.position) <= config.nearHoverM
                     if (near || t != null || nearHandle != null) hovered = hovered or bit
+                    // The hover a pinch soon after may still grab (farGrabGraceMs).
+                    if (t != null && handleT == null) { h.rayOnMs = lastMs; h.rayOnSeen = true }
                     // A hit in the padding beside the bounds is drawn on the bounds, at the point nearest the ray.
                     if (t != null) ray!!.at(t).let { if (handleT != null || rayPaddingDeg <= 0f) it else box.closestPoint(it) } else null
                 }

@@ -10,6 +10,7 @@ and unit-tested; `XrAppBar` is in toolkit-ui. Everything works in ActivitySpace 
 | `ObjectManipulator(transform, halfExtents, config)` | State machine over `HandsFrame`: near grab, far grab, two-handed, handle drags. `update(frame)` returns a `ManipulationState` |
 | `ObjectManipulator.smoothing`, `ManipulationSmoothing` (0.9) | One-Euro smoothing of the held object and a short tracking-loss grace; off by default, recommended on a device ([smoothing](#smoothing)) |
 | `ObjectManipulator.rayPaddingDeg`, `ObjectManipulator.rayHit(ray)` (0.9) | A hand ray that passes within this angle of the bounds still hits them; `rayHit` is that test, for arbitration ([pointing at 3D objects](#pointing-at-3d-objects)) |
+| `ObjectManipulator.farGrabGraceMs`, `farGrabGraceDeg`, `farGrabGrace(side, ray, timeMs)` (0.9.1) | A far pinch grabs the object the ray was on just before, even when closing the fingers moved the ray off it ([how a far grab starts](#how-a-far-grab-starts)) |
 | `ManipulationMath` | The stateless geometry: `oneHandNear`, `oneHandFar` with `farDistance`, `twoHands`, `grip`, `pinchPoint`, `yawOnly`, `fromTo` |
 | `ManipulationConstraints` | What may change: `allowMove`, `allowRotate`, `allowScale`, `keepUpright`, `minScale = 0.25`, `maxScale = 4` |
 | `TransformConstraints`, `ObjectManipulator.transformConstraints` | Finer limits run after them: axis locks, face the user, fixed distance, fixed rotation ([constraints](#constraints)) |
@@ -26,7 +27,8 @@ A grab always starts with a pinch (`PinchRecognizer`, thresholds in `PinchConfig
 
 - **Near**: the pinch starts within `nearGrabM` (3 cm) of the bounds. The object follows the grip (the pinch point,
   turned like the palm): it moves with the hand and turns with the wrist, about the pinch point.
-- **Far**: the pinch starts while the hand ray (`HandRay`) meets the bounds. The grabbed point stays on the ray, so
+- **Far**: the pinch starts while the hand ray (`HandRay`) meets the bounds, or just after it did
+  ([how a far grab starts](#how-a-far-grab-starts)). The grabbed point stays on the ray, so
   sweeping the ray carries the object; pulling the hand toward the eye or pushing it out moves the object nearer or
   farther by `farDistanceGain` (2) times the hand's movement, never nearer than `minFarDistanceM`. The object keeps its
   rotation. Turn it off with `farGrab = false`.
@@ -96,6 +98,38 @@ A far grab starts when the hand ray meets the object's bounds. A small object at
 them, for far grabs, hover and `ManipulationState.rayHits`. A hit in the padding is drawn on the bounds, at the point
 nearest the ray, so the cursor stays on the object. 1.5 to 2 degrees works for objects a few tens of centimetres
 apart; 0 (the default) hits the bounds only.
+
+### How a far grab starts
+
+A far grab starts on the frame the pinch is recognised (the thumb-to-index gap drops below `PinchConfig.pinchM`). The
+fingers close over a tenth of a second or so, and closing them moves the hand, and with it the ray: on a real device
+the ray often slips a few degrees in that time. Aimed at the edge of a small object at 1.5 m, the dot is on the object
+while the fingers are open and off it on the frame the pinch counts. Testing only that frame missed the object the
+wearer was pointing at ("the dot is on it, but it does not grab"). This is sometimes called the Heisenberg effect.
+
+So a pinch also grabs the object from afar when the ray was on it (the hover drawn, with `rayPaddingDeg`) within
+`farGrabGraceMs` before the pinch, as long as the ray is still within `farGrabGraceDeg` beyond the padding:
+
+| Property | Default | What it does |
+|---|---|---|
+| `farGrabGraceMs` | 200 ms | How long after the ray was last on the object a pinch still grabs it. 0 tests only the pinch's first frame (the behaviour before 0.9.1) |
+| `farGrabGraceDeg` | 5 degrees | How far beyond `rayPaddingDeg` the ray may then be. A flick of the ray to something else does not grab the object it left |
+
+The grab starts from the ray as it is on the pinch's frame, so the object does not jump; it then follows the ray as
+usual. A pinch that starts with the ray away from the object, or after the grace, still never grabs it. Both are
+starting points: if far grabs still miss, look at the sample's `pinch start` log lines (below) before raising them.
+The same 200 ms is the near pinch's `NearPinchConfig.aimGraceMs` for buttons.
+
+`farGrabGrace(side, ray, timeMs)` answers "would a pinch now grab through the grace alone". An app that arbitrates the
+hand with an `InputArbiter` uses it to keep claiming the hand while the ray slips off the object, or a panel behind it
+takes the hand and the pinch presses the panel ([several engines on one hand](far-interaction.md#several-engines-on-one-hand-inputarbiter)).
+With several `ObjectManipulator`s and no arbiter, a ray swept from one object to a neighbour within the grace and
+angle can grab both with one pinch: arbitrate the hand (or set `farGrabGraceMs = 0`).
+
+The sample logs one line per pinch start under `XrToolkitHands` on its manipulation pages, for example
+`pinch start manipulation-3d right: phase far, grabbing true, ray on it false, last on 33 ms ago, gap 0.018 m`: a
+grab through the grace. `phase idle ... ray on it false, last on never` is a pinch that started away from the object;
+a pinch that never logs is one the hand tracking did not close below `pinchM`.
 
 When the object competes with panels or other targets on the same ray, compare `manipulator.rayHit(ray)` (the padded
 test) with the others' distances and let the nearest win, at the same `InputArbiter` priority

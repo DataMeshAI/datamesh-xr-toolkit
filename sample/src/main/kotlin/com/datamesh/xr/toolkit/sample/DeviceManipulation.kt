@@ -122,6 +122,7 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val log = remember { ReadoutLog("manipulation") }
+    val pinchLog = remember { PinchStartLog("manipulation") }
     // TalkBack: grab and release are announced; the card entity has a description (docs/accessibility.md).
     val announcer = rememberXrAnnouncer()
 
@@ -144,6 +145,7 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
             }
             manipulator.bounds?.visible = adjusting
             val s = manipulator.update(f)
+            pinchLog.update(f, s, manipulator)
             state = s
             if (s.started) grabbed = true
             if (s.started) announcer.announce(res.getString(R.string.a11y_manip_grabbed))

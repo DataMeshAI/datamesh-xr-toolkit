@@ -192,6 +192,33 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
     private float rayPaddingDeg;
 
     /// <summary>
+    /// How long after the hand ray was last on the object a pinch still grabs it from afar, milliseconds (see
+    /// <see cref="ObjectManipulator.FarGrabGraceMs"/>): closing the fingers moves the ray off a small, far object, and the
+    /// pinch still grabs the object that was hovered. 200 by default; 0 turns it off.
+    /// </summary>
+    [Export]
+    public long FarGrabGraceMs
+    {
+        get => farGrabGraceMs;
+        set { farGrabGraceMs = value; if (core != null) core.FarGrabGraceMs = value; }
+    }
+
+    private long farGrabGraceMs = 200L;
+
+    /// <summary>
+    /// How far beyond <see cref="RayPaddingDeg"/> the ray may then be, degrees (see
+    /// <see cref="ObjectManipulator.FarGrabGraceDeg"/>). 5 by default.
+    /// </summary>
+    [Export]
+    public float FarGrabGraceDeg
+    {
+        get => farGrabGraceDeg;
+        set { farGrabGraceDeg = value; if (core != null) core.FarGrabGraceDeg = value; }
+    }
+
+    private float farGrabGraceDeg = 5f;
+
+    /// <summary>
     /// Extra limits on every grab's result, run in list order after the move, rotate and scale settings (see
     /// <see cref="Solvers.Manipulation.TransformConstraints"/>). Empty by default. Give each manipulator its own
     /// instances: the built-in constraints keep per-grab state.
@@ -274,6 +301,7 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
         ObjectManipulator m = core ??= new ObjectManipulator(Read(target), halfExtents.ToXr(), config)
         {
             TransformConstraints = transformConstraints, Smoothing = smoothing, RayPaddingDeg = rayPaddingDeg,
+            FarGrabGraceMs = farGrabGraceMs, FarGrabGraceDeg = farGrabGraceDeg,
         };
         // A transform set from outside (code, an animation) while idle is the new start.
         Transform3D now = target.GlobalTransform;
@@ -389,7 +417,12 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
             if (holding || !latched[i])
             {
                 if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
-                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r && core.RayHit(r) is float t) distance = t;
+                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r)
+                {
+                    if (core.RayHit(r) is float t) distance = t;
+                    // Just off the object while the fingers close: keep the hand, so the pinch still grabs it.
+                    else if (core.FarGrabGrace(side, r, hands.TimeMs)) distance = 0f;
+                }
             }
             if (distance != null || engaged) a.Claim(side, this, ArbiterPriority, distance ?? 0f, engaged);
             else a.Release(side, this);

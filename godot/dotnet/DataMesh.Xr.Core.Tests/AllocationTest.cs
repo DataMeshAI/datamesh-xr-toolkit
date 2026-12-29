@@ -95,6 +95,17 @@ public class AllocationTest
         Pose3 palmPose = new(new Vec3(-0.1f, 1.45f, -0.35f));
         Assert.Equal(0, Measure("HandConstraintSolver", Looped("palm-up.jsonl"), f =>
             HandConstraintSolver.Smooth(palmPose, HandConstraintSolver.Solve(palmPose, HandSide.Left, Vec3.Up, 0.1f, 0.1f), 16)));
+        // The far-grab grace test an arbitration recipe runs every frame: the drift recording's rays against its box.
+        var drifted = new ObjectManipulator(new ManipulationTransform(new Pose3(new Vec3(0.2658f, 1.2614f, -1.5291f)), 1f), new Vec3(0.05f, 0.05f, 0.05f))
+        {
+            RayPaddingDeg = 1.5f,
+        };
+        HandsFrame[] drift = Looped("manip-far-drift.jsonl");
+        for (int i = 0; i < 10; i++) drifted.Update(drift[i]);
+        bool graceSink = false;
+        Assert.Equal(0, Measure("ObjectManipulator.FarGrabGrace", drift, f =>
+            graceSink = HandRay.Compute(f.Right, f.Head) is Ray3 r && drifted.FarGrabGrace(HandSide.Right, r, f.TimeMs)));
+        output.WriteLine($"in grace on the last frame: {graceSink}");
     }
 
     /// <summary>The panel and buttons of the poke cases (conformance/README.md scene of poke-button).</summary>

@@ -77,6 +77,8 @@ import com.datamesh.xr.toolkit.solvers.NearMenuPlacement
 import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.TapToPlace
 import com.datamesh.xr.toolkit.solvers.TapToPlaceConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
+import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
@@ -140,6 +142,36 @@ internal fun ahead(head: Pose3, distanceM: Float, rightM: Float = 0f, upM: Float
 }
 
 private fun v3(v: Vec3) = String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", v.x, v.y, v.z)
+
+/**
+ * Logs one line under XrToolkitHands for each pinch that starts on a manipulation page, whether or not it grabbed: the
+ * phase after it, whether the hand's ray was on the object on that frame and how long before it the ray was last on it,
+ * and the thumb-to-index gap. The once-a-second readout misses these frames; this shows why a far pinch did or did not
+ * grab. Feed it each frame after [ObjectManipulator.update], with the frame, its state and the manipulator.
+ */
+internal class PinchStartLog(private val page: String, config: PinchConfig = PinchConfig()) {
+    private val pinches = arrayOf(PinchRecognizer(config), PinchRecognizer(config))
+    private val lastOnMs = longArrayOf(Long.MIN_VALUE, Long.MIN_VALUE)
+
+    fun update(frame: HandsFrame, state: ManipulationState, manipulator: ObjectManipulator) {
+        for (side in HandSide.entries) {
+            val i = side.ordinal
+            val pinch = pinches[i]
+            val was = pinch.pinching
+            val hand = frame.hand(side)
+            val now = pinch.update(hand)
+            val on = side in state.rayHits && side !in state.grabbing
+            if (now && !was) {
+                val rayOn = state.rays[side]?.let { manipulator.rayHit(it) } != null
+                val since = if (lastOnMs[i] == Long.MIN_VALUE) "never" else "${frame.timeMs - lastOnMs[i]} ms ago"
+                val gap = PinchRecognizer.distance(hand)?.let { String.format(Locale.ROOT, "%.3f m", it) } ?: "none"
+                Log.i(ArCoreHandSource.TAG, "pinch start $page ${side.name.lowercase(Locale.ROOT)}: phase ${state.phase.name.lowercase(Locale.ROOT)}, " +
+                    "grabbing ${side in state.grabbing}, ray on it $rayOn, last on $since, gap $gap")
+            }
+            if (on) lastOnMs[i] = frame.timeMs
+        }
+    }
+}
 
 /** Logs a page's readout under XrToolkitHands at most once a second. */
 internal class ReadoutLog(private val page: String) {

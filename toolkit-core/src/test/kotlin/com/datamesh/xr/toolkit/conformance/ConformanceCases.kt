@@ -283,6 +283,12 @@ internal object ConformanceCases {
         list += RecordingSpec("manip-far", 1400, listOf(ScriptedHand(R,
             Track.moves(500L to farPalm, 900L to farPalm + towardEye * 0.08f + Vec3(0.03f, 0f, 0f)), rotation = farRotation,
             gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 1100L to 0.006f, 1200L to 0.045f))), head = head)
+        // Far, with the ray drifting while the fingers close: the hand moves 1.2 cm to the left as the gap closes, so the
+        // ray leaves the small box beside it just before the pinch is recognised; then pull in as in manip-far.
+        val drift = Vec3(-0.012f, 0f, 0f)
+        list += RecordingSpec("manip-far-drift", 1400, listOf(ScriptedHand(R,
+            Track.moves(300L to farPalm, 400L to farPalm + drift, 900L to farPalm + drift + towardEye * 0.08f), rotation = farRotation,
+            gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 1100L to 0.006f, 1200L to 0.045f))), head = head)
         // Two hands: pinch either side of the box (right first), pull apart and turn, then let go right, then left.
         val c2 = mm(manipNearMm)
         val r2 = grabPalm(R, c2 + Vec3(0.06f, 0f, 0f)); val l2 = grabPalm(L, c2 - Vec3(0.06f, 0f, 0f))
@@ -506,6 +512,16 @@ internal object ConformanceCases {
             scene = manipScene(floatArrayOf(farPanelMm[0] + 130f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 100f, ""","smoothing":{},"rayPaddingDeg":2"""),
             about = "The far recording with the box moved 13 cm aside, so the hand ray passes just beside it: 2 degrees of padding still grab it from afar") {
             require(it.col("phase").contains("FAR") && "NEAR" !in it.col("phase"))
+        },
+        CaseSpec("manip-far-drift", "manip-far-drift.jsonl", "object-manipulation", null,
+            scene = manipScene(floatArrayOf(farPanelMm[0] + 70f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 50f, ""","smoothing":{},"rayPaddingDeg":1.5"""),
+            about = "The ray is on a 10 cm box (in its 1.5 degrees of padding) while the fingers are open and slips off it as they close: the pinch still grabs it from afar (farGrabGraceMs 200, farGrabGraceDeg 5)") {
+            require(it.col("phase").contains("FAR") && "NEAR" !in it.col("phase"))
+        },
+        CaseSpec("manip-far-drift-no-grace", "manip-far-drift.jsonl", "object-manipulation", null,
+            scene = manipScene(floatArrayOf(farPanelMm[0] + 70f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 50f, ""","smoothing":{},"rayPaddingDeg":1.5,"farGrabGraceMs":0"""),
+            about = "The same with farGrabGraceMs 0: the pinch starts with the ray off the box, so nothing is grabbed (the behaviour before the grace)") {
+            require(it.all { o -> o["phase"] == "IDLE" })
         },
         CaseSpec("manip-handle", "manip-handle.jsonl", "object-manipulation", null, scene = manipScene(manipHandleMm, 60f, ""","bounds":true"""),
             about = "Visible bounds: a pinch at a corner drags the scale handle out by half: scale 1.5 about the centre, no move") {

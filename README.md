@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.9 (pre-release, 0.9.0); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.9 (pre-release, 0.9.1); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.9.0"
+    val xrToolkit = "0.9.1"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -362,6 +362,9 @@ Feedback decides the order.
 
 **New in 0.9** (see the [changelog](CHANGELOG.md)): steadier grabs and 3D objects that are easy to point at.
 
+- 0.9.1 (with Godot plugin 0.5.1): a far pinch grabs the object the ray was on while the fingers were open, even when
+  closing them moves the ray off it (`ObjectManipulator.farGrabGraceMs`, on by default;
+  [how a far grab starts](docs/manipulation.md#how-a-far-grab-starts)).
 - `ObjectManipulator.smoothing` (`ManipulationSmoothing`): a One-Euro filter on the held object's position, rotation
   and two-handed scale, and a short tracking-loss grace, for real hand tracking ([manipulation: smoothing](docs/manipulation.md#smoothing)).
 - `ObjectManipulator.rayPaddingDeg` and `rayHit`: a small or far 3D object is hit when the ray passes just beside it,
