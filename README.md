@@ -364,7 +364,7 @@ Feedback decides the order.
 
 - `ObjectManipulator.systemRay` (`SystemRayInput`): on Android XR the system's own cursor, the one the wearer aims with
   on panels, grabs 3D models from afar, from the events of the model's `InteractableComponent`. The toolkit's own
-  hand ray, which points slightly elsewhere, no longer grabs or marks the model, so there is one ray and one dot
+  hand ray, which points slightly elsewhere, no longer grabs or marks the model, so there is one ray and one cursor
   ([manipulation: the system's pointer](docs/manipulation.md#the-systems-pointer)). Kotlin only: Godot's OpenXR has no
   system cursor on an app's 3D content.
 

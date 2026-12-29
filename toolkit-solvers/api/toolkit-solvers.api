@@ -1047,6 +1047,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput {
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activate ()V
 	public final fun clear ()V
 	public final fun getActive ()Z
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;

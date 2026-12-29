@@ -20,25 +20,31 @@ OpenXR has no system cursor on an app's 3D content, so the Godot plugin is uncha
 
 - **toolkit-solvers**: `ObjectManipulator.systemRay` (`SystemRayInput`, null by default). It is fed by an
   `InteractableComponent` on the model's entity: `SystemRayInput.interactableComponent(session)`, or
-  `SystemRayInput.onEvent(InputEvent)` for your own. From the first event, far grabs follow the system's pointer.
-  The system's press on the entity grabs it, its ray drags it, the ray's origin pushes and pulls it, and its release
-  ends the grab, with no hand tracking needed. The toolkit's own ray no longer grabs, hovers or marks the model from
-  afar, so the two sources cannot both start a grab. `rays` and `rayHits` are the system's ray and where it meets the
-  bounds, so the app's dot sits on the ray the wearer aims with. Near grabs and the second hand of a two-handed grab
-  still come from the hand frames, and a system press at the object (within `nearGrabM`) is left to the near grab.
-  Before the first event the toolkit's ray works as before (simulated hands, recordings). See
+  `SystemRayInput.onEvent(InputEvent)` for your own. Once active (the component attached, or the first event), far
+  grabs follow the system's pointer. Its press on the entity grabs it, its ray drags it, the ray's origin pushes and
+  pulls it, and its release ends the grab, with no hand tracking needed.
+- **toolkit-solvers**: in that mode the toolkit's own ray no longer grabs, hovers or marks the model from afar, so the
+  two sources cannot both start a grab. `rayHits` leaves the model out, because the system draws its own cursor there:
+  an app that draws a dot at every `rayHits` entry shows one pointer.
+- **toolkit-solvers**: near grabs and the second hand of a two-handed grab still come from the hand frames, and a
+  system press at the object (within `nearGrabM`) is left to the near grab. Until the input is active, the toolkit's
+  ray works as before (simulated hands, recordings). See
   [manipulation: the system's pointer](docs/manipulation.md#the-systems-pointer).
-- **toolkit-solvers**: `SystemRayInput` (pure Kotlin, `onEvent(side, action, origin, direction, timeMs)`, `active`,
-  `clear`, `ray`, `isPressed`, `isHovering`), `SystemRayAction` and `SystemRayConfig`:
+- **toolkit-solvers**: `SystemRayInput` (pure Kotlin: `onEvent(side, action, origin, direction, timeMs)`, `active`,
+  `activate`, `clear`, `ray`, `isPressed`, `isHovering`), `SystemRayAction` and `SystemRayConfig`:
   - `hoverHoldMs` (100): the system sends an exit and a new enter within about a millisecond as its ray crosses the
     mesh's edges.
   - `pressTimeoutMs` (0, off).
-  - `drawCursor` (true): on the Aura the wearer did not see the system's cursor on the glTF model.
-- An allocation budget for a far grab by the system's pointer (857 B per frame, one event and one update).
-- **Sample**: the Device manipulation page's vice takes the system's pointer. It logs each press and release, and one
-  move in 30, under `XrToolkitHands`. Its dot is now a tiny glTF model, which the system's ray passes through: a panel
-  there would catch the ray it marks. The bounds handles feed the same input, so the system's pointer can press them
-  too. The screenshots are unchanged.
+  - `drawCursor` (false): a development build that drew the app's dot on the system's ray showed two dots on the Aura,
+    close together but apart, next to the system's own cursor.
+- An allocation budget for a far grab by the system's pointer (690 B per frame, one event and one update).
+- **Sample**: the Device manipulation page's vice takes the system's pointer, and draws no dot of its own while the
+  system's pointer serves it.
+  - It logs each press and release, one move in 30, and each change of the dots it draws, under `XrToolkitHands`.
+  - Its dot, still drawn for the toolkit's ray when there is no system pointer, is now a tiny glTF model, which the
+    system's ray passes through.
+  - The bounds handles feed the same input, so the system's pointer can press them too.
+  - The screenshots are unchanged.
 
 ### Changed
 
@@ -47,7 +53,7 @@ OpenXR has no system cursor on an app's 3D content, so the Godot plugin is uncha
   describe one pointer on a device. The gotchas
   [the system's cursor is not your ray](docs/android-xr-gotchas.md#the-systems-cursor-is-not-your-ray) and
   [the system's cursor passes through 3D models](docs/android-xr-gotchas.md#the-systems-cursor-passes-through-3d-models)
-  give the recommended setup. The skill's "On a real device" now says to use `systemRay` and to draw one dot.
+  give the recommended setup. The skill's "On a real device" now says to use `systemRay` and to show one cursor.
 
 ## [0.9.1] - 2026-12-29
 

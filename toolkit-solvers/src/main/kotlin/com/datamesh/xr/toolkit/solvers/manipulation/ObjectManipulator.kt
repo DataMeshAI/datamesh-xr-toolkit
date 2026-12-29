@@ -161,21 +161,21 @@ public class ObjectManipulator(
      * The system's own pointer on the object's entity, or null (the default) for the toolkit's hand ray only. Set it
      * on an Android XR device, with the entity's `InteractableComponent` feeding it
      * ([SystemRayInput.interactableComponent]), so that the cursor the wearer sees (the system's) is the one that
-     * grabs from afar. Once it is [SystemRayInput.active]:
+     * grabs from afar. Once it is [SystemRayInput.active] (attached, or its first event):
      *
      * - A far grab starts on the system's [SystemRayAction.DOWN] on the entity (or one of [bounds]' handles near it),
      *   follows the system's ray, pushes and pulls with the ray's origin (between thumb and index finger), and ends on
      *   its [SystemRayAction.UP] or [SystemRayAction.CANCEL]. It needs no hand tracking of its own.
-     * - The toolkit's hand ray no longer grabs or hovers from afar, so the two can never both start a grab.
-     *   [ManipulationState.rays] and [ManipulationState.rayHits] are the system's ray and where it meets the bounds, so
-     *   an app that draws a dot at `rayHits` draws it on the ray the wearer aims with on panels too (one pointer).
-     *   [SystemRayConfig.drawCursor] false leaves the system's hits out, for a system that draws its own cursor there.
+     * - The toolkit's hand ray no longer grabs, hovers or marks the object from afar, so the two can never both start a
+     *   grab. [ManipulationState.rays] is the system's ray; [ManipulationState.rayHits] leaves out where it meets the
+     *   object, since the system draws its own cursor there, so an app that draws a dot at every `rayHits` entry shows
+     *   one pointer ([SystemRayConfig.drawCursor] puts it back).
      * - Near grabs, near hover and the second hand of a two-handed grab still come from the hand frames. A system press
      *   with the same hand's pinch point within [ObjectManipulatorConfig.nearGrabM] of the bounds is left to the near
      *   grab. One grab per hand: whichever source starts first holds it.
      *
-     * A pointer with no hand (a mouse, or gaze and pinch) acts as the right hand. Before the first event the toolkit's
-     * ray works as before (simulated hands, the emulator's keyboard, recordings).
+     * A pointer with no hand (a mouse, or gaze and pinch) acts as the right hand. Until it is active the toolkit's ray
+     * works as before (simulated hands, the emulator's keyboard, recordings).
      */
     public var systemRay: SystemRayInput? = null
 
@@ -484,7 +484,7 @@ public class ObjectManipulator(
     private fun state(started: Boolean, ended: Boolean): ManipulationState {
         val box = box
         val sys = systemRay?.takeIf { it.active }
-        // The system's ray's hits are drawn by the app, unless the system draws a cursor there itself.
+        // The system draws its cursor where its ray meets the entity: no hit for the app to draw there, unless asked for.
         val drawHits = sys == null || sys.config.drawCursor
         val c = config.constraints
         val b = bounds?.takeIf { it.visible }

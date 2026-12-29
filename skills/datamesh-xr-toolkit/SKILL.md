@@ -107,11 +107,11 @@ Four things that work in the simulator and fail on glasses if you skip them
    them works. Give every grabbable glTF model a `SystemRayInput` and attach its `InteractableComponent`
    (`entity.addComponent(input.interactableComponent(session))`), then set `manipulator.systemRay = input`. The
    system's ray then stops at the model instead of passing through to the panel behind, far grabs follow the system's
-   ray and pinch, and the toolkit's own ray no longer grabs or marks the model from afar. The system draws no cursor on
-   a glTF model: draw one small dot at `ManipulationState.rayHits`, which is then where the system's ray meets the
-   model. Never draw a second dot for the toolkit's own ray on the same target. Near grabs and the second hand of a
-   two-handed grab still use the hand tracking. For toolkit-only targets (panels you swallow, `FarPointer`), draw a dot
-   at `FarPointerResult.hit`.
+   ray and pinch, and the toolkit's own ray no longer grabs or marks the model from afar. The system draws its own
+   cursor on the model: draw no dot of your own there (`ManipulationState.rayHits` then leaves the model out, so code
+   that draws a dot at every `rayHits` entry stays correct). Never show two cursors on one target. Near grabs and the
+   second hand of a two-handed grab still use the hand tracking. For toolkit-only targets (panels you swallow,
+   `FarPointer`), draw a dot at `FarPointerResult.hit`.
 4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
    `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
    give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.

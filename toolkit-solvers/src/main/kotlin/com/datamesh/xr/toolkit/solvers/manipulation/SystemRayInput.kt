@@ -39,15 +39,15 @@ public enum class SystemRayAction {
  *   over a model; this keeps the hover (and its highlight) steady.
  * @property pressTimeoutMs a press with no event for this long counts as released, milliseconds, in case its
  *   [SystemRayAction.UP] never arrives. 0 never times out.
- * @property drawCursor whether [ManipulationState.rayHits] reports where the system's ray meets the object, for the
- *   app to draw its cursor there. True (the default): on an XREAL Aura the wearer sees the system's cursor on panels but
- *   none on a glTF model, so the app draws the model's dot, on the system's ray (one ray, one dot). False: for a
- *   device whose system draws its own cursor on the model.
+ * @property drawCursor whether [ManipulationState.rayHits] reports where the system's ray meets the object, for an
+ *   app's own cursor there. False (the default): the system draws its own cursor on an entity with an
+ *   `InteractableComponent` (as on an XREAL Aura), so an app that draws a dot at every `rayHits` entry adds none and
+ *   the wearer sees one pointer. True: for comparing the two, or a system that draws none.
  */
 public data class SystemRayConfig(
     val hoverHoldMs: Long = 100L,
     val pressTimeoutMs: Long = 0L,
-    val drawCursor: Boolean = true,
+    val drawCursor: Boolean = false,
 )
 
 /**
@@ -60,9 +60,9 @@ public data class SystemRayConfig(
  * that calls [ObjectManipulator.update] (the main thread: an `InteractableComponent`'s listener runs there by default),
  * with times on the frames' clock (`SystemClock.uptimeMillis`, as SceneCore's event timestamps are).
  *
- * Until its first event the manipulator uses the toolkit's ray as before: with simulated hands, or where the system
- * sends nothing, nothing changes. From the first event (see [active]) far grabs and far hover come only from these
- * events, the toolkit's ray no longer grabs from afar, and near grabs and the second hand of a two-handed grab still
+ * Until it is [active] (its first event, or [activate], which [interactableComponent] calls) the manipulator uses the
+ * toolkit's ray as before: with simulated hands, or where no component is attached, nothing changes. Once active far
+ * grabs and far hover come only from these events, the toolkit's ray no longer grabs from afar, and near grabs and the second hand of a two-handed grab still
  * come from the toolkit's hand tracking. Use one per entity. Pure state, no Android types.
  *
  * @param config the hover hold, press timeout and cursor setting.
@@ -86,9 +86,21 @@ public class SystemRayInput(
     // Left, then right: a pointer with no hand (a mouse, or gaze and pinch) counts as the right.
     internal val pointers: Array<Pointer> = arrayOf(Pointer(), Pointer())
 
-    /** Whether any event has arrived since this was made or [clear]ed: the system's pointer serves this entity. */
+    /**
+     * Whether the system's pointer serves this entity: an event has arrived, or [activate] was called, since this was
+     * made or [clear]ed.
+     */
     public var active: Boolean = false
         private set
+
+    /**
+     * Makes this [active] before any event, so the toolkit's own ray never grabs or marks the entity from afar, not
+     * even before the system's pointer first reaches it. [interactableComponent] calls it: once the component is
+     * attached, the system's pointer is the one the wearer sees on the entity.
+     */
+    public fun activate() {
+        active = true
+    }
 
     /**
      * One system pointer event for [side]'s hand: its [action], the ray's [origin] and [direction] (ActivitySpace, as

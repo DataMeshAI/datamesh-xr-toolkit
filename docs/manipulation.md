@@ -163,21 +163,25 @@ How it works:
   away from or toward the eye pushes or pulls it, as with the toolkit's ray. The release ends the grab, whatever the
   hand's own pinch recognizer says. The system keeps sending moves to the pressed entity even when its ray is off it.
 - The toolkit's own ray no longer grabs, hovers or marks the model from afar, so the two sources never both start a
-  grab. `rays` and `rayHits` are the system's ray and where it meets the bounds.
+  grab. `rays` is the system's ray; `rayHits` leaves out where it meets the model, because the system draws its own
+  cursor there.
 - Near grabs, near hover and the second hand of a two-handed grab still come from the hand frames. A system press
   while the same hand's pinch point is within `nearGrabM` of the bounds is left to the near grab. One grab per hand:
   whichever source starts it holds it. Two-handed works with two system presses (both hands can be pressed at once)
   or with one system press and a near pinch of the other hand.
 - The system decides which entity its ray is on (the nearest it hits), so a far grab by the system's pointer does
   not go through an `InputArbiter`: a panel in front of the model gets the system's pointer instead.
-- Before the first event (simulated hands, the emulator's keyboard, a recording, or an entity the system never sends
-  events for) the toolkit's ray works as before.
+- `interactableComponent` makes the input active at once, so the toolkit's own ray never marks the model, not even
+  before the system's pointer first reaches it. A `SystemRayInput` fed by hand with `onEvent` becomes active at its
+  first event or on `activate()`. Until then (simulated hands, the emulator's keyboard, a recording) the toolkit's ray
+  works as before.
 
-Draw one dot at `rayHits`. On an XREAL Aura the wearer saw the system's cursor on panels but not on the glTF model,
-although its events showed its ray there; the app's dot on the model, now on the system's own ray, continues the same
-pointer. Draw it as something the system's ray passes through, such as a tiny glTF model (the sample's `RayDot`): a
-panel would catch the very ray it marks and take the hover off the model. If a system draws its own
-cursor on the model, set `SystemRayConfig(drawCursor = false)` and draw nothing. `SystemRayConfig` also has
+The system draws its own cursor on an entity with an `InteractableComponent`, so draw no dot of your own there. The
+sample draws a dot at every `rayHits` entry, and with `systemRay` there is none for the vice: one pointer, the
+system's. In the 0.10.0 development build the sample also drew its dot where the system's ray met the vice's bounds.
+On an XREAL Aura the wearer then saw two dots, close together but apart: the system's cursor on the mesh, and the
+app's on the bounds a few centimetres in front, both on a ray that starts at the hand, not the eye.
+`SystemRayConfig(drawCursor = true)` puts those hits back, for comparing the two. `SystemRayConfig` also has
 `hoverHoldMs` (100), which keeps the hover through the exit-and-enter pairs the system sends as its ray crosses a
 mesh's edges, and `pressTimeoutMs` (0, off), which releases a press whose events stop.
 

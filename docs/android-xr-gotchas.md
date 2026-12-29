@@ -139,8 +139,8 @@ model for 13 seconds.
 
 **Fix.** Keep one pointer, the system's. For a grabbable SceneCore model, attach a `SystemRayInput`'s
 `InteractableComponent` and set it as the manipulator's `systemRay`; the system's ray then grabs, and the toolkit's
-ray no longer grabs or marks the model from afar. Draw one dot at `ManipulationState.rayHits` (on the system's ray)
-with something the system's ray passes through, not a panel
+ray no longer grabs or marks the model from afar. Draw no cursor of your own on the model: the system draws one there,
+and a second dot on the same ray shows a few centimetres off it
 ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)). For targets only the toolkit handles,
 draw the toolkit's cursor and keep each control on one input path ([Far interaction](far-interaction.md)).
 
@@ -149,7 +149,8 @@ draw the toolkit's cursor and keep each control on one input path ([Far interact
 On an XREAL Aura the system draws its own grey hand shape with a white outline over tracked hands. It is not the app's
 and is drawn by the system's own rules, so it can look as if it sits in front of some content and not other content.
 The toolkit and the sample draw no hand in Device mode (the real hand is seen through the glasses); they draw only
-their own cursor, a dot where the ray meets a target (on a 3D model, the system's ray).
+their own cursor, a dot where the toolkit's ray meets a toolkit target (on a 3D model with `systemRay`, the system's
+cursor is the only one).
 
 ### The system's cursor passes through 3D models
 

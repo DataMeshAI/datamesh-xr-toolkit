@@ -85,24 +85,33 @@ class SystemRayManipulationTest {
         assertTrue("pulled: ${pulled.transform.pose.position.distanceTo(eye)} < $start", pulled.transform.pose.position.distanceTo(eye) < start - 0.05f)
     }
 
-    @Test fun theCursorIsWhereTheSystemsRayMeetsTheBounds() {
+    @Test fun theAppDrawsNoSecondCursorWhereTheSystemDrawsItsOwn() {
         val input = SystemRayInput()
         val m = manipulator(input)
         input.send(SystemRayAction.HOVER_ENTER)
         val hover = m.feed()
+        assertEquals(setOf(HandSide.RIGHT), hover.hovered)
+        assertTrue("the system draws its cursor on the entity", hover.rayHits.isEmpty())
         val ray = Ray3(origin, toward(origin, centre))
-        val hit = hover.rayHits[HandSide.RIGHT]!!
-        assertEquals("on the system's ray", 0f, (hit - ray.at((hit - origin) dot ray.direction)).length, 1e-3f)
-        assertEquals(ray, hover.rays[HandSide.RIGHT])
+        assertEquals("the ray in use is the system's", ray, hover.rays[HandSide.RIGHT])
         input.send(SystemRayAction.DOWN)
         val held = m.feed()
         assertEquals(ManipulationPhase.FAR, held.phase)
-        assertTrue(held.rayHits.containsKey(HandSide.RIGHT))
-        // A system that draws its own cursor on the model: no second dot.
-        input.config = SystemRayConfig(drawCursor = false)
-        val own = m.feed()
-        assertTrue(own.rayHits.isEmpty())
-        assertTrue("the ray in use is still reported", own.rays.containsKey(HandSide.RIGHT))
+        assertTrue(held.rayHits.isEmpty())
+        // Asked for: where the system's ray meets the bounds.
+        input.config = SystemRayConfig(drawCursor = true)
+        val hit = m.feed().rayHits[HandSide.RIGHT]!!
+        assertEquals("on the system's ray", 0f, (hit - ray.at((hit - origin) dot ray.direction)).length, 1e-3f)
+    }
+
+    @Test fun anActivatedInputSilencesTheToolkitsRayBeforeAnyEvent() {
+        // The far-pointer recording grabs and marks its object with the toolkit's ray; activated, nothing from afar.
+        val target = Vec3(0.1958f, 1.2614f, -1.5291f)
+        val input = SystemRayInput().also { it.activate() }
+        assertTrue(input.active)
+        val m = ObjectManipulator(ManipulationTransform(Pose3(target)), Vec3(0.1f, 0.1f, 0.02f)).also { it.systemRay = input }
+        val states = Recordings.frames("far-pointer").map { m.update(it) }
+        assertTrue(states.none { it.phase == ManipulationPhase.FAR || it.rayHits.isNotEmpty() || it.hovered.isNotEmpty() })
     }
 
     @Test fun theToolkitsRayNoLongerGrabsFromAfarOnceTheSystemsPointerIsActive() {

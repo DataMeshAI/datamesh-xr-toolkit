@@ -35,11 +35,12 @@ public fun SystemRayInput.onEvent(event: InputEvent): Boolean {
 /**
  * An `InteractableComponent` that feeds this input, to add to the entity the input is for
  * (`entity.addComponent(input.interactableComponent(session))`). It also makes the system's ray stop at the entity
- * instead of passing through it. [listener], when set, sees every event too (for example to log them). The events
+ * instead of passing through it, and the system draws its cursor there. Makes this input [active][SystemRayInput.active]
+ * at once ([SystemRayInput.activate]). [listener], when set, sees every event too (for example to log them). The events
  * arrive on the main thread.
  */
 public fun SystemRayInput.interactableComponent(session: Session, listener: ((InputEvent) -> Unit)? = null): InteractableComponent =
     InteractableComponent.create(session) { e ->
         onEvent(e)
         listener?.invoke(e)
-    }
+    }.also { activate() }

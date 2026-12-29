@@ -204,10 +204,10 @@ toolkit's, which grabs. On a device, keep **one pointer**: the system's.
   through to the panel behind. Its events then drive the far grab: press, drag, push and pull, release. From the
   first event the toolkit's own ray no longer grabs or marks the model from afar
   ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)).
-- **Draw one dot at `ManipulationState.rayHits`.** That is where the system's ray meets the model. On an XREAL Aura
-  the wearer did not see the system's cursor on the glTF model, so the app's dot there continues the cursor seen on
-  panels. Draw the dot as something the system's ray passes through (the sample uses a tiny glTF model made in code,
-  `RayDot`). A panel would catch the ray it marks, and the model would lose the hover.
+- **Draw no dot of your own on the model.** The system draws its cursor there, and `ManipulationState.rayHits`
+  leaves the model out while the system's pointer serves it, so an app that draws a dot at every `rayHits` entry
+  shows one pointer. A dot of your own on the system's ray still shows as a second dot a few centimetres off. The app's
+  dot would sit on the bounds and the system's on the mesh, along a ray that starts at the hand, not the eye.
 - **Toolkit-only targets** (a panel that swallows the system's input, `FarPointer`, the hand menu's far select) are
   hit by the toolkit's ray only. The system does not see them as anything but panels, so draw the toolkit's cursor
   there (`FarPointerResult.hit`) and keep each control on one input path
@@ -257,10 +257,7 @@ These were checked with unit tests and the simulator only:
 - Pinch thresholds on real hands.
 - How the system's own panel input coexists with the toolkit's pointer in one scene: whether the system draws its
   own ray and feedback there, and which panels receive system input in a given setup.
-- Whether the system ever draws its own cursor on a glTF model with an `InteractableComponent`. On an XREAL Aura
-  its events showed its hand ray on the model (hover, down, move, up, with left and right pointers), but the wearer
-  did not see its cursor there.
-- That the wearer sees one dot with `SystemRayInput` on the Aura, and whether `SystemRayConfig.hoverHoldMs` (100 ms)
+- That the wearer sees one dot with `SystemRayInput` and `drawCursor` off (the default) on the Aura, and whether `SystemRayConfig.hoverHoldMs` (100 ms)
   keeps the hover steady. The log there shows the system's presses grabbing, dragging, pushing, pulling and releasing
   the vice ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)).
 - Whether the system sends `InteractableComponent` events for a panel entity (the sample's bounds handles have one).

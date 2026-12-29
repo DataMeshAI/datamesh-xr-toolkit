@@ -90,7 +90,7 @@ class SolverAllocationTest {
         require(held().run { frames.map { (f, a, d) -> systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); update(f).phase } }
             .all { it == ManipulationPhase.FAR }) { "the workload never holds" }
         assertAtMost("SystemRayInput.onEvent + ObjectManipulator.update, system far grab, smoothed and padded",
-            perFrame(frames, held) { m, (f, a, d) -> m.systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); sink = m.update(f) }, 857.0)
+            perFrame(frames, held) { m, (f, a, d) -> m.systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); sink = m.update(f) }, 690.0)
     }
 
     @Test fun solverChain() {

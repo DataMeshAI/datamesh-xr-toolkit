@@ -3,6 +3,7 @@
 
 package com.datamesh.xr.toolkit.sample
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.input.HandSide
 import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.math.Pose3
@@ -142,6 +144,7 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val log = remember { ReadoutLog("manipulation-3d") }
     val pinchLog = remember { PinchStartLog("manipulation-3d") }
+    val lastDots = remember { arrayOf("") }
     val announcer = rememberXrAnnouncer()
 
     LaunchedEffect(device) {
@@ -160,6 +163,10 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
             manipulator.bounds?.visible = adjusting
             val s = manipulator.update(f)
             pinchLog.update(f, s, manipulator)
+            // Which dots the page draws (rayHits) and whose ray they are on, logged on each change.
+            val dots = s.rayHits.keys.joinToString { it.name.lowercase() }.ifEmpty { "none" } +
+                (if (systemRay.active) " (system pointer active)" else " (toolkit ray)")
+            if (dots != lastDots[0]) { lastDots[0] = dots; Log.i(ArCoreHandSource.TAG, "manipulation-3d dots: $dots") }
             state = s
             if (s.started) { grabbed = true; announcer.announce(res.getString(R.string.a11y_model_grabbed)) }
             if (s.ended) announcer.announce(res.getString(R.string.a11y_model_released))
@@ -229,8 +236,8 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
             }
         }
     }
-    // The system draws no pointer on a 3D model, so a dot marks where each hand's ray meets its bounds: the system's ray
-    // once its events arrive (on a device), so the dot continues the cursor the wearer sees on panels; else the toolkit's.
+    // A dot where the toolkit's ray meets the bounds. With the system's pointer attached (on a device) rayHits is empty:
+    // the system draws its own cursor on the model, and a dot here would be a second one.
     for (side in HandSide.entries) {
         val hit = s.rayHits[side]
         key(side) {
