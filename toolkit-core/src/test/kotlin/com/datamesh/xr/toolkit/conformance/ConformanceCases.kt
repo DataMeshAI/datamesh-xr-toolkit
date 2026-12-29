@@ -490,6 +490,23 @@ internal object ConformanceCases {
             require(it.maxOf { o -> o["scale"] as Double } > 1.8)
             require(abs(vec(it.last(), "rotation")[1]) > 0.1)
         },
+        CaseSpec("manip-near-smoothed", "manip-near.jsonl", "object-manipulation", null, scene = manipScene(manipNearMm, 50f, ""","smoothing":{}"""),
+            about = "The near recording with smoothing (the defaults of spec version 1): the box follows the hand with a short lag and ends where the hand left it") {
+            require(it.col("phase").contains("NEAR") && it.last()["phase"] == "IDLE")
+            val p1 = vec(it.last(), "position")
+            require(p1[1] - vec(it.first(), "position")[1] > 0.04) { "moved $p1" }
+        },
+        CaseSpec("manip-two-hands-smoothed", "manip-two-hands.jsonl", "object-manipulation", null, scene = manipScene(manipNearMm, 50f, ""","smoothing":{}"""),
+            about = "The two-hands recording with smoothing: the scale eases up to the hands' and the left hand carries on") {
+            val phases = it.col("phase")
+            require(phases.contains("TWO_HANDED") && phases.lastIndexOf("NEAR") > phases.indexOf("TWO_HANDED"))
+            require(it.maxOf { o -> o["scale"] as Double } > 1.7)
+        },
+        CaseSpec("manip-far-padded", "manip-far.jsonl", "object-manipulation", null,
+            scene = manipScene(floatArrayOf(farPanelMm[0] + 130f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 100f, ""","smoothing":{},"rayPaddingDeg":2"""),
+            about = "The far recording with the box moved 13 cm aside, so the hand ray passes just beside it: 2 degrees of padding still grab it from afar") {
+            require(it.col("phase").contains("FAR") && "NEAR" !in it.col("phase"))
+        },
         CaseSpec("manip-handle", "manip-handle.jsonl", "object-manipulation", null, scene = manipScene(manipHandleMm, 60f, ""","bounds":true"""),
             about = "Visible bounds: a pinch at a corner drags the scale handle out by half: scale 1.5 about the centre, no move") {
             require(it.col("phase").contains("HANDLE") && "NEAR" !in it.col("phase"))

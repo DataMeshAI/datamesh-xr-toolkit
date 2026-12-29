@@ -363,7 +363,7 @@ internal sealed class ManipulationSubject : Subject
         if (scene.ValueKind != JsonValueKind.Object) throw new FormatException("object-manipulation needs a scene");
         foreach (JsonProperty p in scene.EnumerateObject())
         {
-            if (p.Name is not ("pose" or "halfExtents" or "constraints" or "bounds")) throw new FormatException($"unknown scene key \"{p.Name}\"");
+            if (p.Name is not ("pose" or "halfExtents" or "constraints" or "bounds" or "smoothing" or "rayPaddingDeg")) throw new FormatException($"unknown scene key \"{p.Name}\"");
         }
         float[] h = scene.GetProperty("halfExtents").EnumerateArray().Select(e => (float)e.GetDouble() / 1000f).ToArray();
         if (h.Length != 3) throw new FormatException("halfExtents needs 3 numbers");
@@ -372,6 +372,9 @@ internal sealed class ManipulationSubject : Subject
         if (scene.TryGetProperty("constraints", out JsonElement list))
             manipulator.TransformConstraints = list.EnumerateArray().Select(Constraint).ToArray();
         if (scene.TryGetProperty("bounds", out JsonElement b) && b.GetBoolean()) manipulator.Bounds = new BoundsControl { Visible = true };
+        if (scene.TryGetProperty("smoothing", out JsonElement sm) && sm.ValueKind != JsonValueKind.Null)
+            manipulator.Smoothing = ConfigBinder.Bind<ManipulationSmoothing>(sm);
+        if (scene.TryGetProperty("rayPaddingDeg", out JsonElement pad)) manipulator.RayPaddingDeg = (float)pad.GetDouble();
     }
 
     /// <summary>A scene constraint: an object with one key, the Kotlin TransformConstraints factory name, and its arguments.</summary>

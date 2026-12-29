@@ -415,6 +415,8 @@ Config: the `ObjectManipulatorConfig` keys `nearGrabM = 0.03`, `nearHoverM = 0.0
 | `halfExtents` | The object's unscaled half size along its local x, y and z, millimetres |
 | `constraints` | Optional: the `TransformConstraints` list set on `transformConstraints`, in order (not the config's `constraints`) |
 | `bounds` | Optional: `true` sets a default `BoundsControl` with `visible = true` |
+| `smoothing` | Optional: an object sets `ObjectManipulator.smoothing` to a `ManipulationSmoothing` with these overrides (`{}` for the defaults: `positionMinCutoffHz = 1`, `positionBeta = 10`, `rotationMinCutoffHz = 1`, `rotationBeta = 1.5`, `scaleMinCutoffHz = 1`, `scaleBeta = 3`, `derivativeCutoffHz = 1`, `trackingGraceMs = 150`). Absent: no smoothing |
+| `rayPaddingDeg` | Optional: `ObjectManipulator.rayPaddingDeg`, degrees (default 0) |
 
 Each entry of the scene's `constraints` is an object with one key, the Kotlin factory name, and its arguments:
 `{"moveAxes":[x, y, z]}` (booleans; a fourth element `"local"` or `"world"` picks the space, default world),
@@ -454,9 +456,38 @@ start, and every scene constraint's `start` is called. The transform is then:
   eye|)`, at least `minFarDistanceM`); while the ray is hidden the object holds still;
 
 then, while a hand holds it, the scene constraints in list order (`ManipulationMath.applyConstraints`). The KDoc of each
-function is the reference for its formula. The cases: `manip-near` (a near grab carried and turned), `manip-near-constrained`
+function is the reference for its formula.
+
+With `rayPaddingDeg` above 0, a ray that misses the box is tested again against the box grown by
+`r = along * tan(rayPaddingDeg)` on every half extent, where `along` is the projection of the box centre on the ray
+(no hit when it is not positive); this padded test decides far grabs (step 3 above) and hover. A far grab's start
+distance is unchanged (where the ray enters the box, else the projection of the centre).
+
+With `smoothing`, a holding hand whose grip is missing (untracked) keeps holding, with its last grip and ray and without
+feeding its pinch or ray, while `t - lastSeen <= trackingGraceMs` (`lastSeen`: the last frame with a grip). After the
+transform above, while a hand holds the object, a One-Euro filter runs on it (all in `float`; `alpha(dt, fc) = 1 / (1 + tau / dt)`
+with `tau = 1 / (2 * pi * fc)`, and 0 for `fc <= 0`):
+
+```
+on the frame a grab starts: reset to the transform before this frame (speeds 0)
+dt = (t - last) / 1000; if not reset yet or t - last > 250 ms: reset to the input and output it; if t <= last: output the state
+ad = alpha(dt, derivativeCutoffHz)
+v += ad * ((input.position - p) / dt - v)                   (per axis)
+p += alpha(dt, positionMinCutoffHz + positionBeta * |v|) * (input.position - p)
+d = |q . input.rotation| (at most 1), sign of the dot product kept
+w += ad * (2 * acos(d) / dt - w)
+q = normalise(q + (sign * input.rotation - q) * alpha(dt, rotationMinCutoffHz + rotationBeta * w))
+u += ad * (|input.scale - s| / (dt * max(s, 1e-4)) - u)
+s += alpha(dt, scaleMinCutoffHz + scaleBeta * u) * (input.scale - s)
+```
+
+The output is `(p, q, s)`, which is also the transform the next restart starts from. On release the object keeps it
+(no jump to the unfiltered value) and the filter is cleared; setting the transform from code resets it there. The cases: `manip-near` (a near grab carried and turned), `manip-near-constrained`
 (the same recording with `moveAxes` y locked and `faceUser`), `manip-far` (a far grab pulled closer), `manip-two-hands`
-(two-handed scale and turn, then one hand carries on) and `manip-handle` (a corner handle dragged out, `bounds: true`).
+(two-handed scale and turn, then one hand carries on), `manip-handle` (a corner handle dragged out, `bounds: true`),
+`manip-near-smoothed` and `manip-two-hands-smoothed` (the near and two-hands recordings with `smoothing: {}`) and
+`manip-far-padded` (the far recording with the box 13 cm aside, so only 2 degrees of padding let the ray grab it;
+smoothing on).
 
 ## Adding or changing a case
 

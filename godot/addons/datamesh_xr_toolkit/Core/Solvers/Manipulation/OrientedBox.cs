@@ -54,6 +54,14 @@ public readonly record struct OrientedBox(Pose3 Pose, Vec3 HalfExtents)
     /// <summary>Whether <paramref name="point"/> is inside the box (or on its surface).</summary>
     public bool Contains(Vec3 point) => DistanceTo(point) == 0f;
 
+    /// <summary>The point of the box (on its surface, or <paramref name="point"/> itself inside it) nearest to <paramref name="point"/>.</summary>
+    internal Vec3 ClosestPoint(Vec3 point)
+    {
+        Vec3 l = Pose.InverseTransformPoint(point);
+        return Pose.TransformPoint(new Vec3(Math.Clamp(l.X, -HalfExtents.X, HalfExtents.X), Math.Clamp(l.Y, -HalfExtents.Y, HalfExtents.Y),
+            Math.Clamp(l.Z, -HalfExtents.Z, HalfExtents.Z)));
+    }
+
     /// <summary>The distance from <paramref name="point"/> to the box, metres: 0 inside.</summary>
     public float DistanceTo(Vec3 point)
     {

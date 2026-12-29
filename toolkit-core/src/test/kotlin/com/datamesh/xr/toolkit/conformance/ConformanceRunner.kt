@@ -40,6 +40,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
 import com.datamesh.xr.toolkit.solvers.manipulation.ConstraintSpace
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationMath
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
@@ -271,11 +272,13 @@ internal object ConformanceRunner {
 
     private fun objectManipulation(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         val config = manipulatorConfig(s.config)
-        s.scene.only("pose", "halfExtents", "constraints", "bounds")
+        s.scene.only("pose", "halfExtents", "constraints", "bounds", "smoothing", "rayPaddingDeg")
         val half = (s.scene["halfExtents"] as List<*>).map { (it as Double).toFloat() / 1000f }.let { Vec3(it[0], it[1], it[2]) }
         val m = ObjectManipulator(ManipulationTransform(pose(s.scene["pose"])), half, config)
         m.transformConstraints = (s.scene["constraints"] as List<*>? ?: emptyList<Any>()).map { constraint(it) }
         if (s.scene["bounds"] == true) m.bounds = BoundsControl().also { it.visible = true }
+        m.smoothing = (s.scene["smoothing"] as Map<*, *>?)?.let { smoothing(it) }
+        m.rayPaddingDeg = s.scene.float("rayPaddingDeg", 0f)
         val shadows = HandSide.entries.map { GuardedPinch(config.pinch, null, it.name.lowercase(Locale.ROOT)) }
         var holding = emptySet<HandSide>()
         return { i, f ->
@@ -300,6 +303,7 @@ internal object ConformanceRunner {
                     if (near == null || near > config.nearGrabM) {
                         if (hand != null && hand.tracked && f.head != null) rayMargins(i, hand, f.head!!, config.ray, margins)
                         if (ray != null) slabMargins(i, name, box, ray, margins)
+                        if (ray != null && m.rayPaddingDeg > 0f) paddedMargins(i, name, box, ray, m.rayPaddingDeg, margins)
                     }
                 }
                 // A far grab holds still while its ray is hidden: the palm checks must be clear while it holds.
@@ -436,6 +440,25 @@ internal object ConformanceRunner {
         }
         margins += Margin(i, "$name ray on box", far - near, 0f)
         margins += Margin(i, "$name ray box ahead", far, 0f)
+    }
+
+    /** The padded box a far grab is tested against when the exact one misses ([ObjectManipulator.rayPaddingDeg]). */
+    private fun paddedMargins(i: Int, name: String, box: OrientedBox, ray: Ray3, padDeg: Float, margins: MutableList<Margin>) {
+        val along = (box.pose.position - ray.origin) dot ray.direction
+        margins += Margin(i, "$name padded box ahead", along, 0f)
+        if (along <= 0f) return
+        val r = along * kotlin.math.tan(Math.toRadians(padDeg.toDouble()).toFloat())
+        slabMargins(i, "$name padded", OrientedBox(box.pose, Vec3(box.halfExtents.x + r, box.halfExtents.y + r, box.halfExtents.z + r)), ray, margins)
+    }
+
+    /** A [ManipulationSmoothing] with the defaults of spec version 1 and the given overrides. */
+    private fun smoothing(o: Map<*, *>): ManipulationSmoothing {
+        o.only("positionMinCutoffHz", "positionBeta", "rotationMinCutoffHz", "rotationBeta", "scaleMinCutoffHz", "scaleBeta", "derivativeCutoffHz", "trackingGraceMs")
+        val d = ManipulationSmoothing()
+        return ManipulationSmoothing(o.float("positionMinCutoffHz", d.positionMinCutoffHz), o.float("positionBeta", d.positionBeta),
+            o.float("rotationMinCutoffHz", d.rotationMinCutoffHz), o.float("rotationBeta", d.rotationBeta),
+            o.float("scaleMinCutoffHz", d.scaleMinCutoffHz), o.float("scaleBeta", d.scaleBeta),
+            o.float("derivativeCutoffHz", d.derivativeCutoffHz), o.long("trackingGraceMs", d.trackingGraceMs))
     }
 
     // ---- Config and scene ----

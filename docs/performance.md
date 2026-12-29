@@ -127,6 +127,7 @@ conformance recordings and counts the bytes the test thread allocates per frame 
 | `PokeOrPinchButtons` | 352 | 388 |
 | `FarPointer` | 216 | 238 |
 | `HandMenuEngine` | 296 | 326 |
+| `ObjectManipulator` (two hands with two constraints; with `Smoothing` and `RayPaddingDeg`, the same) | 566 | 623 |
 
 The `HandMenuEngine` figure is an average over the sample's hand-menu recording: frames with the menu hidden allocate
 nothing, because the hidden state is cached.

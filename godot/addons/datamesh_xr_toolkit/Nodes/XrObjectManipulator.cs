@@ -161,6 +161,37 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
     private ManipulationConstraints Constraints { set => Config = config with { Constraints = value }; }
 
     /// <summary>
+    /// Whether the held object's motion is smoothed (<see cref="Smoothing"/> with the core's defaults). Off by default;
+    /// turn it on for real hand tracking, which jitters.
+    /// </summary>
+    [Export] public bool Smooth { get => smoothing != null; set => Smoothing = value ? smoothing ?? new ManipulationSmoothing() : null; }
+
+    /// <summary>
+    /// The smoothing of the held object's motion, or null for none (see <see cref="ObjectManipulator.Smoothing"/>).
+    /// <see cref="Smooth"/> sets the defaults.
+    /// </summary>
+    public ManipulationSmoothing? Smoothing
+    {
+        get => smoothing;
+        set { smoothing = value; if (core != null) core.Smoothing = value; }
+    }
+
+    private ManipulationSmoothing? smoothing;
+
+    /// <summary>
+    /// How far beside the object's bounds a hand ray may pass and still hit it, degrees (see
+    /// <see cref="ObjectManipulator.RayPaddingDeg"/>). 0 by default; 1.5 to 2 makes a small, far object easy to point at.
+    /// </summary>
+    [Export]
+    public float RayPaddingDeg
+    {
+        get => rayPaddingDeg;
+        set { rayPaddingDeg = value; if (core != null) core.RayPaddingDeg = value; }
+    }
+
+    private float rayPaddingDeg;
+
+    /// <summary>
     /// Extra limits on every grab's result, run in list order after the move, rotate and scale settings (see
     /// <see cref="Solvers.Manipulation.TransformConstraints"/>). Empty by default. Give each manipulator its own
     /// instances: the built-in constraints keep per-grab state.
@@ -240,7 +271,10 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
             Stop();
             return;
         }
-        ObjectManipulator m = core ??= new ObjectManipulator(Read(target), halfExtents.ToXr(), config) { TransformConstraints = transformConstraints };
+        ObjectManipulator m = core ??= new ObjectManipulator(Read(target), halfExtents.ToXr(), config)
+        {
+            TransformConstraints = transformConstraints, Smoothing = smoothing, RayPaddingDeg = rayPaddingDeg,
+        };
         // A transform set from outside (code, an animation) while idle is the new start.
         Transform3D now = target.GlobalTransform;
         if (!IsGrabbed && (!hasWritten || !Same(now, written))) m.Transform = Read(target);
@@ -355,7 +389,7 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
             if (holding || !latched[i])
             {
                 if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
-                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r && box.Intersect(r) is float t) distance = t;
+                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r && core.RayHit(r) is float t) distance = t;
             }
             if (distance != null || engaged) a.Claim(side, this, ArbiterPriority, distance ?? 0f, engaged);
             else a.Release(side, this);
@@ -368,7 +402,7 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
         if (ray is not Ray3 r) return false;
         OrientedBox box = m.Box;
         if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) <= config.NearGrabM) return false;
-        float? reach = box.Intersect(r);
+        float? reach = m.RayHit(r);
         if (m.Bounds is { Visible: true } b && b.HitTest(box, r, config.Constraints) is { } handle)
             reach = reach is float t ? Math.Min(t, handle.DistanceM) : handle.DistanceM;
         if (reach is not float objectAt) return false;

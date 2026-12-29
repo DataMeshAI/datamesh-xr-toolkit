@@ -126,9 +126,15 @@ public class AllocationTest
             Bounds = new BoundsControl { Visible = true },
         };
         double handlesB = Measure("ObjectManipulator with bounds", Looped("manip-handle.jsonl"), f => handles.Update(f));
+        var smoothed = new ObjectManipulator(new ManipulationTransform(new Pose3(new Vec3(0.05f, 1.25f, -0.4f)), 1f), new Vec3(0.05f, 0.05f, 0.05f))
+        {
+            Smoothing = new ManipulationSmoothing(), RayPaddingDeg = 1.5f,
+        };
+        double smoothedB = Measure("ObjectManipulator smoothed and padded", Looped("manip-two-hands.jsonl"), f => smoothed.Update(f));
         // Ceilings: measured + 10 % (see the class summary).
         Assert.InRange(manipB, 0, Ceiling.ObjectManipulator);
         Assert.InRange(handlesB, 0, Ceiling.ObjectManipulatorBounds);
+        Assert.InRange(smoothedB, 0, Ceiling.ObjectManipulatorSmoothed);
         Assert.InRange(pokeB, 0, Ceiling.Poke);
         Assert.InRange(popB, 0, Ceiling.PokeOrPinch);
         Assert.InRange(farB, 0, Ceiling.FarPointer);
@@ -137,7 +143,8 @@ public class AllocationTest
 
     /// <summary>
     /// Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566 (two hands,
-    /// two constraints) and 568 (visible bounds, the handle recording looped) B/frame: its state record plus the per-frame maps of rays
+    /// two constraints), 568 (visible bounds, the handle recording looped) and 566 (smoothing and ray padding, two hands)
+    /// B/frame: its state record plus the per-frame maps of rays
     /// and ray hits.
     /// </summary>
     private static class Ceiling
@@ -148,5 +155,6 @@ public class AllocationTest
         public const double HandMenu = 326;
         public const double ObjectManipulator = 623;
         public const double ObjectManipulatorBounds = 625;
+        public const double ObjectManipulatorSmoothed = 623;
     }
 }

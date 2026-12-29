@@ -25,6 +25,7 @@ internal static class KMath
     public static float Hypot(float x, float y) => (float)Math.Sqrt((double)x * x + (double)y * y);
     public static float Sin(float x) => (float)Math.Sin(x);
     public static float Cos(float x) => (float)Math.Cos(x);
+    public static float Tan(float x) => (float)Math.Tan(x);
 
     /// <summary>Degrees from radians (Java's <c>Math.toDegrees</c> on a float widened to double).</summary>
     public static float Deg(float radians) => (float)(radians * RadiansToDegrees);

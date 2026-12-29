@@ -38,6 +38,103 @@ public sealed record ObjectManipulatorConfig(
     public HandRayConfig Ray { get; init; } = new();
 }
 
+/// <summary>
+/// Smoothing of a grabbed object's motion (<see cref="ObjectManipulator.Smoothing"/>): a One-Euro filter (Casiez,
+/// Roussel and Vogel, CHI 2012) on the object's position, rotation and scale. While the hands move slowly the cut-off
+/// frequency is low and tracking jitter is filtered out; as they move faster it rises, so a quick move lags little.
+/// Each channel's cut-off is <c>minCutoffHz + beta * speed</c>, with the speed itself low-passed at
+/// <paramref name="DerivativeCutoffHz"/>. The filter runs on the frames' timestamps, so it behaves the same at any frame
+/// rate. It also bridges short gaps in hand tracking: a holding hand that loses tracking for at most
+/// <paramref name="TrackingGraceMs"/> keeps holding (its last grip is used). The defaults are starting points to tune on
+/// a device; <see cref="ObjectManipulator.Smoothing"/> is null (no smoothing) unless you set it.
+/// </summary>
+/// <param name="PositionMinCutoffHz">The position's cut-off at rest, hertz. Lower is steadier and lags more.</param>
+/// <param name="PositionBeta">How much the position's cut-off rises per metre per second of speed.</param>
+/// <param name="RotationMinCutoffHz">The rotation's cut-off at rest, hertz.</param>
+/// <param name="RotationBeta">How much the rotation's cut-off rises per radian per second.</param>
+/// <param name="ScaleMinCutoffHz">The scale's cut-off at rest, hertz.</param>
+/// <param name="ScaleBeta">How much the scale's cut-off rises per unit of relative scale change per second.</param>
+/// <param name="DerivativeCutoffHz">The cut-off of the speed estimates, hertz.</param>
+/// <param name="TrackingGraceMs">How long a holding hand may lose tracking and still hold, milliseconds; 0 lets go at once.</param>
+public sealed record ManipulationSmoothing(
+    float PositionMinCutoffHz = 1.0f,
+    float PositionBeta = 10f,
+    float RotationMinCutoffHz = 1.0f,
+    float RotationBeta = 1.5f,
+    float ScaleMinCutoffHz = 1.0f,
+    float ScaleBeta = 3f,
+    float DerivativeCutoffHz = 1.0f,
+    long TrackingGraceMs = 150L);
+
+/// <summary>
+/// The One-Euro filter of <see cref="ManipulationSmoothing"/> on a <see cref="ManipulationTransform"/>: the same steps as
+/// the Kotlin implementation, in <c>float</c>, so both give the same results.
+/// </summary>
+internal sealed class TransformFilter
+{
+    /// <summary>A gap between frames longer than this restarts the filter, milliseconds.</summary>
+    private const long MaxGapMs = 250L;
+
+    private bool primed;
+    private long lastMs;
+    private float px, py, pz, vx, vy, vz, qx, qy, qz, qw = 1f, angularSpeed, s = 1f, scaleSpeed;
+
+    /// <summary>Starts again from <paramref name="t"/> at <paramref name="timeMs"/>.</summary>
+    public void Reset(ManipulationTransform t, long timeMs)
+    {
+        Vec3 p = t.Pose.Position; Quat q = t.Pose.Rotation;
+        px = p.X; py = p.Y; pz = p.Z;
+        qx = q.X; qy = q.Y; qz = q.Z; qw = q.W;
+        s = t.Scale;
+        vx = 0f; vy = 0f; vz = 0f; angularSpeed = 0f; scaleSpeed = 0f;
+        lastMs = timeMs;
+        primed = true;
+    }
+
+    /// <summary>Forgets the state: the next <see cref="Filter"/> returns its input.</summary>
+    public void Clear() => primed = false;
+
+    /// <summary>The filtered transform for <paramref name="raw"/> at <paramref name="timeMs"/>.</summary>
+    public ManipulationTransform Filter(ManipulationTransform raw, long timeMs, ManipulationSmoothing c)
+    {
+        long dtMs = timeMs - lastMs;
+        if (!primed || dtMs > MaxGapMs) { Reset(raw, timeMs); return raw; }
+        if (dtMs <= 0L) return Current();
+        float dt = dtMs / 1000f;
+        lastMs = timeMs;
+        float ad = Alpha(dt, c.DerivativeCutoffHz);
+        Vec3 p = raw.Pose.Position;
+        vx += ad * ((p.X - px) / dt - vx); vy += ad * ((p.Y - py) / dt - vy); vz += ad * ((p.Z - pz) / dt - vz);
+        float ap = Alpha(dt, c.PositionMinCutoffHz + c.PositionBeta * MathF.Sqrt(vx * vx + vy * vy + vz * vz));
+        px += ap * (p.X - px); py += ap * (p.Y - py); pz += ap * (p.Z - pz);
+        Quat q = raw.Pose.Rotation;
+        float dot = qx * q.X + qy * q.Y + qz * q.Z + qw * q.W;
+        float sign = dot < 0f ? -1f : 1f;
+        dot = MathF.Min(MathF.Abs(dot), 1f);
+        angularSpeed += ad * (2f * KMath.Acos(dot) / dt - angularSpeed);
+        float ar = Alpha(dt, c.RotationMinCutoffHz + c.RotationBeta * angularSpeed);
+        float nx = qx + (q.X * sign - qx) * ar, ny = qy + (q.Y * sign - qy) * ar;
+        float nz = qz + (q.Z * sign - qz) * ar, nw = qw + (q.W * sign - qw) * ar;
+        float n = MathF.Sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
+        if (n > 1e-6f) { qx = nx / n; qy = ny / n; qz = nz / n; qw = nw / n; } else { qx = q.X; qy = q.Y; qz = q.Z; qw = q.W; }
+        float rs = raw.Scale;
+        scaleSpeed += ad * (MathF.Abs(rs - s) / (dt * MathF.Max(s, 1e-4f)) - scaleSpeed);
+        float asc = Alpha(dt, c.ScaleMinCutoffHz + c.ScaleBeta * scaleSpeed);
+        s += asc * (rs - s);
+        return Current();
+    }
+
+    private ManipulationTransform Current() => new(new Pose3(new Vec3(px, py, pz), new Quat(qx, qy, qz, qw)), s);
+
+    /// <summary>The blend factor of a first-order low-pass at <paramref name="cutoffHz"/> over <paramref name="dt"/> seconds.</summary>
+    private static float Alpha(float dt, float cutoffHz)
+    {
+        if (cutoffHz <= 0f) return 0f;
+        float tau = 1f / (2f * (float)Math.PI * cutoffHz);
+        return 1f / (1f + tau / dt);
+    }
+}
+
 /// <summary>What an <see cref="ObjectManipulator"/> is doing.</summary>
 public enum ManipulationPhase
 {
@@ -96,6 +193,8 @@ public sealed record ManipulationState(
 /// A pinch that starts away from the object never grabs it, even when the hand then moves onto it. Letting go of one of
 /// two hands continues with the other from where the object is. Pure state on the frames' clock
 /// (<see cref="HandsFrame.TimeMs"/>).
+/// <para>Two settings are off by default and recommended on a device: <see cref="Smoothing"/> steadies the motion
+/// against tracking jitter, and <see cref="RayPaddingDeg"/> makes the object easier to point at from a distance.</para>
 /// </summary>
 public sealed class ObjectManipulator
 {
@@ -116,6 +215,7 @@ public sealed class ObjectManipulator
         public Ray3? StartRay;
         public float StartDistance;
         public float Distance;
+        public long SeenMs;
 
         public Hand(HandSide side, ObjectManipulatorConfig config)
         {
@@ -144,6 +244,8 @@ public sealed class ObjectManipulator
     private ManipulationTransform start;
     private Pose3 head = new(new Vec3(0f, 1.6f, 0f));
     private bool wasActive;
+    private readonly TransformFilter filter = new();
+    private long lastMs;
 
     /// <summary>A manipulator for an object at <paramref name="transform"/> whose unscaled half size is <paramref name="halfExtents"/>.</summary>
     /// <param name="transform">The object's transform to start from (see <see cref="Transform"/>).</param>
@@ -170,8 +272,24 @@ public sealed class ObjectManipulator
     public ManipulationTransform Transform
     {
         get => current;
-        set { current = value; Restart(); }
+        set { current = value; filter.Reset(value, lastMs); Restart(); }
     }
+
+    /// <summary>
+    /// Smoothing of the object's motion while it is held, or null (the default) for none: the object then follows the
+    /// hands exactly, frame by frame. On real hand tracking set it (<c>new ManipulationSmoothing()</c>), so a held object
+    /// stays steady while the hands move slowly and still keeps up with quick moves. When the last hand lets go the object
+    /// stays where it was drawn. Setting it during a grab takes effect from the next frame.
+    /// </summary>
+    public ManipulationSmoothing? Smoothing { get; set; }
+
+    /// <summary>
+    /// How far, in degrees seen from the ray's origin, a hand ray may pass beside the object's bounds and still hit it
+    /// (for a far grab, hover and <see cref="ManipulationState.RayHits"/>). 0 (the default) hits the bounds only. 1.5 to
+    /// 2 degrees makes a small, far object easy to point at. A miss within the padding hits the bounds at the point
+    /// nearest to the ray, where a cursor is drawn. See <see cref="RayHit(Ray3)"/>.
+    /// </summary>
+    public float RayPaddingDeg { get; set; }
 
     /// <summary>The object's unscaled half size along its local axes, metres.</summary>
     public Vec3 HalfExtents { get; set; }
@@ -207,6 +325,26 @@ public sealed class ObjectManipulator
         for (int i = 0; i < hands.Length; i++) hands[i].Mode = Mode.None;
         Bounds?.End();
         wasActive = false;
+        filter.Clear();
+    }
+
+    /// <summary>
+    /// The distance along <paramref name="ray"/> at which it hits the object's current bounds, with
+    /// <see cref="RayPaddingDeg"/> of padding, or null when it misses. The same test decides far grabs and hover, so use
+    /// it to compare the object with other targets along a ray (for example for an <c>InputArbiter</c>).
+    /// </summary>
+    public float? RayHit(Ray3 ray) => RayHit(Box, ray);
+
+    private float? RayHit(OrientedBox box, Ray3 ray)
+    {
+        if (box.Intersect(ray) is float t) return t;
+        float pad = RayPaddingDeg;
+        if (pad <= 0f) return null;
+        Vec3 c = box.Pose.Position;
+        float along = (c.X - ray.Origin.X) * ray.Direction.X + (c.Y - ray.Origin.Y) * ray.Direction.Y + (c.Z - ray.Origin.Z) * ray.Direction.Z;
+        if (along <= 0f) return null;
+        float r = along * KMath.Tan(KMath.Rad(pad));
+        return new OrientedBox(box.Pose, new Vec3(box.HalfExtents.X + r, box.HalfExtents.Y + r, box.HalfExtents.Z + r)).Intersect(ray);
     }
 
     /// <summary>Advances with <paramref name="frame"/> (its time is <see cref="HandsFrame.TimeMs"/>) and returns the state after it.</summary>
@@ -220,18 +358,27 @@ public sealed class ObjectManipulator
         }
         if (frame.Head is Pose3 h0) head = h0;
         ManipulationConstraints c = Config.Constraints;
+        ManipulationSmoothing? smooth = Smoothing;
         bool changed = false;
         // 1. Read each hand; let go on release or loss of tracking.
         for (int i = 0; i < hands.Length; i++)
         {
             Hand h = hands[i];
             HandFrame? hf = frame.Hand(h.Side);
+            Pose3? grip = ManipulationMath.Grip(hf);
+            // A holding hand lost for a moment keeps holding with its last grip and ray (smoothing's tracking grace).
+            if (grip == null && h.Mode != Mode.None && smooth != null && frame.TimeMs - h.SeenMs <= smooth.TrackingGraceMs)
+            {
+                h.JustPinched = false;
+                continue;
+            }
             h.Ray = h.RayFinder.Update(hf, frame.Head, frame.TimeMs);
             if (h.Ray != null) h.LastRay = h.Ray;
             bool pinching = h.Pinch.Update(hf);
             h.JustPinched = pinching && !h.WasPinching;
             h.WasPinching = pinching;
-            h.Grip = ManipulationMath.Grip(hf);
+            h.Grip = grip;
+            if (grip != null) h.SeenMs = frame.TimeMs;
             if (h.Mode != Mode.None && (!pinching || h.Grip == null))
             {
                 if (h.Mode == Mode.Handle) Bounds?.End();
@@ -263,7 +410,7 @@ public sealed class ObjectManipulator
                 h.StartDistance = fh.DistanceM;
             }
             else if (box.DistanceTo(grip.Position) <= Config.NearGrabM) h.Mode = Mode.Near;
-            else if (Config.FarGrab && h.Ray is Ray3 r1 && box.Intersect(r1) != null) h.Mode = Mode.Far;
+            else if (Config.FarGrab && h.Ray is Ray3 r1 && RayHit(box, r1) != null) h.Mode = Mode.Far;
             if (h.Mode != Mode.None) changed = true;
         }
         // 3. Whenever the set of holding hands changes, continue from where the object is.
@@ -278,6 +425,7 @@ public sealed class ObjectManipulator
             single ??= hands[i];
             if (hands[i].Mode == Mode.Handle && handle == null) handle = hands[i];
         }
+        ManipulationTransform before = current;
         if (handle != null)
         {
             Vec3? point = handle.StartRay != null ? (handle.Ray ?? handle.LastRay)?.At(handle.StartDistance) : handle.Grip?.Position;
@@ -306,6 +454,17 @@ public sealed class ObjectManipulator
         bool started = active && !wasActive;
         bool ended = !active && wasActive;
         wasActive = active;
+        // 5. Smooth what is drawn; on release the object stays where it was drawn.
+        if (smooth != null && active)
+        {
+            if (started) filter.Reset(before, frame.TimeMs);
+            current = filter.Filter(current, frame.TimeMs, smooth);
+        }
+        else if (!active)
+        {
+            filter.Clear();
+        }
+        lastMs = frame.TimeMs;
         return State(started, ended);
     }
 
@@ -406,10 +565,16 @@ public sealed class ObjectManipulator
                     BoundsHandle? nearHandle = grip is Pose3 g ? b?.HitTest(box, g.Position, c) : null;
                     (BoundsHandle Handle, float DistanceM)? farHandle = nearHandle == null && ray is Ray3 r2 ? b?.HitTest(box, r2, c) : null;
                     hoveredHandle ??= nearHandle ?? farHandle?.Handle;
-                    float? t = ray is Ray3 r3 ? farHandle?.DistanceM ?? box.Intersect(r3) : null;
+                    float? handleT = farHandle?.DistanceM;
+                    float? t = ray is Ray3 r3 ? handleT ?? RayHit(box, r3) : null;
                     bool near = grip is Pose3 g2 && box.DistanceTo(g2.Position) <= Config.NearHoverM;
                     if (near || t != null || nearHandle != null) hovered |= bit;
-                    if (t is float tv) hit = ray!.Value.At(tv);
+                    // A hit in the padding beside the bounds is drawn on the bounds, at the point nearest the ray.
+                    if (t is float tv)
+                    {
+                        Vec3 at = ray!.Value.At(tv);
+                        hit = handleT != null || RayPaddingDeg <= 0f ? at : box.ClosestPoint(at);
+                    }
                     break;
                 }
             }
