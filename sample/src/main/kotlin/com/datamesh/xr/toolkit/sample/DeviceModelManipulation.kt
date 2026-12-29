@@ -60,6 +60,27 @@ import com.datamesh.xr.toolkit.ui.feedback.XrAnnouncerHost
 import com.datamesh.xr.toolkit.ui.feedback.rememberXrAnnouncer
 import java.util.Locale
 
+/** The handles' far reach as an angle ([BoundsControl.farRadiusDeg]), degrees. */
+internal const val HandleReachDeg = 2.5f
+
+/** How wide a handle looks from the eye, degrees, between [HandleMinM] and [HandleMaxM]. */
+internal const val HandleViewDeg = 2f
+internal const val HandleMinM = 0.012f
+internal const val HandleMaxM = 0.05f
+
+/** A handle's panel, dp: twice the handle ([HandleDp]), so its clear margin is a larger target for the system's ray. */
+internal const val HandleHitDp = HandleDp * 2
+
+/**
+ * The scale that draws a handle [handleM] across (unscaled) about [HandleViewDeg] wide seen from [eyeDistanceM] away,
+ * within [HandleMinM] and [HandleMaxM], in steps of a tenth so it changes only now and then. 1 without a distance.
+ */
+internal fun handleViewScale(eyeDistanceM: Float?, handleM: Float): Float {
+    if (eyeDistanceM == null || handleM <= 0f) return 1f
+    val want = (eyeDistanceM * kotlin.math.tan(Math.toRadians(HandleViewDeg.toDouble())).toFloat()).coerceIn(HandleMinM, HandleMaxM)
+    return kotlin.math.round(want / handleM * 10f) / 10f
+}
+
 /** How the model is turned from facing the eye: a three-quarter view, so it reads as a solid. */
 internal val ModelTurn: Quat = Quat.axisAngle(Vec3.UP, -0.45f)
 
@@ -122,7 +143,8 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     val manipulator = remember {
         ObjectManipulator(ManipulationTransform(), Vec3(0.1f, 0.1f, 0.1f), ObjectManipulatorConfig()).also {
             it.systemRay = systemRay
-            it.bounds = BoundsControl()
+            // Handles far away are small targets for a jittery ray: reach them within an angle too.
+            it.bounds = BoundsControl().also { b -> b.farRadiusDeg = HandleReachDeg }
             // Real hand tracking jitters: smooth the held model, and give the hand ray some slack round a small target.
             it.smoothing = ManipulationSmoothing()
             it.rayPaddingDeg = DeviceRayPaddingDeg
@@ -221,15 +243,18 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     // Handles and markers keep the size they had at the start, wherever the model is scaled to.
     val mpd = ObjMetresPerDp * (start?.scale ?: 1f)
     val handles = remember(s.bounds, adjusting, constraints) { if (adjusting) manipulator.bounds!!.handles(s.bounds, constraints) else emptyList() }
+    // Handles keep about the same size in view at any distance (HandleViewDeg, in steps so the panels are not rescaled
+    // every frame), and each panel is twice the handle's size: the system's pointer hits the panel's clear margin too.
+    val handleScale = handleViewScale(eye?.distanceTo(s.bounds.centre), HandleDp * mpd)
     for (i in 0 until MaxHandles) {
         val h = handles.getOrNull(i)
         val lit = h != null && (s.handle?.index == h.index || s.hoveredHandle?.index == h.index)
         key(i) {
             // The system's pointer on a handle feeds the model's SystemRayInput too, so it can drag the handle.
-            WorldPanel(device, h?.let { facing(it.position, eye) }, HandleDp, HandleDp, mpd, "model-handle-$i", toolkitInput = true,
-                components = { session -> systemRayComponents(session, systemRay) }) {
+            WorldPanel(device, h?.let { facing(it.position, eye) }, HandleHitDp, HandleHitDp, mpd, "model-handle-$i", toolkitInput = true,
+                scale = handleScale, components = { session -> systemRayComponents(session, systemRay, "handle $i") }) {
                 val shape = if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape
-                Box(Modifier.size(HandleDp.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(HandleHitDp.dp), contentAlignment = Alignment.Center) {
                     val d = if (lit) HandleDp else HandleDp * 0.7f
                     Box(Modifier.size(d.dp).border(2.dp, Color.Black.copy(alpha = 0.6f), shape).background(if (lit) Color(0xFFFFC857) else Color.White, shape))
                 }

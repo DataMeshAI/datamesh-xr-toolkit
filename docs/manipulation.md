@@ -41,6 +41,13 @@ A grab always starts with a pinch (`PinchRecognizer`, thresholds in `PinchConfig
   `BoundsControl.MaxRadiusFraction` (0.4) of the object's middle side, so a small or scaled-down object can still be
   grabbed between its handles; `bounds.nearRadius(box)` and `bounds.farRadius(box)` give the reach in use, for
   drawing it.
+- **Handles from afar**: a handle a metre or more away is a small target for a jittery hand ray (a 1.2 cm handle is
+  under 1 degree at 1 m). Set `bounds.farRadiusDeg` (0 by default; 2.5 is a starting point on a device) and a ray
+  within that angle of a handle grabs and hovers it, up to `BoundsControl.MaxAngularReachFraction` (0.45) of the
+  middle side, so the middle of each face still grabs the object. The nearest handle wins, as a fraction of each
+  handle's reach. `bounds.farRadius(box, distanceM)` gives the reach at a distance. A press of the system's pointer
+  ([the system's pointer](#the-systems-pointer)) goes through the same test, and `ManipulationState.hoveredHandle`
+  shows the handle it would take.
 
 A pinch that starts away from the object never grabs it, even when the hand then moves onto it. When a hand lets go
 of a two-handed grab, the other hand carries on from where the object is, without a jump; the same happens when the
@@ -267,10 +274,12 @@ Drawing the handles and the cursor:
 - **Handles.** A 3D object is seen from any side, so draw every handle `BoundsControl.handles` returns (eight corners
   and twelve edges, or the four vertical edges with `keepUpright`), each at its `position` and turned to face the
   eye. Panels turned with the object go edge-on as it turns. Small panels with `cornerRadius = 0` work, or small glTF
-  models.
-- **Cursor.** The system draws no pointer on a glTF entity, and a pinch at a model is not a system click: the toolkit's
-  `HandRay` is the only pointer there. Draw a marker at `ManipulationState.rayHits` so the wearer sees where the ray
-  meets the bounds.
+  models. Keep them about the same size in view (the sample keeps them about 2 degrees wide, 1.2 to 5 cm), and on a
+  device make each handle's panel larger than the handle (the sample's are twice its size, the margin clear) and give
+  it the model's `SystemRayInput` component, so the system's pointer has a target its size (see the sample's
+  `DeviceModelManipulation.kt`).
+- **Cursor.** Without `systemRay` the toolkit's `HandRay` is the only pointer on the model: draw a marker at
+  `ManipulationState.rayHits` so the wearer sees where the ray meets the bounds. With it, the system draws its own.
 - **Bounds.** Drawing the box itself (`state.bounds`) while adjusting or while a hand is on the model shows what the
   handles belong to and what a grab will hit.
 - **Size.** glTF entities are drawn in real metres. Keep the model small enough to stay in the glasses' view with its

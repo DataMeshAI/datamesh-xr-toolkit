@@ -6,6 +6,29 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-30
+
+Bounds handles are easy to take from afar. On an XREAL Aura the scale handles of the sample's vice were very hard to
+select with the system's pointer at about a metre. A handle there was a 1.2 cm panel, under 1 degree across, too small
+a target for a hand ray that jitters by about that much. Patch release: the new reach is off unless an app turns it
+on, and is new API only (nothing changed or removed). Kotlin only; the Godot plugin is unchanged (still 0.5.1), since
+its handle reach in metres is unchanged and the new setting is opt-in.
+
+### Added
+
+- **toolkit-solvers**: `BoundsControl.farRadiusDeg` (0 by default, 2.5 suggested on a device). A hand ray, the
+  toolkit's or the system's (`ObjectManipulator.systemRay`), passing within this angle of a handle grabs and hovers
+  it, up to `BoundsControl.MaxAngularReachFraction` (0.45) of the box's middle side, so the middle of each face still
+  grabs the object. The nearest handle wins, measured as a fraction of each handle's reach; with the setting at 0 that
+  is the same choice as before. `BoundsControl.farRadius(box, distanceM)` gives the reach at a distance. Tests: a
+  ray 2 degrees off a corner of the vice takes that corner at 1 m and 1.5 m (it missed at 1.5 m before); the middle
+  of a face is still the body's; a press in a hit margin beyond every handle's reach grabs the body.
+- An allocation budget for a handle hovered by the system's pointer with the angular reach (6,398 B per frame, the
+  same with the reach as without: most of it is the handle list).
+- **Sample**: the vice's handles keep about 2 degrees across (1.2 to 5 cm) and reach 2.5 degrees. Each handle's panel
+  is twice the handle's size, its margin clear, and feeds the model's `SystemRayInput`, so the system's pointer has a
+  larger target. Each press and release on a handle is logged with its panel. The screenshots are unchanged.
+
 ## [0.10.0] - 2026-12-30
 
 One pointer on a device. On an XREAL Aura the wearer saw two white dots on the sample's vice: a big one (the system's
@@ -892,7 +915,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...HEAD
+[0.10.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...0.10.0
 [0.9.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...0.9.1
 [0.9.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...0.9.0

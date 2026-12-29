@@ -93,6 +93,7 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `ObjectManipulator.update`, far grab, with `smoothing` and `rayPaddingDeg` | far-pointer | new | 1,195 | new | 768 ns | 1,314 |
 | `ObjectManipulator.farGrabGrace` (an arbitration recipe's per-frame test) | manip-far-drift | new | 559 | new | 101 ns | 610 |
 | `SystemRayInput.onEvent` and `ObjectManipulator.update`, a far grab by the system's pointer, with `smoothing` and `rayPaddingDeg` | one press, then a move per frame | new | 627 | new | 294 ns | 690 |
+| `ObjectManipulator.update`, a handle hovered by the system's pointer, `BoundsControl.farRadiusDeg` 2.5 | the ray circling a corner of the vice 1.5 m away | new | 5,816 | new | 1,568 ns | 6,398 |
 | `HandMenuEngine.update` | the sample's hand-menu-poke | 2,478 | 1,746 | 740 ns | 496 ns | 1,922 |
 | `HandMenuEngine.update`, no hand | no hands | 328 | 1.3 | 169 ns | 73 ns | 2 |
 | `HandRecording.frameAt` (replay) | stick-drag-right | 0 | 0 | 66 ns | 67 ns | none |

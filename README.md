@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.10 (pre-release, 0.10.0); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.10 (pre-release, 0.10.1); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.10.0"
+    val xrToolkit = "0.10.1"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -361,6 +361,10 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 Feedback decides the order.
 
 **New in 0.10** (see the [changelog](CHANGELOG.md)): one pointer on a device.
+
+- 0.10.1: bounds handles are easy to take from afar: `BoundsControl.farRadiusDeg` reaches a handle within an angle of
+  the ray, and the sample keeps its handles about 2 degrees wide with a larger hit area
+  ([manipulation: handles from afar](docs/manipulation.md#grabbing)).
 
 - `ObjectManipulator.systemRay` (`SystemRayInput`): on Android XR the system's own cursor, the one the wearer aims with
   on panels, grabs 3D models from afar, from the events of the model's `InteractableComponent`. The toolkit's own

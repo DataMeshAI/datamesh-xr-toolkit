@@ -191,9 +191,19 @@ internal fun attachSystemRay(session: Session, entity: Entity, input: SystemRayI
 }
 
 /**
- * An `InteractableComponent` feeding [input], for a panel that belongs to the model (a bounds handle): the system's
- * pointer on it then counts as on the model, and a press there can drag the handle. Empty if SceneCore refuses it.
+ * An `InteractableComponent` feeding [input], for a panel that belongs to the model (a bounds handle, named [name]):
+ * the system's pointer on it then counts as on the model, and a press there can drag the handle. Logs each press and
+ * release with the hit's offset from the panel's centre. Empty if SceneCore refuses it.
  */
-internal fun systemRayComponents(session: Session, input: SystemRayInput): List<Component> =
-    runCatching { listOf<Component>(input.interactableComponent(session)) }
+internal fun systemRayComponents(session: Session, input: SystemRayInput, name: String): List<Component> =
+    runCatching {
+        listOf<Component>(input.interactableComponent(session) { e ->
+            if (e.action == InputEvent.Action.DOWN || e.action == InputEvent.Action.UP || e.action == InputEvent.Action.CANCEL) {
+                val hit = e.hitInfoList.firstOrNull()
+                val m = hit?.transform
+                Log.i(ArCoreHandSource.TAG, "system pointer on $name: ${e.action} ${e.pointerType} hit=${hit?.hitPosition} " +
+                    "panel=${m?.let { "(${it.translation.x}, ${it.translation.y}, ${it.translation.z})" }}")
+            }
+        })
+    }
         .onFailure { Log.w(ArCoreHandSource.TAG, "handle interactable not made", it) }.getOrDefault(emptyList())

@@ -10,6 +10,7 @@ import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
 import com.datamesh.xr.toolkit.solvers.manipulation.ConstraintContext
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationMath
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
@@ -91,6 +92,29 @@ class SolverAllocationTest {
             .all { it == ManipulationPhase.FAR }) { "the workload never holds" }
         assertAtMost("SystemRayInput.onEvent + ObjectManipulator.update, system far grab, smoothed and padded",
             perFrame(frames, held) { m, (f, a, d) -> m.systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); sink = m.update(f) }, 690.0)
+    }
+
+    @Test fun boundsHandleAngularReach() {
+        // Adjust mode: the system's pointer hovers near a corner handle of the vice 1.5 m away, the handles reached
+        // within 2.5 degrees; one event and one update per frame.
+        val centre = Vec3(0f, 1.4f, -1.5f)
+        val half = Vec3(0.085f, 0.06f, 0.045f)
+        val origin = Vec3(0f, 1.4f, 0f)
+        val corner = centre + half
+        val frames = List(90) { k ->
+            val at = corner + Vec3(0.01f * kotlin.math.sin(k / 10f), 0.01f * kotlin.math.cos(k / 10f), 0f)
+            HandsFrame(head = Pose3(Vec3(0f, 1.6f, 0f)), timeMs = k * 16L) to (at - origin).normalized()
+        }
+        val adjusting = {
+            ObjectManipulator(ManipulationTransform(Pose3(centre)), half).also { m ->
+                m.systemRay = SystemRayInput().also { it.activate() }
+                m.bounds = BoundsControl().also { it.visible = true; it.farRadiusDeg = 2.5f }
+            }
+        }
+        require(adjusting().run { frames.map { (f, d) -> systemRay!!.onEvent(HandSide.RIGHT, SystemRayAction.HOVER_MOVE, origin, d, f.timeMs); update(f).hoveredHandle } }
+            .all { it != null }) { "the workload never hovers a handle" }
+        assertAtMost("ObjectManipulator.update, a handle hovered by the system's pointer, angular reach",
+            perFrame(frames, adjusting) { m, (f, d) -> m.systemRay!!.onEvent(HandSide.RIGHT, SystemRayAction.HOVER_MOVE, origin, d, f.timeMs); sink = m.update(f) }, 6398.0)
     }
 
     @Test fun solverChain() {

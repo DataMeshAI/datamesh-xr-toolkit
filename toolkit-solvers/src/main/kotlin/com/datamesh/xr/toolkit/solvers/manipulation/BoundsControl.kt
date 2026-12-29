@@ -8,6 +8,7 @@ import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.atan2
+import kotlin.math.tan
 
 /** What dragging a [BoundsHandle] does. */
 public enum class BoundsHandleKind {
@@ -61,6 +62,16 @@ public class BoundsControl(public var config: BoundsControlConfig = BoundsContro
     /** Whether the handles are shown and can be grabbed (an app bar's Adjust turns this on). */
     public var visible: Boolean = false
 
+    /**
+     * The reach of a hand ray round each handle as an angle seen from the ray's origin, degrees, or 0 (the default)
+     * for [BoundsControlConfig.farRadiusM] alone. A handle a metre or more away is a small target for a jittery hand
+     * ray: with this set, a ray passing within this angle of a handle grabs it (and hovers it) even beyond
+     * [farRadius], up to [MaxAngularReachFraction] of the box's middle side, so the middle of each face stays the
+     * object's own. 2.5 is a starting point on a device (MRTK keeps handles about that size in view); tune it there.
+     * See [farRadius] with a distance.
+     */
+    public var farRadiusDeg: Float = 0f
+
     /** The handle being dragged, or null. */
     public var active: BoundsHandle? = null
         private set
@@ -87,15 +98,17 @@ public class BoundsControl(public var config: BoundsControlConfig = BoundsContro
      * handle's reach overlaps it.
      */
     public fun hitTest(box: OrientedBox, ray: Ray3, constraints: ManipulationConstraints = ManipulationConstraints()): Pair<BoundsHandle, Float>? {
-        val r = farRadius(box)
         val all = handles(box, constraints)
-        // First the nearest miss distance, then the nearest along the ray among the handles about as near.
+        // Each handle's reach at its distance along the ray (farRadiusDeg); the same for all without it.
+        // First the nearest miss distance (as a fraction of the reach), then the nearest along the ray among the
+        // handles about as near.
         var nearest = Float.MAX_VALUE
         for (i in all.indices) {
             val h = all[i]
             val t = (h.position - ray.origin) dot ray.direction
-            val d = ray.at(t).distanceTo(h.position)
-            if (t >= 0f && d <= r && d < nearest) nearest = d
+            val r = farRadius(box, t)
+            val d = ray.at(t).distanceTo(h.position) / r
+            if (t >= 0f && d <= 1f && d < nearest) nearest = d
         }
         if (nearest == Float.MAX_VALUE) return null
         var best: BoundsHandle? = null
@@ -103,8 +116,9 @@ public class BoundsControl(public var config: BoundsControlConfig = BoundsContro
         for (i in all.indices) {
             val h = all[i]
             val t = (h.position - ray.origin) dot ray.direction
-            val d = ray.at(t).distanceTo(h.position)
-            if (t < 0f || d > r || d > nearest + r * TieFraction) continue
+            val r = farRadius(box, t)
+            val d = ray.at(t).distanceTo(h.position) / r
+            if (t < 0f || d > 1f || d > nearest + TieFraction) continue
             if (best == null || t < bestT) { best = h; bestT = t }
         }
         return best?.let { it to bestT }
@@ -122,6 +136,19 @@ public class BoundsControl(public var config: BoundsControlConfig = BoundsContro
      * [nearRadius] is.
      */
     public fun farRadius(box: OrientedBox): Float = reach(box, config.farRadiusM)
+
+    /**
+     * How near a hand ray must pass a handle of [box] that is [distanceM] along it to grab it, metres: [farRadius],
+     * or with [farRadiusDeg] set the larger of that and the angle's width at that distance, at most
+     * [MaxAngularReachFraction] of the box's middle side. Draw a far handle's reach with this.
+     */
+    public fun farRadius(box: OrientedBox, distanceM: Float): Float {
+        val r = farRadius(box)
+        val deg = farRadiusDeg
+        if (deg <= 0f || distanceM <= 0f) return r
+        val angular = distanceM * tan(Math.toRadians(deg.toDouble()).toFloat())
+        return maxOf(r, minOf(angular, middleSide(box) * MaxAngularReachFraction))
+    }
 
     /** Starts dragging [handle], grabbed at [point], with the object at [transform]. */
     public fun begin(handle: BoundsHandle, point: Vec3, transform: ManipulationTransform) {
@@ -158,15 +185,23 @@ public class BoundsControl(public var config: BoundsControlConfig = BoundsContro
          */
         public const val MaxRadiusFraction: Float = 0.4f
 
+        /**
+         * A handle's angular reach ([farRadiusDeg]) is at most this fraction of the object's middle side: more than
+         * [MaxRadiusFraction], since a far ray is less precise than a pinch, but still short of the middle of a face,
+         * which stays the object's own.
+         */
+        public const val MaxAngularReachFraction: Float = 0.45f
+
         /** Handles within this fraction of the radius of the nearest one to the ray count as a tie (see hitTest). */
         private const val TieFraction = 0.2f
 
-        private fun reach(box: OrientedBox, radiusM: Float): Float {
+        private fun reach(box: OrientedBox, radiusM: Float): Float = minOf(radiusM, middleSide(box) * MaxRadiusFraction)
+
+        /** The middle of the box's three sides (the second longest), metres. */
+        private fun middleSide(box: OrientedBox): Float {
             val e = box.halfExtents
             val a = e.x; val b = e.y; val c = e.z
-            // The middle of the three half sides, doubled.
-            val middle = maxOf(minOf(a, b), minOf(maxOf(a, b), c)) * 2f
-            return minOf(radiusM, middle * MaxRadiusFraction)
+            return maxOf(minOf(a, b), minOf(maxOf(a, b), c)) * 2f
         }
 
         /** The handles around [box]: the corners, then the edge midpoints, filtered by [config] and [constraints]. */
