@@ -102,9 +102,9 @@ public class AllocationTest
         };
         HandsFrame[] drift = Looped("manip-far-drift.jsonl");
         for (int i = 0; i < 10; i++) drifted.Update(drift[i]);
-        bool graceSink = false;
+        float? graceSink = null;
         Assert.Equal(0, Measure("ObjectManipulator.FarGrabGrace", drift, f =>
-            graceSink = HandRay.Compute(f.Right, f.Head) is Ray3 r && drifted.FarGrabGrace(HandSide.Right, r, f.TimeMs)));
+            graceSink = HandRay.Compute(f.Right, f.Head) is Ray3 r ? drifted.FarGrabGrace(HandSide.Right, r, f.TimeMs) : null));
         output.WriteLine($"in grace on the last frame: {graceSink}");
     }
 

@@ -166,24 +166,38 @@ class FarGrabAcquisitionTest {
         val off = HandRay.compute(hand(handAt + drift, 0.05f), HeadPose.DEFAULT)!!
         val on = HandRay.compute(hand(handAt, 0.05f), HeadPose.DEFAULT)!!
         // On the object: a real hit, not the grace.
-        assertTrue(m.rayHit(on) != null && !m.farGrabGrace(HandSide.RIGHT, on, t))
-        assertTrue(m.rayHit(off) == null && m.farGrabGrace(HandSide.RIGHT, off, t))
-        assertTrue(!m.farGrabGrace(HandSide.RIGHT, off, t + 300))
-        assertTrue(!m.farGrabGrace(HandSide.LEFT, off, t))
+        assertTrue(m.rayHit(on) != null && m.farGrabGrace(HandSide.RIGHT, on, t) == null)
+        assertTrue(m.rayHit(off) == null)
+        // In the grace: the object's distance along the ray, the projection of its centre.
+        val d = m.farGrabGrace(HandSide.RIGHT, off, t)!!
+        assertEquals((m.box.pose.position - off.origin) dot off.direction, d, 1e-5f)
+        assertTrue(m.farGrabGrace(HandSide.RIGHT, off, t + 300) == null)
+        assertTrue(m.farGrabGrace(HandSide.LEFT, off, t) == null)
+        // No far grabs, no grace.
+        m.config = m.config.copy(farGrab = false)
+        assertTrue(m.farGrabGrace(HandSide.RIGHT, off, t) == null)
     }
 
     /**
-     * The object in front of a large panel (a [FarPointer] target 2.5 m along the ray), both behind an [InputArbiter]
+     * The object in front of a large panel (a [FarPointer] target 2.5 m along the ray; with [nearPanel], a small panel
+     * in front of the object where only the drifted ray meets it), both behind an [InputArbiter]
      * as docs/far-interaction.md wires them, the object claiming the hand also in its far-grab grace when [withGrace].
      * The fingers close as in [hoverThenPinch], then wait almost closed for three frames, the ray already off the object
      * and on the panel. Returns the object's phases and the panel's presses.
      */
-    private fun arbitrated(withGrace: Boolean): Pair<List<ManipulationPhase>, Int> {
+    private fun arbitrated(withGrace: Boolean, nearPanel: Boolean = false): Pair<List<ManipulationPhase>, Int> {
         val arbiter = InputArbiter()
         val pinch = PinchRecognizer()
         val pointer = FarPointer()
         val restRay = HandRay.compute(hand(handAt, 0.05f), HeadPose.DEFAULT)!!
-        val panel = FarTarget(Pose3(restRay.at(2.5f)), listOf(PokeButton(RectM(-1f, -1f, 1f, 1f))), RectM(-1f, -1f, 1f, 1f))
+        val panel = if (!nearPanel) FarTarget(Pose3(restRay.at(2.5f)), listOf(PokeButton(RectM(-1f, -1f, 1f, 1f))), RectM(-1f, -1f, 1f, 1f))
+        else {
+            // A 6 cm panel 0.8 m out, 2 cm left of where the drifted ray passes: the resting ray misses it (about 6 cm
+            // to its right), the drifted ray hits it.
+            val drifted = HandRay.compute(hand(handAt + drift, 0.05f), HeadPose.DEFAULT)!!
+            assertTrue(restRay.at(0.8f).distanceTo(drifted.at(0.8f)) > 0.035f)
+            FarTarget(Pose3(drifted.at(0.8f) - Vec3(0.02f, 0f, 0f)), listOf(PokeButton(RectM(-0.03f, -0.03f, 0.03f, 0.03f))), RectM(-0.03f, -0.03f, 0.03f, 0.03f))
+        }
         val m = target()
         var last: ManipulationState? = null
         var lastPanel: FarPointerResult? = null
@@ -197,8 +211,7 @@ class FarGrabAcquisitionTest {
             val ray = HandRay.compute(frame.right, frame.head)
             val pinching = pinch.update(frame.right)
             val panelHit = ray?.let { FarPointer.hitTest(it, listOf(panel)) }
-            val objectM = ray?.let { m.rayHit(it) }
-            val objectGrace = withGrace && objectM == null && ray != null && m.farGrabGrace(HandSide.RIGHT, ray, frame.timeMs)
+            val objectM = ray?.let { m.rayHit(it) ?: if (withGrace) m.farGrabGrace(HandSide.RIGHT, it, frame.timeMs) else null }
             val owner = arbiter.owner(HandSide.RIGHT)
             fun panelTurn() {
                 val engaged = lastPanel?.targets?.any { r -> r.visuals.any { it.phase == PressPhase.PRESSED } } == true || (owner == pointer && pinching)
@@ -207,7 +220,7 @@ class FarGrabAcquisitionTest {
             }
             fun objectTurn() {
                 val engaged = last?.grabbing?.contains(HandSide.RIGHT) == true || (owner == m && pinching)
-                if (objectM != null || objectGrace || engaged) arbiter.claim(HandSide.RIGHT, m, 0, objectM ?: 0f, engaged)
+                if (objectM != null || engaged) arbiter.claim(HandSide.RIGHT, m, 0, objectM ?: 0f, engaged)
                 else arbiter.release(HandSide.RIGHT, m)
             }
             if (owner == m) { objectTurn(); panelTurn() } else { panelTurn(); objectTurn() }
@@ -231,5 +244,13 @@ class FarGrabAcquisitionTest {
         val (after, afterPresses) = arbitrated(withGrace = true)
         assertEquals(ManipulationPhase.FAR, after.last())
         assertEquals(0, afterPresses)
+    }
+
+    @Test fun aPanelInFrontStillWinsDuringTheGrace() {
+        // A small panel 0.8 m out, in front of the object at 1.4 m, which only the drifted ray meets: as the ray slips
+        // onto it, the nearer panel takes the hand from the object in its grace, and the pinch presses the panel.
+        val (phases, presses) = arbitrated(withGrace = true, nearPanel = true)
+        assertTrue(phases.all { it == ManipulationPhase.IDLE })
+        assertEquals(1, presses)
     }
 }

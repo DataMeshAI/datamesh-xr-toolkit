@@ -102,9 +102,9 @@ apart; 0 (the default) hits the bounds only.
 ### How a far grab starts
 
 A far grab starts on the frame the pinch is recognised (the thumb-to-index gap drops below `PinchConfig.pinchM`). The
-fingers close over a tenth of a second or so, and closing them moves the hand, and with it the ray: on a real device
-the ray often slips a few degrees in that time. Aimed at the edge of a small object at 1.5 m, the dot is on the object
-while the fingers are open and off it on the frame the pinch counts. Testing only that frame missed the object the
+fingers close over a tenth of a second or so, and closing them can move the hand, and with it the ray, by a few
+degrees. Aimed at the edge of a small object at 1.5 m, the dot is then on the object while the fingers are open and off
+it on the frame the pinch counts. Testing only that frame missed the object the
 wearer was pointing at ("the dot is on it, but it does not grab"). This is sometimes called the Heisenberg effect.
 
 So a pinch also grabs the object from afar when the ray was on it (the hover drawn, with `rayPaddingDeg`) within
@@ -120,16 +120,18 @@ usual. A pinch that starts with the ray away from the object, or after the grace
 starting points: if far grabs still miss, look at the sample's `pinch start` log lines (below) before raising them.
 The same 200 ms is the near pinch's `NearPinchConfig.aimGraceMs` for buttons.
 
-`farGrabGrace(side, ray, timeMs)` answers "would a pinch now grab through the grace alone". An app that arbitrates the
-hand with an `InputArbiter` uses it to keep claiming the hand while the ray slips off the object, or a panel behind it
-takes the hand and the pinch presses the panel ([several engines on one hand](far-interaction.md#several-engines-on-one-hand-inputarbiter)).
+`farGrabGrace(side, ray, timeMs)` answers "would a pinch now grab through the grace alone" with the object's distance
+along the ray (the projection of its centre), or null. An app that arbitrates the hand with an `InputArbiter` claims
+with `rayHit(ray) ?: farGrabGrace(side, ray, timeMs)`, so the object keeps the hand while the ray slips off it (else a
+panel behind it takes the hand and the pinch presses the panel) and a panel in front of it still wins ([several engines on one hand](far-interaction.md#several-engines-on-one-hand-inputarbiter)).
 With several `ObjectManipulator`s and no arbiter, a ray swept from one object to a neighbour within the grace and
 angle can grab both with one pinch: arbitrate the hand (or set `farGrabGraceMs = 0`).
 
 The sample logs one line per pinch start under `XrToolkitHands` on its manipulation pages, for example
 `pinch start manipulation-3d right: phase far, grabbing true, ray on it false, last on 33 ms ago, gap 0.018 m`: a
 grab through the grace. `phase idle ... ray on it false, last on never` is a pinch that started away from the object;
-a pinch that never logs is one the hand tracking did not close below `pinchM`.
+a pinch that never logs is one the hand tracking did not close below `pinchM` (the grace cannot help there: look at
+the pinch gap in the readout and `PinchConfig`).
 
 When the object competes with panels or other targets on the same ray, compare `manipulator.rayHit(ray)` (the padded
 test) with the others' distances and let the nearest win, at the same `InputArbiter` priority

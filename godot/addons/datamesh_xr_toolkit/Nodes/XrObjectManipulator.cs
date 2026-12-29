@@ -385,7 +385,7 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
             else
             {
                 if (latched[i] && !pinching) latched[i] = false;
-                blocked = blocked || latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m);
+                blocked = blocked || latched[i] || XrHandClaims.IsClaimed(side) || RayBlocked(hand, ray, m, side, hands.TimeMs);
                 // A pinch that began on something else (or while another owner had the hand) stays away from the
                 // object until it opens.
                 if (blocked && pinching) latched[i] = true;
@@ -417,12 +417,8 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
             if (holding || !latched[i])
             {
                 if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) is float near && near <= config.NearHoverM) distance = near;
-                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r)
-                {
-                    if (core.RayHit(r) is float t) distance = t;
-                    // Just off the object while the fingers close: keep the hand, so the pinch still grabs it.
-                    else if (core.FarGrabGrace(side, r, hands.TimeMs)) distance = 0f;
-                }
+                // On the object, or just off it while the fingers close (its far-grab grace), so the pinch still grabs it.
+                else if (HandRay.Compute(hand, hands.Head, config.Ray) is Ray3 r && (core.RayHit(r) ?? core.FarGrabGrace(side, r, hands.TimeMs)) is float t) distance = t;
             }
             if (distance != null || engaged) a.Claim(side, this, ArbiterPriority, distance ?? 0f, engaged);
             else a.Release(side, this);
@@ -430,12 +426,13 @@ public partial class XrObjectManipulator : Node3D, IXrArbitrated
     }
 
     /// <summary>Whether the hand's ray meets another far target before this object (near the object, never).</summary>
-    private bool RayBlocked(HandFrame? hand, Ray3? ray, ObjectManipulator m)
+    private bool RayBlocked(HandFrame? hand, Ray3? ray, ObjectManipulator m, HandSide side, long timeMs)
     {
         if (ray is not Ray3 r) return false;
         OrientedBox box = m.Box;
         if (ManipulationMath.PinchPoint(hand) is Vec3 pinch && box.DistanceTo(pinch) <= config.NearGrabM) return false;
-        float? reach = m.RayHit(r);
+        // During the far-grab grace the object is where its centre is along the ray: a far target in front blocks it.
+        float? reach = m.RayHit(r) ?? m.FarGrabGrace(side, r, timeMs);
         if (m.Bounds is { Visible: true } b && b.HitTest(box, r, config.Constraints) is { } handle)
             reach = reach is float t ? Math.Min(t, handle.DistanceM) : handle.DistanceM;
         if (reach is not float objectAt) return false;

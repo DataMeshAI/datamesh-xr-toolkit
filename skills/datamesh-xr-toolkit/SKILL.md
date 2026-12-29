@@ -109,8 +109,8 @@ Four things that work in the simulator and fail on glasses if you skip them
 4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
    `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
    give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.
-   A far pinch grabs the object the ray was on just before (`farGrabGraceMs`, on by default); with an arbiter, keep
-   claiming the hand for the object while `manipulator.farGrabGrace(side, ray, frame.timeMs)` is true.
+   A far pinch grabs the object the ray was on just before (`farGrabGraceMs`, on by default); with an arbiter, use
+   `manipulator.rayHit(ray) ?: manipulator.farGrabGrace(side, ray, frame.timeMs)` as the object's distance.
 
 ```kotlin
 ArCoreHandSource.enableDeviceTracking(session)

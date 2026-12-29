@@ -223,15 +223,19 @@ public class ObjectManipulator(
     public fun rayHit(ray: Ray3): Float? = rayHit(box, ray)
 
     /**
-     * Whether a pinch starting now with [side]'s hand ray at [ray] would grab the object from afar through
-     * [farGrabGraceMs] alone: the ray misses the object ([rayHit] is null), but it was on it within [farGrabGraceMs]
-     * before [timeMs] (in the frames this manipulator has seen) and is within [farGrabGraceDeg] of it. For an
-     * `InputArbiter`: while this is true the object should keep claiming the hand, at a distance that loses to any
-     * real hit, so that it still sees the pinch (docs/far-interaction.md, "Several engines on one hand").
+     * When a pinch starting now with [side]'s hand ray at [ray] would grab the object from afar through
+     * [farGrabGraceMs] alone, the object's distance along [ray] (the projection of its centre, at least 0); else null.
+     * That is: [ObjectManipulatorConfig.farGrab] is on, the ray misses the object ([rayHit] is null), but it was on it
+     * within [farGrabGraceMs] before [timeMs] (in the frames this manipulator has seen) and is within [farGrabGraceDeg]
+     * of it. For an `InputArbiter`: use `rayHit(ray) ?: farGrabGrace(side, ray, timeMs)` as the object's distance, so
+     * it keeps the hand while the ray slips off it as the fingers close and still sees the pinch, and a panel in front
+     * of it still wins (docs/far-interaction.md, "Several engines on one hand").
      */
-    public fun farGrabGrace(side: HandSide, ray: Ray3, timeMs: Long): Boolean {
+    public fun farGrabGrace(side: HandSide, ray: Ray3, timeMs: Long): Float? {
+        if (!config.farGrab) return null
         val box = box
-        return rayHit(box, ray) == null && inGrace(hands[if (side == HandSide.LEFT) 0 else 1], box, ray, timeMs)
+        if (rayHit(box, ray) != null || !inGrace(hands[if (side == HandSide.LEFT) 0 else 1], box, ray, timeMs)) return null
+        return ((box.pose.position - ray.origin) dot ray.direction).coerceAtLeast(0f)
     }
 
     /** Whether [h]'s ray was on the object within [farGrabGraceMs] of [timeMs] and [ray] is within [farGrabGraceDeg]. */

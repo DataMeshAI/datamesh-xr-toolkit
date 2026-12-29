@@ -63,9 +63,8 @@ class ArbitrationTest {
                 val handRay = HandRay.compute(frame.right, frame.head)
                 val handPinching = pinch.update(frame.right)
                 val panelHit = handRay?.let { FarPointer.hitTest(it, list) }
-                val objectM = handRay?.let { obj.rayHit(it) }
-                // Just off the object while the fingers close (its far-grab grace): keep claiming, so it still sees the pinch.
-                val objectGrace = objectM == null && handRay != null && obj.farGrabGrace(HandSide.RIGHT, handRay, frame.timeMs)
+                // On the object, or just off it while the fingers close (its far-grab grace), so it still sees the pinch.
+                val objectM = handRay?.let { obj.rayHit(it) ?: obj.farGrabGrace(HandSide.RIGHT, it, frame.timeMs) }
                 val pressing = last?.targets?.any { r -> r.visuals.any { it.phase == PressPhase.PRESSED } } == true
                 val holding = lastObj?.grabbing?.contains(HandSide.RIGHT) == true
                 val owner = arbiter.owner(HandSide.RIGHT)
@@ -78,7 +77,7 @@ class ArbitrationTest {
                 }
                 fun objectTurn() {
                     val engaged = holding || (owner == obj && handPinching)
-                    if (objectM != null || objectGrace || engaged) arbiter.claim(HandSide.RIGHT, obj, 0, objectM ?: 0f, engaged)
+                    if (objectM != null || engaged) arbiter.claim(HandSide.RIGHT, obj, 0, objectM ?: 0f, engaged)
                     else arbiter.release(HandSide.RIGHT, obj)
                 }
                 // The current owner first, so its engaged state is up to date before the others claim.

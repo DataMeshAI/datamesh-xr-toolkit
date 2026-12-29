@@ -155,9 +155,8 @@ val handPinch = PinchRecognizer()     // the whole frame's pinch, separate from 
 val handRay = HandRay.compute(frame.right, frame.head)
 val pinching = handPinch.update(frame.right)
 val panelHit = handRay?.let { FarPointer.hitTest(it, panels) }
-val objectM = handRay?.let { manipulator.rayHit(it) }
-// The ray just slipped off the object as the fingers close: keep claiming, so it still sees the pinch (0.9.1).
-val objectGrace = objectM == null && handRay != null && manipulator.farGrabGrace(HandSide.RIGHT, handRay, frame.timeMs)
+// On the object, or just off it while the fingers close (its far-grab grace, 0.9.1), so it still sees the pinch.
+val objectM = handRay?.let { manipulator.rayHit(it) ?: manipulator.farGrabGrace(HandSide.RIGHT, it, frame.timeMs) }
 val owner = arbiter.owner(HandSide.RIGHT)
 
 fun panelTurn() {
@@ -169,7 +168,7 @@ fun panelTurn() {
 }
 fun objectTurn() {
     val engaged = HandSide.RIGHT in lastObject.grabbing || (owner == manipulator && pinching)
-    if (objectM != null || objectGrace || engaged) arbiter.claim(HandSide.RIGHT, manipulator, priority = 0, distanceM = objectM ?: 0f, engaged = engaged)
+    if (objectM != null || engaged) arbiter.claim(HandSide.RIGHT, manipulator, priority = 0, distanceM = objectM ?: 0f, engaged = engaged)
     else arbiter.release(HandSide.RIGHT, manipulator)
 }
 if (owner == manipulator) { objectTurn(); panelTurn() } else { panelTurn(); objectTurn() }
@@ -185,7 +184,9 @@ when it appears in front of an object already hovered), an object in front of th
 panel given a higher priority takes the hand through it), a held object keeps the hand, a pinch held across a change of
 owner reaches nobody, and a system panel stand-in stops the ray. `FarGrabAcquisitionTest.anArbitratedObjectKeepsTheHandThroughTheGrace`
 runs it with a panel behind the object and the ray slipping onto the panel as the fingers close: without
-`objectGrace` the panel takes the hand and the pinch presses it; with it the object is grabbed.
+`farGrabGrace` the panel takes the hand and the pinch presses it; with it the object is grabbed. The grace distance is
+where the object's centre is along the ray, so a panel in front of the object still takes the hand
+(`aPanelInFrontStillWinsDuringTheGrace`).
 
 In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrHandMenu`, `XrFarPointer` and
 `XrPinchStick` take one through an optional `Arbiter` property; see
@@ -246,6 +247,8 @@ These were checked with unit tests and the simulator only:
 - That an `InteractableComponent` stops the system's **hand** ray at a glTF model, and whether the system then draws
   its cursor on the model. On the emulator it stopped the system's mouse pointer.
 - `ManipulationSmoothing`'s defaults and `rayPaddingDeg` with real hand tracking.
+- How far the hand ray moves on a real device while the fingers close, and whether `farGrabGraceMs` (200 ms) and
+  `farGrabGraceDeg` (5 degrees) cover it. The unit tests and the emulator check script that drift.
 
 The sample's **Device** mode checks these on hardware (see "Testing on a device" in the README). Its Far pinch screen
 puts the three-button panel in a SceneCore panel beside the main panel and selects with either hand's `FarPointer`. It shows each

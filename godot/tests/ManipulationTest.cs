@@ -17,7 +17,7 @@ namespace DataMesh.Xr.Demo.Tests;
 /// Object manipulation through the real tracker path (simulated hands and head, virtual 16 ms clock): a near grab moves
 /// the cube and emits the grab signals, a grab claims the hand from a stick, the app bar's Adjust shows the handles and
 /// Done hides them (pinching the bar never grabs the cube), a corner handle drag scales it, a far grab moves it along
-/// the ray (and the cube stops a far pointer's ray, so a button behind it is not clicked), a blocking panel stops a far grab (also after it goes away mid-pinch), two hands scale it, a constraint
+/// the ray (and the cube stops a far pointer's ray, so a button behind it is not clicked), a blocking panel stops a far grab (also after it goes away mid-pinch), a pinch that slips off the cube as it closes still grabs it (far-grab grace), two hands scale it, a constraint
 /// set from code locks an axis, a transform set by code while idle is the new start, Remove emits its signal, and an
 /// arbiter that gives the hand to another owner keeps the cube still (disabling mid-grab frees it), and a far press on a
 /// button survives the cube flickering in and out of the ray behind it. On a flat card at any scale a ray grabs the
@@ -147,6 +147,42 @@ public partial class ManipulationTest : XrTest
         Check("a fresh pinch grabs it again", manipulator.IsGrabbed && started == 4, started);
         await Aim(at, false, 3);
         wall.Visible = false;
+
+        // Far-grab grace: the ray is on the cube's edge with the fingers open and just beside it on the pinch's first
+        // frame (closing the fingers moved it); the pinch still grabs the cube. Not with FarGrabGraceMs 0, and not when
+        // a blocking panel is where the ray went.
+        // Both points on the cube's front face plane, at its left edge: the ray comes from the right, so past the point
+        // beside the cube it only moves farther from it.
+        at = cube.GlobalPosition;
+        OrientedBox slipBox = manipulator.Box!.Value;
+        Vec3 slipFace = slipBox.Pose.Position + slipBox.Pose.Rotation.Rotate(new Vec3(0, 0, slipBox.HalfExtents.Z));
+        Vec3 slipLeft = slipBox.Pose.Rotation.Rotate(new Vec3(-1, 0, 0));
+        Vector3 onEdge = (slipFace + slipLeft * (slipBox.HalfExtents.X - 0.01f)).ToGodot(), beside = (slipFace + slipLeft * (slipBox.HalfExtents.X + 0.02f)).ToGodot();
+        await Aim(at, false, 20);
+        await Aim(onEdge, false, 6);
+        Check("the ray is on the cube's edge", manipulator.State?.Hovered.Contains(HandSide.Right) == true, manipulator.State?.Hovered.Count);
+        await Aim(beside, true, 1);
+        Check("a pinch that slips off the cube as it closes still grabs it (grace)", manipulator.State?.Phase == ManipulationPhase.Far, manipulator.State?.Phase);
+        await Aim(beside, false, 3);
+        manipulator.FarGrabGraceMs = 0;
+        await Aim(onEdge, false, 6);
+        await Aim(beside, true, 3);
+        Check("without the grace it misses", !manipulator.IsGrabbed, manipulator.State?.Phase);
+        await Aim(beside, false, 3);
+        manipulator.FarGrabGraceMs = 200;
+        var slipWall = XrPanel.Create(new Vector2(0.05f, 0.05f), 0.01f, Colors.Black, Colors.White);
+        slipWall.BlocksFarRay = true;
+        AddChild(slipWall);
+        await Aim(onEdge, false, 6);
+        await Aim(beside, false, 1);
+        if (manipulator.State?.Rays.TryGetValue(HandSide.Right, out Ray3 slipped) == true)
+            slipWall.GlobalPosition = slipped.At(((at.ToXr() - slipped.Origin).Dot(slipped.Direction)) - 0.15f).ToGodot();
+        await Aim(onEdge, false, 6);
+        await Aim(beside, true, 3);
+        Check("a blocking panel where the ray slipped stops the grace grab", !manipulator.IsGrabbed, manipulator.State?.Phase);
+        await Aim(beside, false, 3);
+        slipWall.Visible = false;
+        await Aim(at, false, 6);
 
         // Two hands, one on each side face, pull apart: the cube scales up.
         centre = cube.GlobalPosition;

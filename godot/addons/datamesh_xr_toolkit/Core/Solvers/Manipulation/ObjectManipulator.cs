@@ -360,16 +360,20 @@ public sealed class ObjectManipulator
     public float? RayHit(Ray3 ray) => RayHit(Box, ray);
 
     /// <summary>
-    /// Whether a pinch starting now with <paramref name="side"/>'s hand ray at <paramref name="ray"/> would grab the
-    /// object from afar through <see cref="FarGrabGraceMs"/> alone: the ray misses the object (<see cref="RayHit(Ray3)"/>
-    /// is null), but it was on it within <see cref="FarGrabGraceMs"/> before <paramref name="timeMs"/> (in the frames this
-    /// manipulator has seen) and is within <see cref="FarGrabGraceDeg"/> of it. For an <c>InputArbiter</c>: while this is
-    /// true the object should keep claiming the hand, so that it still sees the pinch.
+    /// When a pinch starting now with <paramref name="side"/>'s hand ray at <paramref name="ray"/> would grab the object
+    /// from afar through <see cref="FarGrabGraceMs"/> alone, the object's distance along the ray (the projection of its
+    /// centre, at least 0); else null. That is: <see cref="ObjectManipulatorConfig.FarGrab"/> is on, the ray misses the
+    /// object (<see cref="RayHit(Ray3)"/> is null), but it was on it within <see cref="FarGrabGraceMs"/> before
+    /// <paramref name="timeMs"/> (in the frames this manipulator has seen) and is within <see cref="FarGrabGraceDeg"/> of
+    /// it. For an <c>InputArbiter</c>: use <c>RayHit(ray) ?? FarGrabGrace(side, ray, timeMs)</c> as the object's
+    /// distance, so it keeps the hand while the ray slips off it and a panel in front of it still wins.
     /// </summary>
-    public bool FarGrabGrace(HandSide side, Ray3 ray, long timeMs)
+    public float? FarGrabGrace(HandSide side, Ray3 ray, long timeMs)
     {
+        if (!Config.FarGrab) return null;
         OrientedBox box = Box;
-        return RayHit(box, ray) == null && InGrace(hands[side == HandSide.Left ? 0 : 1], box, ray, timeMs);
+        if (RayHit(box, ray) != null || !InGrace(hands[side == HandSide.Left ? 0 : 1], box, ray, timeMs)) return null;
+        return MathF.Max((box.Pose.Position - ray.Origin).Dot(ray.Direction), 0f);
     }
 
     /// <summary>Whether <paramref name="h"/>'s ray was on the object within the grace and <paramref name="ray"/> is within the grace angle.</summary>

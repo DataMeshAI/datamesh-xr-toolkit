@@ -158,12 +158,13 @@ Checked on the Android XR emulator with its mouse pointer.
 ### Closing a pinch moves the ray
 
 **What happens.** The wearer points at a small object a metre or more away, sees the cursor on it, pinches, and
-nothing is grabbed. Closing the thumb on the index finger moves the hand, and the hand ray with it, by a few degrees;
-by the frame the pinch is recognised the ray has slipped off the object.
+nothing is grabbed. Closing the thumb on the index finger can move the hand, and the hand ray with it, by a few
+degrees; by the frame the pinch is recognised the ray may have slipped off the object. (Reported on an XREAL Aura; how
+far the ray moves there is not measured yet.)
 
 **Fix.** Nothing to do from 0.9.1: `ObjectManipulator` grabs the object the ray was on within `farGrabGraceMs`
-(200 ms) before the pinch. With an `InputArbiter`, keep the object's claim while `manipulator.farGrabGrace(...)` is
-true ([how a far grab starts](manipulation.md#how-a-far-grab-starts)). For your own far targets, decide a pinch on
+(200 ms) before the pinch. With an `InputArbiter`, claim for the object with `rayHit(ray) ?: farGrabGrace(side, ray, timeMs)` as
+its distance ([how a far grab starts](manipulation.md#how-a-far-grab-starts)). For your own far targets, decide a pinch on
 the target hovered just before it, not on the ray of the pinch's frame alone.
 
 ### Objects out of reach

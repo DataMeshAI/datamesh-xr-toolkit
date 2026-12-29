@@ -9,8 +9,9 @@ Before 1.0, minor versions may contain breaking API changes.
 ## [0.9.1] - 2026-12-29
 
 A far pinch now grabs the object the wearer was pointing at. On an XREAL Aura a small model 1 to 1.5 m away was hard to
-grab from afar even with the ray's dot on it: closing the fingers moves the hand ray by a few degrees, and the grab
-tested only the ray on the frame the pinch was recognised, by which time it had often slipped off the object. Patch
+grab from afar even with the ray's dot on it. Closing the fingers can move the hand ray by a few degrees, and the grab
+tested only the ray on the frame the pinch was recognised, by which time it may have slipped off the object (shown with
+scripted drift in unit tests, conformance and the emulator; the amount of drift on the device is not measured yet). Patch
 release: the fix is on by default and its tuning is new API only (nothing changed or removed). Godot plugin 0.5.1 is
 released alongside with the same fix.
 
@@ -26,13 +27,15 @@ released alongside with the same fix.
 
 ### Added
 
-- **toolkit-solvers**: `ObjectManipulator.farGrabGraceMs`, `farGrabGraceDeg` and `farGrabGrace(side, ray, timeMs)`,
-  the grace test alone, for an `InputArbiter` recipe: an object in its grace keeps claiming the hand, so a panel behind
-  it does not take the pinch.
+- **toolkit-solvers**: `ObjectManipulator.farGrabGraceMs`, `farGrabGraceDeg` and `farGrabGrace(side, ray, timeMs)`:
+  the grace test alone, giving the object's distance along the ray (or null), for an `InputArbiter` recipe
+  (`rayHit(ray) ?: farGrabGrace(...)`): an object in its grace keeps the hand, so a panel behind it does not take the
+  pinch, while a panel in front still does.
 - **Godot plugin 0.5.1**: `ObjectManipulator.FarGrabGraceMs`, `FarGrabGraceDeg` and `FarGrabGrace` in the C# core;
   `XrObjectManipulator.FarGrabGraceMs` and `FarGrabGraceDeg` (exported).
-- Conformance cases `manip-far-drift` and `manip-far-drift-no-grace` (a new recording: the ray leaves a small box as
-  the fingers close), in Kotlin and C#. The existing expected files are unchanged: in them every far pinch starts with
+- Conformance cases `manip-far-drift`, `manip-far-drift-no-grace`, `manip-far-drift-short-grace` and
+  `manip-far-drift-narrow-grace` (a new recording: the ray leaves a small box as the fingers close; the last two pin
+  the time and angle bounds), in Kotlin and C#. The existing expected files are unchanged: in them every far pinch starts with
   the ray on the box. `object-manipulation` takes the scene keys `farGrabGraceMs` and `farGrabGraceDeg`.
 - Allocation budgets for `farGrabGrace` (Kotlin 610 B per frame; C# 0).
 - **Sample**: the manipulation pages log one line per pinch start under `XrToolkitHands` (phase, whether the ray was

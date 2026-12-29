@@ -523,6 +523,16 @@ internal object ConformanceCases {
             about = "The same with farGrabGraceMs 0: the pinch starts with the ray off the box, so nothing is grabbed (the behaviour before the grace)") {
             require(it.all { o -> o["phase"] == "IDLE" })
         },
+        CaseSpec("manip-far-drift-short-grace", "manip-far-drift.jsonl", "object-manipulation", null,
+            scene = manipScene(floatArrayOf(farPanelMm[0] + 70f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 50f, ""","smoothing":{},"rayPaddingDeg":1.5,"farGrabGraceMs":10"""),
+            about = "The same with farGrabGraceMs 10, shorter than the time since the ray was last on the box: nothing is grabbed") {
+            require(it.all { o -> o["phase"] == "IDLE" })
+        },
+        CaseSpec("manip-far-drift-narrow-grace", "manip-far-drift.jsonl", "object-manipulation", null,
+            scene = manipScene(floatArrayOf(farPanelMm[0] + 70f, farPanelMm[1], farPanelMm[2], 0f, 0f, 0f, 1f), 50f, ""","smoothing":{},"rayPaddingDeg":1.5,"farGrabGraceDeg":0"""),
+            about = "The same with farGrabGraceDeg 0: within the time but no wider than the padded box the ray has left, so nothing is grabbed") {
+            require(it.all { o -> o["phase"] == "IDLE" })
+        },
         CaseSpec("manip-handle", "manip-handle.jsonl", "object-manipulation", null, scene = manipScene(manipHandleMm, 60f, ""","bounds":true"""),
             about = "Visible bounds: a pinch at a corner drags the scale handle out by half: scale 1.5 about the centre, no move") {
             require(it.col("phase").contains("HANDLE") && "NEAR" !in it.col("phase"))

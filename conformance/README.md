@@ -498,7 +498,9 @@ The output is `(p, q, s)`, which is also the transform the next restart starts f
 `manip-far-padded` (the far recording with the box 13 cm aside, so only 2 degrees of padding let the ray grab it;
 smoothing on), `manip-far-drift` (a 10 cm box whose padding the ray is in while the fingers are open; the hand drifts
 1.2 cm as they close, so the ray is off the box on the pinch's frame and only the grace grabs it; since 0.9.1 and
-Godot plugin 0.5.1) and `manip-far-drift-no-grace` (the same with `farGrabGraceMs` 0: nothing is grabbed). The existing
+Godot plugin 0.5.1) `manip-far-drift-no-grace` (the same with `farGrabGraceMs` 0: nothing is grabbed), `manip-far-drift-short-grace`
+(`farGrabGraceMs` 10, shorter than the 33 ms since the ray was last on the box: nothing) and
+`manip-far-drift-narrow-grace` (`farGrabGraceDeg` 0: no wider than the padded box the ray has left: nothing). The existing
 expected files did not change with the grace (on by default): in them every far pinch starts with the ray on the box.
 
 ## Adding or changing a case
