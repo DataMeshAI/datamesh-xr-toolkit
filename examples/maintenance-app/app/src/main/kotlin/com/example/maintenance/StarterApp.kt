@@ -91,7 +91,7 @@ fun StarterApp(simulatedHands: Boolean = false) {
     }
     // tutorial:k1-engine end
     val availability by hands.availability.collectAsState()
-    val model = rememberAssemblyModel(xr, hands)
+    val model = rememberAssemblyModel(xr, hands, withinReach = !appHands.simulated)
     val density = LocalDensity.current.density
     val shown = voice.mark(commands)
 

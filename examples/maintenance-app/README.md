@@ -62,6 +62,11 @@ prompts took about 33 minutes of agent time.
   pass (the emulator test path uses simulated hands and a simulated head, so it did not show this). `AppXr.kt` now
   turns device tracking on (`DeviceTrackingMode.LAST_KNOWN`) right after making the session, as the toolkit's sample
   does; the comment there marks it as a manual fix.
+- A second fix by hand, also found on the Aura: with real hands the vice could not be grabbed, because it started
+  beside the main panel, about 1.7 m from the hands, and the app draws no ray cursor to aim a far grab with. With
+  the device's hands (not simulated ones) it now starts at most 0.6 m from the eye, on the line to its usual place
+  beside the card, as the toolkit's sample places its model (`withinReach` in `AssemblyModel.kt`, used from
+  `StarterApp.kt`). The emulator layout and its adb sequences are unchanged.
 
 - `GrabProbeTest.kt`, a scratch test the agent wrote while looking into prompt 4 and asked to have deleted, is not
   included.

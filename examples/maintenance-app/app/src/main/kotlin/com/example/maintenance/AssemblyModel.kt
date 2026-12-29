@@ -53,7 +53,7 @@ enum class ModelStatus { UNSUPPORTED, LOADING, SHOWN, FAILED }
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
-fun rememberAssemblyModel(xr: AppXr, hands: HandSource): ModelStatus {
+fun rememberAssemblyModel(xr: AppXr, hands: HandSource, withinReach: Boolean = false): ModelStatus {
     var status by remember { mutableStateOf(if (xr.supported) ModelStatus.LOADING else ModelStatus.UNSUPPORTED) }
     val currentHands by rememberUpdatedState(hands)
     val session = xr.session
@@ -69,7 +69,11 @@ fun rememberAssemblyModel(xr: AppXr, hands: HandSource): ModelStatus {
             val bounds = e.modelBounds()
             val scale = scaleFor(bounds)
             Log.i(XrLogTag, "model loaded: ${bounds.halfExtents * 2f} m, drawn at ${scale}x")
-            fun start() = ManipulationTransform(modelPose(xr, bounds.halfExtents * scale), scale)
+            // Manual fix (not from the agent): with real hands the vice must be within arm's reach (the toolkit's
+            // sample puts its model 0.6 m from the eye), not beside the main panel about 2 m away.
+            var head: Vec3? = null
+            fun start() = ManipulationTransform(
+                modelPose(xr, bounds.halfExtents * scale).let { if (withinReach) withinReach(it, head) else it }, scale)
             val vice = AssemblyManipulation(bounds.halfExtents, start())
             Log.i(XrLogTag, "model placed at ${vice.transform.pose.position}")
             var shown: ManipulationTransform? = null
@@ -88,7 +92,10 @@ fun rememberAssemblyModel(xr: AppXr, hands: HandSource): ModelStatus {
                         delay(250)
                     }
                 }
-                snapshotFlow { currentHands }.flatMapLatest { it.frames }.collect { frame -> vice.update(frame); show() }
+                snapshotFlow { currentHands }.flatMapLatest { it.frames }.collect { frame ->
+                    frame.head?.let { head = it.position }
+                    vice.update(frame); show()
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -125,6 +132,15 @@ private fun modelPose(xr: AppXr, halfDrawn: Vec3): Pose3 {
     if (home != null && now != null) return SceneLayout.modelPose(home, now, halfDrawn)
     val eye = (home ?: now)?.let { SceneLayout.eye(it) } ?: HeadPose.DEFAULT
     return SceneLayout.modelPoseAhead(eye, halfDrawn)
+}
+
+/** How far from the eye the vice starts when real hands should reach it, metres (the toolkit sample's distance). */
+const val ReachM: Float = 0.6f
+
+/** [pose] moved toward [eye] along the line between them until it is at most [ReachM] away. Unchanged without an eye. */
+fun withinReach(pose: Pose3, eye: Vec3?): Pose3 {
+    if (eye == null || pose.position.distanceTo(eye) <= ReachM) return pose
+    return Pose3(eye + (pose.position - eye).normalized() * ReachM, pose.rotation)
 }
 
 /** [GltfModel.create], retried when the renderer restart on entering Full Space cancels it. */
