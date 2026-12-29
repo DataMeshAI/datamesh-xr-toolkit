@@ -70,7 +70,7 @@ fun rememberAssemblyModel(xr: AppXr, hands: HandSource, withinReach: Boolean = f
             val scale = scaleFor(bounds)
             Log.i(XrLogTag, "model loaded: ${bounds.halfExtents * 2f} m, drawn at ${scale}x")
             // Manual fix (not from the agent): with real hands the vice must be within arm's reach (the toolkit's
-            // sample puts its model 0.6 m from the eye), not beside the main panel about 2 m away.
+            // sample puts its model 0.6 m from the eye), not beside the main panel about 2 m away. The eye is taken once.
             var head: Vec3? = null
             fun start() = ManipulationTransform(
                 modelPose(xr, bounds.halfExtents * scale).let { if (withinReach) withinReach(it, head) else it }, scale)
@@ -93,7 +93,7 @@ fun rememberAssemblyModel(xr: AppXr, hands: HandSource, withinReach: Boolean = f
                     }
                 }
                 snapshotFlow { currentHands }.flatMapLatest { it.frames }.collect { frame ->
-                    frame.head?.let { head = it.position }
+                    if (head == null) head = frame.head?.position   // once: a vice that follows the head is hard to grab
                     vice.update(frame); show()
                 }
             }
