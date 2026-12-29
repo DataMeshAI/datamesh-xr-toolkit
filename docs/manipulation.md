@@ -366,8 +366,7 @@ adb shell am start -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 7 --
 In Device mode (Android XR, real hands) the tab shows a **3D model**: a bench vice (a `GltfModelEntity`, 17 cm long)
 at arm's reach beside the main panel, about 0.6 m from the eye, with smoothing on, 1.5 degrees of ray padding and an
 `InteractableComponent` feeding a `SystemRayInput`, so the system's pointer stops at it and grabs it. Pinch it, or
-point at it with the system's cursor and pinch (a dot marks where the system's ray meets its bounds), to move and turn
-it; pinch it with both hands to scale it. The app bar under it has
+point at it with the system's cursor and pinch (the system's cursor is the only one on it), to move and turn it; pinch it with both hands to scale it. The app bar under it has
 Adjust (the handles round its bounding box, and the box drawn as a thin outline), Done and Reset. Buttons on the page
 switch the constraints: turning about the vertical axis only (`keepUpright`, on by default), scale limits (half to
 twice its starting size, or a quarter to four times) and face me (`TransformConstraints.faceUser`). The outline turns

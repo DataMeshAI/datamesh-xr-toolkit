@@ -104,8 +104,8 @@ internal fun modelSlot(main: RenderedPanel, half: Vec3): Pair<Float, Float> =
 
 /**
  * Object manipulation of a 3D model on real hands: the sample's glTF model ([SampleModel], a SceneCore
- * `GltfModelEntity`) at arm's reach beside the main panel. Pinch it (near), or point at it and pinch (far, a dot marks
- * the ray: the system's own on a device, [SystemRayInput]), to move and turn it; pinch it with both hands to scale and
+ * `GltfModelEntity`) at arm's reach beside the main panel. Pinch it (near), or point at it and pinch (far: on a device
+ * with the system's own cursor, through [SystemRayInput]; else a dot marks the toolkit's ray), to move and turn it; pinch it with both hands to scale and
  * turn it. The app bar under it shows the [BoundsControl]'s handles round the model's bounds (Adjust), puts it back
  * (Reset), and hides them (Done).
  *

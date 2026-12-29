@@ -142,7 +142,7 @@ internal fun BoxOutline(device: DeviceXr, halfExtents: Vec3?, transform: Manipul
 /**
  * A white dot [diameterM] across at [pose] (turned to face the eye), shown while [pose] is not null: the cursor where a
  * ray meets a 3D model. A glTF model made in code ([OutlineGlb.dot]); unlike a panel, the system's ray passes through
- * it, so a dot drawn on the system's own ray does not catch that ray and take its hover off the model.
+ * it, so the dot never takes the system's pointer off the model behind it.
  */
 // GltfModel.create from bytes is restricted API in SceneCore 1.0.1 (see BoxOutline).
 @SuppressLint("RestrictedApi")
