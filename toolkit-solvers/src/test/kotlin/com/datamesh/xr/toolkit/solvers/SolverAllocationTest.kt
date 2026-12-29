@@ -12,6 +12,7 @@ import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.manipulation.ConstraintContext
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationMath
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
@@ -54,6 +55,11 @@ class SolverAllocationTest {
         require(far().run { Recordings.frames("far-pointer").map { f -> update(f).phase } }.contains(ManipulationPhase.FAR)) { "the workload never grabs" }
         assertAtMost("ObjectManipulator.update, far grab", perFrame(Recordings.frames("far-pointer"), far) { m, f -> sink = m.update(f) }, 1211.0)
         assertAtMost("ObjectManipulator.update, no hand", perFrame(noHands, near) { m, f -> sink = m.update(f) }, 168.0)
+        // The same with smoothing (and, for the far grab, ray padding) on, as recommended on a device.
+        val nearSmoothed = { near().also { it.smoothing = ManipulationSmoothing() } }
+        assertAtMost("ObjectManipulator.update, near grab, smoothed", perFrame(drag, nearSmoothed) { m, f -> sink = m.update(f) }, 511.0)
+        val farSmoothed = { far().also { it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = 1.5f } }
+        assertAtMost("ObjectManipulator.update, far grab, smoothed and padded", perFrame(Recordings.frames("far-pointer"), farSmoothed) { m, f -> sink = m.update(f) }, 1314.0)
     }
 
     @Test fun solverChain() {

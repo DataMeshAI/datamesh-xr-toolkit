@@ -43,11 +43,13 @@ class ArbitrationTest {
     private fun run(
         arbiter: InputArbiter?,
         pinches: List<Boolean> = listOf(false, false, true, true, false, false),
+        objectAtM: Float = 1.5f,
+        panelPriority: Int = 10,
         targets: (Int) -> List<FarTarget>,
     ): Pair<Int, List<ManipulationPhase>> {
         val pointer = FarPointer()
         val pinch = PinchRecognizer()
-        val obj = ObjectManipulator(ManipulationTransform(Pose3(ray.at(1.5f))), Vec3(0.1f, 0.1f, 0.1f))
+        val obj = ObjectManipulator(ManipulationTransform(Pose3(ray.at(objectAtM))), Vec3(0.1f, 0.1f, 0.1f))
         var last: FarPointerResult? = null
         var lastObj: ManipulationState? = null
         var clicks = 0
@@ -61,7 +63,7 @@ class ArbitrationTest {
                 val handRay = HandRay.compute(frame.right, frame.head)
                 val handPinching = pinch.update(frame.right)
                 val panelHit = handRay?.let { FarPointer.hitTest(it, list) }
-                val objectM = handRay?.let { obj.box.intersect(it) }
+                val objectM = handRay?.let { obj.rayHit(it) }
                 val pressing = last?.targets?.any { r -> r.visuals.any { it.phase == PressPhase.PRESSED } } == true
                 val holding = lastObj?.grabbing?.contains(HandSide.RIGHT) == true
                 val owner = arbiter.owner(HandSide.RIGHT)
@@ -69,7 +71,7 @@ class ArbitrationTest {
                 // pinch it did not see start.
                 fun pointerTurn() {
                     val engaged = pressing || (owner == pointer && handPinching)
-                    if (panelHit != null || engaged) arbiter.claim(HandSide.RIGHT, pointer, 10, panelHit?.distanceM ?: 0f, engaged)
+                    if (panelHit != null || engaged) arbiter.claim(HandSide.RIGHT, pointer, panelPriority, panelHit?.distanceM ?: 0f, engaged)
                     else arbiter.release(HandSide.RIGHT, pointer)
                 }
                 fun objectTurn() {
@@ -105,6 +107,21 @@ class ArbitrationTest {
         assertEquals(List(phases.size) { ManipulationPhase.IDLE }, phases)
         // After the release the pointer still hovers the panel, so it keeps the hand.
         assertTrue(arbiter.owner(HandSide.RIGHT) is FarPointer)
+    }
+
+    @Test fun anObjectInFrontOfAPanelWinsAtTheSamePriority() {
+        // The object 0.5 m along the ray, the panel behind it at 0.8 m: with equal priorities the nearer hit wins.
+        val (clicks, phases) = run(InputArbiter(), objectAtM = 0.5f, panelPriority = 0) { listOf(panel) }
+        assertEquals(0, clicks)
+        assertTrue(ManipulationPhase.FAR in phases)
+    }
+
+    @Test fun aHigherPriorityPanelBehindAnObjectStillWins() {
+        // Priority beats distance: a panel given a higher priority takes the hand through the object in front of it.
+        // Keep higher priorities for UI that floats in front of everything (a hand menu, a dialog).
+        val (clicks, phases) = run(InputArbiter(), objectAtM = 0.5f, panelPriority = 10) { listOf(panel) }
+        assertEquals(1, clicks)
+        assertEquals(List(phases.size) { ManipulationPhase.IDLE }, phases)
     }
 
     @Test fun aPanelThatAppearsInFrontOfAHoveredObjectTakesTheHand() {

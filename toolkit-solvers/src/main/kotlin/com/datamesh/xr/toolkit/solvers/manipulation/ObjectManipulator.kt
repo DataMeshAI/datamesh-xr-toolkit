@@ -12,6 +12,7 @@ import com.datamesh.xr.toolkit.input.PinchRecognizer
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
+import kotlin.math.tan
 
 /**
  * Tuning for [ObjectManipulator]. Starting points to tune on a device.
@@ -98,6 +99,9 @@ public data class ManipulationState(
  * A pinch that starts away from the object never grabs it, even when the hand then moves onto it. Letting go of one of
  * two hands continues with the other from where the object is. Pure state on the frames' clock.
  *
+ * Two settings are off by default and recommended on a device: [smoothing] steadies the motion against tracking
+ * jitter, and [rayPaddingDeg] makes the object easier to point at from a distance.
+ *
  * @param transform the object's transform to start from (see [ObjectManipulator.transform]).
  * @param halfExtents the object's unscaled half size along its local axes, metres (see [ObjectManipulator.halfExtents]).
  */
@@ -115,7 +119,23 @@ public class ObjectManipulator(
      */
     public var transform: ManipulationTransform
         get() = current
-        set(value) { current = value; restart() }
+        set(value) { current = value; filter.reset(value, lastMs); restart() }
+
+    /**
+     * Smoothing of the object's motion while it is held, or null (the default) for none: the object then follows the
+     * hands exactly, frame by frame. On real hand tracking set it (`ManipulationSmoothing()`), so a held object stays
+     * steady while the hands move slowly and still keeps up with quick moves. When the last hand lets go the object
+     * stays where it was drawn. Setting it during a grab takes effect from the next frame.
+     */
+    public var smoothing: ManipulationSmoothing? = null
+
+    /**
+     * How far, in degrees seen from the ray's origin, a hand ray may pass beside the object's bounds and still hit it
+     * (for a far grab, hover and [ManipulationState.rayHits]). 0 (the default) hits the bounds only. A small object far
+     * away is a small target: 1.5 to 2 degrees makes it easy to point at without making nearby objects overlap much.
+     * A miss within the padding hits the bounds at the point nearest to the ray, where a cursor is drawn. See [rayHit].
+     */
+    public var rayPaddingDeg: Float = 0f
 
     /** The object's unscaled half size along its local axes, metres. */
     public var halfExtents: Vec3 = halfExtents
@@ -150,6 +170,7 @@ public class ObjectManipulator(
         var startRay: Ray3? = null
         var startDistance = 0f
         var distance = 0f
+        var seenMs = 0L
     }
 
     // An array, left then right: per-frame loops over it allocate nothing.
@@ -158,6 +179,8 @@ public class ObjectManipulator(
     private var start = transform
     private var head: Pose3 = Pose3(Vec3(0f, 1.6f, 0f))
     private var wasActive = false
+    private val filter = TransformFilter()
+    private var lastMs = 0L
 
     private fun newHands() = arrayOf(Hand(HandSide.LEFT, config), Hand(HandSide.RIGHT, config))
 
@@ -166,6 +189,25 @@ public class ObjectManipulator(
         for (h in hands) h.mode = null
         bounds?.end()
         wasActive = false
+        filter.clear()
+    }
+
+    /**
+     * The distance along [ray] at which it hits the object's current bounds, with [rayPaddingDeg] of padding, or null
+     * when it misses. The same test decides far grabs and hover, so use it to compare the object with other targets
+     * along a ray (for example for an `InputArbiter`): the nearer one should win.
+     */
+    public fun rayHit(ray: Ray3): Float? = rayHit(box, ray)
+
+    private fun rayHit(box: OrientedBox, ray: Ray3): Float? {
+        box.intersect(ray)?.let { return it }
+        val pad = rayPaddingDeg
+        if (pad <= 0f) return null
+        val c = box.pose.position
+        val along = (c.x - ray.origin.x) * ray.direction.x + (c.y - ray.origin.y) * ray.direction.y + (c.z - ray.origin.z) * ray.direction.z
+        if (along <= 0f) return null
+        val r = along * tan(Math.toRadians(pad.toDouble()).toFloat())
+        return OrientedBox(box.pose, Vec3(box.halfExtents.x + r, box.halfExtents.y + r, box.halfExtents.z + r)).intersect(ray)
     }
 
     /** Advances with [frame] and returns the state after it. */
@@ -173,16 +215,24 @@ public class ObjectManipulator(
         if (handConfig.pinch != config.pinch || handConfig.ray != config.ray) { release(); hands = newHands(); handConfig = config }
         frame.head?.let { head = it }
         val c = config.constraints
+        val smooth = smoothing
         var changed = false
         // 1. Read each hand; let go on release or loss of tracking.
         for (h in hands) {
             val hf = frame.hand(h.side)
+            val grip = ManipulationMath.grip(hf)
+            // A holding hand lost for a moment keeps holding with its last grip and ray (smoothing's tracking grace).
+            if (grip == null && h.mode != null && smooth != null && frame.timeMs - h.seenMs <= smooth.trackingGraceMs) {
+                h.justPinched = false
+                continue
+            }
             h.ray = h.rayFinder.update(hf, frame.head, frame.timeMs)
             h.ray?.let { h.lastRay = it }
             val pinching = h.pinch.update(hf)
             h.justPinched = pinching && !h.wasPinching
             h.wasPinching = pinching
-            h.grip = ManipulationMath.grip(hf)
+            h.grip = grip
+            if (grip != null) h.seenMs = frame.timeMs
             if (h.mode != null && (!pinching || h.grip == null)) {
                 if (h.mode == Mode.HANDLE) bounds?.end()
                 h.mode = null
@@ -205,15 +255,23 @@ public class ObjectManipulator(
                     h.mode = Mode.HANDLE; h.startRay = h.ray; h.startDistance = farHandle.second
                 }
                 box.distanceTo(grip.position) <= config.nearGrabM -> h.mode = Mode.NEAR
-                config.farGrab && h.ray?.let { box.intersect(it) } != null -> h.mode = Mode.FAR
+                config.farGrab && h.ray?.let { rayHit(box, it) } != null -> h.mode = Mode.FAR
             }
             if (h.mode != null) changed = true
         }
         // 3. Whenever the set of holding hands changes, continue from where the object is.
         if (changed) restart()
         // 4. Move the object.
-        val holding = hands.count { it.mode != null }
-        val handle = hands.firstOrNull { it.mode == Mode.HANDLE }
+        var holding = 0
+        var handle: Hand? = null
+        var holder: Hand? = null
+        for (h in hands) {
+            if (h.mode == null) continue
+            holding++
+            if (holder == null) holder = h
+            if (h.mode == Mode.HANDLE && handle == null) handle = h
+        }
+        val before = current
         current = when {
             handle != null -> {
                 val h = handle
@@ -225,7 +283,7 @@ public class ObjectManipulator(
                 ManipulationMath.twoHands(a.startGrip.position, b.startGrip.position, a.grip!!.position, b.grip!!.position, start, c)
             }
             holding == 1 -> {
-                val h = hands.first { it.mode != null }
+                val h = holder!!
                 if (h.mode == Mode.NEAR) ManipulationMath.oneHandNear(h.startGrip, h.grip!!, start, c) else {
                     val r = h.ray; val sr = h.startRay
                     if (r == null || sr == null) current // the ray is hidden for a moment: hold still
@@ -246,6 +304,14 @@ public class ObjectManipulator(
         val started = active && !wasActive
         val ended = !active && wasActive
         wasActive = active
+        // 5. Smooth what is drawn; on release the object stays where it was drawn.
+        if (smooth != null && active) {
+            if (started) filter.reset(before, frame.timeMs)
+            current = filter.filter(current, frame.timeMs, smooth)
+        } else if (!active) {
+            filter.clear()
+        }
+        lastMs = frame.timeMs
         return state(started, ended)
     }
 
@@ -318,10 +384,12 @@ public class ObjectManipulator(
                     val nearHandle = if (grip != null) b?.hitTest(box, grip.position, c) else null
                     val farHandle = if (nearHandle == null && ray != null) b?.hitTest(box, ray, c) else null
                     if (hoveredHandle == null) hoveredHandle = nearHandle ?: farHandle?.first
-                    val t = if (ray != null) farHandle?.second ?: box.intersect(ray) else null
+                    val handleT = farHandle?.second
+                    val t = if (ray != null) handleT ?: rayHit(box, ray) else null
                     val near = grip != null && box.distanceTo(grip.position) <= config.nearHoverM
                     if (near || t != null || nearHandle != null) hovered = hovered or bit
-                    if (t != null) ray!!.at(t) else null
+                    // A hit in the padding beside the bounds is drawn on the bounds, at the point nearest the ray.
+                    if (t != null) ray!!.at(t).let { if (handleT != null || rayPaddingDeg <= 0f) it else box.closestPoint(it) } else null
                 }
             }
             if (hit != null) (hits ?: HashMap<HandSide, Vec3>(2).also { hits = it })[side] = hit

@@ -46,6 +46,13 @@ public data class OrientedBox(val pose: Pose3, val halfExtents: Vec3) {
     /** Whether [point] is inside the box (or on its surface). */
     public fun contains(point: Vec3): Boolean = distanceTo(point) == 0f
 
+    /** The point of the box (on its surface, or [point] itself inside it) nearest to [point]. */
+    internal fun closestPoint(point: Vec3): Vec3 {
+        val l = pose.inverseTransformPoint(point)
+        return pose.transformPoint(Vec3(l.x.coerceIn(-halfExtents.x, halfExtents.x), l.y.coerceIn(-halfExtents.y, halfExtents.y),
+            l.z.coerceIn(-halfExtents.z, halfExtents.z)))
+    }
+
     /** The distance from [point] to the box, metres: 0 inside. */
     public fun distanceTo(point: Vec3): Float {
         val l = pose.inverseTransformPoint(point)
