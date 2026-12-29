@@ -275,12 +275,16 @@ and supplies every label and icon. Touch and the system pointer press the button
 
 ## Sample
 
-The sample's Manipulation tab plays a loop with simulated hands (exact, so without smoothing; launch it with
-`--ef manipJitterMm 3` to add simulated tracking jitter, and `--ez manipSmooth true` to smooth it, and compare the held
-cube's motion it logs): one hand grabs the cube, moves and turns it; Adjust
+The sample's Manipulation tab plays a loop with simulated hands: one hand grabs the cube, moves and turns it; Adjust
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
 pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
-for the same script.
+for the same script. The simulated hands are exact, so the tab runs without smoothing. To see what smoothing does,
+launch it with simulated tracking jitter, once without and once with smoothing, and compare the held cube's motion it
+logs under `XrToolkitHands` (about 3 to 4.5 mm per frame without, 0.3 to 1.9 mm with, on the Android XR emulator):
+
+```bash
+adb shell am start -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 7 --es mode simulated --ef manipJitterMm 3 --ez manipSmooth true
+```
 
 In Device mode (Android XR, real hands) the tab shows a **3D model**: a bench vice (a `GltfModelEntity`, 17 cm long)
 at arm's reach beside the main panel, about 0.6 m from the eye, with smoothing on, 1.5 degrees of ray padding and an
