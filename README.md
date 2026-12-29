@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.9 (pre-release, 0.9.1); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.10 (pre-release, 0.10.0); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.9.1"
+    val xrToolkit = "0.10.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -360,7 +360,15 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 
 Feedback decides the order.
 
-**New in 0.9** (see the [changelog](CHANGELOG.md)): steadier grabs and 3D objects that are easy to point at.
+**New in 0.10** (see the [changelog](CHANGELOG.md)): one pointer on a device.
+
+- `ObjectManipulator.systemRay` (`SystemRayInput`): on Android XR the system's own cursor, the one the wearer aims with
+  on panels, grabs 3D models from afar, from the events of the model's `InteractableComponent`. The toolkit's own
+  hand ray, which points slightly elsewhere, no longer grabs or marks the model, so there is one ray and one dot
+  ([manipulation: the system's pointer](docs/manipulation.md#the-systems-pointer)). Kotlin only: Godot's OpenXR has no
+  system cursor on an app's 3D content.
+
+**New in 0.9**: steadier grabs and 3D objects that are easy to point at.
 
 - 0.9.1 (with Godot plugin 0.5.1): a far pinch grabs the object the ray was on while the fingers were open, even when
   closing them moves the ray off it (`ObjectManipulator.farGrabGraceMs`, on by default;

@@ -157,6 +157,28 @@ public class ObjectManipulator(
      */
     public var farGrabGraceDeg: Float = 5f
 
+    /**
+     * The system's own pointer on the object's entity, or null (the default) for the toolkit's hand ray only. Set it
+     * on an Android XR device, with the entity's `InteractableComponent` feeding it
+     * ([SystemRayInput.interactableComponent]), so that the cursor the wearer sees (the system's) is the one that
+     * grabs from afar. Once it is [SystemRayInput.active]:
+     *
+     * - A far grab starts on the system's [SystemRayAction.DOWN] on the entity (or one of [bounds]' handles near it),
+     *   follows the system's ray, pushes and pulls with the ray's origin (between thumb and index finger), and ends on
+     *   its [SystemRayAction.UP] or [SystemRayAction.CANCEL]. It needs no hand tracking of its own.
+     * - The toolkit's hand ray no longer grabs or hovers from afar, so the two can never both start a grab.
+     *   [ManipulationState.rays] and [ManipulationState.rayHits] are the system's ray and where it meets the bounds, so
+     *   an app that draws a dot at `rayHits` draws it on the ray the wearer aims with on panels too (one pointer).
+     *   [SystemRayConfig.drawCursor] false leaves the system's hits out, for a system that draws its own cursor there.
+     * - Near grabs, near hover and the second hand of a two-handed grab still come from the hand frames. A system press
+     *   with the same hand's pinch point within [ObjectManipulatorConfig.nearGrabM] of the bounds is left to the near
+     *   grab. One grab per hand: whichever source starts first holds it.
+     *
+     * A pointer with no hand (a mouse, or gaze and pinch) acts as the right hand. Before the first event the toolkit's
+     * ray works as before (simulated hands, the emulator's keyboard, recordings).
+     */
+    public var systemRay: SystemRayInput? = null
+
     /** The object's unscaled half size along its local axes, metres. */
     public var halfExtents: Vec3 = halfExtents
 
@@ -194,6 +216,8 @@ public class ObjectManipulator(
         /** The last frame the ray was on the object, if [rayOnSeen]. */
         var rayOnMs = 0L
         var rayOnSeen = false
+        /** The grab (mode) is the system pointer's: it ends on the system's release, not the hand's pinch. */
+        var system = false
     }
 
     // An array, left then right: per-frame loops over it allocate nothing.
@@ -209,7 +233,7 @@ public class ObjectManipulator(
 
     /** Lets go of everything (for example when the object is removed or hidden). */
     public fun release() {
-        for (h in hands) h.mode = null
+        for (h in hands) { h.mode = null; h.system = false }
         bounds?.end()
         wasActive = false
         filter.clear()
@@ -264,24 +288,45 @@ public class ObjectManipulator(
         frame.head?.let { head = it }
         val c = config.constraints
         val smooth = smoothing
+        val sys = systemRay?.takeIf { it.active }
         var changed = false
         // 1. Read each hand; let go on release or loss of tracking.
         for (h in hands) {
             val hf = frame.hand(h.side)
             val grip = ManipulationMath.grip(hf)
+            val sp = sys?.pointers?.get(if (h.side == HandSide.LEFT) 0 else 1)
+            if (h.system && h.mode != null) {
+                // Held by the system's pointer: its ray, its origin as the grip, its release.
+                h.rayFinder.update(hf, frame.head, frame.timeMs)
+                h.wasPinching = h.pinch.update(hf)
+                h.justPinched = false
+                val r = sp?.ray
+                if (sys == null || sp == null || r == null || !sys.pressed(sp, frame.timeMs)) {
+                    if (h.mode == Mode.HANDLE) bounds?.end()
+                    h.mode = null; h.system = false
+                    changed = true
+                } else {
+                    h.ray = r; h.lastRay = r
+                    h.grip = Pose3(r.origin); h.seenMs = frame.timeMs
+                    continue
+                }
+            }
             // A holding hand lost for a moment keeps holding with its last grip and ray (smoothing's tracking grace).
             if (grip == null && h.mode != null && smooth != null && frame.timeMs - h.seenMs <= smooth.trackingGraceMs) {
                 h.justPinched = false
                 continue
             }
-            h.ray = h.rayFinder.update(hf, frame.head, frame.timeMs)
+            val own = h.rayFinder.update(hf, frame.head, frame.timeMs)
+            // With the system's pointer serving the object, the ray for far hover and handles is the system's, while it
+            // is on the object; the toolkit's own ray no longer reaches it.
+            h.ray = if (sys == null || sp == null) own else if (sys.hovering(sp, frame.timeMs)) sp.ray else null
             h.ray?.let { h.lastRay = it }
             val pinching = h.pinch.update(hf)
             h.justPinched = pinching && !h.wasPinching
             h.wasPinching = pinching
             h.grip = grip
             if (grip != null) h.seenMs = frame.timeMs
-            if (h.mode != null && (!pinching || h.grip == null)) {
+            if (h.mode != null && !h.system && (!pinching || h.grip == null)) {
                 if (h.mode == Mode.HANDLE) bounds?.end()
                 h.mode = null
                 changed = true
@@ -297,7 +342,8 @@ public class ObjectManipulator(
             if (hands.any { it.mode == Mode.HANDLE }) continue // a handle drag is exclusive
             val b = bounds?.takeIf { it.visible && hands.none { o -> o.mode != null } }
             val nearHandle = b?.hitTest(box, grip.position, c)
-            val farHandle = if (nearHandle == null) h.ray?.let { b?.hitTest(box, it, c) } else null
+            // Far grabs by the hand's pinch only without the system's pointer (it starts them below instead).
+            val farHandle = if (nearHandle == null && sys == null) h.ray?.let { b?.hitTest(box, it, c) } else null
             when {
                 nearHandle != null -> { b.begin(nearHandle, grip.position, current); h.mode = Mode.HANDLE; h.startRay = null }
                 farHandle != null -> {
@@ -306,9 +352,33 @@ public class ObjectManipulator(
                 }
                 box.distanceTo(grip.position) <= config.nearGrabM -> h.mode = Mode.NEAR
                 // The ray on the object, or just off it after it was on it (the hover drawn on the frames before).
-                config.farGrab && ray != null && (rayHit(box, ray) != null || inGrace(h, box, ray, frame.timeMs)) -> h.mode = Mode.FAR
+                sys == null && config.farGrab && ray != null && (rayHit(box, ray) != null || inGrace(h, box, ray, frame.timeMs)) -> h.mode = Mode.FAR
             }
             if (h.mode != null) changed = true
+        }
+        // 2b. Far grabs by the system's pointer: a press on the entity, taken once.
+        if (sys != null) {
+            for (h in hands) {
+                val sp = sys.pointers[if (h.side == HandSide.LEFT) 0 else 1]
+                if (!sys.takeDown(sp)) continue
+                val r = sp.ray
+                if (h.mode != null || r == null || !sys.pressed(sp, frame.timeMs)) continue // held already, or a tap
+                if (hands.any { it.mode == Mode.HANDLE }) continue
+                val grip = h.grip
+                if (grip != null && box.distanceTo(grip.position) <= config.nearGrabM) continue // the near grab's
+                val b = bounds?.takeIf { it.visible && hands.none { o -> o.mode != null } }
+                val farHandle = b?.hitTest(box, r, c)
+                when {
+                    farHandle != null -> {
+                        b.begin(farHandle.first, r.at(farHandle.second), current)
+                        h.mode = Mode.HANDLE; h.startRay = r; h.startDistance = farHandle.second
+                    }
+                    config.farGrab -> h.mode = Mode.FAR
+                    else -> continue
+                }
+                h.system = true; h.ray = r; h.lastRay = r; h.grip = Pose3(r.origin); h.seenMs = frame.timeMs
+                changed = true
+            }
         }
         // 3. Whenever the set of holding hands changes, continue from where the object is.
         if (changed) restart()
@@ -413,6 +483,9 @@ public class ObjectManipulator(
 
     private fun state(started: Boolean, ended: Boolean): ManipulationState {
         val box = box
+        val sys = systemRay?.takeIf { it.active }
+        // The system's ray's hits are drawn by the app, unless the system draws a cursor there itself.
+        val drawHits = sys == null || sys.config.drawCursor
         val c = config.constraints
         val b = bounds?.takeIf { it.visible }
         // The sides as flags (bit 0 left, bit 1 right), turned into shared constant sets below; the maps only when needed.
@@ -427,8 +500,8 @@ public class ObjectManipulator(
             val ray = h.ray
             if (ray != null) (rays ?: HashMap<HandSide, Ray3>(2).also { rays = it })[side] = ray
             val hit: Vec3? = when (h.mode) {
-                Mode.HANDLE -> { grabbing = grabbing or bit; if (h.startRay != null && ray != null) ray.at(h.startDistance) else null }
-                Mode.FAR -> { grabbing = grabbing or bit; ray?.at(h.distance) }
+                Mode.HANDLE -> { grabbing = grabbing or bit; if (h.startRay != null && ray != null && (drawHits || !h.system)) ray.at(h.startDistance) else null }
+                Mode.FAR -> { grabbing = grabbing or bit; if (drawHits || !h.system) ray?.at(h.distance) else null }
                 Mode.NEAR -> { grabbing = grabbing or bit; null }
                 null -> {
                     val grip = h.grip
@@ -439,10 +512,12 @@ public class ObjectManipulator(
                     val t = if (ray != null) handleT ?: rayHit(box, ray) else null
                     val near = grip != null && box.distanceTo(grip.position) <= config.nearHoverM
                     if (near || t != null || nearHandle != null) hovered = hovered or bit
+                    // The system's pointer on the entity hovers it, whether or not its ray meets the toolkit's bounds.
+                    if (sys != null && ray != null) hovered = hovered or bit
                     // The hover a pinch soon after may still grab (farGrabGraceMs).
                     if (t != null && handleT == null) { h.rayOnMs = lastMs; h.rayOnSeen = true }
                     // A hit in the padding beside the bounds is drawn on the bounds, at the point nearest the ray.
-                    if (t != null) ray!!.at(t).let { if (handleT != null || rayPaddingDeg <= 0f) it else box.closestPoint(it) } else null
+                    if (t != null && drawHits) ray!!.at(t).let { if (handleT != null || rayPaddingDeg <= 0f) it else box.closestPoint(it) } else null
                 }
             }
             if (hit != null) (hits ?: HashMap<HandSide, Vec3>(2).also { hits = it })[side] = hit

@@ -140,21 +140,54 @@ must not get a higher priority than the object, or it takes the hand through the
 
 ### The system's pointer
 
-The system draws its own pointer for its own hand ray. It does not see a glTF entity unless the entity has an
-`InteractableComponent`: without one, the system's ray passes through the model and its cursor lands on whatever panel
-is behind it, which looks as if the model cannot be selected. Give every grabbable model one, even if you ignore its
-events (the toolkit's ray and pinch still do the grabbing):
+On Android XR the system draws its own cursor for its own hand ray: the big dot the wearer aims with on panels. The
+toolkit's `HandRay` is computed from the hand joints and points a little elsewhere. A 3D model grabbed only with the
+toolkit's ray therefore gets two pointers: the system's dot, which the wearer aims with and which does nothing on the
+model, and the toolkit's dot, somewhere else, which grabs. Since 0.10 the system's pointer can do the far grab:
 
 ```kotlin
-entity.addComponent(InteractableComponent.create(session) { _ -> })   // the system's ray now stops at the model
+val systemRay = SystemRayInput()
+entity.addComponent(systemRay.interactableComponent(session))   // the system's ray stops at the model and grabs it
+manipulator.systemRay = systemRay
 ```
 
-The sample's `stopSystemPointer` does this, and logs the events. On the Android XR emulator, with the vice in front of
-the main panel, the system pointer stayed on the panel (no hover exit) while it crossed the vice without the component,
-and moved to the vice (the panel got a hover exit, the model a hover enter) with it. The system's ray and the toolkit's
-`HandRay` still differ a little (see [the system's cursor is not your ray](android-xr-gotchas.md#the-systems-cursor-is-not-your-ray)),
-so also draw the toolkit's own cursor at `rayHits`, keep grabbable models in front of panels and to one side of them,
-and within arm's reach where you can.
+How it works:
+
+- The `InteractableComponent` gives the entity a hit area for the system's ray. Without one, the ray passes through
+  a glTF model and its cursor lands on whatever panel is behind it, so the model looks unselectable.
+- Its events go to `SystemRayInput`: hover enter, move and exit; down, move and up while pinched; cancel. Each event
+  has the ray (origin between thumb and index finger, direction, in ActivitySpace like the hand frames) and the hand
+  (`InputEvent.Pointer.LEFT` or `RIGHT`; a mouse, or gaze and pinch, counts as the right hand).
+- From its first event the manipulator takes its far grabs from the system. A press on the entity grabs it far
+  (or drags a handle of `bounds` if the ray is on one). The object follows the system's ray, and moving the hand
+  away from or toward the eye pushes or pulls it, as with the toolkit's ray. The release ends the grab, whatever the
+  hand's own pinch recognizer says. The system keeps sending moves to the pressed entity even when its ray is off it.
+- The toolkit's own ray no longer grabs, hovers or marks the model from afar, so the two sources never both start a
+  grab. `rays` and `rayHits` are the system's ray and where it meets the bounds.
+- Near grabs, near hover and the second hand of a two-handed grab still come from the hand frames. A system press
+  while the same hand's pinch point is within `nearGrabM` of the bounds is left to the near grab. One grab per hand:
+  whichever source starts it holds it. Two-handed works with two system presses (both hands can be pressed at once)
+  or with one system press and a near pinch of the other hand.
+- The system decides which entity its ray is on (the nearest it hits), so a far grab by the system's pointer does
+  not go through an `InputArbiter`: a panel in front of the model gets the system's pointer instead.
+- Before the first event (simulated hands, the emulator's keyboard, a recording, or an entity the system never sends
+  events for) the toolkit's ray works as before.
+
+Draw one dot at `rayHits`. On an XREAL Aura the wearer saw the system's cursor on panels but not on the glTF model,
+although its events showed its ray there; the app's dot on the model, now on the system's own ray, continues the same
+pointer. Draw it as something the system's ray passes through, such as a tiny glTF model (the sample's `RayDot`): a
+panel would catch the very ray it marks and take the hover off the model. If a system draws its own
+cursor on the model, set `SystemRayConfig(drawCursor = false)` and draw nothing. `SystemRayConfig` also has
+`hoverHoldMs` (100), which keeps the hover through the exit-and-enter pairs the system sends as its ray crosses a
+mesh's edges, and `pressTimeoutMs` (0, off), which releases a press whose events stop.
+
+What the Aura showed (the sample's log, 0.10.0 development build): hover, down, move (about every 7 ms while pinched)
+and up on the model, from `HANDS` with `LEFT` and `RIGHT` pointers. The ray's origin was within a few centimetres of
+the toolkit's pinch point, and its hits within a few centimetres of the model's centre, both in ActivitySpace. While
+the system's ray was on the model the toolkit's own ray was not on it.
+
+The system's pointer works on SceneCore entities only. Godot's OpenXR has no system cursor on an app's 3D content, so
+the Godot plugin has nothing like it and needs nothing: there the toolkit's ray is the only one.
 
 ## Usage
 
@@ -324,8 +357,9 @@ adb shell am start -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 7 --
 
 In Device mode (Android XR, real hands) the tab shows a **3D model**: a bench vice (a `GltfModelEntity`, 17 cm long)
 at arm's reach beside the main panel, about 0.6 m from the eye, with smoothing on, 1.5 degrees of ray padding and an
-`InteractableComponent`, so the system's pointer stops at it. Pinch it, or point at it and pinch (a dot marks the
-toolkit's ray on its bounds), to move and turn it; pinch it with both hands to scale it. The app bar under it has
+`InteractableComponent` feeding a `SystemRayInput`, so the system's pointer stops at it and grabs it. Pinch it, or
+point at it with the system's cursor and pinch (a dot marks where the system's ray meets its bounds), to move and turn
+it; pinch it with both hands to scale it. The app bar under it has
 Adjust (the handles round its bounding box, and the box drawn as a thin outline), Done and Reset. Buttons on the page
 switch the constraints: turning about the vertical axis only (`keepUpright`, on by default), scale limits (half to
 twice its starting size, or a quarter to four times) and face me (`TransformConstraints.faceUser`). The outline turns

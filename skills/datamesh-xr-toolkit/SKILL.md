@@ -50,7 +50,7 @@ The current version is the `val xrToolkit` in the block below. All `com.datamesh
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    val xrToolkit = "0.9.1"
+    val xrToolkit = "0.10.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
@@ -102,10 +102,16 @@ Four things that work in the simulator and fail on glasses if you skip them
 2. **Put grabbable 3D content within arm's reach.** A near pinch works only at about 0.6 m from the eye; a model at a
    panel's depth (1.5 to 2 m) can only be grabbed from afar. Place it beside the main panel, about 0.6 m from the eye,
    in front of panels and offset from them, and take the eye once when placing it (not every frame).
-3. **Draw a cursor for the toolkit's ray.** The system draws no pointer for toolkit targets: draw a small dot at
-   `ManipulationState.rayHits` (or `FarPointerResult.hit`). Give every grabbable glTF model an `InteractableComponent`
-   (`entity.addComponent(InteractableComponent.create(session) { _ -> })`), or the system's own cursor passes through
-   it onto the panel behind and the model looks unselectable.
+3. **One pointer: let the system's cursor grab 3D models.** The wearer aims with the system's cursor (the big dot on
+   panels), and the toolkit's own `HandRay` points slightly elsewhere: showing both makes two dots, and only one of
+   them works. Give every grabbable glTF model a `SystemRayInput` and attach its `InteractableComponent`
+   (`entity.addComponent(input.interactableComponent(session))`), then set `manipulator.systemRay = input`. The
+   system's ray then stops at the model instead of passing through to the panel behind, far grabs follow the system's
+   ray and pinch, and the toolkit's own ray no longer grabs or marks the model from afar. The system draws no cursor on
+   a glTF model: draw one small dot at `ManipulationState.rayHits`, which is then where the system's ray meets the
+   model. Never draw a second dot for the toolkit's own ray on the same target. Near grabs and the second hand of a
+   two-handed grab still use the hand tracking. For toolkit-only targets (panels you swallow, `FarPointer`), draw a dot
+   at `FarPointerResult.hit`.
 4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
    `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
    give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.
@@ -118,7 +124,9 @@ val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds
     it.smoothing = ManipulationSmoothing()
     it.rayPaddingDeg = 1.5f
 }
-entity.addComponent(InteractableComponent.create(session) { _ -> })
+val systemRay = SystemRayInput()
+entity.addComponent(systemRay.interactableComponent(session))   // the system's cursor stops at the model and grabs it
+manipulator.systemRay = systemRay
 ```
 
 ## The usual wiring

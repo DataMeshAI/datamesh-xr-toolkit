@@ -6,6 +6,48 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
+One pointer on a device. On an XREAL Aura the wearer saw two white dots on the sample's vice: a big one (the system's
+cursor), which they aimed with and which did nothing, and a small one (the toolkit's own hand ray, a few degrees
+off), which grabbed. The sample's log showed the system's press on the model while the toolkit's ray had not been on
+it for 13 seconds. Now the system's own pointer grabs 3D models from afar, and the toolkit's ray steps aside. New API
+only; nothing changed or removed, and an `ObjectManipulator` without `systemRay` behaves as before. Kotlin only: Godot's
+OpenXR has no system cursor on an app's 3D content, so the Godot plugin is unchanged (still 0.5.1).
+
+### Added
+
+- **toolkit-solvers**: `ObjectManipulator.systemRay` (`SystemRayInput`, null by default). It is fed by an
+  `InteractableComponent` on the model's entity: `SystemRayInput.interactableComponent(session)`, or
+  `SystemRayInput.onEvent(InputEvent)` for your own. From the first event, far grabs follow the system's pointer.
+  The system's press on the entity grabs it, its ray drags it, the ray's origin pushes and pulls it, and its release
+  ends the grab, with no hand tracking needed. The toolkit's own ray no longer grabs, hovers or marks the model from
+  afar, so the two sources cannot both start a grab. `rays` and `rayHits` are the system's ray and where it meets the
+  bounds, so the app's dot sits on the ray the wearer aims with. Near grabs and the second hand of a two-handed grab
+  still come from the hand frames, and a system press at the object (within `nearGrabM`) is left to the near grab.
+  Before the first event the toolkit's ray works as before (simulated hands, recordings). See
+  [manipulation: the system's pointer](docs/manipulation.md#the-systems-pointer).
+- **toolkit-solvers**: `SystemRayInput` (pure Kotlin, `onEvent(side, action, origin, direction, timeMs)`, `active`,
+  `clear`, `ray`, `isPressed`, `isHovering`), `SystemRayAction` and `SystemRayConfig`:
+  - `hoverHoldMs` (100): the system sends an exit and a new enter within about a millisecond as its ray crosses the
+    mesh's edges.
+  - `pressTimeoutMs` (0, off).
+  - `drawCursor` (true): on the Aura the wearer did not see the system's cursor on the glTF model.
+- An allocation budget for a far grab by the system's pointer (857 B per frame, one event and one update).
+- **Sample**: the Device manipulation page's vice takes the system's pointer. It logs each press and release, and one
+  move in 30, under `XrToolkitHands`. Its dot is now a tiny glTF model, which the system's ray passes through: a panel
+  there would catch the ray it marks. The bounds handles feed the same input, so the system's pointer can press them
+  too. The screenshots are unchanged.
+
+### Changed
+
+- Docs: [manipulation: the system's pointer](docs/manipulation.md#the-systems-pointer) and
+  [far interaction: 3D objects and the system's cursor](docs/far-interaction.md#3d-objects-and-the-systems-cursor)
+  describe one pointer on a device. The gotchas
+  [the system's cursor is not your ray](docs/android-xr-gotchas.md#the-systems-cursor-is-not-your-ray) and
+  [the system's cursor passes through 3D models](docs/android-xr-gotchas.md#the-systems-cursor-passes-through-3d-models)
+  give the recommended setup. The skill's "On a real device" now says to use `systemRay` and to draw one dot.
+
 ## [0.9.1] - 2026-12-29
 
 A far pinch now grabs the object the wearer was pointing at. On an XREAL Aura a small model 1 to 1.5 m away was hard to
@@ -843,7 +885,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...HEAD
+[0.10.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...0.10.0
 [0.9.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...0.9.1
 [0.9.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...0.9.0
 [0.8.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...0.8.0

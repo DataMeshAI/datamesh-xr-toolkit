@@ -30,6 +30,16 @@ internal object OutlineGlb {
         return cuboids(bars, rgba)
     }
 
+    /**
+     * A flat, nearly round dot 1 m across in the XY plane (an octagon made of three overlapping tiles, 2 % thick),
+     * coloured [rgba], to be scaled to size: the sample's cursor on a 3D model. A glTF model, not a panel: the system's
+     * ray passes through it (it has no `InteractableComponent`), so the cursor never catches the ray it marks.
+     */
+    fun dot(rgba: Long): ByteArray {
+        val r = 0.5f; val t = 0.01f; val s = 0.2071f // half the octagon's side, for a radius of 0.5
+        return cuboids(listOf(Vec3.ZERO to Vec3(r, s, t), Vec3.ZERO to Vec3(s, r, t), Vec3.ZERO to Vec3(0.354f, 0.354f, t)), rgba)
+    }
+
     /** One mesh of axis-aligned cuboids (centre, half size), each face with its own four vertices and normal. */
     fun cuboids(boxes: List<Pair<Vec3, Vec3>>, rgba: Long): ByteArray {
         val positions = ArrayList<Float>(); val normals = ArrayList<Float>(); val indices = ArrayList<Int>()

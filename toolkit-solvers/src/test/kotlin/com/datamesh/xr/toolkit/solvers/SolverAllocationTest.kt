@@ -16,6 +16,8 @@ import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayAction
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import com.datamesh.xr.toolkit.testing.Allocations.assertAtMost
 import com.datamesh.xr.toolkit.testing.Allocations.perFrame
@@ -68,6 +70,27 @@ class SolverAllocationTest {
             Recordings.frames("manip-far-drift").take(10).forEach { m.update(it) } // the ray on the box: in the grace from here
         } }
         assertAtMost("ObjectManipulator.farGrabGrace", perFrame(driftRays, drifted) { m, (t, r) -> sink = m.farGrabGrace(HandSide.RIGHT, r, t) }, 610.0)
+    }
+
+    @Test fun systemRayFarGrab() {
+        // The system's pointer drags the object: one event (a press, then moves) and one update per frame, no hand.
+        val centre = Vec3(0f, 1.4f, -1.5f)
+        val origin = Vec3(0.2f, 1.3f, -0.3f)
+        val steps = List(90) { k ->
+            val at = centre + Vec3(0.3f * kotlin.math.sin(k / 15f), 0f, 0f)
+            Triple(k * 16L, if (k == 0) SystemRayAction.DOWN else SystemRayAction.MOVE, (at - origin).normalized())
+        }
+        val head = HandsFrame(head = Pose3(Vec3(0f, 1.6f, 0f)))
+        val frames = steps.map { (t, a, d) -> Triple(head.copy(timeMs = t), a, d) }
+        val held = {
+            ObjectManipulator(ManipulationTransform(Pose3(centre)), Vec3(0.085f, 0.06f, 0.045f)).also { m ->
+                m.systemRay = SystemRayInput(); m.smoothing = ManipulationSmoothing(); m.rayPaddingDeg = 1.5f
+            }
+        }
+        require(held().run { frames.map { (f, a, d) -> systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); update(f).phase } }
+            .all { it == ManipulationPhase.FAR }) { "the workload never holds" }
+        assertAtMost("SystemRayInput.onEvent + ObjectManipulator.update, system far grab, smoothed and padded",
+            perFrame(frames, held) { m, (f, a, d) -> m.systemRay!!.onEvent(HandSide.RIGHT, a, origin, d, f.timeMs); sink = m.update(f) }, 857.0)
     }
 
     @Test fun solverChain() {

@@ -131,17 +131,25 @@ It sets `DeviceTrackingMode.LAST_KNOWN` and keeps the other settings. The sample
 
 ### The system's cursor is not your ray
 
-The system draws its own pointer for its hand ray on 2D panels. A toolkit `HandRay` is computed from the hand joints
-and does not point exactly where the system cursor is. If users aim with the system cursor at a toolkit target, they
-miss. Draw your own hit marker on toolkit targets (the sample shows a white dot where the toolkit ray hits) and keep
-each control on one input path ([Far interaction](far-interaction.md)).
+**What happens.** The system draws its own cursor for its own hand ray (the big dot on panels). A toolkit `HandRay` is
+computed from the hand joints and points a few degrees elsewhere. On a 3D model both rays can land, so the wearer sees
+two dots, aims with the system's, pinches, and nothing happens: only the toolkit's dot grabs. Reported on an XREAL
+Aura with the 0.9 sample; its log showed the system's press on the model while the toolkit's ray had not been on the
+model for 13 seconds.
+
+**Fix.** Keep one pointer, the system's. For a grabbable SceneCore model, attach a `SystemRayInput`'s
+`InteractableComponent` and set it as the manipulator's `systemRay`; the system's ray then grabs, and the toolkit's
+ray no longer grabs or marks the model from afar. Draw one dot at `ManipulationState.rayHits` (on the system's ray)
+with something the system's ray passes through, not a panel
+([manipulation: the system's pointer](manipulation.md#the-systems-pointer)). For targets only the toolkit handles,
+draw the toolkit's cursor and keep each control on one input path ([Far interaction](far-interaction.md)).
 
 ### The hand outline is the system's
 
 On an XREAL Aura the system draws its own grey hand shape with a white outline over tracked hands. It is not the app's
 and is drawn by the system's own rules, so it can look as if it sits in front of some content and not other content.
 The toolkit and the sample draw no hand in Device mode (the real hand is seen through the glasses); they draw only
-their own cursor, a dot where the toolkit's ray meets a target.
+their own cursor, a dot where the ray meets a target (on a 3D model, the system's ray).
 
 ### The system's cursor passes through 3D models
 
@@ -149,11 +157,12 @@ their own cursor, a dot where the toolkit's ray meets a target.
 without one is invisible to the system's ray: its cursor goes through the model and lands on the panel behind it. The
 wearer aims "at the model", sees the dot on the panel, and concludes the model cannot be selected.
 
-**Fix.** Add an `InteractableComponent` to every model the wearer should be able to point at
-(`entity.addComponent(InteractableComponent.create(session) { _ -> })`); the system's ray then stops at the model. Also
-draw the toolkit's own cursor at `ManipulationState.rayHits`, give small models some `rayPaddingDeg`, and keep them in
-front of and offset from panels ([3D objects and the system's cursor](far-interaction.md#3d-objects-and-the-systems-cursor)).
-Checked on the Android XR emulator with its mouse pointer.
+**Fix.** Give every model the wearer should point at an `InteractableComponent`, and use its events: from 0.10,
+`entity.addComponent(input.interactableComponent(session))` with `manipulator.systemRay = input` (a `SystemRayInput`),
+so the system's pointer also grabs the model ([the system's cursor is not your ray](#the-systems-cursor-is-not-your-ray)).
+A component whose events are ignored stops the ray but leaves two pointers. Give small models some `rayPaddingDeg`,
+and keep them in front of and offset from panels
+([3D objects and the system's cursor](far-interaction.md#3d-objects-and-the-systems-cursor)).
 
 ### Closing a pinch moves the ray
 

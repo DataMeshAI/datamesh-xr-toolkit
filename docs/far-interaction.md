@@ -194,20 +194,33 @@ In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrH
 
 ## 3D objects and the system's cursor
 
-The toolkit's far pointer and the system's pointer are separate rays from the same hand. On a 3D model:
+The toolkit's far pointer and the system's pointer are separate rays from the same hand, and they point a few
+degrees apart. If both can act on a 3D model the wearer sees two dots: the system's, which they aim with, and the
+toolkit's, which grabs. On a device, keep **one pointer**: the system's.
 
-- **The toolkit's ray** hits the model's bounds (`ObjectManipulator.rayHit`, with `rayPaddingDeg` so small, far objects
-  are easy to hit) and reports where in `ManipulationState.rayHits`. A pinch grabs what that dot was on, also when
-  closing the fingers moves the ray off it ([how a far grab starts](manipulation.md#how-a-far-grab-starts)). Draw your own cursor there: the system draws
-  none for the toolkit. The sample draws a small white dot, a panel of its own turned to the eye
-  (`DeviceModelManipulation.kt`).
-- **The system's ray** ignores a glTF entity that has no `InteractableComponent` and puts its cursor on the panel
-  behind the model. Give grabbable models an `InteractableComponent` (see
-  [manipulation: the system's pointer](manipulation.md#the-systems-pointer)) and the system's cursor stops at the
-  model instead. The toolkit cannot hide or move the system's cursor.
+- **On Android XR, let the system's ray grab the model.** Give the model's `ObjectManipulator` a `SystemRayInput`
+  fed by an `InteractableComponent` on the entity (`entity.addComponent(input.interactableComponent(session))`,
+  `manipulator.systemRay = input`). The component makes the system's ray stop at the model instead of passing
+  through to the panel behind. Its events then drive the far grab: press, drag, push and pull, release. From the
+  first event the toolkit's own ray no longer grabs or marks the model from afar
+  ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)).
+- **Draw one dot at `ManipulationState.rayHits`.** That is where the system's ray meets the model. On an XREAL Aura
+  the wearer did not see the system's cursor on the glTF model, so the app's dot there continues the cursor seen on
+  panels. Draw the dot as something the system's ray passes through (the sample uses a tiny glTF model made in code,
+  `RayDot`). A panel would catch the ray it marks, and the model would lose the hover.
+- **Toolkit-only targets** (a panel that swallows the system's input, `FarPointer`, the hand menu's far select) are
+  hit by the toolkit's ray only. The system does not see them as anything but panels, so draw the toolkit's cursor
+  there (`FarPointerResult.hit`) and keep each control on one input path
+  ([rule 1](#what-the-system-already-does-and-what-the-toolkit-adds)).
+- **In the simulator, on the emulator's keyboard and in recordings** the system sends no events, and the toolkit's
+  ray grabs as before. The emulator's mouse is a system pointer: it grabs through `SystemRayInput` like a hand (as the
+  right hand).
 
 Place grabbable models in front of panels and to one side of them, within arm's reach (about 0.6 m) where you can, so
 that a near pinch works and neither ray has a panel right behind the model.
+
+The Godot plugin needs none of this: Godot's OpenXR has no system cursor on an app's 3D content, so the toolkit's ray
+is the only one there.
 
 ## Hand menu far select
 
@@ -244,8 +257,12 @@ These were checked with unit tests and the simulator only:
 - Pinch thresholds on real hands.
 - How the system's own panel input coexists with the toolkit's pointer in one scene: whether the system draws its
   own ray and feedback there, and which panels receive system input in a given setup.
-- That an `InteractableComponent` stops the system's **hand** ray at a glTF model, and whether the system then draws
-  its cursor on the model. On the emulator it stopped the system's mouse pointer.
+- Whether the system ever draws its own cursor on a glTF model with an `InteractableComponent`. On an XREAL Aura
+  its events showed its hand ray on the model (hover, down, move, up, with left and right pointers), but the wearer
+  did not see its cursor there.
+- How the system's pointer drives a far grab on the Aura with `SystemRayInput` (one dot, press, drag, push, pull,
+  release, two-handed scale), and whether `SystemRayConfig.hoverHoldMs` (100 ms) keeps the hover steady.
+- Whether the system sends `InteractableComponent` events for a panel entity (the sample's bounds handles have one).
 - `ManipulationSmoothing`'s defaults and `rayPaddingDeg` with real hand tracking.
 - How far the hand ray moves on a real device while the fingers close, and whether `farGrabGraceMs` (200 ms) and
   `farGrabGraceDeg` (5 degrees) cover it. The unit tests and the emulator check script that drift.

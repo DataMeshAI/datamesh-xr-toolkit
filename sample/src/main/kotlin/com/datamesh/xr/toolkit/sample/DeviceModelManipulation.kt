@@ -47,6 +47,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ModelBounds
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.applyManipulation
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
@@ -68,9 +69,6 @@ private const val MaxHandles = 20
  * 4 cm at 1.5 m, so the model is easy to point at without the main panel's edge getting in the way.
  */
 internal const val DeviceRayPaddingDeg = 1.5f
-
-/** The ray marker's panel, dp at the handles' scale. */
-private const val MarkerDp = 16f
 
 /**
  * What the model may do. [yawOnly] turns it about the vertical only (it stays upright); [limits] keeps its scale
@@ -105,8 +103,9 @@ internal fun modelSlot(main: RenderedPanel, half: Vec3): Pair<Float, Float> =
 /**
  * Object manipulation of a 3D model on real hands: the sample's glTF model ([SampleModel], a SceneCore
  * `GltfModelEntity`) at arm's reach beside the main panel. Pinch it (near), or point at it and pinch (far, a dot marks
- * the toolkit's ray), to move and turn it; pinch it with both hands to scale and turn it. The app bar under it shows
- * the [BoundsControl]'s handles round the model's bounds (Adjust), puts it back (Reset), and hides them (Done).
+ * the ray: the system's own on a device, [SystemRayInput]), to move and turn it; pinch it with both hands to scale and
+ * turn it. The app bar under it shows the [BoundsControl]'s handles round the model's bounds (Adjust), puts it back
+ * (Reset), and hides them (Done).
  *
  * The toolkit's bounds are the model's own bounding box ([ModelBounds]); the model's origin is at its base, so it is
  * placed with `applyManipulation(transform, bounds)`, which puts the centre of the bounds at the manipulated pose. Each
@@ -116,8 +115,11 @@ internal fun modelSlot(main: RenderedPanel, half: Vec3): Pair<Float, Float> =
 @Composable
 internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Composable () -> Unit) {
     val res = LocalContext.current.resources
+    // On a device the system's own pointer grabs from afar: the cursor the wearer aims with on panels (see attachSystemRay).
+    val systemRay = remember { SystemRayInput() }
     val manipulator = remember {
         ObjectManipulator(ManipulationTransform(), Vec3(0.1f, 0.1f, 0.1f), ObjectManipulatorConfig()).also {
+            it.systemRay = systemRay
             it.bounds = BoundsControl()
             // Real hand tracking jitters: smooth the held model, and give the hand ray some slack round a small target.
             it.smoothing = ManipulationSmoothing()
@@ -196,7 +198,7 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
         made?.let { (e, b) ->
             bounds = b
             runCatching { e.contentDescription = res.getString(R.string.a11y_manip_model) }
-            device.session?.let { stopSystemPointer(it, e) }
+            device.session?.let { attachSystemRay(it, e, systemRay) }
         }
     }
     if (s == null || !shown) return
@@ -216,7 +218,9 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
         val h = handles.getOrNull(i)
         val lit = h != null && (s.handle?.index == h.index || s.hoveredHandle?.index == h.index)
         key(i) {
-            WorldPanel(device, h?.let { facing(it.position, eye) }, HandleDp, HandleDp, mpd, "model-handle-$i", toolkitInput = true) {
+            // The system's pointer on a handle feeds the model's SystemRayInput too, so it can drag the handle.
+            WorldPanel(device, h?.let { facing(it.position, eye) }, HandleDp, HandleDp, mpd, "model-handle-$i", toolkitInput = true,
+                components = { session -> systemRayComponents(session, systemRay) }) {
                 val shape = if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape
                 Box(Modifier.size(HandleDp.dp), contentAlignment = Alignment.Center) {
                     val d = if (lit) HandleDp else HandleDp * 0.7f
@@ -225,15 +229,12 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
             }
         }
     }
-    // The system draws no pointer on a 3D model, so a dot marks where each hand's ray meets its bounds.
+    // The system draws no pointer on a 3D model, so a dot marks where each hand's ray meets its bounds: the system's ray
+    // once its events arrive (on a device), so the dot continues the cursor the wearer sees on panels; else the toolkit's.
     for (side in HandSide.entries) {
         val hit = s.rayHits[side]
         key(side) {
-            WorldPanel(device, hit?.let { facing(it, eye) }, MarkerDp, MarkerDp, mpd, "model-ray-${side.name.lowercase()}", toolkitInput = true) {
-                Box(Modifier.size(MarkerDp.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size((if (held) 8f else 12f).dp).background(Color.White.copy(alpha = if (held) 1f else 0.75f), CircleShape))
-                }
-            }
+            RayDot(device, hit?.let { facing(it, eye) }, (if (held) 8f else 12f) * mpd, "model-ray-${side.name.lowercase()}")
         }
     }
     val barPose = AppBarPlacement.pose(s.bounds, eye ?: HeadPose.DEFAULT.position)

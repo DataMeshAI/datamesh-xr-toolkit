@@ -12,11 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.xr.runtime.Session
+import androidx.xr.scenecore.Component
 import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.GltfModelEntity
 import androidx.xr.scenecore.InputEvent
-import androidx.xr.scenecore.InteractableComponent
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.math.Pose3
@@ -24,7 +24,9 @@ import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ModelBounds
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
 import com.datamesh.xr.toolkit.solvers.manipulation.applyManipulation
+import com.datamesh.xr.toolkit.solvers.manipulation.interactableComponent
 import com.datamesh.xr.toolkit.solvers.manipulation.modelBounds
 import java.nio.file.Paths
 import kotlin.coroutines.cancellation.CancellationException
@@ -137,6 +139,23 @@ internal fun BoxOutline(device: DeviceXr, halfExtents: Vec3?, transform: Manipul
     WorldModel(device, model, name, visible = transform != null) { e, _ -> transform?.let { e.applyManipulation(it) } }
 }
 
+/**
+ * A white dot [diameterM] across at [pose] (turned to face the eye), shown while [pose] is not null: the cursor where a
+ * ray meets a 3D model. A glTF model made in code ([OutlineGlb.dot]); unlike a panel, the system's ray passes through
+ * it, so a dot drawn on the system's own ray does not catch that ray and take its hover off the model.
+ */
+// GltfModel.create from bytes is restricted API in SceneCore 1.0.1 (see BoxOutline).
+@SuppressLint("RestrictedApi")
+@Composable
+internal fun RayDot(device: DeviceXr, pose: Pose3?, diameterM: Float, name: String) {
+    val session = device.session ?: return
+    val model by produceState<GltfModel?>(null, session) {
+        value = runCatching { GltfModel.create(session, OutlineGlb.dot(0xFFFFFFFFL), "ray-dot") }
+            .onFailure { Log.w(ArCoreHandSource.TAG, "dot $name not made", it) }.getOrNull()
+    }
+    WorldModel(device, model, name, visible = pose != null) { e, _ -> pose?.let { e.applyManipulation(ManipulationTransform(it, diameterM)) } }
+}
+
 /** The outline's bar thickness, metres before scaling. */
 private const val OutlineThicknessM = 0.002f
 
@@ -151,18 +170,30 @@ internal fun facing(at: Vec3, eye: Vec3?): Pose3 {
 }
 
 /**
- * Makes the system's own pointer stop at [entity] (a glTF model): an `InteractableComponent` gives the entity a hit
- * area for the system's ray, so its cursor no longer passes through the model onto a panel behind it. The events are
- * only logged: the toolkit's ray and pinch ([ObjectManipulator][com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator])
- * still do the grabbing.
+ * Lets the system's own pointer grab [entity] (a glTF model) from afar: an `InteractableComponent` gives the entity a
+ * hit area for the system's ray (without one the ray passes through the model onto a panel behind it) and feeds its
+ * events to [input], which the model's [ObjectManipulator][com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator]
+ * takes as its `systemRay`. Logs each press and release, and one in 30 moves, under `XrToolkitHands`.
  */
-internal fun stopSystemPointer(session: Session, entity: Entity) {
+internal fun attachSystemRay(session: Session, entity: Entity, input: SystemRayInput) {
     runCatching {
-        entity.addComponent(InteractableComponent.create(session) { e ->
-            if (e.action == InputEvent.Action.HOVER_ENTER || e.action == InputEvent.Action.HOVER_EXIT ||
-                e.action == InputEvent.Action.DOWN || e.action == InputEvent.Action.UP) {
-                Log.i(ArCoreHandSource.TAG, "system pointer on model: ${e.action} source=${e.source} hits=${e.hitInfoList.size}")
+        var moves = 0
+        entity.addComponent(input.interactableComponent(session) { e ->
+            val streaming = e.action == InputEvent.Action.MOVE
+            if (streaming) moves++ else if (e.action != InputEvent.Action.HOVER_MOVE) moves = 0
+            if (e.action == InputEvent.Action.DOWN || e.action == InputEvent.Action.UP || e.action == InputEvent.Action.CANCEL ||
+                (streaming && moves % 30 == 1)) {
+                Log.i(ArCoreHandSource.TAG, "system pointer on model: ${e.action} ${e.source} ${e.pointerType} origin=${e.origin} " +
+                    "direction=${e.direction} hit=${e.hitInfoList.firstOrNull()?.hitPosition} moves=$moves")
             }
         })
     }.onFailure { Log.w(ArCoreHandSource.TAG, "model interactable not added", it) }
 }
+
+/**
+ * An `InteractableComponent` feeding [input], for a panel that belongs to the model (a bounds handle): the system's
+ * pointer on it then counts as on the model, and a press there can drag the handle. Empty if SceneCore refuses it.
+ */
+internal fun systemRayComponents(session: Session, input: SystemRayInput): List<Component> =
+    runCatching { listOf<Component>(input.interactableComponent(session)) }
+        .onFailure { Log.w(ArCoreHandSource.TAG, "handle interactable not made", it) }.getOrDefault(emptyList())

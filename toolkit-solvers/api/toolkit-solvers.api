@@ -944,6 +944,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulato
 	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun getRayPaddingDeg ()F
 	public final fun getSmoothing ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;
+	public final fun getSystemRay ()Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput;
 	public final fun getTransform ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
 	public final fun getTransformConstraints ()Ljava/util/List;
 	public final fun rayHit (Lcom/datamesh/xr/toolkit/math/Ray3;)Ljava/lang/Float;
@@ -955,6 +956,7 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulato
 	public final fun setHalfExtents (Lcom/datamesh/xr/toolkit/math/Vec3;)V
 	public final fun setRayPaddingDeg (F)V
 	public final fun setSmoothing (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;)V
+	public final fun setSystemRay (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput;)V
 	public final fun setTransform (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
 	public final fun setTransformConstraints (Ljava/util/List;)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;
@@ -1009,6 +1011,56 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox {
 
 public final class com/datamesh/xr/toolkit/solvers/manipulation/OrientedBox$Companion {
 	public final fun of (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction : java/lang/Enum {
+	public static final field CANCEL Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field DOWN Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field HOVER_ENTER Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field HOVER_EXIT Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field HOVER_MOVE Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field MOVE Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static final field UP Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig {
+	public fun <init> ()V
+	public fun <init> (JJZ)V
+	public synthetic fun <init> (JJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Z
+	public final fun copy (JJZ)Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;JJZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDrawCursor ()Z
+	public final fun getHoverHoldMs ()J
+	public final fun getPressTimeoutMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public final fun getActive ()Z
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;
+	public final fun isHovering (Lcom/datamesh/xr/toolkit/input/HandSide;J)Z
+	public final fun isPressed (Lcom/datamesh/xr/toolkit/input/HandSide;J)Z
+	public final fun onEvent (Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayAction;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Vec3;J)V
+	public final fun ray (Lcom/datamesh/xr/toolkit/input/HandSide;)Lcom/datamesh/xr/toolkit/math/Ray3;
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayConfig;)V
+}
+
+public final class com/datamesh/xr/toolkit/solvers/manipulation/SystemRaySceneCoreKt {
+	public static final fun interactableComponent (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput;Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function1;)Landroidx/xr/scenecore/InteractableComponent;
+	public static synthetic fun interactableComponent$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput;Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/xr/scenecore/InteractableComponent;
+	public static final fun onEvent (Lcom/datamesh/xr/toolkit/solvers/manipulation/SystemRayInput;Landroidx/xr/scenecore/InputEvent;)Z
 }
 
 public abstract interface class com/datamesh/xr/toolkit/solvers/manipulation/TransformConstraint {
