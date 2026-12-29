@@ -3,7 +3,6 @@
 
 package com.datamesh.xr.toolkit.sample
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.SystemClock
@@ -16,9 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.xr.arcore.ArDevice
-import androidx.xr.runtime.DeviceTrackingMode
 import androidx.xr.runtime.Session
-import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
@@ -160,7 +157,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
         sizeMainPanel(s)
         head = when {
             !granted(activity, PERMISSION_HEAD) -> Feature.NO_PERMISSION
-            enableDeviceTracking(s) -> Feature.ON
+            ArCoreHandSource.enableDeviceTracking(s) -> Feature.ON
             else -> Feature.UNSUPPORTED
         }
         planes = when {
@@ -322,14 +319,6 @@ internal class DeviceXr(val activity: ComponentActivity) {
         return FarPointer.hitTest(ray, listOfNotNull(main) + others) != null
     }
 
-
-    /** Device tracking on (other settings kept). `Config.copy` is restricted API in xr-runtime 1.0.0, as in the library. */
-    @SuppressLint("RestrictedApi")
-    private fun enableDeviceTracking(s: Session): Boolean = runCatching {
-        val config = s.config
-        config.deviceTracking != DeviceTrackingMode.DISABLED ||
-            s.configure(config.copy(deviceTracking = DeviceTrackingMode.LAST_KNOWN)) is SessionConfigureSuccess
-    }.onFailure { Log.w(ArCoreHandSource.TAG, "device tracking configure failed", it) }.getOrDefault(false)
 
     companion object {
         /** A landscape window's least width for its [heightM]: the main panel is never fitted narrower than this. */

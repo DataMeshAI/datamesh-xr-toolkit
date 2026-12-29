@@ -10,6 +10,7 @@ import androidx.xr.arcore.Hand
 import androidx.xr.arcore.HandJointType
 import androidx.xr.arcore.TrackingState
 import androidx.xr.runtime.Config
+import androidx.xr.runtime.DeviceTrackingMode
 import androidx.xr.runtime.HandTrackingMode
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionConfigureSuccess
@@ -36,6 +37,10 @@ import kotlinx.coroutines.launch
  * than waiting for changes so [HandsFrame.timeMs] keeps moving while the hands are still (time-based recognizers such
  * as the palm-up dwell and grace depend on it). [stop] ends sampling and turns hand tracking off again (other settings
  * kept); the last frame stays, with both hands untracked. Call both from the main thread.
+ *
+ * The head pose ([HandsFrame.head]) needs device tracking, which this class does not turn on: without it the head is
+ * null, and anything relative to the head (the palm-up hand menu, solvers that follow the head) does nothing. Call
+ * [enableDeviceTracking] once with the session, before or after [start].
  *
  * Logs under [TAG] at most once a second: availability, which hands are tracked, each palm's position and its
  * palm-to-eye angle (useful for checking the joint-axis contract on a new device).
@@ -149,6 +154,21 @@ public class ArCoreHandSource(
     public companion object {
         /** The logcat tag. */
         public const val TAG: String = "XrToolkitHands"
+
+        /**
+         * Turns on device tracking ([DeviceTrackingMode.LAST_KNOWN]) in [session]'s configuration, keeping every other
+         * setting, so that [HandsFrame.head] has the head pose. Returns whether it is on (also when it already was);
+         * false, logged, when the session refuses or throws. Call it from the main thread, once per session.
+         */
+        public fun enableDeviceTracking(session: Session): Boolean = runCatching {
+            val config = session.config
+            config.deviceTracking != DeviceTrackingMode.DISABLED ||
+                session.configure(withDeviceTracking(config)) is SessionConfigureSuccess
+        }.onFailure { Log.w(TAG, "device tracking configure failed", it) }.getOrDefault(false)
+
+        /** [config] with device tracking on and every other setting kept (restricted API, as for hand tracking). */
+        @SuppressLint("RestrictedApi")
+        private fun withDeviceTracking(config: Config): Config = config.copy(deviceTracking = DeviceTrackingMode.LAST_KNOWN)
         private val joints = HandJoint.entries.associateBy { it.name }
         private fun jointOf(type: HandJointType): HandJoint = joints.getValue(type.name)
     }

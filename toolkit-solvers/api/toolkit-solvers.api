@@ -836,6 +836,33 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhas
 	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing {
+	public fun <init> ()V
+	public fun <init> (FFFFFFFJ)V
+	public synthetic fun <init> (FFFFFFFJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()J
+	public final fun copy (FFFFFFFJ)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;FFFFFFFJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDerivativeCutoffHz ()F
+	public final fun getPositionBeta ()F
+	public final fun getPositionMinCutoffHz ()F
+	public final fun getRotationBeta ()F
+	public final fun getRotationMinCutoffHz ()F
+	public final fun getScaleBeta ()F
+	public final fun getScaleMinCutoffHz ()F
+	public final fun getTrackingGraceMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/manipulation/ManipulationState {
 	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZ)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationPhase;Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsHandle;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -912,12 +939,17 @@ public final class com/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulato
 	public final fun getBox ()Lcom/datamesh/xr/toolkit/solvers/manipulation/OrientedBox;
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;
 	public final fun getHalfExtents ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getRayPaddingDeg ()F
+	public final fun getSmoothing ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;
 	public final fun getTransform ()Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;
 	public final fun getTransformConstraints ()Ljava/util/List;
+	public final fun rayHit (Lcom/datamesh/xr/toolkit/math/Ray3;)Ljava/lang/Float;
 	public final fun release ()V
 	public final fun setBounds (Lcom/datamesh/xr/toolkit/solvers/manipulation/BoundsControl;)V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/manipulation/ObjectManipulatorConfig;)V
 	public final fun setHalfExtents (Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public final fun setRayPaddingDeg (F)V
+	public final fun setSmoothing (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationSmoothing;)V
 	public final fun setTransform (Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationTransform;)V
 	public final fun setTransformConstraints (Ljava/util/List;)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/solvers/manipulation/ManipulationState;

@@ -25,6 +25,7 @@ public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh
 }
 
 public final class com/datamesh/xr/toolkit/input/ArCoreHandSource$Companion {
+	public final fun enableDeviceTracking (Landroidx/xr/runtime/Session;)Z
 }
 
 public final class com/datamesh/xr/toolkit/input/DwellConfig {
