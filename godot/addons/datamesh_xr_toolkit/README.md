@@ -7,7 +7,7 @@ voice commands from your recogniser's transcripts, see-through themes, spatial t
 simulated hands and recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
 names, same thresholds, checked against shared conformance recordings).
 
-Version 0.4.0. Licence: Apache-2.0.
+Version 0.5.0. Licence: Apache-2.0.
 
 ## Requirements
 
@@ -213,6 +213,8 @@ Tools' `function_pickup`.
 | `FarGrab`, `FarDistanceGain`, `MinFarDistanceM` | true, 2, 0.2 | Far grab with the hand ray: push and pull gain, nearest distance |
 | `AllowMove`, `AllowRotate`, `AllowScale`, `KeepUpright`, `MinScale`, `MaxScale` | true, true, true, false, 0.25, 4 | What grabs may change |
 | `Config` | core defaults | `ObjectManipulatorConfig`, all of the above plus pinch and ray tuning |
+| `Smooth`, `Smoothing` | false, null | Smooth the held object's motion (a One-Euro filter and a short tracking-loss grace; `Smoothing` for your own `ManipulationSmoothing`). Turn on for real hands |
+| `RayPaddingDeg` | 0 | A hand ray within this angle of the bounds still hits them (1.5 to 2 for small or far objects) |
 | `TransformConstraints` | empty | The core's `TransformConstraint`s (`TransformConstraints.MoveAxes(...)` and the others), run in order on every grab |
 | `Arbiter`, `ArbiterPriority` | null, 0 | Optional `InputArbiter`: claim hands near or pointing at the object, lose hands another owner has |
 

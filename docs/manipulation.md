@@ -8,6 +8,8 @@ and unit-tested; `XrAppBar` is in toolkit-ui. Everything works in ActivitySpace 
 | Piece | What it does |
 |---|---|
 | `ObjectManipulator(transform, halfExtents, config)` | State machine over `HandsFrame`: near grab, far grab, two-handed, handle drags. `update(frame)` returns a `ManipulationState` |
+| `ObjectManipulator.smoothing`, `ManipulationSmoothing` (0.9) | One-Euro smoothing of the held object and a short tracking-loss grace; off by default, recommended on a device ([smoothing](#smoothing)) |
+| `ObjectManipulator.rayPaddingDeg`, `ObjectManipulator.rayHit(ray)` (0.9) | A hand ray that passes within this angle of the bounds still hits them; `rayHit` is that test, for arbitration ([pointing at 3D objects](#pointing-at-3d-objects)) |
 | `ManipulationMath` | The stateless geometry: `oneHandNear`, `oneHandFar` with `farDistance`, `twoHands`, `grip`, `pinchPoint`, `yawOnly`, `fromTo` |
 | `ManipulationConstraints` | What may change: `allowMove`, `allowRotate`, `allowScale`, `keepUpright`, `minScale = 0.25`, `maxScale = 4` |
 | `TransformConstraints`, `ObjectManipulator.transformConstraints` | Finer limits run after them: axis locks, face the user, fixed distance, fixed rotation ([constraints](#constraints)) |
@@ -46,6 +48,77 @@ app sets `transform` during a grab. Losing tracking of a hand lets go with that 
 content that should never tilt (cards, furniture, models standing on a table).
 
 The defaults (3 cm grab, 8 cm hover, gain 2, scale 0.25 to 4) are starting points to tune on a device.
+
+## Smoothing
+
+By default the object follows the hands exactly, frame by frame. Real hand tracking jitters by a few millimetres and
+a degree or so, and the manipulator passes that on: a held model trembles, and a two-handed scale twitches as the
+distance between the hands wavers. Turn smoothing on for real hands:
+
+```kotlin
+val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds.halfExtents).also {
+    it.smoothing = ManipulationSmoothing()   // the defaults; tune on your device
+    it.rayPaddingDeg = 1.5f                  // see "Pointing at 3D objects"
+}
+```
+
+`ManipulationSmoothing` runs a One-Euro filter (Casiez, Roussel and Vogel, CHI 2012) on the object's position,
+rotation and scale while it is held. Its cut-off frequency rises with speed: slow, careful moves are filtered hard,
+quick ones pass with little lag. It runs on the frames' timestamps, so it behaves the same at 30, 60 or 90 Hz.
+
+| Property | Default | What it does |
+|---|---|---|
+| `positionMinCutoffHz`, `positionBeta` | 1 Hz, 10 per m/s | The position's cut-off at rest, and how much it rises with speed |
+| `rotationMinCutoffHz`, `rotationBeta` | 1 Hz, 1.5 per rad/s | The same for rotation |
+| `scaleMinCutoffHz`, `scaleBeta` | 1 Hz, 3 per (relative change)/s | The same for the scale of a two-handed grab |
+| `derivativeCutoffHz` | 1 Hz | How the speeds themselves are smoothed |
+| `trackingGraceMs` | 150 ms | A holding hand that loses tracking for at most this long keeps holding (with its last grip) instead of letting go |
+
+What it does in the unit tests (`ManipulationSmoothingTest`), on hands with 3 mm of random jitter per frame at 60 Hz:
+the held object's spread drops to about a quarter, a two-handed scale's spread to about a third, and a hand moving at
+1 m/s is followed about 1 cm behind, which closes within a few frames of the hand stopping. Lower the min cut-offs for
+steadier, slower motion; raise the betas for less lag on quick moves.
+
+When the last hand lets go, the object stays where it was drawn (the smoothed transform), so the small motion of the
+fingers opening does not throw it. Setting `transform` from code is taken as it is, and smoothing starts again from
+there. The pinch itself already has hysteresis (`PinchConfig.pinchM` 2 cm to start, `releaseM` 3.5 cm to end), so a
+grab does not flicker on and off with the fingers' jitter.
+
+Smoothing is off by default so that the manipulator stays exact for scripted and simulated hands (tests, conformance,
+recordings) and existing apps keep their behaviour; the sample's Device mode, the skill and the Godot node's `Smooth`
+switch turn it on for real hands.
+
+## Pointing at 3D objects
+
+A far grab starts when the hand ray meets the object's bounds. A small object at a distance is a small target: a
+17 cm model at 1.5 m is about 6 degrees across, and the ray's own jitter is a good part of a degree.
+`rayPaddingDeg` lets a ray that passes within that many degrees of the bounds (seen from the ray's origin) still hit
+them, for far grabs, hover and `ManipulationState.rayHits`. A hit in the padding is drawn on the bounds, at the point
+nearest the ray, so the cursor stays on the object. 1.5 to 2 degrees works for objects a few tens of centimetres
+apart; 0 (the default) hits the bounds only.
+
+When the object competes with panels or other targets on the same ray, compare `manipulator.rayHit(ray)` (the padded
+test) with the others' distances and let the nearest win, at the same `InputArbiter` priority
+([several engines on one hand](far-interaction.md#several-engines-on-one-hand-inputarbiter)). A panel behind the object
+must not get a higher priority than the object, or it takes the hand through the object.
+
+### The system's pointer
+
+The system draws its own pointer for its own hand ray. It does not see a glTF entity unless the entity has an
+`InteractableComponent`: without one, the system's ray passes through the model and its cursor lands on whatever panel
+is behind it, which looks as if the model cannot be selected. Give every grabbable model one, even if you ignore its
+events (the toolkit's ray and pinch still do the grabbing):
+
+```kotlin
+entity.addComponent(InteractableComponent.create(session) { _ -> })   // the system's ray now stops at the model
+```
+
+The sample's `stopSystemPointer` does this, and logs the events. On the Android XR emulator, with the vice in front of
+the main panel, the system pointer stayed on the panel (no hover exit) while it crossed the vice without the component,
+and moved to the vice (the panel got a hover exit, the model a hover enter) with it. The system's ray and the toolkit's
+`HandRay` still differ a little (see [the system's cursor is not your ray](android-xr-gotchas.md#the-systems-cursor-is-not-your-ray)),
+so also draw the toolkit's own cursor at `rayHits`, keep grabbable models in front of panels and to one side of them,
+and within arm's reach where you can.
 
 ## Usage
 
@@ -202,13 +275,16 @@ and supplies every label and icon. Touch and the system pointer press the button
 
 ## Sample
 
-The sample's Manipulation tab plays a loop with simulated hands: one hand grabs the cube, moves and turns it; Adjust
+The sample's Manipulation tab plays a loop with simulated hands (exact, so without smoothing; launch it with
+`--ef manipJitterMm 3` to add simulated tracking jitter, and `--ez manipSmooth true` to smooth it, and compare the held
+cube's motion it logs): one hand grabs the cube, moves and turns it; Adjust
 shows the handles, a corner is dragged in to scale it down and an edge round to turn it; Done hides them; two hands
 pull it apart to scale it up. The checkboxes switch constraints on (Slide flat, Turn upright, Keep distance, Face me)
 for the same script.
 
 In Device mode (Android XR, real hands) the tab shows a **3D model**: a bench vice (a `GltfModelEntity`, 17 cm long)
-at arm's reach beside the main panel, about 0.6 m from the eye. Pinch it, or point at it and pinch (a dot marks the
+at arm's reach beside the main panel, about 0.6 m from the eye, with smoothing on, 1.5 degrees of ray padding and an
+`InteractableComponent`, so the system's pointer stops at it. Pinch it, or point at it and pinch (a dot marks the
 toolkit's ray on its bounds), to move and turn it; pinch it with both hands to scale it. The app bar under it has
 Adjust (the handles round its bounding box, and the box drawn as a thin outline), Done and Reset. Buttons on the page
 switch the constraints: turning about the vertical axis only (`keepUpright`, on by default), scale limits (half to

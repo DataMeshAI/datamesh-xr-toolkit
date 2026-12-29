@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.8 (pre-release, 0.8.0); Godot plugin 0.4.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.9 (pre-release, 0.9.0); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.8.0"
+    val xrToolkit = "0.9.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -155,7 +155,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking (Android XR, Meta Quest, Pico), currently **0.4**. It has the palm-up hand menu, far pointing with ray and
+hand tracking (Android XR, Meta Quest, Pico), currently **0.5**. It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
 confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
@@ -177,8 +177,12 @@ val commands = listOf(
     XrCommand("Back", Icons.Rounded.Close, CommandStyle.TEXT) { back() },
 )
 
-// On a device: hands from ARCore for Jetpack XR. In debug builds you can swap in SimulatedHandSource.
-val hands: HandSource = remember { ArCoreHandSource(session, hasPermission = { handTrackingGranted() }) }
+// On a device: hands from ARCore for Jetpack XR, and device tracking for the head pose (the palm-up menu needs it).
+// In debug builds you can swap in SimulatedHandSource.
+val hands: HandSource = remember {
+    ArCoreHandSource.enableDeviceTracking(session)
+    ArCoreHandSource(session, hasPermission = { handTrackingGranted() })
+}
 val engine = remember { HandMenuEngine() }   // PalmUpConfig, PokeConfig, HandConstraintConfig are all tunable
 var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
 
@@ -356,7 +360,17 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 
 Feedback decides the order.
 
-**New in 0.8** (see the [changelog](CHANGELOG.md)): a panel's frame as the wearer sees it.
+**New in 0.9** (see the [changelog](CHANGELOG.md)): steadier grabs and 3D objects that are easy to point at.
+
+- `ObjectManipulator.smoothing` (`ManipulationSmoothing`): a One-Euro filter on the held object's position, rotation
+  and two-handed scale, and a short tracking-loss grace, for real hand tracking ([manipulation: smoothing](docs/manipulation.md#smoothing)).
+- `ObjectManipulator.rayPaddingDeg` and `rayHit`: a small or far 3D object is hit when the ray passes just beside it,
+  and arbitration compares objects and panels by the same test ([pointing at 3D objects](docs/manipulation.md#pointing-at-3d-objects)).
+- `ArCoreHandSource.enableDeviceTracking`: the head pose the palm-up menu needs, in one call
+  ([gotcha](docs/android-xr-gotchas.md#no-head-pose-without-device-tracking)).
+- Godot plugin 0.5: `Smooth`, `Smoothing` and `RayPaddingDeg` on `XrObjectManipulator`, with the same semantics.
+
+**New in 0.8**: a panel's frame as the wearer sees it.
 
 - `RenderedPanelProbe` and `RenderedPanel`: where a panel is drawn and how large, including the scale Android XR
   applies in Full Space (about 1.75 times on the emulator and an XREAL Aura), for placing content beside it and sizing

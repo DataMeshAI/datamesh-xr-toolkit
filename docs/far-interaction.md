@@ -128,6 +128,9 @@ one owner:
 
 - A free hand goes to the first claim. Another owner takes it with a higher `priority`, or the same priority and a
   shorter `distanceM`, so a hand menu beats an object behind it and of two overlapping panels the nearer one wins.
+  Priority beats distance: give the panels and 3D objects of a scene the **same** priority, so that whichever is
+  nearer along the ray wins (an object in front of a panel, a panel in front of an object). Keep higher priorities for
+  UI that floats in front of everything.
 - An owner that claims with `engaged = true` (it is pressing or holding) keeps the hand against every claim until it
   releases it or claims again with `engaged = false`.
 
@@ -136,7 +139,8 @@ which every engine treats as a lost hand (a press is cancelled, a grab let go). 
 every hand, as before. Each frame, before the engines' updates:
 
 1. Work out each engine's candidate from geometry on the whole frame (`FarPointer.hitTest` on the hand ray for panels
-   and the hand menu, `ObjectManipulator.box.intersect` for objects). Not from the engines' own results: an engine that
+   and the hand menu, `ObjectManipulator.rayHit` for objects: the same test, with the same padding, that the
+   manipulator uses for its far grab). Not from the engines' own results: an engine that
    does not own the hand sees no hand and reports nothing, so it could never win the hand back.
 2. Handle the current owner first. It claims with `engaged = true` while its last result pressed or held with the
    hand (one frame behind) or while the hand pinches, so a new owner never receives a pinch it did not see start.
@@ -151,13 +155,14 @@ val handPinch = PinchRecognizer()     // the whole frame's pinch, separate from 
 val handRay = HandRay.compute(frame.right, frame.head)
 val pinching = handPinch.update(frame.right)
 val panelHit = handRay?.let { FarPointer.hitTest(it, panels) }
-val objectM = handRay?.let { manipulator.box.intersect(it) }
+val objectM = handRay?.let { manipulator.rayHit(it) }
 val owner = arbiter.owner(HandSide.RIGHT)
 
 fun panelTurn() {
     val engaged = lastPanels.targets.any { t -> t.visuals.any { it.phase == PressPhase.PRESSED } } ||
         (owner == pointer && pinching)
-    if (panelHit != null || engaged) arbiter.claim(HandSide.RIGHT, pointer, priority = 10, distanceM = panelHit?.distanceM ?: 0f, engaged = engaged)
+    // The same priority as the object: the nearer of the two along the ray wins.
+    if (panelHit != null || engaged) arbiter.claim(HandSide.RIGHT, pointer, priority = 0, distanceM = panelHit?.distanceM ?: 0f, engaged = engaged)
     else arbiter.release(HandSide.RIGHT, pointer)
 }
 fun objectTurn() {
@@ -174,12 +179,29 @@ lastObject = manipulator.update(arbiter.frameFor(manipulator, frame))
 Priorities are yours to choose; give UI that floats in front of content (the hand menu, dialogs) a higher one.
 `ArbitrationTest` in toolkit-solvers runs this recipe with a `FarPointer` over a panel and an `ObjectManipulator`
 behind it: without the arbiter one pinch clicks the panel and grabs the object; with it, the panel in front wins (also
-when it appears in front of an object already hovered), a held object keeps the hand, a pinch held across a change of
+when it appears in front of an object already hovered), an object in front of the panel wins at the same priority (a
+panel given a higher priority takes the hand through it), a held object keeps the hand, a pinch held across a change of
 owner reaches nobody, and a system panel stand-in stops the ray.
 
 In the Godot plugin, `InputArbiter` is in the core with the same rules, and `XrHandMenu`, `XrFarPointer` and
 `XrPinchStick` take one through an optional `Arbiter` property; see
 [Godot plugin](godot.md#input-modality-and-arbitration).
+
+## 3D objects and the system's cursor
+
+The toolkit's far pointer and the system's pointer are separate rays from the same hand. On a 3D model:
+
+- **The toolkit's ray** hits the model's bounds (`ObjectManipulator.rayHit`, with `rayPaddingDeg` so small, far objects
+  are easy to hit) and reports where in `ManipulationState.rayHits`. Draw your own cursor there: the system draws
+  none for the toolkit. The sample draws a small white dot, a panel of its own turned to the eye
+  (`DeviceModelManipulation.kt`).
+- **The system's ray** ignores a glTF entity that has no `InteractableComponent` and puts its cursor on the panel
+  behind the model. Give grabbable models an `InteractableComponent` (see
+  [manipulation: the system's pointer](manipulation.md#the-systems-pointer)) and the system's cursor stops at the
+  model instead. The toolkit cannot hide or move the system's cursor.
+
+Place grabbable models in front of panels and to one side of them, within arm's reach (about 0.6 m) where you can, so
+that a near pinch works and neither ray has a panel right behind the model.
 
 ## Hand menu far select
 

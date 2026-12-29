@@ -50,7 +50,7 @@ The current version is the `val xrToolkit` in the block below. All `com.datamesh
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    val xrToolkit = "0.8.0"
+    val xrToolkit = "0.9.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
@@ -90,6 +90,34 @@ simulated hands and replay), each ending with a test that shows it works.
    `src/debug`, with a release counterpart (for example `NoHandSource`).
 7. **Tune, don't assume.** Default thresholds (`PalmUpConfig`, `PokeConfig`, `PinchConfig`, `HandRayConfig`, ...) are
    starting points. Change them in your app, after checking on the device you ship on.
+
+## On a real device
+
+Four things that work in the simulator and fail on glasses if you skip them
+([Android XR gotchas](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md)):
+
+1. **Turn device tracking on.** Without it `HandsFrame.head` is null: the palm-up hand menu never appears and solvers
+   that follow the head do nothing. Right after creating the Jetpack XR session:
+   `ArCoreHandSource.enableDeviceTracking(session)`.
+2. **Put grabbable 3D content within arm's reach.** A near pinch works only at about 0.6 m from the eye; a model at a
+   panel's depth (1.5 to 2 m) can only be grabbed from afar. Place it beside the main panel, about 0.6 m from the eye,
+   in front of panels and offset from them, and take the eye once when placing it (not every frame).
+3. **Draw a cursor for the toolkit's ray.** The system draws no pointer for toolkit targets: draw a small dot at
+   `ManipulationState.rayHits` (or `FarPointerResult.hit`). Give every grabbable glTF model an `InteractableComponent`
+   (`entity.addComponent(InteractableComponent.create(session) { _ -> })`), or the system's own cursor passes through
+   it onto the panel behind and the model looks unselectable.
+4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
+   `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
+   give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.
+
+```kotlin
+ArCoreHandSource.enableDeviceTracking(session)
+val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds.halfExtents).also {
+    it.smoothing = ManipulationSmoothing()
+    it.rayPaddingDeg = 1.5f
+}
+entity.addComponent(InteractableComponent.create(session) { _ -> })
+```
 
 ## The usual wiring
 

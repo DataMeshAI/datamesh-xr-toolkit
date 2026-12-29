@@ -40,8 +40,12 @@ val commands = listOf(
     XrCommand("Back", Icons.Rounded.Close, CommandStyle.TEXT) { back() },
 )
 
-// On a device: hands from ARCore for Jetpack XR. In debug builds you can swap in SimulatedHandSource.
-val hands: HandSource = remember { ArCoreHandSource(session, hasPermission = { handTrackingGranted() }) }
+// On a device: hands from ARCore for Jetpack XR, and device tracking for the head pose (the palm-up menu needs it).
+// In debug builds you can swap in SimulatedHandSource.
+val hands: HandSource = remember {
+    ArCoreHandSource.enableDeviceTracking(session)
+    ArCoreHandSource(session, hasPermission = { handTrackingGranted() })
+}
 val engine = remember { HandMenuEngine() }   // PalmUpConfig, PokeConfig, HandConstraintConfig are all tunable
 var menu by remember { mutableStateOf(HandMenuEngine.HandMenuState()) }
 

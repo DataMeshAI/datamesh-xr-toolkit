@@ -6,8 +6,40 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
+Steadier grabs and 3D objects that are easy to point at, after testing on an XREAL Aura: a held glTF model trembled with
+the hand tracking's jitter, a small model was hard to point at from a distance, and the system's cursor passed through
+the model onto the panel behind it. New API only (`ManipulationSmoothing`, three members of `ObjectManipulator` and
+`ArCoreHandSource.enableDeviceTracking`); nothing changed or removed, and every new setting is off unless an app turns
+it on, so existing apps behave as before. Godot plugin 0.5.0 is released alongside with the same additions.
+
 ### Added
 
+- **toolkit-solvers**: `ObjectManipulator.smoothing` (`ManipulationSmoothing`, null by default): a One-Euro filter on
+  the held object's position, rotation and two-handed scale, on the frames' timestamps (the same at any frame rate),
+  and a tracking grace (150 ms) that keeps a holding hand holding through a short loss of tracking. On release the
+  object stays where it was drawn. Defaults (`positionMinCutoffHz` 1, `positionBeta` 10, `rotationMinCutoffHz` 1,
+  `rotationBeta` 1.5, `scaleMinCutoffHz` 1, `scaleBeta` 3, `derivativeCutoffHz` 1) are starting points; on hands with
+  3 mm of jitter they cut the held object's spread to about a quarter and lag about 1 cm at 1 m/s. See
+  [manipulation: smoothing](docs/manipulation.md#smoothing).
+- **toolkit-solvers**: `ObjectManipulator.rayPaddingDeg` (0 by default) and `ObjectManipulator.rayHit(ray)`: a hand ray
+  that passes within that angle of the bounds hits them, for far grabs, hover and `rayHits` (drawn on the bounds, at
+  the point nearest the ray); `rayHit` is the same test for comparing the object with other targets on the ray. See
+  [pointing at 3D objects](docs/manipulation.md#pointing-at-3d-objects).
+- **toolkit-core**: `ArCoreHandSource.enableDeviceTracking(session)` turns device tracking on (other settings kept),
+  so `HandsFrame.head` has the head pose. Without it the palm-up hand menu never appears on a device.
+- **Godot plugin 0.5.0**: `ManipulationSmoothing`, `ObjectManipulator.Smoothing`, `RayPaddingDeg` and `RayHit` in the C#
+  core; `XrObjectManipulator.Smooth`, `Smoothing` and `RayPaddingDeg`, and its arbitration and occlusion tests use the
+  padded hit. Conformance cases `manip-near-smoothed`, `manip-two-hands-smoothed` and `manip-far-padded` (on the
+  existing recordings; the existing expected files are unchanged) keep Kotlin and C# in step.
+- Allocation budgets for the smoothed and padded manipulator (Kotlin: near 511 B, far 1,314 B per frame; C#: 623 B).
+- **Sample**: the Manipulation tab takes `--ef manipJitterMm <mm>` (simulated tracking jitter on its hands) and
+  `--ez manipSmooth true` (smoothing on), and logs how much the held cube moves per frame, for comparing the two.
+- Docs: [Android XR gotchas](docs/android-xr-gotchas.md) "No head pose without device tracking" and "The system's
+  cursor passes through 3D models", and arm's-reach placement in "Objects out of reach";
+  [far interaction: 3D objects and the system's cursor](docs/far-interaction.md#3d-objects-and-the-systems-cursor).
+  The skill has a new "On a real device" section (device tracking, reach, a cursor, smoothing).
 - **Examples**: [examples/maintenance-app](examples/maintenance-app/README.md), a maintenance app an AI coding agent
   generated from the starter with the toolkit's skill (procedure card, Next, Back and Confirm in a dock, a palm-up
   hand menu and voice, a glTF model to grab and scale, simulated-hand tests). Its README has the prompt, every
@@ -16,6 +48,16 @@ Before 1.0, minor versions may contain breaking API changes.
 - An allocation budget test for `RenderedPanel` (`SolverAllocationTest.renderedPanel`): `RenderedPanel.of` 35 B per
   frame, `toSize` and `toDrawn` none. [Performance](docs/performance.md#baseline) and [solvers](docs/solvers.md#beside-a-panel)
   say what a per-frame `RenderedPanelProbe.read()` allocates.
+
+### Changed
+
+- **Sample**: Device mode turns on smoothing and 1.5 degrees of ray padding for the vice and the card, gives the vice
+  an `InteractableComponent` so the system's pointer stops at it instead of passing through to a panel behind, and
+  turns device tracking on with `ArCoreHandSource.enableDeviceTracking`. The screenshots are unchanged.
+- Docs: the `InputArbiter` recipe in [far interaction](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter)
+  gave panels a higher priority than objects, so a panel behind an object took the hand through it. It now gives them
+  the same priority (the nearer wins) and uses `ObjectManipulator.rayHit`; `ArbitrationTest` covers both.
+- The getting-started snippet and the starter's release hand source note turn device tracking on.
 
 ## [0.8.0] - 2026-12-28
 
@@ -755,7 +797,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...HEAD
+[0.9.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.8.0...0.9.0
 [0.8.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.1...0.7.0
 [0.6.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.6.0...0.6.1

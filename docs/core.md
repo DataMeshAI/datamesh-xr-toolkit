@@ -17,6 +17,7 @@ Hand input, the shared interaction state and the vector maths everything else bu
 |---|---|
 | `HandSource` | The interface: `frames: StateFlow<HandsFrame>`, `availability: StateFlow<HandAvailability>`, `start(scope)`, `stop()` |
 | `ArCoreHandSource(session, hasPermission, tickMs = 16)` | On a device. It enables hand tracking in the session config (keeping your other settings), samples both hands and the head, and logs under `XrToolkitHands` |
+| `ArCoreHandSource.enableDeviceTracking(session)` (0.9) | Turns device tracking on (other settings kept). Without it `HandsFrame.head` is null and the palm-up menu and head-relative solvers do nothing ([gotcha](android-xr-gotchas.md#no-head-pose-without-device-tracking)) |
 | `NoHandSource` | No hand tracking. It reports `UNSUPPORTED` once started |
 | `SimulatedHandSource` | In `toolkit-sim`, for the emulator and tests |
 

@@ -11,8 +11,10 @@ import com.datamesh.xr.toolkit.input.NoHandSource
 
 /**
  * Release builds: no hand tracking yet, so the commands run from the dock and by voice. To use the device's hands,
- * create a Jetpack XR session, ask for `android.permission.HAND_TRACKING` and return an `ArCoreHandSource` here (see
- * the toolkit's docs/core.md and the sample's DeviceXr.kt). [menu] and [buttonCount] are for the debug version.
+ * create a Jetpack XR session, ask for `android.permission.HAND_TRACKING`, turn device tracking on with
+ * `ArCoreHandSource.enableDeviceTracking(session)` (without it there is no head pose and the palm-up menu never
+ * appears) and return an `ArCoreHandSource` here (see the toolkit's docs/core.md and the sample's DeviceXr.kt). [menu]
+ * and [buttonCount] are for the debug version.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable

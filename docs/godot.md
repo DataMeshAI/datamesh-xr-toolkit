@@ -100,6 +100,12 @@ manipulator.TransformConstraints = new[] { TransformConstraints.MoveAxes(true, f
   `AllowRotate`, `AllowScale`, `KeepUpright`, `MinScale` and `MaxScale` are exported (the core's defaults, starting
   points to tune on a device); `Config` holds them all, with the pinch and ray tuning. Signals `GrabStarted` and
   `GrabEnded`; state `State` (`ManipulationState`), `IsGrabbed`, `Box`; `Release()`.
+- **Smoothing and padding (plugin 0.5).** `Smooth` (exported, off by default) smooths the held object's motion with
+  the core's `ManipulationSmoothing` (a One-Euro filter, and a short tracking-loss grace); set `Smoothing` for your own
+  tuning. `RayPaddingDeg` (exported, 0) lets a hand ray that passes within that angle of the bounds still hit them, for
+  small or far objects; the arbitration and occlusion tests use the same padded test (`ObjectManipulator.RayHit`).
+  Turn both on for real hands (`Smooth = true`, `RayPaddingDeg = 1.5`). Same semantics as Kotlin, checked by the
+  `manip-*-smoothed` and `manip-far-padded` conformance cases ([manipulation: smoothing](manipulation.md#smoothing)).
 - **Constraints.** `TransformConstraints` takes a list of the core's `TransformConstraint`s, run in order after the
   settings above, on every kind of grab: `MoveAxes`, `RotationAxes`, `FaceUser`, `FixedDistance`,
   `FixedRotationToUser`, `FixedRotationToWorld` and `OnlyIn(phases, constraint)`, or your own subclass. Give each

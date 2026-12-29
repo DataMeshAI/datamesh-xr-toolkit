@@ -112,7 +112,7 @@ android {
 }
 
 dependencies {
-    val xrToolkit = "0.8.0"   // the same version for every com.datamesh.xr module
+    val xrToolkit = "0.9.0"   // the same version for every com.datamesh.xr module
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
@@ -136,6 +136,19 @@ dependencies {
 
 Add an activity (see the starter's `MainActivity.kt` and manifest) to launch the app, and
 `<uses-permission android:name="android.permission.RECORD_AUDIO" />` for voice commands.
+
+On a device, the release hand source is an `ArCoreHandSource` on a Jetpack XR session. Declare
+`<uses-permission android:name="android.permission.HAND_TRACKING" />` and request it at run time, and turn device
+tracking on as soon as the session exists, or there is no head pose and the palm-up menu never appears:
+
+```kotlin
+// After Session.create(...) returned a SessionCreateSuccess with this session:
+ArCoreHandSource.enableDeviceTracking(session)
+// then ArCoreHandSource(session, hasPermission = { ... }) with your HAND_TRACKING permission check
+```
+
+Jetpack XR SceneCore and ARCore for Jetpack XR come with `toolkit-solvers` and `toolkit-core`; a glTF model needs no
+extra dependency. See SKILL.md "On a real device" for reach, the cursor and smoothing.
 
 Code that uses `toolkit-sim` lives in `src/debug` (and its tests in `src/testDebug`), with a release counterpart in
 `src/release`, for example one that returns `NoHandSource`. Run the tests with `./gradlew testDebugUnitTest`.

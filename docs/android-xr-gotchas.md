@@ -109,6 +109,26 @@ not there (the sample's `SidePanels.eye`).
 
 ## Input
 
+### No head pose without device tracking
+
+**What happens.** ARCore for Jetpack XR reports the head pose only while device tracking is on, and a new session has
+it off. `ArCoreHandSource` turns hand tracking on, not device tracking, so `HandsFrame.head` stays null. Everything
+that is relative to the head then does nothing: the palm-up hand menu never appears (it checks that the palm faces the
+eye), solvers that follow the head stay put, and content placed "in front of the wearer" has nowhere to go.
+
+**How to recognise it.** Hands are tracked but the palm-up menu never shows. `ArCoreHandSource` logs
+`head=false` once a second under the tag `XrToolkitHands`.
+
+**Fix.** Turn device tracking on once the session exists (0.9):
+
+```kotlin
+// Once Session.create(...) has returned a SessionCreateSuccess with this session:
+ArCoreHandSource.enableDeviceTracking(session)   // head pose for the hand menu, solvers and head-relative placement
+```
+
+It sets `DeviceTrackingMode.LAST_KNOWN` and keeps the other settings. The sample's `DeviceXr` also declares and requests
+`android.permission.HEAD_TRACKING`; if the call returns false, check the log and that permission.
+
 ### The system's cursor is not your ray
 
 The system draws its own pointer for its hand ray on 2D panels. A toolkit `HandRay` is computed from the hand joints
@@ -123,10 +143,24 @@ and is drawn by the system's own rules, so it can look as if it sits in front of
 The toolkit and the sample draw no hand in Device mode (the real hand is seen through the glasses); they draw only
 their own cursor, a dot where the toolkit's ray meets a target.
 
+### The system's cursor passes through 3D models
+
+**What happens.** The system hit tests panels, and entities that have an `InteractableComponent`. A glTF model
+without one is invisible to the system's ray: its cursor goes through the model and lands on the panel behind it. The
+wearer aims "at the model", sees the dot on the panel, and concludes the model cannot be selected.
+
+**Fix.** Add an `InteractableComponent` to every model the wearer should be able to point at
+(`entity.addComponent(InteractableComponent.create(session) { _ -> })`); the system's ray then stops at the model. Also
+draw the toolkit's own cursor at `ManipulationState.rayHits`, give small models some `rayPaddingDeg`, and keep them in
+front of and offset from panels ([3D objects and the system's cursor](far-interaction.md#3d-objects-and-the-systems-cursor)).
+Checked on the Android XR emulator with its mouse pointer.
+
 ### Objects out of reach
 
 Near grab only works within arm's reach. Content placed at the depth of a main panel (1.5–2 m away) has to be grabbed
-with a far pinch. Put grabbable content at about 0.6 m, or make far interaction obvious.
+with a far pinch, and the aim of a far pinch is only visible if the app draws a cursor for the toolkit's ray. Put
+grabbable content at about 0.6 m from the eye (the sample puts its vice there, beside the main panel), take the eye
+once when placing it rather than following the head, and draw a cursor at `ManipulationState.rayHits` for far grabs.
 
 ### The palm-up gesture is shared with the system
 

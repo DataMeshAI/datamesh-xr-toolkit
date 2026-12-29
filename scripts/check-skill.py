@@ -45,7 +45,7 @@ CODE_LANGUAGES = {"kotlin", "kt", "kts", "csharp", "cs", "c#", "gdscript", "gd"}
 ALLOWED = {
     # Kotlin and its standard library
     "Int", "Long", "Unit", "apply", "emptyList", "get", "getOrNull", "invoke", "let", "listOf", "mutableListOf",
-    "repeat", "run", "size", "use",
+    "repeat", "run", "size", "use", "also",
     # Compose, coroutines and Material icons
     "Composable", "Dispatchers", "Icons", "LaunchedEffect", "Modifier", "Row", "SubspaceModifier", "collect",
     "current", "dp", "mutableStateOf", "remember", "rememberUpdatedState", "setContent", "value",
@@ -54,6 +54,8 @@ ALLOWED = {
     "Robolectric", "RobolectricTestRunner", "RunWith", "SpatialPanel", "Test", "View", "android", "assertEquals",
     "assertTrue", "clickable", "compress", "draw", "findViewById", "height", "idle", "mkdirs", "outputStream", "setup",
     "shadowOf", "width", "SystemClock", "idleFor", "Duration",
+    # Jetpack XR SceneCore (giving a glTF entity a hit area for the system's pointer)
+    "InteractableComponent", "addComponent",
     # Gradle
     "ANDROID_HOME", "debugImplementation", "gradlew", "isIncludeAndroidResources", "testImplementation", "unitTests",
     # Words of the adb text grammar (documented in docs/sim.md and docs/recording.md)
