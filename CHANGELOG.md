@@ -11,7 +11,8 @@ Before 1.0, minor versions may contain breaking API changes.
 One pointer on a device. On an XREAL Aura the wearer saw two white dots on the sample's vice: a big one (the system's
 cursor), which they aimed with and which did nothing, and a small one (the toolkit's own hand ray, a few degrees
 off), which grabbed. The sample's log showed the system's press on the model while the toolkit's ray had not been on
-it for 13 seconds. Now the system's own pointer grabs 3D models from afar, and the toolkit's ray steps aside. New API
+it for 13 seconds. Now the system's own pointer grabs 3D models from afar, and the toolkit's ray steps aside. On the
+Aura, each of eight presses with the system's pointer grabbed the vice, and drag, push, pull and release followed. New API
 only; nothing changed or removed, and an `ObjectManipulator` without `systemRay` behaves as before. Kotlin only: Godot's
 OpenXR has no system cursor on an app's 3D content, so the Godot plugin is unchanged (still 0.5.1).
 

@@ -181,10 +181,14 @@ cursor on the model, set `SystemRayConfig(drawCursor = false)` and draw nothing.
 `hoverHoldMs` (100), which keeps the hover through the exit-and-enter pairs the system sends as its ray crosses a
 mesh's edges, and `pressTimeoutMs` (0, off), which releases a press whose events stop.
 
-What the Aura showed (the sample's log, 0.10.0 development build): hover, down, move (about every 7 ms while pinched)
-and up on the model, from `HANDS` with `LEFT` and `RIGHT` pointers. The ray's origin was within a few centimetres of
-the toolkit's pinch point, and its hits within a few centimetres of the model's centre, both in ActivitySpace. While
-the system's ray was on the model the toolkit's own ray was not on it.
+What the Aura showed (the sample's log, 0.10.0 development builds):
+- The system sent hover, down, move and up on the model, from `HANDS`, with `LEFT` and `RIGHT` pointers. Moves came
+  about every 7 ms while pinched.
+- The ray's origin was within a few centimetres of the toolkit's pinch point, and its hits within a few centimetres of
+  the model's centre, both in ActivitySpace. While the system's ray was on the model, the toolkit's own ray was not.
+- With `systemRay`, each of eight presses grabbed the vice. Six were far grabs; the others were a near grab and a
+  handle drag. The vice was pulled from 1.4 m to 0.5 m and pushed back.
+- Each release let go, including one cancel. A near pinch of the other hand made it two-handed and scaled it.
 
 The system's pointer works on SceneCore entities only. Godot's OpenXR has no system cursor on an app's 3D content, so
 the Godot plugin has nothing like it and needs nothing: there the toolkit's ray is the only one.

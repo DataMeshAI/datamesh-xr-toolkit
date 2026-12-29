@@ -260,8 +260,9 @@ These were checked with unit tests and the simulator only:
 - Whether the system ever draws its own cursor on a glTF model with an `InteractableComponent`. On an XREAL Aura
   its events showed its hand ray on the model (hover, down, move, up, with left and right pointers), but the wearer
   did not see its cursor there.
-- How the system's pointer drives a far grab on the Aura with `SystemRayInput` (one dot, press, drag, push, pull,
-  release, two-handed scale), and whether `SystemRayConfig.hoverHoldMs` (100 ms) keeps the hover steady.
+- That the wearer sees one dot with `SystemRayInput` on the Aura, and whether `SystemRayConfig.hoverHoldMs` (100 ms)
+  keeps the hover steady. The log there shows the system's presses grabbing, dragging, pushing, pulling and releasing
+  the vice ([manipulation: the system's pointer](manipulation.md#the-systems-pointer)).
 - Whether the system sends `InteractableComponent` events for a panel entity (the sample's bounds handles have one).
 - `ManipulationSmoothing`'s defaults and `rayPaddingDeg` with real hand tracking.
 - How far the hand ray moves on a real device while the fingers close, and whether `farGrabGraceMs` (200 ms) and
