@@ -55,6 +55,8 @@ class ArchitectureTest {
         "toolkit-solvers" to setOf(
             // Writes manipulation results to (and reads them from) a SceneCore entity.
             "src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulation.kt",
+            // Feeds a SceneCore InteractableComponent's input events to a SystemRayInput.
+            "src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/SystemRaySceneCore.kt",
             // Anchors through ARCore for Jetpack XR.
             "src/main/kotlin/com/datamesh/xr/toolkit/anchors/ArCoreWorldAnchors.kt",
             // Maps a SceneCore input event's source to an input modality.
