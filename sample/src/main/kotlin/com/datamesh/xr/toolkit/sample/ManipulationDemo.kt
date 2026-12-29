@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.HandJoint
 import com.datamesh.xr.toolkit.input.HandSide
@@ -65,6 +66,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraint
@@ -171,13 +173,39 @@ internal class ManipulationScene {
         get() = bounds.visible
         set(v) { bounds.visible = v }
 
+    /**
+     * Simulated tracking jitter, metres: each frame moves each hand by up to this much in a random direction (0, the
+     * default, for none). With [ObjectManipulator.smoothing] on, the held cube stays steady anyway. adb:
+     * `am start -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 7 --ef manipJitterMm 3 --ez manipSmooth true`.
+     */
+    var jitterM = 0f
+    private var noiseSeed = 1L
+    private var lastHeld: Vec3? = null
+    private var motionSq = 0.0
+    private var motionN = 0
+
+    /** The root-mean-square step of the held cube per frame since the last call, metres, and starts again; 0 if never held. */
+    fun takeHeldMotion(): Float = (if (motionN == 0) 0f else kotlin.math.sqrt(motionSq / motionN).toFloat()).also { motionSq = 0.0; motionN = 0 }
+
     fun appBarPose(): Pose3 = AppBarPlacement.pose(state.bounds, HeadPose.DEFAULT.position)
 
     fun step() {
         timeMs += ManipStepMs
         right.step(timeMs); left.step(timeMs)
-        frame = HandsFrame(hand(HandSide.LEFT, left), hand(HandSide.RIGHT, right), HeadPose.DEFAULT, timeMs)
+        frame = HandsFrame(jittered(hand(HandSide.LEFT, left)), jittered(hand(HandSide.RIGHT, right)), HeadPose.DEFAULT, timeMs)
         state = manipulator.update(frame)
+        val p = state.transform.pose.position
+        val prev = lastHeld
+        if (state.phase != ManipulationPhase.IDLE && prev != null) { val d = p.distanceTo(prev).toDouble(); motionSq += d * d; motionN++ }
+        lastHeld = if (state.phase != ManipulationPhase.IDLE) p else null
+    }
+
+    /** [hand] moved by up to [jitterM] in a random direction (a repeatable sequence). */
+    private fun jittered(hand: HandFrame): HandFrame {
+        if (jitterM <= 0f) return hand
+        fun next(): Float { noiseSeed = noiseSeed * 6364136223846793005L + 1442695040888963407L; return ((noiseSeed ushr 33).toInt() and 0xFFFF) / 32767.5f - 1f }
+        val d = Vec3(next(), next(), next()) * jitterM
+        return hand.copy(joints = hand.joints.mapValues { (_, pose) -> pose.copy(position = pose.position + d) })
     }
 
     /** Back to the start of the script. */
@@ -311,7 +339,14 @@ fun ManipulationDemo(
     constraintToggles: Boolean = false,
     constraints: Set<SampleConstraint> = emptySet(),
 ) {
-    val scene = remember { ManipulationScene().also { it.constraints = constraints; it.reset(); it.runScript(startAtMs) } }
+    val scene = remember {
+        ManipulationScene().also {
+            it.constraints = constraints
+            it.jitterM = SampleFlags.manipJitterMm / 1000f
+            if (SampleFlags.manipSmooth) it.manipulator.smoothing = ManipulationSmoothing()
+            it.reset(); it.runScript(startAtMs)
+        }
+    }
     var switchedOn by remember { mutableStateOf(constraints) }
     var auto by remember { mutableStateOf(autoPlay) }
     var loopT by remember { mutableStateOf(startAtMs) }
@@ -332,6 +367,11 @@ fun ManipulationDemo(
                 }
                 scene.step()
                 tick++
+                // With simulated jitter, how much the held cube shakes (compare with and without manipSmooth).
+                if (scene.jitterM > 0f && tick % 60 == 0) {
+                    android.util.Log.i(ArCoreHandSource.TAG, "manipulation jitter: held cube step %.2f mm/frame, smoothing %s".format(
+                        java.util.Locale.ROOT, scene.takeHeldMotion() * 1000f, if (scene.manipulator.smoothing != null) "on" else "off"))
+                }
             }
         }
     }

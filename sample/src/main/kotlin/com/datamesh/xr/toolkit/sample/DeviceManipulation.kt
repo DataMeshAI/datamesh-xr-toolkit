@@ -41,6 +41,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandle
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
@@ -110,7 +111,7 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
     val res = LocalContext.current.resources
     val manipulator = remember {
         ObjectManipulator(ManipulationTransform(), ObjHalfExtents, ObjectManipulatorConfig(constraints = ObjConstraints))
-            .also { it.bounds = BoundsControl() }
+            .also { it.bounds = BoundsControl(); it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = DeviceRayPaddingDeg }
     }
     var placed by remember { mutableStateOf(false) }
     // Where the card was placed from; until it is first grabbed it goes back beside the main panel when that moves.

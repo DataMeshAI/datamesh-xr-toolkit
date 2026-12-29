@@ -117,6 +117,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tab = (savedInstanceState?.getInt(KEY_TAB) ?: intent.getIntExtra("tab", 0)).coerceIn(SampleTabs.indices)
+        SampleFlags.manipJitterMm = intent.getFloatExtra("manipJitterMm", 0f)
+        SampleFlags.manipSmooth = intent.getBooleanExtra("manipSmooth", false)
         device = DeviceXr(this)
         val asked = intent.getStringExtra("mode")
         device.create { session -> if (session != null && asked != "simulated") enterDevice() }
@@ -293,4 +295,14 @@ private fun ColumnScope.TabContent(tab: SampleTab, content: @Composable (SampleT
             }
         }
     }
+}
+
+/**
+ * Launch options for recording comparisons (adb `am start` extras), read once when the activity is created:
+ * `manipJitterMm` adds simulated tracking jitter to the Manipulation tab's hands, `manipSmooth` turns on its
+ * manipulator's smoothing. Both off by default, so the screenshots are unchanged.
+ */
+internal object SampleFlags {
+    var manipJitterMm = 0f
+    var manipSmooth = false
 }

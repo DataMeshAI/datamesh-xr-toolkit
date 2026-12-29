@@ -15,6 +15,8 @@ import androidx.xr.runtime.Session
 import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.InputEvent
+import androidx.xr.scenecore.InteractableComponent
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.math.Pose3
@@ -146,4 +148,20 @@ internal fun facing(at: Vec3, eye: Vec3?): Pose3 {
     // Upright when the eye is level with it or nearly so; tilted toward the eye otherwise (a handle above or below).
     val dir = if (flat == Vec3.ZERO) Vec3.FORWARD else away.normalized()
     return Pose3(at, Quat.lookRotation(dir))
+}
+
+/**
+ * Makes the system's own pointer stop at [entity] (a glTF model): an `InteractableComponent` gives the entity a hit
+ * area for the system's ray, so its cursor no longer passes through the model onto a panel behind it. The events are
+ * only logged: the toolkit's ray and pinch ([ObjectManipulator][com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator])
+ * still do the grabbing.
+ */
+internal fun stopSystemPointer(session: Session, entity: Entity) {
+    runCatching {
+        entity.addComponent(InteractableComponent.create(session) { e ->
+            if (e.action != InputEvent.Action.HOVER_MOVE) {
+                Log.i(ArCoreHandSource.TAG, "system pointer on model: ${e.action} source=${e.source} hits=${e.hitInfoList.size}")
+            }
+        })
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "model interactable not added", it) }
 }

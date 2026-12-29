@@ -41,6 +41,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl
 import com.datamesh.xr.toolkit.solvers.manipulation.BoundsHandleKind
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ModelBounds
@@ -61,6 +62,12 @@ internal val ModelTurn: Quat = Quat.axisAngle(Vec3.UP, -0.45f)
 
 /** The most handles a box has: eight corners and twelve edges. */
 private const val MaxHandles = 20
+
+/**
+ * How far beside the model's bounds the hand ray may pass and still hit it, degrees: about 1.5 cm at arm's reach and
+ * 4 cm at 1.5 m, so the model is easy to point at without the main panel's edge getting in the way.
+ */
+internal const val DeviceRayPaddingDeg = 1.5f
 
 /** The ray marker's panel, dp at the handles' scale. */
 private const val MarkerDp = 16f
@@ -110,7 +117,12 @@ internal fun modelSlot(main: RenderedPanel, half: Vec3): Pair<Float, Float> =
 internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Composable () -> Unit) {
     val res = LocalContext.current.resources
     val manipulator = remember {
-        ObjectManipulator(ManipulationTransform(), Vec3(0.1f, 0.1f, 0.1f), ObjectManipulatorConfig()).also { it.bounds = BoundsControl() }
+        ObjectManipulator(ManipulationTransform(), Vec3(0.1f, 0.1f, 0.1f), ObjectManipulatorConfig()).also {
+            it.bounds = BoundsControl()
+            // Real hand tracking jitters: smooth the held model, and give the hand ray some slack round a small target.
+            it.smoothing = ManipulationSmoothing()
+            it.rayPaddingDeg = DeviceRayPaddingDeg
+        }
     }
     var bounds by remember { mutableStateOf<ModelBounds?>(null) }
     var yawOnly by remember { mutableStateOf(true) }
@@ -178,7 +190,13 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
     val s = state
     val shown = s != null && start != null
     val made = WorldModel(device, device.model, "model", visible = shown) { e, b -> s?.let { e.applyManipulation(it.transform, b) } }
-    LaunchedEffect(made) { made?.let { (e, b) -> bounds = b; runCatching { e.contentDescription = res.getString(R.string.a11y_manip_model) } } }
+    LaunchedEffect(made) {
+        made?.let { (e, b) ->
+            bounds = b
+            runCatching { e.contentDescription = res.getString(R.string.a11y_manip_model) }
+            device.session?.let { stopSystemPointer(it, e) }
+        }
+    }
     if (s == null || !shown) return
 
     val held = s.phase != ManipulationPhase.IDLE
