@@ -268,7 +268,12 @@ internal val HudSize: Pair<Float, Float> get() = HudWidthDp * HudMetresPerDp to 
 /** Where a panel stacked under one [heightM] tall at the top of a slot starts, under the main panel's top. */
 private fun under(heightM: Float): Float = heightM + SidePanels.StackGapM
 
-/** Far pinch on real hands: either hand's [HandRay] and pinch select the buttons of [FarPanel] through [FarPointer]. */
+/**
+ * Far pinch on real hands: the buttons of [FarPanel]. By default the system's own pointer clicks them (the panel takes
+ * system input), so the wearer sees one cursor, the system's. A button on the page switches to the toolkit's ray:
+ * either hand's [HandRay] and pinch select them through [FarPointer], the system's input on the panel is swallowed,
+ * and the page draws the toolkit's cursor.
+ */
 @Composable
 internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
     val res = LocalContext.current.resources
@@ -282,6 +287,8 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var hudPose by remember { mutableStateOf<Pose3?>(null) }
     val pointers = remember { HandSide.entries.associateWith { FarPointer(FarPointerConfig()) } }
+    var toolkitRay by rememberSaveable { mutableStateOf(false) }
+    val latestToolkitRay by rememberUpdatedState(toolkitRay)
     val log = remember { ReadoutLog("far") }
     val farW = FarPanel.WidthDp * FarPanel.MetresPerDp; val farH = FarPanel.HeightDp * FarPanel.MetresPerDp
 
@@ -299,7 +306,9 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
             val pose = panelPose ?: return@collect
             val cmds = latest
             val target = listOf(FarPanel.target(pose) { cmds[it].enabled })
-            val byHand = HandSide.entries.associateWith { pointers.getValue(it).update(f.hand(it), f.head, target, f.timeMs) }
+            // With the system's pointer the toolkit's pointers see no target: no hit, no click, no cursor of their own.
+            val targets = if (latestToolkitRay) target else emptyList()
+            val byHand = HandSide.entries.associateWith { pointers.getValue(it).update(f.hand(it), f.head, targets, f.timeMs) }
             byHand.values.firstNotNullOfOrNull { it.clicked }?.let { (_, b) -> cmds.getOrNull(b)?.onClick?.invoke() }
             // Draw the hand that hits the panel, else the one with a ray (right first).
             val r = byHand.getValue(HandSide.RIGHT); val l = byHand.getValue(HandSide.LEFT)
@@ -319,13 +328,18 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
     SideColumn(device, listOf(farW to farH, HudSize))
     DevicePage(device, modifier, stringResource(R.string.device_far_intro), lines, hudPose) {
         OutlinedButton(onClick = { panelPose = null; fromHead = false }) { Text(stringResource(R.string.device_recentre)) }
+        OutlinedButton(onClick = { toolkitRay = !toolkitRay }) {
+            Text(stringResource(if (toolkitRay) R.string.device_far_input_toolkit else R.string.device_far_input_system))
+        }
     }
     val hit = result.hit?.point
     val visuals = result.targets.firstOrNull()?.visuals.orEmpty()
-    val farEntity = WorldPanel(device, panelPose, FarPanel.WidthDp, FarPanel.HeightDp, FarPanel.MetresPerDp, "far-target", toolkitInput = true) {
+    // The panel is made again when the input changes: whether it takes system input is set when it is made.
+    val farEntity = key(toolkitRay) { WorldPanel(device, panelPose, FarPanel.WidthDp, FarPanel.HeightDp, FarPanel.MetresPerDp, "far-target", toolkitInput = toolkitRay) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             Box(Modifier.size(FarPanel.WidthDp.dp, FarPanel.HeightDp.dp)) {
-                FarPanelContent(inert(commands), visuals)
+                // The system's pointer clicks the buttons themselves; with the toolkit's ray they are drawn only.
+                FarPanelContent(if (toolkitRay) inert(commands) else commands, visuals)
                 // The system draws no ray for toolkit targets, so the cursor is drawn here, at the toolkit's hit point.
                 val pose = panelPose
                 if (hit != null && pose != null) {
@@ -338,7 +352,7 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
+    } }
     // The buttons' press and release sounds come from the target panel (a SceneCore point source).
     val sound = rememberPanelSoundPlayer(device.session, farEntity, "far-target")
     visuals.forEachIndexed { i, v -> key(i) { PressSoundEffect(v, sound, XrAudioFeedback(hover = false)) } }

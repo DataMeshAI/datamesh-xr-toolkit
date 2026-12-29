@@ -266,7 +266,8 @@ These were checked with unit tests and the simulator only:
   `farGrabGraceDeg` (5 degrees) cover it. The unit tests and the emulator check script that drift.
 
 The sample's **Device** mode checks these on hardware (see "Testing on a device" in the README). Its Far pinch screen
-puts the three-button panel in a SceneCore panel beside the main panel and selects with either hand's `FarPointer`. It shows each
-hand's ray, the pinch distance against `PinchConfig`, and the hit. The panel follows rule 1 above from the other side:
-the sample makes it a toolkit target by swallowing the system's pointer input on it, so only the toolkit clicks its
-buttons, and draws its own cursor at the hit point.
+puts the three-button panel in a SceneCore panel beside the main panel. By default the panel takes the system's input:
+the system's cursor clicks its buttons and is the only cursor, as on any 2D panel. **Input: toolkit ray** switches to
+either hand's `FarPointer`. The screen then shows each hand's ray, the pinch distance against `PinchConfig`, and the
+hit. The panel follows rule 1 above from the other side: the sample makes it a toolkit target by swallowing the
+system's pointer input on it, so only the toolkit clicks its buttons, and draws its own cursor at the hit point.

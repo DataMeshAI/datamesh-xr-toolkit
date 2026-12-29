@@ -380,7 +380,9 @@ Adjust (the handles round its bounding box, and the box drawn as a thin outline)
 switch the constraints: turning about the vertical axis only (`keepUpright`, on by default), scale limits (half to
 twice its starting size, or a quarter to four times) and face me (`TransformConstraints.faceUser`). The outline turns
 amber while the model is held. A switch on the page shows the earlier flat card instead (a panel scaled as an entity,
-for content that is a panel). The sample's code is in `DeviceModelManipulation.kt` and `WorldModel.kt`.
+for content that is a panel). The card and its handle panels each have an `InteractableComponent` feeding the same
+`SystemRayInput`, so the system's cursor grabs the card too and is the only cursor on it (a panel entity delivers
+these events as a glTF entity does; SceneCore's own movable panels use the same listener). The sample's code is in `DeviceModelManipulation.kt` and `WorldModel.kt`.
 
 ![The 3D model in Device mode with its bounds handles, on the Android XR emulator](assets/blocks/manipulation-3d.poster.webp)
 

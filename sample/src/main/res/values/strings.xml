@@ -168,7 +168,9 @@
     <string name="device_recentre">Recentre</string>
 
     <!-- Device-mode pages -->
-    <string name="device_far_intro">Real hands. Point at the button panel right of this one (about 1.5 m away) with either hand: the ray starts at the index knuckle. Hover glows, a pinch presses, the release selects; dragging off cancels. The panel is a toolkit target: the system\'s own pinch is ignored on it, so a button fires once.</string>
+    <string name="device_far_intro">Real hands. Point at the button panel right of this one (about 1.5 m away) with the system\'s cursor and pinch to select a button: one cursor, the system\'s. The input button switches to the toolkit\'s own ray (it starts at the index knuckle; hover glows, a pinch presses, the release selects, dragging off cancels); the panel then ignores the system\'s pinch, so a button fires once.</string>
+    <string name="device_far_input_system">Input: system pointer</string>
+    <string name="device_far_input_toolkit">Input: toolkit ray</string>
     <string name="device_hand_intro">Real hands. Turn one open palm toward your eyes: the hand menu appears beside it after about 0.3 s. Poke a button with the other hand\'s index finger. The menu is poked only (the system\'s pinch is ignored on it), so a button fires once.</string>
     <string name="device_placement_intro">Real head pose and ARCore. The near menu starts pinned right of this panel; unpin it and it follows lazily at arm\'s reach, pin it again, walk away, and it stays. Recentre puts it back. Tap to place: press Place, aim with the right hand\'s ray (or your gaze when no hand is seen) at the floor, a table or a wall, then pinch or press Confirm. The 3D model stands on a floor or a table (or hangs on a wall) and is anchored there: walk around it and it should stay put. Placing: switches to a flat card.</string>
     <string name="device_place">Place</string>
@@ -252,7 +254,7 @@
     <string name="manip_c_upright">Turn upright</string>
     <string name="manip_c_distance">Keep distance</string>
     <string name="manip_c_face">Face me</string>
-    <string name="device_manip_intro">Real hands. Pinch the card at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
+    <string name="device_manip_intro">Real hands. Pinch the card at arm\'s reach right of this panel (or point at it with the system\'s cursor and pinch) to hold it: it moves and turns with your hand and stays upright. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles: drag a corner to scale, a side to turn.</string>
     <string name="device_manip_card">Grab me</string>
     <string name="ro_manip">Manipulation: %1$s · scale %2$.2f · at %3$s</string>
     <string name="device_manip_model_intro">Real hands, a 3D model. Pinch the vice at arm\'s reach right of this panel (or point at it, the dot shows your ray, and pinch) to hold it: it moves and turns with your hand. Pinch it with both hands and move them apart or together to scale it. Adjust on the bar under it shows the handles round its bounds: drag a corner to scale, an edge to turn. Reset puts it back.</string>

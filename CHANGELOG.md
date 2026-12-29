@@ -6,6 +6,17 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Sample**: on a device, the flat card (the Manipulation tab's panel card) and the Far pinch screen take the system's
+  pointer too, so the wearer sees one cursor, the system's, everywhere.
+  - The card and its handle panels feed a `SystemRayInput` through an `InteractableComponent` on each panel. The card
+    draws no dot of its own, and its handles reach 2.5 degrees with a larger hit area, as the vice's do.
+  - The Far pinch panel takes system clicks by default. **Input: toolkit ray** switches back to the toolkit's
+    `FarPointer`, with its own cursor.
+  - Simulated mode and replay still use the toolkit's ray.
+  - The screenshots are unchanged.
+
 ## [0.10.1] - 2026-12-30
 
 Bounds handles are easy to take from afar. On an XREAL Aura the scale handles of the sample's vice were very hard to

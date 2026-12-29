@@ -47,6 +47,7 @@ import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
@@ -101,17 +102,24 @@ internal fun DeviceManipulation(device: DeviceXr, modifier: Modifier = Modifier)
 }
 
 /**
- * Object manipulation of a panel: a card beside the main panel, grabbed with the hand ray and a pinch (or a pinch at
- * it), moved and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The app bar under it (a
- * panel that takes the system's pointer) shows the corner and side handles of a [BoundsControl], each in its own small
- * panel. [extra] adds buttons to the page.
+ * Object manipulation of a panel: a card beside the main panel, grabbed with the system's pointer and a pinch (or a
+ * pinch at it), moved and turned with one hand and scaled with two ([ObjectManipulator], kept upright). The card and
+ * its handles feed a [SystemRayInput] (an `InteractableComponent` on each panel), so on a device the system's cursor,
+ * the one the wearer sees, grabs them and the page draws no cursor of its own. The app bar under it (a panel that takes
+ * the system's pointer) shows the corner and side handles of a [BoundsControl], each in its own small panel. [extra]
+ * adds buttons to the page.
  */
 @Composable
 private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Composable () -> Unit) {
     val res = LocalContext.current.resources
+    val systemRay = remember { SystemRayInput() }
     val manipulator = remember {
         ObjectManipulator(ManipulationTransform(), ObjHalfExtents, ObjectManipulatorConfig(constraints = ObjConstraints))
-            .also { it.bounds = BoundsControl(); it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = DeviceRayPaddingDeg }
+            .also {
+                it.bounds = BoundsControl().also { b -> b.farRadiusDeg = HandleReachDeg }
+                it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = DeviceRayPaddingDeg
+                it.systemRay = systemRay
+            }
     }
     var placed by remember { mutableStateOf(false) }
     // Where the card was placed from; until it is first grabbed it goes back beside the main panel when that moves.
@@ -172,8 +180,10 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
     val s = state ?: return
     val scale = s.transform.scale
     // The card's panel keeps its size and is scaled as an entity about its centre: nothing is laid out again.
+    // toolkitInput: the card's own content takes no system click; the system's pointer reaches the manipulator through
+    // the card's SystemRayInput component instead.
     val card = WorldPanel(device, s.transform.pose.takeIf { placed }, ObjWidthDp, ObjHeightDp, ObjMetresPerDp, "manipulated",
-        toolkitInput = true, scale = scale) {
+        toolkitInput = true, scale = scale, components = { session -> systemRayComponents(session, systemRay, "card") }) {
         XrThemeProvider(XrThemes.Mrtk3Style) {
             val theme = LocalXrTheme.current
             val held = s.phase != ManipulationPhase.IDLE
@@ -182,7 +192,8 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
                 .then(if (held || s.hovered.isNotEmpty()) Modifier.border(3.dp, if (held) Color(0xFFFFC857) else theme.colors.nearGlow, theme.shapes.panel) else Modifier),
                 contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.device_manip_card), style = XrType.Body, color = theme.colors.textHi)
-                // The system draws no ray for toolkit targets, so a dot marks where each hand's ray meets the card.
+                // A dot where the toolkit's ray meets the card. With the system's pointer attached (on a device) rayHits is
+                // empty: the system draws its own cursor on the card.
                 s.rayHits.values.forEach { hit ->
                     val (x, y) = cardDp(s.transform, hit)
                     val r = (if (held) 6f else 9f) / scale
@@ -199,8 +210,10 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
         val h = front.getOrNull(slot)
         val lit = h != null && (s.handle?.index == h.index || s.hoveredHandle?.index == h.index)
         key(slot) {
-            WorldPanel(device, h?.let { handlePose(s.transform, it) }, HandleDp, HandleDp, ObjMetresPerDp, "bounds-handle-$slot", toolkitInput = true) {
-                Box(Modifier.size(HandleDp.dp), contentAlignment = Alignment.Center) {
+            // Twice the handle's size, its margin clear: a larger target for the system's pointer, fed to the same input.
+            WorldPanel(device, h?.let { handlePose(s.transform, it) }, HandleHitDp, HandleHitDp, ObjMetresPerDp, "bounds-handle-$slot", toolkitInput = true,
+                components = { session -> systemRayComponents(session, systemRay, "card handle $slot") }) {
+                Box(Modifier.size(HandleHitDp.dp), contentAlignment = Alignment.Center) {
                     val d = if (lit) HandleDp else HandleDp * 0.7f
                     Box(Modifier.size(d.dp).border(2.dp, Color.Black.copy(alpha = 0.6f), if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape)
                         .background(if (lit) Color(0xFFFFC857) else Color.White, if (h?.kind == BoundsHandleKind.SCALE) RectangleShape else CircleShape))
