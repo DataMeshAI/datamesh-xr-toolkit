@@ -6,7 +6,7 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-29
+## [0.10.0] - 2026-12-30
 
 One pointer on a device. On an XREAL Aura the wearer saw two white dots on the sample's vice: a big one (the system's
 cursor), which they aimed with and which did nothing, and a small one (the toolkit's own hand ray, a few degrees
