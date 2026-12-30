@@ -7,6 +7,7 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.RenderedPanel
+import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -115,11 +116,12 @@ internal object SidePanels {
     }
 
     /**
-     * The comfortable horizontal view of glasses, degrees: a tab's main panel and the column of panels beside it span
-     * at most this much from the eye, so all of them are in view without turning the head (an XREAL Aura shows about
-     * 70 degrees diagonally).
+     * The horizontal view budget of glasses, degrees: a tab's main panel and the column of panels beside it span at
+     * most this much from the eye, so all of them are in view without turning the head. It is the XREAL Aura
+     * profile's `viewBudgetHDeg`, our layout budget (not the field of view, which the press gives as about 70 degrees,
+     * probably diagonally).
      */
-    const val ViewBudgetDeg = 55f
+    val ViewBudgetDeg: Float = BuiltInDeviceProfiles.XrealAura.comfort.viewBudgetHDeg!!.value.toFloat()
 
     /** The eye's distance in front of the main panel when the head pose is not in front of it, metres. */
     const val DefaultEyeM = 1.75f

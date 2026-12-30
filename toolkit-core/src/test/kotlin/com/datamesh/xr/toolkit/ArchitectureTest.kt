@@ -38,7 +38,7 @@ class ArchitectureTest {
     /** The toolkit packages each module owns. */
     private val packages = mapOf(
         "toolkit-spec" to setOf("spec"),
-        "toolkit-core" to setOf("input", "interaction", "math"),
+        "toolkit-core" to setOf("input", "interaction", "math", "device"),
         "toolkit-solvers" to setOf("solvers", "anchors"),
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
@@ -57,7 +57,11 @@ class ArchitectureTest {
         // No Android at all: the format's tools run in CI, on the command line and on servers.
         "toolkit-spec" to emptySet(),
         // Reads hands and the head from a Jetpack XR Session (ARCore for Jetpack XR).
-        "toolkit-core" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/input/ArCoreHandSource.kt"),
+        "toolkit-core" to setOf(
+            "src/main/kotlin/com/datamesh/xr/toolkit/input/ArCoreHandSource.kt",
+            // Reads Build, the spatial feature and the Jetpack XR runtime's display and field of view (device profiles).
+            "src/main/kotlin/com/datamesh/xr/toolkit/device/AndroidDeviceSignals.kt",
+        ),
         "toolkit-solvers" to setOf(
             // Writes manipulation results to (and reads them from) a SceneCore entity.
             "src/main/kotlin/com/datamesh/xr/toolkit/solvers/manipulation/EntityManipulation.kt",

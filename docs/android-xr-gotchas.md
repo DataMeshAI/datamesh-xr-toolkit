@@ -309,5 +309,11 @@ transparent anyway, so the square does not show there.
 - **The emulator is not the device.** The Android XR emulator reports a fixed head pose, gives no hand-joint data in its
   default input mode and draws panels at a different scale. Use the [simulated hands](sim.md) and
   [recordings](recording.md) for logic, and check layout and reach on a real device.
+- **Reading the display and field of view from Jetpack XR.** From the API (runtime 1.0.0, ARCore 1.0.0), not yet
+  seen on a device: `DisplayBlendMode` is a class with `NO_DISPLAY`, `ADDITIVE` and `ALPHA_BLEND` (no "unknown"), so
+  compare with an `else` branch. `FieldOfView` angles are radians, with no documented sign. `RenderViewpoint.left` and
+  `right` throw on a device without stereo rendering; `mono` does not. A viewpoint may hold the default
+  `FieldOfView()` (pi/3 on every edge, 120 degrees) before its first update. `DeviceProfiles.detect` handles all of
+  these ([device profiles](spec/device-profiles.md#what-the-runtime-reports)).
 - **USB debugging after a restart.** If `adb devices` shows the device as `offline`, put the glasses on and accept the
   "Allow USB debugging" prompt, or reconnect the cable.

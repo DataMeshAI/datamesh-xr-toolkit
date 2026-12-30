@@ -85,6 +85,7 @@ source is left out.
 `display` also holds the field of view (`fovHDeg`, `fovVDeg` and, separately, `fovDiagDeg`), `resolutionPerEye`, `ppd`
 and `refreshHz`. The view budgets are layout budgets, not the field of view. A profile is built with
 `DeviceProfile.Builder(id)`; the display kind defaults to optical see-through (`ASSUMED`), the most conservative.
+The five built-in profiles, their sources and detection on Android are in [Device profiles](device-profiles.md).
 
 ## Intersecting profiles
 

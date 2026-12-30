@@ -168,7 +168,8 @@ class MainActivity : ComponentActivity() {
         val now = SystemClock.uptimeMillis()
         val status = when {
             mode == SampleMode.DEVICE -> stringResource(device.status(now)) +
-                (if (frame.head == null) " " + stringResource(R.string.device_head_missing, device.head.name.lowercase()) else "")
+                (if (frame.head == null) " " + stringResource(R.string.device_head_missing, device.head.name.lowercase()) else "") +
+                (device.detected?.takeIf { diagnostics }?.let { " " + stringResource(R.string.device_profile, it.summary()) } ?: "")
             fellBack != null -> stringResource(R.string.mode_fell_back, stringResource(fellBack!!))
             device.session == null -> stringResource(R.string.mode_simulated_only)
             else -> stringResource(R.string.mode_simulated_chosen)

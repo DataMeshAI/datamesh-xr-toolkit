@@ -23,6 +23,9 @@ import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
 import com.datamesh.xr.toolkit.anchors.ArCoreWorldAnchors
+import com.datamesh.xr.toolkit.device.DetectedDevice
+import com.datamesh.xr.toolkit.device.DeviceProfiles
+import com.datamesh.xr.toolkit.device.detect
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.input.FarPointer
 import com.datamesh.xr.toolkit.input.FarTarget
@@ -33,6 +36,7 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.spec.Source
 import androidx.compose.runtime.snapshotFlow
 import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
@@ -115,6 +119,10 @@ internal class DeviceXr(val activity: ComponentActivity) {
     var fullSpace by mutableStateOf(true)
         private set
 
+    /** The device profile detected when the session started ([DeviceProfiles.detect]); null before, and off Android XR. */
+    var detected by mutableStateOf<DetectedDevice?>(null)
+        private set
+
     /** The sample's 3D model ([SampleModel]), once loaded: shared by the pages that show it. */
     var model by mutableStateOf<GltfModel?>(null)
         private set
@@ -146,6 +154,7 @@ internal class DeviceXr(val activity: ComponentActivity) {
         val s = session ?: return
         if (jobs.isNotEmpty()) return
         requestFullSpace(s)
+        if (detected == null) detectDevice(s)
         if (capabilities == null) {
             capabilities = java.util.function.Consumer<Set<SpatialCapability>> { caps ->
                 fullSpace = SpatialCapability.SPATIAL_3D_CONTENT in caps
@@ -175,7 +184,12 @@ internal class DeviceXr(val activity: ComponentActivity) {
                 src.frames.collect { f ->
                     frame = f
                     if (f.anyTracked) lastHandMs = SystemClock.uptimeMillis()
-                    if (!logged && f.head != null) { logged = true; logSpaces(s) }
+                    if (!logged && f.head != null) {
+                        logged = true
+                        logSpaces(s)
+                        // The field of view may read as the runtime's default before the first frames: detect again.
+                        if (detected?.profile?.display?.fovHDeg?.source != Source.MEASURED_RUNTIME) detectDevice(s)
+                    }
                 }
             },
         )
@@ -222,6 +236,13 @@ internal class DeviceXr(val activity: ComponentActivity) {
         hands != HandAvailability.RUNNING -> R.string.device_status_starting
         handSeen(nowMs) -> R.string.device_status_ok
         else -> R.string.device_status_no_hands
+    }
+
+    /** Detects the device profile ([detected]) and logs it with its evidence. */
+    private fun detectDevice(s: Session) {
+        detected = DeviceProfiles.detect(activity, s).also {
+            Log.i(ArCoreHandSource.TAG, "device profile: ${it.summary()}; " + it.evidence.joinToString("; "))
+        }
     }
 
     /** Logs once where perception space sits in ActivitySpace and the raw head pose, to check placement on a new device. */

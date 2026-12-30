@@ -1,3 +1,97 @@
+public final class com/datamesh/xr/toolkit/device/AndroidDeviceSignals : com/datamesh/xr/toolkit/device/DeviceSignalSource {
+	public fun <init> (Landroid/app/Activity;Landroidx/xr/runtime/Session;)V
+	public fun read ()Lcom/datamesh/xr/toolkit/device/DeviceSignals;
+}
+
+public final class com/datamesh/xr/toolkit/device/AndroidDeviceSignalsKt {
+	public static final fun detect (Lcom/datamesh/xr/toolkit/device/DeviceProfiles;Landroid/app/Activity;Landroidx/xr/runtime/Session;)Lcom/datamesh/xr/toolkit/device/DetectedDevice;
+}
+
+public final class com/datamesh/xr/toolkit/device/DetectedDevice {
+	public final fun getEvidence ()Ljava/util/List;
+	public final fun getMatchedBy ()Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public final fun getProfile ()Lcom/datamesh/xr/toolkit/spec/DeviceProfile;
+	public final fun summary ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/device/DeviceMatch : java/lang/Enum {
+	public static final field FALLBACK Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static final field MODEL_TABLE Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static final field NOT_ANDROID_XR Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static final field OVERRIDE Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static final field RUNTIME Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/device/DeviceMatch;
+}
+
+public final class com/datamesh/xr/toolkit/device/DeviceProfiles {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/device/DeviceProfiles;
+	public static final field SPATIAL_FEATURE Ljava/lang/String;
+	public static final fun detect (Lcom/datamesh/xr/toolkit/device/DeviceSignalSource;)Lcom/datamesh/xr/toolkit/device/DetectedDevice;
+	public static final fun getOverride ()Lcom/datamesh/xr/toolkit/spec/DeviceProfile;
+	public static final fun resolve (Lcom/datamesh/xr/toolkit/device/DeviceSignals;)Lcom/datamesh/xr/toolkit/device/DetectedDevice;
+	public static final fun resolve (Lcom/datamesh/xr/toolkit/device/DeviceSignals;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;)Lcom/datamesh/xr/toolkit/device/DetectedDevice;
+	public static synthetic fun resolve$default (Lcom/datamesh/xr/toolkit/device/DeviceSignals;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/device/DetectedDevice;
+	public static final fun setOverride (Lcom/datamesh/xr/toolkit/spec/DeviceProfile;)V
+}
+
+public abstract interface class com/datamesh/xr/toolkit/device/DeviceSignalSource {
+	public abstract fun read ()Lcom/datamesh/xr/toolkit/device/DeviceSignals;
+}
+
+public final class com/datamesh/xr/toolkit/device/DeviceSignals {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Lcom/datamesh/xr/toolkit/device/RuntimeFieldOfView;Ljava/util/Set;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBlendMode ()Ljava/lang/String;
+	public final fun getEyeTrackingSupported ()Ljava/lang/Boolean;
+	public final fun getFieldOfView ()Lcom/datamesh/xr/toolkit/device/RuntimeFieldOfView;
+	public final fun getHandTrackingSupported ()Ljava/lang/Boolean;
+	public final fun getHasSpatialFeature ()Z
+	public final fun getManufacturer ()Ljava/lang/String;
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getSpatialCapabilities ()Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/device/DeviceSignals$Builder {
+	public fun <init> ()V
+	public final fun build ()Lcom/datamesh/xr/toolkit/device/DeviceSignals;
+	public final fun getBlendMode ()Ljava/lang/String;
+	public final fun getEyeTrackingSupported ()Ljava/lang/Boolean;
+	public final fun getFieldOfView ()Lcom/datamesh/xr/toolkit/device/RuntimeFieldOfView;
+	public final fun getHandTrackingSupported ()Ljava/lang/Boolean;
+	public final fun getHasSpatialFeature ()Z
+	public final fun getManufacturer ()Ljava/lang/String;
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getSpatialCapabilities ()Ljava/util/Set;
+	public final fun setBlendMode (Ljava/lang/String;)V
+	public final fun setEyeTrackingSupported (Ljava/lang/Boolean;)V
+	public final fun setFieldOfView (Lcom/datamesh/xr/toolkit/device/RuntimeFieldOfView;)V
+	public final fun setHandTrackingSupported (Ljava/lang/Boolean;)V
+	public final fun setHasSpatialFeature (Z)V
+	public final fun setManufacturer (Ljava/lang/String;)V
+	public final fun setModel (Ljava/lang/String;)V
+	public final fun setSpatialCapabilities (Ljava/util/Set;)V
+}
+
+public final class com/datamesh/xr/toolkit/device/RuntimeFieldOfView {
+	public static final field DEFAULT_ANGLE F
+	public fun <init> (FFFF)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAngleDown ()F
+	public final fun getAngleLeft ()F
+	public final fun getAngleRight ()F
+	public final fun getAngleUp ()F
+	public final fun getHorizontalDeg ()F
+	public final fun getVerticalDeg ()F
+	public fun hashCode ()I
+	public final fun isPlausible ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/input/AdaptivePinchRelease {
 	public fun <init> ()V
 	public fun <init> (FF)V

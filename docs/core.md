@@ -1,7 +1,8 @@
 # toolkit-core
 
-Hand input, the shared interaction state and the vector maths everything else builds on. Packages
-`com.datamesh.xr.toolkit.input`, `com.datamesh.xr.toolkit.interaction` and `com.datamesh.xr.toolkit.math`.
+Hand input, the shared interaction state, device detection and the vector maths everything else builds on. Packages
+`com.datamesh.xr.toolkit.input`, `com.datamesh.xr.toolkit.interaction`, `com.datamesh.xr.toolkit.device` and
+`com.datamesh.xr.toolkit.math`.
 
 ## Frames and conventions
 
@@ -138,6 +139,14 @@ val clicks = recording.frames.mapNotNull { engine.update(it, count, enabled, met
 `PINCHING` presets. `HandShapeModel.joints(side, palm, shape)` turns a shape and a PALM pose into the 26 joints of a
 plausible adult hand (OpenXR axes; the left hand mirrors the right). It is pure Kotlin. The simulator's hands and the
 hand coach ([hand-coach.md](hand-coach.md)) both use it.
+
+## Device detection
+
+`DeviceProfiles.detect(activity, session)` picks the [device profile](spec/device-profiles.md) for the device the app
+runs on and returns a `DetectedDevice`: the profile (null off Android XR), how it was matched (`DeviceMatch`) and the
+evidence, to log or show in a diagnostics readout. `DeviceProfiles.override` forces a profile. The order, and what the
+Jetpack XR runtime is asked, are in [Detection](spec/device-profiles.md#detection). `DeviceProfiles.resolve(signals)`
+is the pure decision, for tests.
 
 ## Maths
 

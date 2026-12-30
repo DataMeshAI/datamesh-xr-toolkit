@@ -7,6 +7,8 @@ defaults; the conformance fixtures rely on them (a case lists only the values it
 The defaults are starting points. Hand tracking differs between devices (joint noise, latency, how the system's own
 gestures are triggered), so the **Device profile** column is for per-device starting values once they are measured on
 real hardware. "same" means the default applies; it is "same" everywhere in version 1.
+Layout values per device (view budget, target and text sizes) are in the [device profiles](device-profiles.md), not
+here.
 
 Kotlin names are shown; C# uses the same names in PascalCase (`pinchM` is `PinchM`).
 

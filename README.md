@@ -194,6 +194,8 @@ platform's documentation says it should run, but we have not run it on that devi
 - **Godot plugin.** Its tests run headless in CI and its rendering was checked on a desktop; it has not run on a
   device yet. What is verified and what is pending is listed in [Godot: verified and pending](docs/godot.md#verified-and-pending).
 - A tier changes to **Tested** only after a run on that device, noted in the [changelog](CHANGELOG.md).
+- Per-device values (display, input, our layout starting values), each with its source, are in the
+  [device profiles](docs/spec/device-profiles.md).
 
 ## Quick start: a hand menu
 

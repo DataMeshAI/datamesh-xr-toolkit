@@ -38,6 +38,27 @@ Before 1.0, minor versions may contain breaking API changes.
   - `LayoutLimits.of(rule, device)` intersects them: upper limits take the smaller value, lower limits the larger,
     ranges intersect, switches need both sides. An empty intersection is `LimitsResult.Incompatible`; `ImmersiveVR` on
     an optical see-through device is a downgrade (full-view panels and opaque backgrounds off, with a note).
+- **Spec**: five built-in [device profiles](docs/spec/device-profiles.md) in `BuiltInDeviceProfiles`: `XrealAura`,
+  `GalaxyXr`, `MetaQuest3`, `GenericAndroidXr` and `GenericOpenXr` (Pico 4 Ultra maps to the generic OpenXR profile
+  for now). Every value names its source (measured, platform documentation, vendor page, press, or our starting
+  value); a value without one is left out. Only the XREAL Aura is tested, and only with the Kotlin libraries: the
+  others are expected to work, untested. Conflicting figures are noted (Quest 3: 110 or 104 degrees horizontally;
+  Galaxy XR: 27 or 29 million pixels), and the Aura's only field-of-view figure (70 degrees, press) is kept as a
+  diagonal.
+  - `DeviceProfile` also has `input` (`InputSpec`: hands, controllers, eye tracking, the system's pointer and
+    gestures, a headset that registers as a gamepad), more of `platform` (anchors, planes, scene meshes, passthrough
+    control, camera access), `gotchas` (headings of the gotchas page), `tier(stack)` and `stack` (`XrStack`,
+    `SupportTier`), `unverifiedValues()` and `toBuilder()`.
+  - `DeviceModelTable` maps `Build.MANUFACTURER` and `Build.MODEL` to a profile. The strings an Aura and a Galaxy XR
+    report are not recorded yet, so its rows match on the manufacturer and are marked as our assumption.
+- **Core**: device detection, package `com.datamesh.xr.toolkit.device`. `DeviceProfiles.detect(activity, session)`
+  returns a `DetectedDevice` (the profile, how it was matched and the evidence): `DeviceProfiles.override` first; no
+  profile off Android XR; then the model table, else `GenericAndroidXr`; the Jetpack XR runtime's preferred blend
+  mode and mono render viewpoint's field of view replace the profile's display kind and field of view
+  (`MEASURED_RUNTIME`); spatial capabilities and tracking support are evidence only. `DeviceProfiles.resolve(signals)`
+  is the same decision as a pure function, and `DeviceSignalSource` lets tests inject the signals. What the runtime
+  returns on a device has not been checked yet; a field of view still at Jetpack XR's default (pi/3 on every edge) is
+  ignored.
 - **Godot plugin**: `DataMesh.Xr.Spec` in the core, the C# port of `toolkit-spec`'s parser. `XrUiDoc.Parse(text or
   bytes)` makes the same checks as Kotlin and reports the same issues (codes, paths, lines, columns and messages);
   `ToJson()` writes the same canonical form, and `ActionIds()` and `DataIds()` list what a view uses. It passes every
@@ -109,6 +130,8 @@ Before 1.0, minor versions may contain breaking API changes.
     `applyManipulation(transform, bounds)`, set the start transform once and never compute a new placement every frame.
   - SKILL.md "On a real device" has six items and a snippet for placing a model from the head; `check-skill.py` allows
     the SceneCore names `GltfModelEntity`, `scene` and `activitySpace`.
+- **Sample**: `SidePanels.ViewBudgetDeg` is the XREAL Aura profile's `viewBudgetHDeg` (still 55 degrees). In Device
+  mode with Diagnostics on, the status line shows the detected device profile, and the log has its evidence.
 - **Sample**: on a device, the flat card (the Manipulation tab's panel card) and the Far pinch screen take the system's
   pointer too, so the wearer sees one cursor, the system's, everywhere.
   - The card and its handle panels feed a `SystemRayInput` through an `InteractableComponent` on each panel. The card

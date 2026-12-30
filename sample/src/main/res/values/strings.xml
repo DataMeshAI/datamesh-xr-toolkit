@@ -163,6 +163,7 @@
     <string name="device_status_ok">Hand tracking OK.</string>
     <string name="device_status_home_space">In Home Space: 3D content and the panels beside this one need Full Space. Asking for it…</string>
     <string name="device_status_no_hands">Hand tracking on, no hands seen.</string>
+    <string name="device_profile">Device: %1$s.</string>
     <string name="device_head_missing">No head pose (head tracking: %1$s).</string>
     <string name="device_readout">Live values (also in logcat, tag XrToolkitHands)</string>
     <string name="device_recentre">Recentre</string>
