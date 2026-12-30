@@ -437,6 +437,7 @@ public final class com/datamesh/xr/toolkit/solvers/HighlightFrame {
 	public fun hashCode ()I
 	public final fun sizeForAngleM (F)F
 	public fun toString ()Ljava/lang/String;
+	public final fun toward (Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
 }
 
 public final class com/datamesh/xr/toolkit/solvers/HighlightFrame$Companion {

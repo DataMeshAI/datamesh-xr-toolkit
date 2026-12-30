@@ -92,6 +92,18 @@ public class HighlightFrame private constructor(
     /** The size in metres, on the frame, that the eye sees under [deg] degrees. */
     public fun sizeForAngleM(deg: Float): Float = distanceM * tan(Math.toRadians(deg.toDouble())).toFloat()
 
+    /**
+     * This frame as seen from [eye], moved along the line of sight to [distanceM] from the eye and scaled so it covers
+     * the same angle: it looks the same, but is drawn in front of what lies between (a part inside a larger entity,
+     * highlighted in front of the entity). Itself when it is no farther than [distanceM] already.
+     */
+    public fun toward(eye: Vec3, distanceM: Float): HighlightFrame {
+        if (distanceM >= this.distanceM || distanceM <= 0f) return this
+        val k = distanceM / this.distanceM
+        val at = eye + (pose.position - eye) * k
+        return HighlightFrame(Pose3(at, pose.rotation), widthM * k, heightM * k, distanceM)
+    }
+
     override fun equals(other: Any?): Boolean =
         other is HighlightFrame && pose == other.pose && widthM == other.widthM && heightM == other.heightM && distanceM == other.distanceM
 

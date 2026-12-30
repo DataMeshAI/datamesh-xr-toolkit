@@ -92,6 +92,40 @@ XrEntityHighlight(
 `HighlightFrame.distanceM` is the frame's distance from the eye and `sizeForAngleM(deg)` the size in metres that an
 angle covers there. The defaults are starting points to check on a device.
 
+### A small part far away
+
+Sized in angle, the line and the caption need room that a small part's frame does not have: a temperature sensor
+0.1 m across, 6 m away, is about 1 degree, while the caption "Approximate position" is about 6 degrees wide. Drawn on
+the bare frame, the caption would be cut off and the corners would round the line into arcs. Make the panel with
+`xrHighlightPanel` instead and draw on it:
+
+```kotlin
+val panel = xrHighlightPanel(frame, highlight, topCaption = null)   // the same captions and angles as below
+// Put the panel at panel.pose, panel.widthM x panel.heightM, and fill it with:
+XrEntityHighlight(highlight, panel, Modifier.fillMaxSize(), contentDescription = "Temperature sensor")
+```
+
+- **The line stays on the part's frame**, centred on the panel. The panel is larger only by what the line's halo
+  needs, and by the captions when they go outside, so the highlight never looks larger than the part.
+- **The corners** are never rounder than half the frame's smaller side, and a glow is never wider than half of it.
+  A dashed line has at least eight dashes round the frame.
+- **The captions are never cut off.** They go inside the frame when it holds them with room to spare, and otherwise
+  outside it: the approximate caption below the frame, a `topCaption` above it (the industrial kit's cutaway puts
+  "Cutaway model, not to scale" there). Their text is never smaller than `captionDeg` (0.5 degrees), the readability
+  floor on see-through glasses: the panel is as wide as a caption needs, and one longer than `CaptionMaxLineEm`
+  (24 ems, 12 degrees at 0.5) wraps to two lines.
+
+A part inside a larger entity, a sensor on a pump, sits behind the entity's nearer geometry. `frame.toward(eye,
+distanceM)` moves the frame along the line of sight to that distance and scales it so it covers the same angle: put it
+just in front of the entity's own frame (`HighlightFrame.of(eye, entityFix).distanceM`) and the part's highlight is
+never hidden by the entity. It looks the same from the eye; only its depth changes.
+
+The frame overload (`XrEntityHighlight(highlight, frame, ...)`) still fills a panel sized to the frame: its corners are
+clamped the same way and its caption wraps to two lines rather than shrink, but on a small part the caption covers the
+part and may not fit. Use the
+panel for parts that may be small or far away. The Godot node does the same on its own: its quad has room for the
+halo, and its caption goes below a frame too small to hold it (`CaptionOutside`).
+
 ## Arrow
 
 `EntityIndicator` feeds an existing `DirectionalIndicator` from the fixes, and `XrDirectionalArrow` draws it as before

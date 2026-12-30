@@ -44,6 +44,9 @@ public partial class XrEntityHighlight : Node3D
     /// <summary>The default caption size as seen from the eye, degrees (30 arcminutes).</summary>
     public const float DefaultCaptionDeg = 0.5f;
 
+    /// <summary>The longest caption line, in the caption's text size (ems): a longer one wraps to two lines (as in Kotlin).</summary>
+    public const float CaptionMaxLineEm = 24f;
+
     private const int CaptionFontSize = 48;
     private static Shader? shader;
     private MeshInstance3D? quad;
@@ -107,6 +110,21 @@ public partial class XrEntityHighlight : Node3D
     /// <summary>Whether the caption shows.</summary>
     public bool CaptionShown => caption?.Visible == true;
 
+    /// <summary>
+    /// Whether the caption is outside the frame, below it, on the last update: the frame is too small, as seen from the
+    /// eye, to hold it (a small part far away). It is never cut off either way.
+    /// </summary>
+    public bool CaptionOutside { get; private set; }
+
+    /// <summary>
+    /// The quad's size on the last update, metres: the frame grown by the line's halo on every side, so the line is on
+    /// the frame and the glow is not cut off.
+    /// </summary>
+    public Vector2 QuadSizeM { get; private set; }
+
+    /// <summary>The caption's position on the frame on the last update (its bottom centre), metres.</summary>
+    public Vector3 CaptionPosition => caption?.Position ?? Vector3.Zero;
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -144,21 +162,30 @@ public partial class XrEntityHighlight : Node3D
         float stroke = f.SizeForAngleM(StrokeDeg);
         bool glow = highlight.Style == HighlightStyle.Glow;
         LineWidthM = glow ? stroke * 2f : stroke;
-        CornerM = f.SizeForAngleM(CornerDeg);
+        // A glow's widest stroke is four lines, but no wider than half the frame's smaller side; the quad has room for
+        // half of it outside the frame, so the line is on the frame and nothing is cut off (as in Kotlin).
+        float small = Mathf.Min(f.WidthM, f.HeightM);
+        float widest = glow ? Mathf.Min(LineWidthM * 4f, Mathf.Max(LineWidthM, small / 2f)) : LineWidthM;
+        float halo = widest / 2f;
+        // Never rounder than half the frame's smaller side.
+        CornerM = Mathf.Min(f.SizeForAngleM(CornerDeg), small / 2f);
         CaptionM = f.SizeForAngleM(CaptionDeg);
         LineColor = (Tone == HighlightTone.Alert ? theme.Colors.Fail : theme.Colors.Accent).ToGodot();
         GlobalTransform = f.Pose.ToGodot();
-        var size = new Vector2(f.WidthM, f.HeightM);
+        var size = new Vector2(f.WidthM + 2f * halo, f.HeightM + 2f * halo);
+        QuadSizeM = size;
         ((QuadMesh)quad!.Mesh).Size = size;
         material!.SetShaderParameter("size", size);
         material.SetShaderParameter("radius", CornerM);
         material.SetShaderParameter("stroke", LineWidthM);
+        material.SetShaderParameter("widest", widest);
         material.SetShaderParameter("glow", glow);
         material.SetShaderParameter("dashed", highlight.Dashed);
-        // Dashes follow the stroke angle, not the glow's doubled line (as in Kotlin).
-        DashOnM = stroke * 5f;
+        // Dashes follow the stroke angle, not the glow's doubled line (as in Kotlin), and there are at least eight round
+        // the frame, so a small part's dashed line still reads as dashed.
+        DashOnM = Mathf.Min(stroke * 5f, 2f * (f.WidthM + f.HeightM) / (8f * 1.7f));
         material.SetShaderParameter("dash_on", DashOnM);
-        material.SetShaderParameter("dash_off", stroke * 3.5f);
+        material.SetShaderParameter("dash_off", DashOnM * 0.7f);
         material.SetShaderParameter("color", LineColor);
         caption!.Visible = highlight.Captioned;
         if (highlight.Captioned)
@@ -167,8 +194,24 @@ public partial class XrEntityHighlight : Node3D
             caption.PixelSize = CaptionM / CaptionFontSize;
             caption.Modulate = theme.Colors.TextHi.ToGodot();
             caption.OutlineModulate = theme.Colors.Panel.ToGodot();
-            // Inside the frame, above its bottom line.
-            caption.Position = new Vector3(0f, -f.HeightM / 2f + (glow ? LineWidthM * 2f : LineWidthM) + CaptionM * 0.3f, 0.001f);
+            // Inside the frame, above its bottom line, when the frame holds it with room to spare; otherwise below the
+            // frame, outside it (a small part far away). A Label3D is never cut off by the quad.
+            // Its text keeps CaptionDeg, the readability floor on see-through glasses, and never shrinks: a caption
+            // longer than CaptionMaxLineEm ems wraps to two lines instead.
+            float gap = CaptionM * 0.3f;
+            float textEm = 0.62f * ApproximateCaption.Length;
+            float textW = CaptionM * (textEm + 1f);
+            float boxH = CaptionM * 1.6f;
+            bool wrap = textEm > CaptionMaxLineEm;
+            caption.AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            caption.Width = wrap ? CaptionFontSize * textEm * 0.6f : 500f;
+            CaptionOutside = wrap || !(textW + 2f * (LineWidthM + gap) <= f.WidthM && boxH + gap + 2f * LineWidthM <= f.HeightM / 2f);
+            // Outside, the text hangs from just below the frame; inside, it stands on the frame's bottom line.
+            caption.VerticalAlignment = CaptionOutside ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            float y = CaptionOutside
+                ? -f.HeightM / 2f - Mathf.Max(halo, LineWidthM) - gap
+                : -f.HeightM / 2f + (glow ? LineWidthM * 2f : LineWidthM) + gap;
+            caption.Position = new Vector3(0f, y, 0.001f);
         }
         Visible = true;
     }

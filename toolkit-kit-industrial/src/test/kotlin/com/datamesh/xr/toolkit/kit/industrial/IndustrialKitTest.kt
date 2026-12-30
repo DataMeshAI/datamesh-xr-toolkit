@@ -409,6 +409,26 @@ class IndustrialKitTest {
         assertTrue("lost is not drawn", industrialHighlights(host, eye) { EntityFix.lost(0) }.isEmpty())
     }
 
+    @Test fun aPartIsHighlightedInFrontOfItsEntity() = runTest {
+        val host = host()
+        host.show("pump-sensor")
+        val eye = Vec3(0f, 1.6f, 0f)
+        val part = EntityFix(Pose3(Vec3(0.1f, 0.9f, -5f)), Vec3(0.12f, 0.12f, 0.12f), FixConfidence.APPROXIMATE, 0)
+        val pump = EntityFix(Pose3(Vec3(0f, 0.5f, -5f)), Vec3(1.3f, 0.86f, 0.75f), FixConfidence.LOCKED, 0)
+        val alone = industrialHighlights(host, eye) { a -> if (a.id == "a2") part else null }.single().second.frame
+        val inFront = industrialHighlights(host, eye) { a -> if (a.id == "a2") part else pump }.single().second.frame
+        val pumpFront = com.datamesh.xr.toolkit.solvers.HighlightFrame.of(eye, pump)!!.distanceM
+        assertEquals(pumpFront - InFrontM, inFront.distanceM, 1e-4f)
+        assertTrue("nearer than the part's own frame", inFront.distanceM < alone.distanceM)
+        // The same size as seen from the eye.
+        assertEquals(alone.widthM / alone.distanceM, inFront.widthM / inFront.distanceM, 1e-5f)
+        assertEquals(alone.heightM / alone.distanceM, inFront.heightM / inFront.distanceM, 1e-5f)
+        // On the same line of sight.
+        val d1 = (alone.pose.position - eye).normalized()
+        val d2 = (inFront.pose.position - eye).normalized()
+        assertTrue((d1 - d2).length < 1e-4f)
+    }
+
     @Test fun cutawaysFollowTheShownView() = runTest {
         val host = host()
         val controller = IndustrialCutawayController(cutaways)

@@ -271,6 +271,20 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     eye, facing the eye and never covering it, with a `SolverChain` step. `LayoutLimits.besideAnchorConfig()` fills its
     distances and yaw limit from the layout limits.
   - Conformance subject `anchor-arrow` (5 script cases). The Godot plugin passes them too.
+  - A small part far away (a sensor of about 1 degree) is highlighted without cutting anything off
+    ([a small part far away](docs/entity-anchoring.md#a-small-part-far-away)). `xrHighlightPanel(frame, highlight,
+    approximateCaption, topCaption, strokeDeg, captionDeg)` gives an `XrHighlightPanel`: the frame grown about its
+    centre for the line's halo and the captions, which go outside the frame (below it, a top caption above) when it is
+    too small to hold them. `XrEntityHighlight(highlight, panel, ...)` draws on it, the line on the part's frame.
+    Caption text never shrinks below `captionDeg`: the panel is as wide as a caption needs, and one longer than
+    `CaptionMaxLineEm` (24 ems) wraps to two lines. In both overloads the corners are never rounder than half the
+    frame's smaller side; on a panel a glow is never wider than half the frame, and a dashed line has at least eight
+    dashes round it. `HighlightFrame.toward(eye, distanceM)` moves a frame along the line of sight, scaled to look
+    the same. The industrial kit's highlights use the panel (`IndustrialHighlightDraw.panel`), with the cutaway's
+    caption above the frame, and a part inside an entity of the view is drawn just in front of that entity, so the
+    entity's own geometry never hides it. The Godot `XrEntityHighlight` does the same: a quad with room for the halo,
+    clamped corners, and its caption below a small frame (`CaptionOutside`, `CaptionPosition`, `QuadSizeM`), wrapped at
+    `CaptionMaxLineEm`, never smaller.
 - **Kit renderers** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it): a host can
   install kits, which draw their nodes in place of the fallbacks ([kits](docs/render.md#kits)). Without kits every view
   is drawn, checked and placed as before.

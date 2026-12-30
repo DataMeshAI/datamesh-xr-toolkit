@@ -415,11 +415,15 @@ public final class com/datamesh/xr/toolkit/ui/XrDwellRingKt {
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrEntityHighlightKt {
+	public static final field CaptionMaxLineEm F
 	public static final field DefaultCaptionDeg F
 	public static final field DefaultCornerDeg F
 	public static final field DefaultStrokeDeg F
 	public static final fun XrEntityHighlight (Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/HighlightTone;FFFLjava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrEntityHighlight (Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/HighlightTone;FFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun XrEntityHighlight-FJfuzF0 (Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun xrHighlightPanel (Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Ljava/lang/String;Ljava/lang/String;FF)Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;
+	public static synthetic fun xrHighlightPanel$default (Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Ljava/lang/String;Ljava/lang/String;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrFlickKt {
@@ -436,6 +440,18 @@ public final class com/datamesh/xr/toolkit/ui/XrFlickState {
 	public final fun getScroller ()Lcom/datamesh/xr/toolkit/ui/FlickScroller;
 	public final fun press (FJ)V
 	public final fun release (J)V
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrHighlightPanel {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaptionsOutside ()Z
+	public final fun getFrame ()Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
+	public final fun getHeightM ()F
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getWidthM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrListKt {

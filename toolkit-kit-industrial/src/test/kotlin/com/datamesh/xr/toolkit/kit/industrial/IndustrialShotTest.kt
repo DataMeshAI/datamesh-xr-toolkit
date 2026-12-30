@@ -187,7 +187,7 @@ class IndustrialShotTest {
         save("kit-industrial-3d", theme)
     }
 
-    /** A highlight's panel as [IndustrialScene] draws it, at the frame's aspect, 220 dp wide. */
+    /** A highlight's panel as [IndustrialScene] draws it, at the panel's aspect, 220 dp wide. */
     @Composable
     private fun Panel(host: XrUiHost, eye: Vec3, fix: EntityFix) {
         val d = industrialHighlights(host, eye) { fix }.firstOrNull()
@@ -196,8 +196,8 @@ class IndustrialShotTest {
             Box(Modifier.size(220.dp, 160.dp))
             return
         }
-        val f = d.second.frame
-        Box(Modifier.size(220.dp, (220f * f.heightM / f.widthM).dp)) { b.Overlay(d.second) }
+        val p = d.second.panel
+        Box(Modifier.size(220.dp, (220f * p.heightM / p.widthM).dp)) { b.Overlay(d.second) }
     }
 
     private fun backdrop(theme: XrTheme) = if (theme == XrThemes.Passthrough) {

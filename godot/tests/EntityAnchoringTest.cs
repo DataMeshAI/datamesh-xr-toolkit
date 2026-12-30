@@ -70,6 +70,26 @@ public partial class EntityAnchoringTest : XrTest
         float dashOn = (float)outline!.GetShaderParameter("dash_on");
         Check("a glow's dashes follow the stroke", highlight.Highlight.Dashed && Mathf.IsEqualApprox(dashOn, near * 5f, 1e-5f) && Mathf.IsEqualApprox(highlight.DashOnM, dashOn, 1e-6f), dashOn);
 
+        // A small part far away (about 1 degree): the quad grows by the glow's halo, the corners are no rounder than half
+        // the frame, and the caption goes below the frame instead of over the part.
+        highlight.MarginM = 0.02f;
+        highlight.Fix = new EntityFix(new Pose3(new Vec3(0f, 0f, -6f)), new Vec3(0.08f, 0.08f, 0.08f), FixConfidence.Approximate, 0);
+        await Frames(2);
+        var small = highlight.Frame!.Value;
+        float smallDeg = Mathf.RadToDeg(2f * Mathf.Atan2(small.WidthM / 2f, small.DistanceM));
+        Check("the small part is about 1 degree", smallDeg > 0.9f && smallDeg < 1.4f, smallDeg);
+        Check("the quad is larger than the frame", highlight.QuadSizeM.X > small.WidthM && highlight.QuadSizeM.Y > small.HeightM, highlight.QuadSizeM);
+        Check("the corners are no rounder than half the frame", highlight.CornerM <= Mathf.Min(small.WidthM, small.HeightM) / 2f + 1e-6f, highlight.CornerM);
+        Check("the caption is outside, below the frame", highlight.CaptionShown && highlight.CaptionOutside && highlight.CaptionPosition.Y < -small.HeightM / 2f, highlight.CaptionPosition);
+        Check("the caption keeps its 0.5 degrees", highlight.CaptionM >= small.SizeForAngleM(XrEntityHighlight.DefaultCaptionDeg) * 0.999f, highlight.CaptionM);
+        Check("at least eight dashes round the frame", 2f * (small.WidthM + small.HeightM) / (highlight.DashOnM * 1.7f) >= 7.99f, highlight.DashOnM);
+        highlight.MarginM = 0.05f;
+        highlight.Style = HighlightStyle.Outline;
+        highlight.Tone = HighlightTone.Normal;
+        highlight.Fix = Fix(0f, 0f, -2.5f, FixConfidence.Approximate);
+        await Frames(2);
+        Check("a large frame keeps its caption inside", highlight.CaptionShown && !highlight.CaptionOutside, highlight.CaptionPosition);
+
         // Lost, null and no style: nothing.
         highlight.Fix = EntityFix.Lost(5);
         await Frames(2);

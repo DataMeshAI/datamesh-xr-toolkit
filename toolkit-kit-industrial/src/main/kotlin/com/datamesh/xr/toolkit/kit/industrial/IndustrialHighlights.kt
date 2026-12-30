@@ -3,14 +3,9 @@
 
 package com.datamesh.xr.toolkit.kit.industrial
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.XrUiHost
@@ -21,11 +16,11 @@ import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.spec.XrUiAnchor
 import com.datamesh.xr.toolkit.spec.XrUiDoc
 import com.datamesh.xr.toolkit.spec.XrUiKitNode
-import com.datamesh.xr.toolkit.theme.LocalXrTheme
-import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.DefaultStrokeDeg
 import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
+import com.datamesh.xr.toolkit.ui.XrHighlightPanel
+import com.datamesh.xr.toolkit.ui.xrHighlightPanel
 import kotlin.math.max
 
 /**
@@ -60,7 +55,7 @@ public interface IndustrialCutaways {
  * approximate, nothing when lost), where its panel goes, its tone and the stroke as an angle.
  *
  * @property highlight the decision of [EntityHighlight.of].
- * @property frame the panel's pose and size, at the near side of the part's box, facing the eye.
+ * @property frame the part's frame: at the near side of its box, facing the eye. The line is drawn on it.
  * @property tone the accent, or the failure colour for `tone: alert`.
  * @property strokeDeg the line's width as seen from the eye: the toolkit's default, or the profile's thinnest stroke
  *   when that is wider.
@@ -70,10 +65,22 @@ public class IndustrialHighlightDraw internal constructor(
     public val frame: HighlightFrame,
     public val tone: HighlightTone,
     public val strokeDeg: Float,
-)
+    caption: String?,
+    approximateCaption: String,
+) {
+    /**
+     * The panel to draw it on, at [frame]'s pose: [frame] grown so the line and the captions (the approximate caption,
+     * a cutaway's caption above) always fit; outside the frame, below and above it, when the part is small as seen from
+     * the eye ([xrHighlightPanel]).
+     */
+    public val panel: XrHighlightPanel = xrHighlightPanel(frame, highlight, approximateCaption, caption, strokeDeg)
+}
 
 /** The entity of [anchorId] in [doc], or null. */
 internal fun entityOf(doc: XrUiDoc, anchorId: String?): XrUiAnchor? = anchorId?.let { id -> doc.anchors.firstOrNull { it.id == id } }
+
+/** How far in front of the containing entity's near side a part's highlight is drawn, metres. */
+internal const val InFrontM: Float = 0.02f
 
 /** The stroke angle, degrees, for the profile's thinnest stroke [minStrokeArcmin]. */
 internal fun highlightStrokeDeg(minStrokeArcmin: Double?): Float = max(DefaultStrokeDeg, ((minStrokeArcmin ?: 0.0) / 60.0).toFloat())
@@ -87,6 +94,12 @@ internal abstract class SceneBinding(
 ) : XrUiKitBinding {
     /** The anchor highlighted, or null for a cutaway without a focus. */
     abstract val highlighted: XrUiAnchor?
+
+    /**
+     * The anchor of the entity the highlighted part is in, if the view has one: a cutaway's own anchor, or for a
+     * highlight of `entity:<x>/part:<y>` an anchor of `entity:<x>`.
+     */
+    abstract val container: XrUiAnchor?
     abstract val style: HighlightStyle
     abstract val tone: HighlightTone
     abstract val caption: String?
@@ -94,27 +107,25 @@ internal abstract class SceneBinding(
     protected val doc: XrUiDoc = doc
 
     /** What to draw for [fix] seen from [eye]; null while there is nothing to draw (no anchor, lost, no style). */
-    fun draw(eye: Vec3, fix: EntityFix?): IndustrialHighlightDraw? {
+    fun draw(eye: Vec3, fix: EntityFix?, container: EntityFix? = null): IndustrialHighlightDraw? {
         if (highlighted == null || fix == null) return null
         val h = EntityHighlight.of(style, fix)
         if (!h.visible) return null
-        val frame = HighlightFrame.of(eye, fix) ?: return null
-        return IndustrialHighlightDraw(h, frame, tone, highlightStrokeDeg(host.limits?.minStrokeArcmin))
+        val own = HighlightFrame.of(eye, fix) ?: return null
+        // A part inside a larger entity is drawn just in front of the entity's near side, the same size as seen, so the
+        // entity's own geometry (a casing, a nozzle) never hides its line or its captions.
+        val front = container?.let { HighlightFrame.of(eye, it) }?.distanceM
+        val frame = if (front != null) own.toward(eye, front - InFrontM) else own
+        return IndustrialHighlightDraw(h, frame, tone, highlightStrokeDeg(host.limits?.minStrokeArcmin), caption, words.approximate)
     }
 
-    /** The highlight's panel content, for the panel the scene code puts at [draw]'s frame. */
+    /** The highlight's panel content, for the panel the scene code puts at [draw]'s panel. */
     @Composable
     fun Overlay(draw: IndustrialHighlightDraw, modifier: Modifier = Modifier) {
-        Box(modifier.fillMaxSize()) {
-            XrEntityHighlight(
-                draw.highlight, draw.frame, Modifier.fillMaxSize(), tone = draw.tone, strokeDeg = draw.strokeDeg,
-                approximateCaption = words.approximate, contentDescription = label,
-            )
-            val c = caption
-            if (c != null) {
-                Text(c, Modifier.align(Alignment.TopCenter).padding(top = 6.dp), style = XrType.Meta, color = LocalXrTheme.current.colors.meta)
-            }
-        }
+        XrEntityHighlight(
+            draw.highlight, draw.panel, modifier.fillMaxSize(), tone = draw.tone, strokeDeg = draw.strokeDeg,
+            approximateCaption = words.approximate, topCaption = caption, contentDescription = label,
+        )
     }
 
     /** 3D content is drawn by [IndustrialScene] in panels of its own, not in a card. */
@@ -128,6 +139,10 @@ internal class HighlightBinding(node: XrUiKitNode, doc: XrUiDoc, host: XrUiHost,
     override val style: HighlightStyle = if (node.properties["style"] == "glow") HighlightStyle.GLOW else HighlightStyle.OUTLINE
     override val tone: HighlightTone = if (node.properties["tone"] == "alert") HighlightTone.ALERT else HighlightTone.NORMAL
     override val caption: String? = null
+    override val container: XrUiAnchor? = highlighted?.entityId?.let { e ->
+        val whole = e.substringBefore("/part:")
+        if (whole == e) null else doc.anchors.firstOrNull { it.entityId == whole }
+    }
 }
 
 /**
@@ -140,6 +155,7 @@ internal class CutawayBinding(node: XrUiKitNode, doc: XrUiDoc, host: XrUiHost, w
     override val style: HighlightStyle = HighlightStyle.GLOW
     override val tone: HighlightTone = HighlightTone.NORMAL
     override val caption: String = words.cutaway
+    override val container: XrUiAnchor? = entityOf(doc, node.properties["anchor"] as String)
 }
 
 /**
@@ -172,5 +188,5 @@ public class IndustrialCutawayController(private val cutaways: IndustrialCutaway
 public fun industrialHighlights(host: XrUiHost, eye: Vec3, entityPose: (XrUiAnchor) -> EntityFix?): List<Pair<XrUiKitBinding, IndustrialHighlightDraw>> =
     host.sceneContent.filterIsInstance<SceneBinding>().mapNotNull { b ->
         val a = b.highlighted ?: return@mapNotNull null
-        b.draw(eye, entityPose(a))?.let { b to it }
+        b.draw(eye, entityPose(a), b.container?.let(entityPose))?.let { b to it }
     }

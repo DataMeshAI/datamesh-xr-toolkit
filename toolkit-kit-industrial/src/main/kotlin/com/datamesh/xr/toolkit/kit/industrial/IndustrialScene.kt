@@ -40,8 +40,9 @@ import com.datamesh.xr.toolkit.spec.XrUiAnchor
  * - **Cutaways**: [cutaways] swaps each entity a cutaway names for the app's cutaway model while the view is shown,
  *   and back when it goes or this leaves the composition ([IndustrialCutawayController]).
  * - **Highlights**: one SceneCore panel per `industrial.highlight` and per cutaway with a `focus`, at the near side of
- *   the part's box as seen from [eye], from the fix [entityPose] gives its anchor ([industrialHighlights]). A lost
- *   part is not drawn; an approximate one is dashed and captioned. Overlays only show roughly where a part is.
+ *   the part's box as seen from [eye], from the fix [entityPose] gives its anchor ([industrialHighlights]), sized so
+ *   its line and captions are never cut off (a small part's captions go outside its frame). A lost part is not drawn;
+ *   an approximate one is dashed and captioned. Overlays only show roughly where a part is.
  *
  * [eye] is the head position taken once (`XrUiHeadLatch`), as for the cards; the highlights are placed again when the
  * view or [eye] changes. Call it on the main thread, inside the activity's composition, next to `XrUiSpatialPanels`.
@@ -95,8 +96,9 @@ private fun HighlightPanel(session: Session, index: Int, item: Pair<com.datamesh
         runCatching {
             val d = item?.second
             if (d == null) { e.setEnabled(false); return@runCatching }
-            e.size = FloatSize2d(d.frame.widthM, d.frame.heightM)
-            e.setPose(d.frame.pose.toRuntime())
+            // The panel, not the bare frame: room for the line's halo and the captions, outside the frame for a small part.
+            e.size = FloatSize2d(d.panel.widthM, d.panel.heightM)
+            e.setPose(d.panel.pose.toRuntime())
             e.setEnabled(true)
         }.onFailure { Log.w(TAG, "highlight panel $index not updated", it) }
     }

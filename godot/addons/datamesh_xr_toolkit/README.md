@@ -262,7 +262,9 @@ the entity is: it is no measurement and makes no precision claim.
   entity, facing the eye. Solid for a locked fix; dashed with `ApproximateCaption` for an approximate one; nothing for
   a lost one. The line, corners and caption are sized in angle as seen from the eye (`StrokeDeg` 0.2, `CornerDeg`
   0.7, `CaptionDeg` 0.5 degrees), so they look the same at any distance. `Tone = HighlightTone.Alert` uses the theme's
-  failure colour for an entity in alarm; say why in the view as well.
+  failure colour for an entity in alarm; say why in the view as well. On a small part far away the line stays on the
+  frame, the corners are no rounder than half its smaller side, and the caption goes below the frame
+  (`CaptionOutside`), never over the part.
 - `XrDirectionalArrow`: a head-locked arrowhead at the edge of the view, pointing toward the entity while it is out of
   view (`EntityIndicator`, with hysteresis); hidden for a lost fix. Set `Config` to the device's indicator half angles.
 
