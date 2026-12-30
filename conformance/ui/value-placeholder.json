@@ -1,0 +1,22 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "text",
+        "text": "Temperature {temp}"
+      },
+      {
+        "type": "text",
+        "text": "Speed {data:}"
+      },
+      {
+        "type": "button",
+        "label": "Set {data:x}",
+        "action": "a"
+      }
+    ]
+  }
+}

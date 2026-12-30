@@ -1,0 +1,2 @@
+{"schema":"datamesh-xr-ui/1.0", // a comment
+"id":"x","root":{"type":"card","children":[{"type":"divider"}]}}

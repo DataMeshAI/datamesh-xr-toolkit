@@ -1,0 +1,19 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "value",
+        "label": "Flow"
+      },
+      {
+        "type": "status",
+        "text": "x"
+      },
+      {
+        "children": []
+      }
+    ]
+  }
+}

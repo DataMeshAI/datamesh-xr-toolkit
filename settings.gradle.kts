@@ -18,6 +18,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "datamesh-xr-toolkit"
 
+include(":toolkit-spec")
 include(":toolkit-core")
 include(":toolkit-solvers")
 include(":toolkit-commands")

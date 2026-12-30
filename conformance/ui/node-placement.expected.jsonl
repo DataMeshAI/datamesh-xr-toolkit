@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"node-placement.json"}
+{"ok":false}
+{"severity":"error","code":"node.placement","path":"root.children[0].type"}
+{"severity":"error","code":"node.placement","path":"root.children[1].children[0].type"}

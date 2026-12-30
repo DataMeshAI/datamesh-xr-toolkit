@@ -1,0 +1,8 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "text",
+    "text": "a text root"
+  }
+}

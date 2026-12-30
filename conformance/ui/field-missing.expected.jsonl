@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"field-missing.json"}
+{"ok":false}
+{"severity":"error","code":"field.missing","path":"id"}
+{"severity":"error","code":"field.missing","path":"root.children[0].bind"}
+{"severity":"error","code":"field.missing","path":"root.children[1].level"}
+{"severity":"error","code":"field.missing","path":"root.children[2].type"}

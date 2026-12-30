@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"value-empty.json"}
+{"ok":false}
+{"severity":"error","code":"value.empty","path":"root.children[0].children"}
+{"severity":"error","code":"value.empty","path":"root.children[1].text"}

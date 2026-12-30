@@ -1,0 +1,5 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"field-type.json"}
+{"ok":false}
+{"severity":"error","code":"field.type","path":"kits"}
+{"severity":"error","code":"field.type","path":"root.children[0].children"}
+{"severity":"error","code":"field.type","path":"root.children[1].text"}

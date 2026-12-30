@@ -573,3 +573,35 @@ release(side, owner): if owner[side] == owner: owner[side] = null; engaged[side]
 frameFor(owner, frame): drops each hand whose owner is set and is not `owner`
 reset(): every owner null, engaged false
 ```
+
+## UI description cases
+
+`ui/` holds the parse cases of the [UI description format](../docs/spec/ui.md), subject `ui-parse`. They read no hands:
+the input is a description. The files are in their own directory, so the hand runners above never list them; a runner
+that lists `ui/` and does not implement `ui-parse` reports each case as skipped. The spec version stays 1.
+
+| File | Content |
+|---|---|
+| `ui/<case>.json` | The input: a description, valid or not (some are not even JSON) |
+| `ui/<case>.expected.jsonl` | The scenario (first line), the result (second line), then one line per issue |
+
+The scenario line names the input relative to the expected file, or gives it as bytes in hexadecimal (`inputHex`) for
+input that is not UTF-8 text:
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"pump-overview.json"}
+```
+
+The result line is `{"ok":true,"canonical":{...}}`, the [canonical form](../docs/spec/ui.md#canonical-form) of the
+parsed description as a JSON object, or `{"ok":false}`. Each issue line is
+`{"severity":"error","code":"limit.text","path":"root.children[0].text"}`, in the order the spec sorts issues.
+
+A runner reads the input as bytes, parses it, and compares by value (key order does not matter): the result line,
+including the canonical object, and the issue lines, in order. Messages, lines and columns are not compared. The cases
+cover each issue code at least once, the pump example's three views, every core node, kit nodes and fallbacks, a newer
+minor version, the limits, and malformed JSON and UTF-8.
+
+From the repository root, `./gradlew :toolkit-spec:test --tests '*UiConformanceTest*' -Pconformance.write=true`
+rewrites every expected file from the inputs (the byte cases are listed in that test), and the same command without
+the property verifies them.
+

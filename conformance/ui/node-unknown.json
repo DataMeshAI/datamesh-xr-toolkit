@@ -1,0 +1,16 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "chart",
+        "series": "data:x"
+      },
+      {
+        "type": "Bad-Type"
+      }
+    ]
+  }
+}

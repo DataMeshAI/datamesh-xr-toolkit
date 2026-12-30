@@ -1,0 +1,22 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "text": "not a card"
+      },
+      {
+        "type": "card",
+        "children": [
+          {
+            "type": "text",
+            "text": "ok"
+          }
+        ]
+      }
+    ]
+  }
+}

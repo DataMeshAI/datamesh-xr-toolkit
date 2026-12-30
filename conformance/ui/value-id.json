@@ -1,0 +1,25 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "",
+  "anchors": [
+    {
+      "id": "a1",
+      "entity": "pump-b"
+    }
+  ],
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "value",
+        "label": "Flow",
+        "bind": "pump.flow"
+      },
+      {
+        "type": "button",
+        "label": "Go",
+        "action": "has space"
+      }
+    ]
+  }
+}

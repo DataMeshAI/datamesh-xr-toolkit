@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"root-column-fallbacks.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","kits":["demo/2.1"],"id":"case","root":{"type":"column","children":[{"type":"card","children":[{"type":"text","text":"A card"}]},{"type":"demo.scene","fallback":{"type":"row","children":[{"type":"text","text":"Row fallback"}]}},{"type":"demo.model","action":"model.open","bind":"data:model.state"}]}}}

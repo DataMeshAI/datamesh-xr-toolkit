@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"value-enum.json"}
+{"ok":false}
+{"severity":"error","code":"value.enum","path":"root.children[0].role"}
+{"severity":"error","code":"value.enum","path":"root.children[1].level"}
+{"severity":"error","code":"value.enum","path":"root.children[2].name"}
+{"severity":"error","code":"value.enum","path":"root.slot"}

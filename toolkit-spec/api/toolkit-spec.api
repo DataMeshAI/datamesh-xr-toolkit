@@ -1,0 +1,292 @@
+public final class com/datamesh/xr/toolkit/spec/XrUi {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUi;
+	public static final fun anchor (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;)Lcom/datamesh/xr/toolkit/spec/XrUiAnchor;
+	public static synthetic fun anchor$default (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiAnchor;
+	public static final fun button (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiButton;
+	public static synthetic fun button$default (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiButton;
+	public static final fun card ([Lcom/datamesh/xr/toolkit/spec/XrUiNode;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiCard;
+	public static synthetic fun card$default ([Lcom/datamesh/xr/toolkit/spec/XrUiNode;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiCard;
+	public static final fun column ([Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiColumn;
+	public static final fun divider ()Lcom/datamesh/xr/toolkit/spec/XrUiDivider;
+	public static final fun doc (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiNode;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public static synthetic fun doc$default (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiNode;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public static final fun hint (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiHint;
+	public static final fun icon (Ljava/lang/String;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiIcon;
+	public static synthetic fun icon$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiIcon;
+	public static final fun kit (Ljava/lang/String;II)Lcom/datamesh/xr/toolkit/spec/XrUiKit;
+	public static final fun kitNode (Ljava/lang/String;Ljava/util/Map;Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;
+	public static final fun list ([Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiList;
+	public static final fun row ([Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiRow;
+	public static final fun status (Lcom/datamesh/xr/toolkit/spec/XrUiLevel;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiStatus;
+	public static final fun text (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;)Lcom/datamesh/xr/toolkit/spec/XrUiText;
+	public static synthetic fun text$default (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiText;
+	public static final fun toggle (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiToggle;
+	public static synthetic fun toggle$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiToggle;
+	public static final fun value (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiValue;
+	public static synthetic fun value$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiValue;
+	public static final fun voice (Ljava/lang/String;Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiVoiceAlias;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiAnchor {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntityId ()Ljava/lang/String;
+	public final fun getHighlight ()Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOffscreen ()Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiButton : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getConfirm ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiCard : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getAnchorId ()Ljava/lang/String;
+	public fun getChildren ()Ljava/util/List;
+	public final fun getSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiColumn : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun getChildren ()Ljava/util/List;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiConfirm : java/lang/Enum {
+	public static final field CONFIRM Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public static final field HOLD Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public static final field NONE Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiDivider : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiDoc {
+	public static final field Companion Lcom/datamesh/xr/toolkit/spec/XrUiDoc$Companion;
+	public final fun actionIds ()Ljava/util/List;
+	public final fun dataIds ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKits ()Ljava/util/List;
+	public final fun getRoot ()Lcom/datamesh/xr/toolkit/spec/XrUiNode;
+	public final fun getVersion ()Lcom/datamesh/xr/toolkit/spec/XrUiVersion;
+	public final fun getVoice ()Ljava/util/List;
+	public fun hashCode ()I
+	public static final fun parse (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiParseResult;
+	public static final fun parse ([B)Lcom/datamesh/xr/toolkit/spec/XrUiParseResult;
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiDoc$Companion {
+	public final fun parse (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiParseResult;
+	public final fun parse ([B)Lcom/datamesh/xr/toolkit/spec/XrUiParseResult;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getIssues ()Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiFormat {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiFormat;
+	public static final field MAJOR I
+	public static final field MAX_BYTES I
+	public static final field MAX_DEPTH I
+	public static final field MAX_ID I
+	public static final field MAX_NESTING I
+	public static final field MAX_NODES I
+	public static final field MAX_TEXT I
+	public static final field MINOR I
+	public static final field NAME Ljava/lang/String;
+	public static final field SCHEMA Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiHighlight : java/lang/Enum {
+	public static final field GLOW Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+	public static final field NONE Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+	public static final field OUTLINE Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiHint : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getText ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiIcon : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiIcons {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiIcons;
+	public final fun contains (Ljava/lang/String;)Z
+	public final fun getNames ()Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiIssue {
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getColumn ()I
+	public final fun getLine ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSeverity ()Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiKit {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getVersion ()Lcom/datamesh/xr/toolkit/spec/XrUiVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiKitNode : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun getFallback ()Lcom/datamesh/xr/toolkit/spec/XrUiNode;
+	public final fun getKit ()Ljava/lang/String;
+	public final fun getProperties ()Ljava/util/Map;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiLevel : java/lang/Enum {
+	public static final field ALARM Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public static final field NORMAL Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public static final field WARNING Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiList : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun getChildren ()Ljava/util/List;
+	public fun getType ()Ljava/lang/String;
+}
+
+public abstract class com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChildren ()Ljava/util/List;
+	public fun getFallback ()Lcom/datamesh/xr/toolkit/spec/XrUiNode;
+	public abstract fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiOffscreen : java/lang/Enum {
+	public static final field ARROW Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;
+	public static final field NONE Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiParseResult {
+	public final fun getDoc ()Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getIssues ()Ljava/util/List;
+	public final fun getOk ()Z
+	public final fun getWarnings ()Ljava/util/List;
+	public final fun orThrow ()Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiRow : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public fun getChildren ()Ljava/util/List;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiSeverity : java/lang/Enum {
+	public static final field ERROR Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+	public static final field WARNING Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiSlot : java/lang/Enum {
+	public static final field BELOW Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static final field BESIDE_ANCHOR Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static final field DOCK Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static final field HAND Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static final field WORLD Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiStatus : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getLevel ()Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public final fun getText ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiText : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getRole ()Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+	public final fun getText ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiTextRole : java/lang/Enum {
+	public static final field BODY Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+	public static final field CAPTION Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+	public static final field TITLE Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiTextRole;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiToggle : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getDataId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiValue : com/datamesh/xr/toolkit/spec/XrUiNode {
+	public final fun getDataId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getType ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiVersion {
+	public fun <init> (II)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMajor ()I
+	public final fun getMinor ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiVoiceAlias {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getPhrase ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -1,0 +1,5 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"value-placeholder.json"}
+{"ok":false}
+{"severity":"error","code":"value.placeholder","path":"root.children[0].text"}
+{"severity":"error","code":"value.placeholder","path":"root.children[1].text"}
+{"severity":"error","code":"value.placeholder","path":"root.children[2].label"}

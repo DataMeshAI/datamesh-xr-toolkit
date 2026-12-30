@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"limit-text.json"}
+{"ok":false}
+{"severity":"error","code":"limit.text","path":"root.children[0].text"}
+{"severity":"error","code":"limit.text","path":"root.children[1].label"}

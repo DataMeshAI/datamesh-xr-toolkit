@@ -6,6 +6,7 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import com.android.build.api.variant.ScopedArtifacts
 import com.android.build.api.artifact.ScopedArtifact
@@ -27,6 +28,8 @@ plugins {
     // AGP 9 compiles Kotlin itself (built-in Kotlin); this only puts the Kotlin Gradle plugin of the catalog's Kotlin
     // version on the build classpath, so the compiler matches the Compose compiler plugin.
     alias(libs.plugins.kotlin.android) apply false
+    // toolkit-spec is a plain Kotlin/JVM library (no Android), so the UI description tools run anywhere.
+    alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.maven.publish) apply false
     alias(libs.plugins.dokka) apply false
@@ -90,20 +93,32 @@ subprojects {
                     .use(apiBuild).toGet(ScopedArtifact.CLASSES, ApiBuildTask::jars, ApiBuildTask::dirs)
             }
         }
-        val dump = layout.projectDirectory.file("api/${project.name}.api")
-        tasks.register<ApiCheckTask>("apiCheck") {
+        registerApiCheckAndDump(apiBuild)
+    }
+    // Plain Kotlin/JVM libraries (toolkit-spec): the same explicit API mode, JDK 17 target and API dump as the Android
+    // libraries, and a testDebugUnitTest task, so the root's `testDebugUnitTest` (what CI runs) runs their tests too.
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        extensions.configure<KotlinJvmProjectExtension> {
+            explicitApi()
+            compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+            // Compile against the JDK 17 API even on a newer JDK, as CI's JDK 17 would.
+            compilerOptions.freeCompilerArgs.add("-Xjdk-release=17")
+        }
+        extensions.configure<JavaPluginExtension> {
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+        tasks.register("testDebugUnitTest") {
             group = "verification"
-            description = "Checks the public API against the dump in api/."
-            generated.set(apiBuild.flatMap { it.output })
-            expected.set(dump)
+            description = "Runs the unit tests (the JVM `test` task), under the name the Android modules use."
+            dependsOn("test")
         }
-        tasks.register<Copy>("apiDump") {
-            group = "other"
-            description = "Writes the public API dump to api/."
-            from(apiBuild.flatMap { it.output })
-            into(layout.projectDirectory.dir("api"))
+        val apiBuild = tasks.register<ApiBuildTask>("apiBuild") {
+            output.set(layout.buildDirectory.file("api/${project.name}.api"))
+            dependsOn("classes")
+            dirs.add(layout.buildDirectory.dir("classes/kotlin/main"))
         }
-        tasks.named("check") { dependsOn("apiCheck") }
+        registerApiCheckAndDump(apiBuild)
     }
     pluginManager.withPlugin("com.vanniktech.maven.publish") {
         extensions.configure<MavenPublishBaseExtension> {
@@ -124,6 +139,24 @@ subprojects {
             if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
         }
     }
+}
+
+/** Registers apiCheck (part of `check`) and apiDump for a library whose API [apiBuild] writes. */
+fun Project.registerApiCheckAndDump(apiBuild: TaskProvider<ApiBuildTask>) {
+    val dump = layout.projectDirectory.file("api/${project.name}.api")
+    tasks.register<ApiCheckTask>("apiCheck") {
+        group = "verification"
+        description = "Checks the public API against the dump in api/."
+        generated.set(apiBuild.flatMap { it.output })
+        expected.set(dump)
+    }
+    tasks.register<Copy>("apiDump") {
+        group = "other"
+        description = "Writes the public API dump to api/."
+        from(apiBuild.flatMap { it.output })
+        into(layout.projectDirectory.dir("api"))
+    }
+    tasks.named("check") { dependsOn("apiCheck") }
 }
 
 /** Writes the public API of a library's compiled classes in the binary-compatibility-validator format. */

@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"value-duplicate.json"}
+{"ok":false}
+{"severity":"error","code":"value.duplicate","path":"anchors[1].id"}
+{"severity":"error","code":"value.duplicate","path":"kits[1]"}

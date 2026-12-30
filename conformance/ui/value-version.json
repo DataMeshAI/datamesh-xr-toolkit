@@ -1,0 +1,17 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": [
+    "Industrial/1",
+    "demo/1.0"
+  ],
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "text",
+        "text": "a"
+      }
+    ]
+  }
+}

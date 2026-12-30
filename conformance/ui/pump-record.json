@@ -1,0 +1,20 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": ["industrial/1.0"],
+  "id": "pump-alarm.record",
+  "root": {
+    "type": "card", "slot": "below",
+    "children": [
+      {"type": "text", "role": "title", "text": "Inspection record · Pump B"},
+      {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
+       "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
+      {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Gauge reading (read by you)", "unit": "°C",
+       "range": [0, 150],
+       "fallback": {"type": "hint", "text": "Say the gauge reading; it is read back to you"}},
+      {"type": "row", "children": [
+        {"type": "button", "label": "Submit", "action": "record.submit", "confirm": "hold"},
+        {"type": "button", "label": "Cancel", "action": "view.overview"}
+      ]}
+    ]
+  }
+}

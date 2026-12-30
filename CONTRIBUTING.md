@@ -48,8 +48,8 @@ behaviour for every app, so a PR that does so should say which device it was tes
 
 ### Module rules
 
-The dependency graph is core ← solvers ← commands ← ui, plus sim on core, voice on commands and voice-vosk on voice.
-ui never depends on voice. Library modules never depend on the sample. `ArchitectureTest` in toolkit-core enforces this.
+The dependency graph is spec ← core ← solvers ← commands ← ui, plus sim on core, voice on commands and voice-vosk on
+voice. ui never depends on voice. spec is plain Kotlin/JVM and depends on no other module or library. Library modules never depend on the sample. `ArchitectureTest` in toolkit-core enforces this.
 
 ### Style
 

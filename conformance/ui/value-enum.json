@@ -1,0 +1,24 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "slot": "left",
+    "children": [
+      {
+        "type": "text",
+        "role": "huge",
+        "text": "a"
+      },
+      {
+        "type": "status",
+        "level": "red",
+        "text": "b"
+      },
+      {
+        "type": "icon",
+        "name": "rocket"
+      }
+    ]
+  }
+}

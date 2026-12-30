@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"field-unknown.json"}
+{"ok":false}
+{"severity":"error","code":"field.unknown","path":"position"}
+{"severity":"error","code":"field.unknown","path":"root.children[0].x"}
+{"severity":"error","code":"field.unknown","path":"root.children[0].y"}
+{"severity":"error","code":"field.unknown","path":"root.distanceM"}

@@ -1,0 +1,48 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "card",
+        "slot": "below",
+        "children": [
+          {
+            "type": "text",
+            "text": "Below"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "hand",
+        "children": [
+          {
+            "type": "text",
+            "text": "Hand"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "world",
+        "children": [
+          {
+            "type": "text",
+            "text": "World"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "children": [
+          {
+            "type": "text",
+            "text": "Default slot"
+          }
+        ]
+      }
+    ]
+  }
+}

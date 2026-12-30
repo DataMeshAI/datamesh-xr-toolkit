@@ -1,0 +1,20 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": "demo/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "row",
+        "children": {
+          "type": "divider"
+        }
+      },
+      {
+        "type": "text",
+        "text": 5
+      }
+    ]
+  }
+}

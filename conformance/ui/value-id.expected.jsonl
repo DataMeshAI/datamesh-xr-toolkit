@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"value-id.json"}
+{"ok":false}
+{"severity":"error","code":"value.id","path":"anchors[0].entity"}
+{"severity":"error","code":"value.id","path":"id"}
+{"severity":"error","code":"value.id","path":"root.children[0].bind"}
+{"severity":"error","code":"value.id","path":"root.children[1].action"}

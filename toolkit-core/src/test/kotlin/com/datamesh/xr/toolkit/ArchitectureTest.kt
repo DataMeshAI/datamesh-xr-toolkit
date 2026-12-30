@@ -10,13 +10,13 @@ import org.junit.Test
 
 /**
  * Guards the module graph. Library modules never depend on the sample app, and their main-scope project dependencies
- * follow the layering core <- solvers <- commands <- ui, with sim on core only, voice on commands (ui never
- * depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules they depend
- * on. Test-scope dependencies are not checked.
+ * follow the layering spec <- core <- solvers <- commands <- ui, with spec on nothing, sim on core only, voice on
+ * commands (ui never depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules
+ * they depend on. Test-scope dependencies are not checked.
  *
- * The pure modules (core, solvers, commands) keep their logic free of Android, so it can be ported (the Godot plugin's
- * C# core follows it) and tested on a plain JVM: only the adapter files listed in [androidAdapters] may import
- * `android.*` or `androidx.*`.
+ * toolkit-spec (the UI description format) is plain Kotlin/JVM with no Android at all. The pure modules (core, solvers,
+ * commands) keep their logic free of Android, so it can be ported (the Godot plugin's C# core follows it) and tested on
+ * a plain JVM: only the adapter files listed in [androidAdapters] may import `android.*` or `androidx.*`.
  */
 class ArchitectureTest {
     private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }
@@ -24,7 +24,8 @@ class ArchitectureTest {
 
     /** Allowed main-scope project dependencies (direct) per library module. */
     private val allowed = mapOf(
-        "toolkit-core" to emptySet(),
+        "toolkit-spec" to emptySet(),
+        "toolkit-core" to setOf("toolkit-spec"),
         "toolkit-solvers" to setOf("toolkit-core"),
         "toolkit-commands" to setOf("toolkit-core", "toolkit-solvers"),
         "toolkit-ui" to setOf("toolkit-commands"),
@@ -35,6 +36,7 @@ class ArchitectureTest {
 
     /** The toolkit packages each module owns. */
     private val packages = mapOf(
+        "toolkit-spec" to setOf("spec"),
         "toolkit-core" to setOf("input", "interaction", "math"),
         "toolkit-solvers" to setOf("solvers", "anchors"),
         "toolkit-commands" to setOf("commands"),
@@ -50,6 +52,8 @@ class ArchitectureTest {
      * the rest of its module.
      */
     private val androidAdapters = mapOf(
+        // No Android at all: the format's tools run in CI, on the command line and on servers.
+        "toolkit-spec" to emptySet(),
         // Reads hands and the head from a Jetpack XR Session (ARCore for Jetpack XR).
         "toolkit-core" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/input/ArCoreHandSource.kt"),
         "toolkit-solvers" to setOf(

@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"kit-properties.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","kits":["demo/1.0"],"id":"case","root":{"type":"card","children":[{"type":"demo.gauge","alpha":{"a":[1,-0.25,1000,true,false],"b":1.5},"count":120,"zeta":null,"fallback":{"type":"text","text":"Gauge"}}]}}}

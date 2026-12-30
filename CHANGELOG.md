@@ -8,6 +8,25 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Added
 
+- **Spec**: a new module, `toolkit-spec`, and the [UI description format](docs/spec/ui.md) `datamesh-xr-ui/1.0`: one
+  view as JSON that an AI can write and a program can check before anything is shown. It holds no code, coordinates or
+  colours: a closed set of twelve nodes (`card`, `row`, `column`, `text`, `value`, `status`, `icon`, `button`,
+  `toggle`, `list`, `hint`, `divider`), cards placed by slot (`below`, `beside-anchor`, `hand`, `dock`, `world`), data
+  only as `data:<id>` bindings and `{data:<id>}` placeholders, actions only by ID, and kit nodes with a core fallback.
+  - `XrUiDoc.parse(bytes or text)` reads strict JSON and checks the format: size, depth, node and text limits (64 KB,
+    depth 8, 64 nodes, 200 characters), where each node may go, IDs, placeholders, declared anchors and kits, and
+    versions (a newer minor version is read with warnings, another major version is refused). It never throws for bad
+    input: `XrUiParseResult` lists every issue with a stable code, a path such as `root.children[3].label`, the line
+    and column, and an English message an AI can act on.
+  - `XrUiDoc.toJson()` writes a canonical form; parsing it gives the same description. `actionIds()` and `dataIds()`
+    list what a view uses.
+  - `XrUi` builds the same JSON in Kotlin and runs the same checks.
+  - Plain Kotlin/JVM with only the standard library, so it runs in CI, on the command line and on a server.
+    `toolkit-core` depends on it (`api`), so apps get it with core.
+  - A [JSON Schema](docs/spec/ui.schema.json) (draft 2020-12). CI validates the spec's examples and the parse fixtures
+    against it (`scripts/check-ui-schema.py`).
+  - 52 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
+    of a pump example with synthetic data.
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.

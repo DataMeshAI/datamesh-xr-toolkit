@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"minimal.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"case","root":{"type":"card","children":[{"type":"text","text":"Hello"}]}}}

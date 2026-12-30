@@ -20,6 +20,8 @@ android {
 }
 
 dependencies {
+    // The UI description format (docs/spec/ui.md): plain Kotlin/JVM, so apps get it with core.
+    api(project(":toolkit-spec"))
     // ArCoreHandSource takes a Jetpack XR Session.
     api(libs.xr.arcore)
     implementation(libs.xr.scenecore)

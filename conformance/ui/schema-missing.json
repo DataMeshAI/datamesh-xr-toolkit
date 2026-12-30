@@ -1,0 +1,12 @@
+{
+  "id": "x",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "text",
+        "text": "a"
+      }
+    ]
+  }
+}

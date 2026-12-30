@@ -31,6 +31,7 @@ under `docs/` locally; every public symbol also has KDoc.
 | Frame rate and heap overlay | [diagnostics](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/diagnostics.md) | `XrDiagnosticsPanel` |
 | Simulated hands, keyboard, adb grammar | [sim](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/sim.md) | `SimulatedHandSource`, `SimKeyboard`, `SimCommand` |
 | Recording and replaying hands | [recording](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/recording.md) | `HandRecording`, `RecordedHandSource`, `SimRecordings` |
+| Views as JSON that an AI writes and a program checks before they are shown (unreleased, for 0.11): nodes, slots, data, actions, limits, parse issues | [UI description format](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/ui.md) | `XrUiDoc`, `XrUi`, `XrUiParseResult`, `XrUiIssue` |
 | Testing on a device | [README: Testing on a device](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/README.md#testing-on-a-device) | |
 | Panels and input on real hardware: corner rounding, Full Space render scale, field of view, the system cursor | [Android XR gotchas](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md) | |
 

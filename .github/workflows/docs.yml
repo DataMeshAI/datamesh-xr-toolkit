@@ -27,6 +27,10 @@ jobs:
           cache-dependency-path: requirements-docs.txt
       - name: Install MkDocs Material
         run: pip install -r requirements-docs.txt
+      # The JSON examples in docs/spec/ui.md and the parse fixtures in conformance/ui against the UI description
+      # format's JSON Schema (jsonschema comes with requirements-docs.txt).
+      - name: Check UI description examples against the JSON Schema
+        run: python3 scripts/check-ui-schema.py
       - name: Build the site
         run: mkdocs build --strict
       - name: Upload the site

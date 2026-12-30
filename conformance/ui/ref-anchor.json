@@ -1,0 +1,21 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "anchors": [
+    {
+      "id": "a1",
+      "entity": "entity:p"
+    }
+  ],
+  "root": {
+    "type": "card",
+    "slot": "beside-anchor",
+    "anchor": "a9",
+    "children": [
+      {
+        "type": "text",
+        "text": "a"
+      }
+    ]
+  }
+}

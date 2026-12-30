@@ -1,0 +1,7 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"newer-minor.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.3","id":"newer","root":{"type":"card","slot":"below","children":[{"type":"chart","series":"data:x","fallback":{"type":"text","text":"Chart not available"}},{"type":"icon","name":"rocket"},{"type":"text","text":"Hi"}]}}}
+{"severity":"warning","code":"node.unknown","path":"root.children[0].type"}
+{"severity":"warning","code":"value.enum","path":"root.children[1].name"}
+{"severity":"warning","code":"field.unknown","path":"root.children[2].size"}
+{"severity":"warning","code":"schema.minor","path":"schema"}
+{"severity":"warning","code":"field.unknown","path":"theme"}

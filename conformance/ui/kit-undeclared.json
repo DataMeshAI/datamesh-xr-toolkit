@@ -1,0 +1,16 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "industrial.trend",
+        "fallback": {
+          "type": "text",
+          "text": "x"
+        }
+      }
+    ]
+  }
+}

@@ -118,6 +118,7 @@ nav:
       - Fixtures: conformance.md
       - Specification: spec/README.md
       - Hand recording format: spec/recording.md
+      - UI description format: spec/ui.md
       - Thresholds: spec/thresholds.md
   - Contributing:
       - Contributing: contributing.md

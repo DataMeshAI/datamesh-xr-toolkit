@@ -1,0 +1,22 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "case",
+  "root": {
+    "type": "card",
+    "slot": "below",
+    "distanceM": 1.5,
+    "children": [
+      {
+        "type": "text",
+        "x": 0.5,
+        "y": 1.2,
+        "text": "Pump"
+      }
+    ]
+  },
+  "position": [
+    0,
+    1,
+    2
+  ]
+}

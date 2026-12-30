@@ -1,0 +1,31 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": [
+    "demo/1.0"
+  ],
+  "id": "case",
+  "root": {
+    "type": "card",
+    "children": [
+      {
+        "type": "demo.gauge",
+        "zeta": null,
+        "alpha": {
+          "b": 1.5,
+          "a": [
+            1,
+            -0.25,
+            1000.0,
+            true,
+            false
+          ]
+        },
+        "count": 120,
+        "fallback": {
+          "type": "text",
+          "text": "Gauge"
+        }
+      }
+    ]
+  }
+}
