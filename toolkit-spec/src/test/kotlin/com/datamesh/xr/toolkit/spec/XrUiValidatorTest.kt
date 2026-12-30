@@ -1,0 +1,293 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.spec
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** One test per rule, a passing and a failing view each; the pump views across profiles; determinism. */
+class XrUiValidatorTest {
+    private fun assumed(v: Double) = Sourced(v, Source.ASSUMED)
+
+    private val glasses = DeviceProfile.Builder("glasses-stub")
+        .displayKind(Sourced(DisplayKind.OPTICAL_SEE_THROUGH, Source.PLATFORM_DOC))
+        .viewBudgetHDeg(assumed(55.0)).viewBudgetVDeg(assumed(30.0)).minTargetDeg(assumed(2.0))
+        .fontScale(Sourced(1.3, Source.MEASURED)).fullSpaceScale(Sourced(1.75, Source.MEASURED)).build()
+
+    private val headset = DeviceProfile.Builder("headset-stub")
+        .displayKind(Sourced(DisplayKind.VIDEO_PASSTHROUGH, Source.PLATFORM_DOC))
+        .viewBudgetHDeg(assumed(80.0)).minTargetDeg(assumed(1.5)).build()
+
+    private val generic = DeviceProfile.Builder("generic-stub").viewBudgetHDeg(assumed(40.0)).build()
+
+    private val pumpActions = mapOf(
+        "view.sensor" to XrUiConfirm.NONE, "view.record" to XrUiConfirm.NONE,
+        "view.overview" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD,
+    )
+    private val pumpData = setOf("pump-b.temp", "pump-b.temp.series")
+
+    private fun limits(rule: RuleProfile = RuleProfiles.IndustrialGlasses, device: DeviceProfile? = glasses) =
+        LayoutLimits.of(rule, device).orThrow()
+
+    private fun validator(
+        rule: RuleProfile = RuleProfiles.IndustrialGlasses,
+        device: DeviceProfile? = glasses,
+        actions: Map<String, XrUiConfirm> = pumpActions,
+        data: Set<String> = pumpData,
+        audit: Boolean = true,
+        kits: List<String> = emptyList(),
+        lightFills: Boolean = false,
+    ) = XrUiValidator(limits(rule, device), actions, { it in data }, audit, kits, lightFills)
+
+    private fun rules(r: ValidationReport) = r.findings.map { it.rule }.toSet()
+
+    private fun card(vararg children: XrUiNode, slot: XrUiSlot? = XrUiSlot.BELOW) =
+        XrUi.doc("t", XrUi.card(*children, slot = slot))
+
+    private val fixtures: File = generateSequence(File("").absoluteFile) { it.parentFile }
+        .first { File(it, "settings.gradle.kts").isFile && File(it, "conformance").isDirectory }.let { File(it, "conformance/ui") }
+
+    private fun pump(name: String) = File(fixtures, "$name.json").readBytes()
+
+    @Test fun thePumpViewsPassUnderEveryProfileAndStubDevice() {
+        for (rule in RuleProfiles.all) for (device in listOf(glasses, headset, generic, null)) {
+            for (view in listOf("pump-overview", "pump-sensor", "pump-record")) {
+                val r = validator(rule, device).validate(pump(view))
+                assertTrue("$view ${rule.name} ${device?.id}: $r", r.ok && r.errors.isEmpty())
+                assertTrue("$view ${rule.name} ${device?.id}: $r", r.warnings.isEmpty())
+            }
+        }
+    }
+
+    @Test fun structureFindingsComeFromTheParser() {
+        val v = validator()
+        assertEquals(setOf(XrUiRules.SCHEMA_001), rules(v.validate("{")))
+        assertEquals(setOf(XrUiRules.SCHEMA_002), rules(v.validate("""{"schema":"datamesh-xr-ui/2.0"}""")))
+        val long = "x".repeat(XrUiFormat.MAX_TEXT + 1)
+        assertEquals(setOf(XrUiRules.SCHEMA_004), rules(v.validate("""{"schema":"datamesh-xr-ui/1.0","id":"t","root":{"type":"card","children":[{"type":"text","text":"$long"}]}}""")))
+        assertEquals(setOf(XrUiRules.SCHEMA_003), rules(v.validate(ByteArray(XrUiFormat.MAX_BYTES + 1) { ' '.code.toByte() })))
+        // A newer minor version is accepted with a warning.
+        val minor = v.validate("""{"schema":"datamesh-xr-ui/1.3","id":"t","root":{"type":"card","children":[{"type":"divider"}]}}""")
+        assertTrue(minor.ok)
+        assertEquals(listOf(XrUiRules.SCHEMA_001), minor.warnings.map { it.rule })
+    }
+
+    @Test fun unregisteredActionsAreRefused() {
+        val ok = card(XrUi.button("Back", action = "view.overview"))
+        val bad = card(XrUi.button("Launch", action = "rocket.launch"))
+        assertTrue(validator().validate(ok).ok)
+        val r = validator().validate(bad)
+        assertEquals(listOf(XrUiRules.ACT_001), r.findings.map { it.rule })
+        assertEquals("root.children[0].action", r.findings[0].path)
+        val voice = XrUi.doc("t", XrUi.card(XrUi.text("x")), voice = listOf(XrUi.voice("Go", "nowhere")))
+        assertEquals("voice[0].action", validator().validate(voice).findings.single().path)
+    }
+
+    @Test fun aDescriptionMayStrengthenButNotWeakenConfirmation() {
+        val actions = pumpActions + ("alarm.ack" to XrUiConfirm.CONFIRM)
+        val v = validator(actions = actions)
+        assertTrue(v.validate(card(XrUi.button("Acknowledge", action = "alarm.ack", confirm = XrUiConfirm.HOLD))).ok)
+        assertTrue(v.validate(card(XrUi.button("Back", action = "view.overview", confirm = XrUiConfirm.CONFIRM))).ok)
+        assertTrue(v.validate(card(XrUi.button("Submit", action = "record.submit"))).ok)
+        assertEquals(setOf(XrUiRules.ACT_002), rules(v.validate(card(XrUi.button("Acknowledge", action = "alarm.ack", confirm = XrUiConfirm.NONE)))))
+        assertEquals(setOf(XrUiRules.ACT_002), rules(v.validate(card(XrUi.button("Submit", action = "record.submit", confirm = XrUiConfirm.CONFIRM)))))
+    }
+
+    @Test fun consequentialActionsNeedAnAuditSinkUnderIndustrialGlasses() {
+        val doc = card(XrUi.button("Submit", action = "record.submit"))
+        assertTrue(validator(audit = true).validate(doc).ok)
+        val ind = validator(audit = false).validate(doc)
+        assertEquals(listOf(XrUiRules.ACT_003 to XrUiSeverity.ERROR), ind.findings.map { it.rule to it.severity })
+        val vr = validator(RuleProfiles.ImmersiveVR, headset, audit = false).validate(doc)
+        assertTrue(vr.ok)
+        assertEquals(listOf(XrUiRules.ACT_003 to XrUiSeverity.WARNING), vr.findings.map { it.rule to it.severity })
+        // Actions without consequence need no audit sink.
+        assertTrue(validator(audit = false).validate(card(XrUi.button("Back", action = "view.overview"))).findings.isEmpty())
+    }
+
+    @Test fun dataMustExist() {
+        assertTrue(validator().validate(card(XrUi.value("Temperature", "pump-b.temp"), XrUi.text("Now {data:pump-b.temp}"))).ok)
+        val r = validator().validate(card(XrUi.value("Pressure", "pump-b.pressure"), XrUi.text("Now {data:pump-b.flow}")))
+        assertEquals(listOf("root.children[0].bind", "root.children[1].text"), r.findings.map { it.path })
+        assertEquals(setOf(XrUiRules.DATA_001), rules(r))
+    }
+
+    @Test fun aKitNodeNeedsItsKitOrAFallback() {
+        val node = XrUi.kitNode("industrial.cutaway", mapOf("mode" to "variant"), fallback = null)
+        val doc = XrUi.doc("t", XrUi.column(node, XrUi.card(XrUi.text("Cutaway"))), kits = listOf(XrUi.kit("industrial", 1, 0)))
+        assertEquals(setOf(XrUiRules.KIT_001), rules(validator().validate(doc)))
+        assertTrue(validator(kits = listOf("industrial/1.0")).validate(doc).ok)
+        // An older minor version or another major version of the kit is not enough.
+        val newer = XrUi.doc("t", XrUi.column(node, XrUi.card(XrUi.text("Cutaway"))), kits = listOf(XrUi.kit("industrial", 1, 2)))
+        assertEquals(setOf(XrUiRules.KIT_001), rules(validator(kits = listOf("industrial/1.1")).validate(newer)))
+        assertEquals(setOf(XrUiRules.KIT_001), rules(validator(kits = listOf("industrial/2.0")).validate(doc)))
+        try {
+            validator(kits = listOf("industrial"))
+            throw AssertionError("accepted")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test fun voicePhrasesMustBeClearlyDifferent() {
+        val actions = mapOf("a" to XrUiConfirm.NONE, "b" to XrUiConfirm.NONE)
+        val v = validator(actions = actions, data = emptySet())
+        assertTrue(v.validate(card(XrUi.row(XrUi.button("Start", action = "a"), XrUi.button("Stop", action = "b")))).ok)
+        assertEquals(setOf(XrUiRules.VOICE_001), rules(v.validate(card(XrUi.row(XrUi.button("Stop", action = "a"), XrUi.button("Shop", action = "b"))))))
+        assertEquals(setOf(XrUiRules.VOICE_001), rules(v.validate(card(XrUi.row(XrUi.button("Next  step", action = "a"), XrUi.button("next step", action = "b"))))))
+        assertEquals(setOf(XrUiRules.VOICE_001), rules(v.validate(card(XrUi.row(XrUi.button("Start up", action = "a"), XrUi.button("Startup", action = "b"))))))
+        // A different short word is told apart.
+        assertTrue(v.validate(card(XrUi.row(XrUi.button("Pump A", action = "a"), XrUi.button("Pump B", action = "b")))).ok)
+        assertTrue(v.validate(card(XrUi.row(XrUi.button("Valve 1", action = "a"), XrUi.button("Valve 2", action = "b")))).ok)
+        // The same phrase for the same action is not ambiguous.
+        val alias = XrUi.doc("t", XrUi.card(XrUi.button("Stop", action = "a")), voice = listOf(XrUi.voice("Stop", "a")))
+        assertTrue(v.validate(alias).findings.isEmpty())
+        val clash = XrUi.doc("t", XrUi.card(XrUi.button("Stop", action = "a")), voice = listOf(XrUi.voice("Stops", "b")))
+        assertEquals("voice[0].phrase", v.validate(clash).findings.single().path)
+    }
+
+    private fun buttons(n: Int, label: (Int) -> String): Pair<XrUiNode, Map<String, XrUiConfirm>> {
+        val bs = (0 until n).map { XrUi.button(label(it), action = "act.$it") }
+        return XrUi.row(*bs.toTypedArray()) to (0 until n).associate { "act.$it" to XrUiConfirm.NONE }
+    }
+
+    private val words = listOf("Inlet valve", "Outlet valve", "Bypass line", "Drain cock", "Vent stack", "Cooling loop", "Spare feed")
+
+    @Test fun aViewMustFitTheViewBudget() {
+        val (narrow, a1) = buttons(2) { words[it] }
+        val (wide, a2) = buttons(7) { words[it] }
+        assertTrue(validator(actions = a1, data = emptySet()).validate(card(narrow)).ok)
+        assertEquals(setOf(XrUiRules.LAYOUT_001), rules(validator(actions = a2, data = emptySet()).validate(card(wide))))
+        assertTrue(validator(RuleProfiles.ImmersiveVR, headset, actions = a2, data = emptySet()).validate(card(wide)).ok)
+    }
+
+    private fun lines(n: Int) = (1..n).map { XrUi.text("Step $it of the procedure") }.toTypedArray()
+
+    @Test fun cardsBelowMustStayOutOfTheCentralKeepOut() {
+        assertTrue(validator().validate(card(*lines(6))).ok)
+        val tall = validator().validate(card(*lines(13)))
+        assertEquals(listOf(XrUiRules.LAYOUT_002 to "root"), tall.findings.map { it.rule to it.path })
+        // Beside the anchor or in the hand, the keep-out does not apply; under ImmersiveVR the rule is off.
+        val beside = XrUi.doc("t", XrUi.card(*lines(13), slot = XrUiSlot.BESIDE_ANCHOR, anchor = "a"),
+            anchors = listOf(XrUi.anchor("a", "entity:pump-b")))
+        assertTrue(validator().validate(beside).ok)
+        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(card(*lines(13))).ok)
+    }
+
+    @Test fun fullViewPanelsAndTheWorldSlotNeedTheProfileAndTheDevice() {
+        val world = card(XrUi.text("Scoreboard"), slot = XrUiSlot.WORLD)
+        assertEquals(listOf(XrUiRules.LAYOUT_003 to "root.slot"), validator().validate(world).findings.map { it.rule to it.path })
+        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(world).ok)
+
+        val (row, actions) = buttons(6) { listOf("Pressure", "Flow rate", "Vibration", "Noise", "Leakage", "Heat")[it] }
+        val large = card(*lines(8).map { it as XrUiNode }.toTypedArray(), row)
+        assertTrue(validator(RuleProfiles.ImmersiveVR, headset, actions = actions).validate(large).ok)
+        // The downgrade: ImmersiveVR on optical see-through refuses the full-view panel...
+        val down = validator(RuleProfiles.ImmersiveVR, glasses, actions = actions).validate(large)
+        assertEquals(listOf(XrUiRules.LAYOUT_003 to "root"), down.findings.map { it.rule to it.path })
+        // ...and still shows small views.
+        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(card(XrUi.text("Score 3"))).ok)
+    }
+
+    @Test fun cardsAreCountedIncludingFallbacksShownAsCards() {
+        val two = XrUi.doc("t", XrUi.column(XrUi.card(XrUi.text("A")), XrUi.card(XrUi.text("B"), slot = XrUiSlot.HAND)))
+        val three = XrUi.doc("t", XrUi.column(XrUi.card(XrUi.text("A")), XrUi.card(XrUi.text("B")), XrUi.card(XrUi.text("C"))))
+        assertTrue(validator().validate(two).ok)
+        assertEquals(setOf(XrUiRules.LAYOUT_004), rules(validator().validate(three)))
+        assertTrue(validator(RuleProfiles.ImmersiveVR, headset).validate(three).ok)
+        // The sensor view: the cutaway's fallback is a card, so it shows two; with the kit installed, one.
+        val sensor = XrUiDoc.parse(pump("pump-sensor")).orThrow()
+        val one = RuleProfile.fromJson("""{"schema":"datamesh-xr-rules/1.0","id":"OneCard","version":1,"extends":"IndustrialGlasses@1","maxCards":1}""")
+        assertEquals(setOf(XrUiRules.LAYOUT_004), rules(validator(one).validate(sensor)))
+        assertTrue(validator(one, kits = listOf("industrial/1.0")).validate(sensor).ok)
+    }
+
+    @Test fun textMustBeLargeEnough() {
+        val d = DeviceProfile.Builder("d").minTextArcmin(assumed(45.0)).build()
+        assertTrue(validator(device = d).validate(card(XrUi.text("Body text"))).ok)
+        val r = validator(device = d).validate(card(XrUi.text("Note", XrUiTextRole.CAPTION), XrUi.hint("Say back")))
+        assertEquals(listOf("root.children[0].text", "root.children[1].text"), r.findings.map { it.path })
+        assertEquals(setOf(XrUiRules.TEXT_001), rules(r))
+    }
+
+    @Test fun targetsMustBeLargeEnough() {
+        val doc = card(XrUi.button("Back", action = "view.overview"))
+        assertTrue(validator().validate(doc).ok)
+        val d = DeviceProfile.Builder("d").minTargetDeg(assumed(3.0)).build()
+        assertEquals(listOf(XrUiRules.TGT_001 to "root.children[0]"), validator(device = d).validate(doc).findings.map { it.rule to it.path })
+    }
+
+    @Test fun targetsMustBeFarEnoughApart() {
+        val actions = mapOf("a" to XrUiConfirm.NONE, "b" to XrUiConfirm.NONE)
+        val row = card(XrUi.row(XrUi.button("North pump", action = "a"), XrUi.button("South pump", action = "b")))
+        val list = card(XrUi.list(XrUi.button("North pump", action = "a"), XrUi.button("South pump", action = "b")))
+        assertTrue(validator(actions = actions).validate(row).ok)
+        assertEquals(listOf(XrUiRules.TGT_002 to XrUiSeverity.ERROR), validator(actions = actions).validate(list).findings.map { it.rule to it.severity })
+        val vr = validator(RuleProfiles.ImmersiveVR, headset, actions = actions).validate(list)
+        assertTrue(vr.ok)
+        assertEquals(listOf(XrUiRules.TGT_002 to XrUiSeverity.WARNING), vr.findings.map { it.rule to it.severity })
+    }
+
+    @Test fun lightFillsAreRefusedOnSeeThrough() {
+        val doc = card(XrUi.text("Hello"))
+        assertEquals(listOf(XrUiRules.SEE_001 to ""), validator(lightFills = true).validate(doc).findings.map { it.rule to it.path })
+        assertTrue(validator(device = headset, lightFills = true).validate(doc).ok)
+        assertTrue(validator(device = null, lightFills = true).validate(doc).ok)
+        assertTrue(validator(lightFills = false).validate(doc).ok)
+    }
+
+    @Test fun precisionWordingIsOnlyAWarning() {
+        for (rule in RuleProfiles.all) {
+            val r = validator(rule, headset).validate(card(XrUi.text("Aligned within ±2 mm"), XrUi.value("Measured flow", "pump-b.temp")))
+            assertTrue(r.ok)
+            assertEquals(listOf(XrUiRules.CLAIM_001, XrUiRules.CLAIM_001), r.warnings.map { it.rule })
+        }
+        assertTrue(validator().validate(card(XrUi.text("Position is approximate"))).findings.isEmpty())
+        val off = RuleProfile.fromJson("""{"schema":"datamesh-xr-rules/1.0","id":"Quiet","version":1,"extends":"IndustrialGlasses@1","rules":{"V-CLAIM-001":"off"}}""")
+        assertTrue(validator(off).validate(card(XrUi.text("Measured"))).findings.isEmpty())
+    }
+
+    @Test fun findingsAreSortedErrorsFirstThenPathThenRule() {
+        val doc = card(XrUi.text("Measured"), XrUi.button("Go", action = "nope"))
+        val r = validator().validate(doc)
+        assertEquals(listOf(XrUiSeverity.ERROR, XrUiSeverity.WARNING), r.findings.map { it.severity })
+        assertFalse(r.ok)
+        assertTrue(r.toString().startsWith("error V-ACT-001 at root.children[1].action"))
+    }
+
+    @Test fun theHashIsDeterministic() {
+        val bytes = pump("pump-overview")
+        val a = validator().validate(bytes)
+        val b = validator().validate(String(bytes, Charsets.UTF_8))
+        val c = validator().validate(XrUiDoc.parse(bytes).orThrow())
+        assertEquals(a.hash, b.hash)
+        assertEquals(a.hash, c.hash)
+        assertEquals(64, a.hash.length)
+        assertNotEquals(a.hash, validator(device = headset).validate(bytes).hash)
+        assertNotEquals(a.hash, validator(data = setOf("pump-b.temp")).validate(bytes).hash)
+        assertNotEquals(a.hash, validator(audit = false).validate(bytes).hash)
+        assertEquals(validator().validate("{").hash, validator().validate("{").hash)
+        assertNotEquals(validator().validate("{").hash, validator().validate("[").hash)
+    }
+
+    @Test fun theEstimateIsAFixedFormula() {
+        assertEquals(0.04973, XrUiLayout.DEG_PER_DP, 1e-5)
+        assertEquals(XrUiSizeDp(48.0, 48.0), XrUiLayout.sizeDp(XrUi.button("A", action = "a")))
+        val b = XrUiLayout.sizeDp(XrUi.button("Submit", action = "a"))
+        assertEquals(2 * 16 + 6 * 0.6 * 16, b.width, 1e-9)
+        // Wide code points take a full em; text scales with the font.
+        val wide = XrUiLayout.sizeDp(XrUi.text("泵泵"))
+        assertEquals(2 * 16.0, wide.width, 1e-9)
+        assertEquals(1.3 * 16 * 1.3, XrUiLayout.sizeDp(XrUi.text("ab"), fontScale = 1.3).height, 1e-9)
+        // A long text wraps.
+        assertTrue(XrUiLayout.sizeDp(XrUi.text("word ".repeat(30).trim())).height > 3 * 16 * 1.3)
+        // A kit node is its fallback, or a nominal box when its kit is installed.
+        val kit = XrUi.kitNode("industrial.trend", emptyMap(), XrUi.text("ab", XrUiTextRole.CAPTION))
+        assertEquals(XrUiLayout.sizeDp(XrUi.text("ab", XrUiTextRole.CAPTION)), XrUiLayout.sizeDp(kit))
+        assertEquals(XrUiSizeDp(320.0, 160.0), XrUiLayout.sizeDp(kit, installedKits = setOf("industrial")))
+    }
+}

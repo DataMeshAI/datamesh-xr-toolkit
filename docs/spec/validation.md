@@ -3,7 +3,7 @@
 A generated view is shown only after a deterministic check says it may be. The check has three inputs: the
 [UI description](ui.md), a **rule profile** (the policy: what a kind of app allows) and a **device profile** (what the
 device can do and our comfort starting points for it). Both profiles are plain data. They are intersected into one set
-of **layout limits**, which the validator, the renderer's slots and placement all read.
+of **layout limits**, which the [validator](#the-validator), the renderer's slots and placement all read.
 
 The Kotlin implementation is in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain Kotlin/JVM): it runs in
 CI, on the command line and on a server as well as in an app.
@@ -121,3 +121,131 @@ when (val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device)) {
     is LimitsResult.Incompatible -> showStaticFallback(r.reasons)
 }
 ```
+
+## The validator
+
+```kotlin
+val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device).orThrow()
+val validator = XrUiValidator(
+    limits,
+    actions = mapOf("view.sensor" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD),   // the app's registry
+    data = { id -> dataSource.has(id) },
+    audit = true,                       // an audit sink is configured
+    kits = listOf("industrial/1.0"),    // installed kits; empty in 0.11
+    lightFills = false,                 // whether the renderer's theme draws light fills
+)
+val report = validator.validate(jsonBytes)   // or a String, or a parsed XrUiDoc
+if (!report.ok) for (f in report.errors) log(f.toString())   // rule, path and a message an AI can act on
+```
+
+`ValidationReport` holds the findings, `ok` (no error) and a `hash`. Each `Finding` has a rule ID, a severity (`ERROR`:
+the view is refused; `WARNING`: it is shown and the finding logged), a path as in the
+[UI description format](ui.md#issues) and an English message. Findings are sorted: errors first, then by path
+(comparing UTF-16 code units), then by rule. Rules, severities and paths are specified; messages are not.
+
+The validator works in three stages:
+
+1. **Structure.** The parser's checks. Its issues become `V-SCHEMA-*` findings, with the parser's code at the start
+   of the message; a description with a structure error gets no further.
+2. **References**, over every node, fallbacks included, since either may show: actions, data and kits.
+3. **Rules**, over what shows: a kit node whose kit is not installed is replaced by its fallback.
+
+Nothing is fixed up. Text is never cut and nothing is clamped: a description with an error is refused as a whole, and
+the host falls back to the last valid view, the app's static template, or voice only. The validator is not a sandbox
+either: the renderer checks references and limits again.
+
+`hash` is a SHA-256 of the canonical description, the limits, the other inputs and every registry answer the
+validation used. The same inputs always give the same hash, so a verdict can be cached.
+
+## Rules
+
+| Rule | Checks | `IndustrialGlasses@1` | `ImmersiveVR@1` |
+|---|---|---|---|
+| `V-SCHEMA-001` | Not a description of the format: JSON, `schema`, fields, values, nodes, kits, anchors (parse codes `json.*`, `schema.name`, `field.*`, `value.*`, `node.*`, `kit.undeclared`, `ref.anchor`) | error | error |
+| `V-SCHEMA-002` | Another major version (`schema.major`) | error | error |
+| `V-SCHEMA-003` | Over the size, depth or node limit (`limit.size`, `limit.depth`, `limit.nodes`) | error | error |
+| `V-SCHEMA-004` | A string over 200 code points (`limit.text`) | error | error |
+| `V-KIT-001` | A kit node whose kit is not installed and that has no `fallback` | error | error |
+| `V-ACT-001` | An action that is not registered (buttons, toggles, kit `action` properties, voice aliases) | error | error |
+| `V-ACT-002` | A button's `confirm` weaker than the action's registered level | error | error |
+| `V-ACT-003` | A consequential action (registered `CONFIRM` or `HOLD`) and no audit sink; one finding, at the first | error | warning |
+| `V-DATA-001` | A `bind` or `{data:<id>}` placeholder the data source does not have | error | error |
+| `V-VOICE-001` | Two voice phrases (button and toggle labels, voice aliases) of one view, for different actions, that are the same or one edit apart (see below) | error | error |
+| `V-LAYOUT-001` | The view spans more than `viewBudgetHDeg` or `viewBudgetVDeg` (path `root`) | error | error |
+| `V-LAYOUT-002` | A `below` or `dock` card too tall for the band below the keep-out (`centralKeepOutDeg`) | error | off |
+| `V-LAYOUT-003` | A full-view panel where `allowFullscreen` is off, or the `world` slot where `allowWorld` is off | error | error (only on optical see-through, where full-view panels are off) |
+| `V-LAYOUT-004` | More cards than `maxCards` (path `root`) | error | error |
+| `V-TEXT-001` | Text whose em height is below `minTextArcmin` | error | error |
+| `V-TGT-001` | A button or toggle smaller than `minTargetDeg` | error | error |
+| `V-TGT-002` | Two neighbouring targets closer than `minTargetGapDeg` | error | warning |
+| `V-SEE-001` | A theme with light fills on an optical see-through display | error | error |
+| `V-CLAIM-001` | Text that sounds like a measurement or precision claim | warning | warning |
+
+The first eight rules are fixed: a rule profile cannot change them.
+
+- **Voice phrases** are compared after trimming, folding runs of white space to one space and ASCII letters to lower
+  case, by Levenshtein distance over code points. Two phrases for different actions are too close when they are the
+  same, or one edit apart where the edit is inside a word of at least 3 code points (`Stop` and `Shop`, `Record` and
+  `Records`) or joins or splits words (`Start up` and `Startup`). A different short word is told apart: `Pump A` and
+  `Pump B`, `Valve 1` and `Valve 2`. The same phrase for the same action is not ambiguous.
+- **`V-CLAIM-001` is a heuristic reminder, not a safety guarantee.** It looks for `±` and for words starting with
+  `accura`, `precis`, `measur`, `align`, `toleran` or `calibrat` (English only), in text, labels and voice phrases.
+  Passing it does not mean a view makes no claim; overlays are approximate whatever the wording.
+- **`V-SEE-001`** checks only the theme, because a description cannot hold colours.
+
+## Layout estimate
+
+The angular rules (`V-LAYOUT-*`, `V-TEXT-001`, `V-TGT-*`) read a layout estimate: a fixed formula per node, in dp,
+that needs no rendering and no device (`XrUiLayout.sizeDp`). The estimate is a contract in both directions: a
+renderer draws each node, card and view **no larger** than its estimate (for the span, keep-out and full-view rules),
+and draws text, targets and the gaps between targets **no smaller** than the estimate's text sizes, 48 dp targets and
+gaps (for `V-TEXT-001`, `V-TGT-001` and `V-TGT-002`).
+On Android XR a dp is an angle: one dp covers 0.868 mm at 1 m, so `XrUiLayout.DEG_PER_DP` is about 0.0497 degrees. The
+estimate works at that nominal size; in Full Space, where the platform draws a panel `fullSpaceScale` times larger, the
+renderer draws it smaller by that factor.
+
+Text sizes are fixed per role and multiplied by the device's `fontScale`: title 20, body 16 and caption 13 (sp), with
+lines 1.3 em high.
+
+| Node | Width | Height |
+|---|---|---|
+| `text` | Its longest paragraph, at most 320 | Lines: per paragraph, ceil(width / 288), at least one |
+| `value` | As body text of `label`, two spaces, eight characters for the value, a space and `unit` | As that text |
+| `status` | 12 (dot) + 8 + body text wrapped at 300 | The larger of 12 and the text |
+| `hint` | 20 (glyph) + 6 + caption text wrapped at 294 | The larger of 20 and the text |
+| `icon` | 24 | 24 |
+| `button` | The larger of 48 and 32 + the label on one line (+ 32 with an icon) | 48 |
+| `toggle` | 32 + the label + 12 + 44 (switch) | 48 |
+| `divider` | 0 | 1 |
+| `row` | The children's widths plus the gaps | The tallest child |
+| `column` (in a card) | The widest child | The children's heights plus the gaps |
+| `list` | The widest item | The items plus 4 between them, at most 240 (it scrolls) |
+| `card` | The larger of 120 and its children as a column, plus 16 on each side | Its children as a column, plus 16 above and below |
+| Kit node | Its fallback; a nominal 320 when its kit is installed | Its fallback; 160 when installed |
+
+- **Text width** is 0.6 em per code point, and 1 em for wide ones (U+1100 to U+115F, U+2E80 to U+A4CF, U+AC00 to
+  U+D7A3, U+F900 to U+FAFF, U+FE30 to U+FE4F, U+FF00 to U+FF60, U+FFE0 to U+FFE6, U+1F300 to U+1FAFF, U+20000 to
+  U+3FFFD). A `{data:<id>}` placeholder counts as eight code points.
+- **Gaps** between siblings are 8, and 12 when both hold a target (a button, a toggle, or a row, column or card with
+  one). List items are 4 apart.
+- **Cards.** A root `card` is one card. In a root `column`, each card is one; a kit node whose kit is installed is 3D
+  content and no card; any other child shows its fallback as a card in the default slot.
+
+The slots, for the rules:
+
+| Slot | Keep-out (`V-LAYOUT-002`) | In the view span (`V-LAYOUT-001`) |
+|---|---|---|
+| `below`, `dock` | The card's top sits at the larger of the band's top and `centralKeepOutDeg`; a card taller than the room down to the band's bottom would reach into the keep-out | Yes |
+| `beside-anchor` | Exempt: it sits beside its entity | Yes |
+| `hand` | Exempt: it moves with the hand | No |
+| `world` | Exempt: it is in the scene | No |
+
+The view span puts the cards in view side by side, 24 apart: its width is their widths plus the gaps, its height the
+tallest card. A card is a full-view panel when it is wider than `largePanelFraction` of `viewBudgetHDeg` and taller
+than that fraction of `viewBudgetVDeg`. Each target is as large as the smaller side of its estimate.
+
+## Conformance fixtures
+
+`conformance/ui/` holds `ui-validate` cases next to the parse cases: the input, a rule profile, an inline device, the
+registries and the expected findings. Their format is in
+[UI validation cases](../../conformance/README.md#ui-validation-cases).

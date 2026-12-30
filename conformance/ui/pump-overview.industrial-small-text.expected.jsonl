@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":{"id":"small-text-stub","kind":"optical-see-through","minTextArcmin":45},"actions":{"record.submit":"hold","view.overview":"none","view.record":"none","view.sensor":"none"},"data":["pump-b.temp","pump-b.temp.series"],"kits":[],"audit":true,"lightFills":false}
+{"ok":false}
+{"severity":"error","rule":"V-TEXT-001","path":"root.children[2].fallback.text"}
+{"severity":"error","rule":"V-TEXT-001","path":"root.children[4].text"}

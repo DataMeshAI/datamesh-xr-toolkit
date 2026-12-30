@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-confirm-none.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"validate.confirm-none","root":{"type":"card","slot":"below","children":[{"type":"text","role":"title","text":"Submit the record?"},{"type":"row","children":[{"type":"button","label":"Submit","action":"record.submit","confirm":"none"},{"type":"button","label":"Cancel","action":"view.overview"}]}]}}}

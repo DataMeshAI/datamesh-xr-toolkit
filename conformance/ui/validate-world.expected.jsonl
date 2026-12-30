@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-world.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"validate.world","root":{"type":"card","slot":"world","children":[{"type":"text","role":"title","text":"Scoreboard"},{"type":"button","label":"Back","action":"view.overview"}]}}}

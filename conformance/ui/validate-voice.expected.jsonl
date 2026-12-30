@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-voice.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"validate.voice","root":{"type":"card","slot":"below","children":[{"type":"text","role":"title","text":"Pump B"},{"type":"row","children":[{"type":"button","label":"Stop pump","action":"pump.stop"},{"type":"button","label":"Stop pumps","action":"pump.stop-all"}]}]},"voice":[{"phrase":"Halt","action":"pump.stop"}]}}

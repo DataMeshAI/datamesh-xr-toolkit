@@ -25,7 +25,7 @@ Before 1.0, minor versions may contain breaking API changes.
     `toolkit-core` depends on it (`api`), so apps get it with core.
   - A [JSON Schema](docs/spec/ui.schema.json) (draft 2020-12). CI validates the spec's examples and the parse fixtures
     against it (`scripts/check-ui-schema.py`).
-  - 56 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
+  - 67 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
     of a pump example with synthetic data.
 - **Spec**: [rule profiles, device profiles and layout limits](docs/spec/validation.md), the inputs of the validator.
   - `RuleProfile`: the policy a view is checked against, as data. Two built-in ones, `RuleProfiles.IndustrialGlasses`
@@ -66,6 +66,22 @@ Before 1.0, minor versions may contain breaking API changes.
   - `host.voiceCommands` (labels and the description's `voice` phrases) feeds `VoiceCommands`, and `host.commands`
     the focus list or the hand menu.
   - Screenshots of the pump views of `conformance/ui` in the Additive and Passthrough themes (`PumpShotTest`).
+- **Spec**: the [validator](docs/spec/validation.md#the-validator), `XrUiValidator(limits, actions, data, ...)`: a
+  deterministic check of a UI description before it is shown, the same in CI, on an emulator and on a device.
+  - Three stages: structure (the parser's issues as `V-SCHEMA-*`), references (registered actions, data, installed
+    kits or a fallback) and rules: the view budget, the central keep-out, full-view panels and the `world` slot, the
+    card count, text and target sizes, target gaps, voice phrases too close to tell apart, light fills on
+    optical see-through, a confirmation weaker than the registered one, consequential actions without an audit sink,
+    and precision wording (`V-CLAIM-001`, a warning and a reminder only, not a safety guarantee).
+  - `ValidationReport`: sorted `Finding`s (rule, severity, path, an English message an AI can act on), `ok`, and a
+    `hash` that is the same for the same inputs. Nothing is cut or clamped: a view with an error is refused as a whole.
+  - A layout estimate, `XrUiLayout.sizeDp`: a fixed formula per node, in dp (an angle on Android XR), with no
+    rendering and no device.
+  - 44 `ui-validate` conformance fixtures in `conformance/ui` for the Godot plugin's port, including the pump views
+    under both built-in profiles, `ImmersiveVR` on an optical see-through device and an empty intersection.
+- **Skill**: hard rule 4 (no full-screen backgrounds) now names the rule profiles: it stays a hard rule on optical
+  see-through glasses, over the room and under `IndustrialGlasses`; only immersive headset apps (`ImmersiveVR`) may use
+  full-view panels.
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.

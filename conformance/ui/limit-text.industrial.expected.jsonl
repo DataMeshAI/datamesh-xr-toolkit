@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"limit-text.json","rules":"IndustrialGlasses@1","device":null,"actions":{},"data":[],"kits":[],"audit":true,"lightFills":false}
+{"ok":false}
+{"severity":"error","rule":"V-SCHEMA-004","path":"root.children[0].text"}
+{"severity":"error","rule":"V-SCHEMA-004","path":"root.children[1].label"}

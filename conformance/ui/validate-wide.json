@@ -1,0 +1,50 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "validate.wide",
+  "root": {
+    "type": "card",
+    "slot": "below",
+    "children": [
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "label": "Inlet valve",
+            "action": "pick.inlet-valve"
+          },
+          {
+            "type": "button",
+            "label": "Outlet valve",
+            "action": "pick.outlet-valve"
+          },
+          {
+            "type": "button",
+            "label": "Bypass line",
+            "action": "pick.bypass-line"
+          },
+          {
+            "type": "button",
+            "label": "Drain cock",
+            "action": "pick.drain-cock"
+          },
+          {
+            "type": "button",
+            "label": "Vent stack",
+            "action": "pick.vent-stack"
+          },
+          {
+            "type": "button",
+            "label": "Cooling loop",
+            "action": "pick.cooling-loop"
+          },
+          {
+            "type": "button",
+            "label": "Spare feed",
+            "action": "pick.spare-feed"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-list.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"validate.list","root":{"type":"card","slot":"below","children":[{"type":"text","role":"title","text":"Choose a pump"},{"type":"list","children":[{"type":"button","label":"North pump","action":"pick.north-pump"},{"type":"button","label":"South pump","action":"pick.south-pump"},{"type":"button","label":"Spare pump","action":"pick.spare-pump"}]}]}}}

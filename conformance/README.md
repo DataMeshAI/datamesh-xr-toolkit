@@ -585,7 +585,7 @@ that lists `ui/` and does not implement `ui-parse` reports each case as skipped.
 |---|---|
 | `ui/<case>.json` | The input: a description, valid or not (some are not even JSON) |
 | `ui/<case>.expected.jsonl` | The `ui-parse` case of that input: the scenario (first line), the result (second line), then one line per issue |
-| `ui/<case>.<suffix>.expected.jsonl` | Cases of other subjects on the same input (for example the validator's `ui-validate`, with a suffix that names its profiles). A runner reads every expected file's subject first and skips the subjects it does not implement |
+| `ui/<case>.<suffix>.expected.jsonl` | Cases of other subjects on the same input (for example the validator's [`ui-validate`](#ui-validation-cases), with a suffix that names its profiles). A runner reads every expected file's subject first and skips the subjects it does not implement |
 
 The scenario line names the input relative to the expected file, or gives it as bytes in hexadecimal (`inputHex`) for
 input that is not UTF-8 text:
@@ -606,4 +606,38 @@ minor version, the limits, and malformed JSON and UTF-8.
 From the repository root, `./gradlew :toolkit-spec:test --tests '*UiConformanceTest*' -Pconformance.write=true`
 rewrites every expected file from the inputs (the byte cases are listed in that test), and the same command without
 the property verifies them.
+
+## UI validation cases
+
+`ui/<input>.<suffix>.expected.jsonl` files with the subject `ui-validate` are the [validator](../docs/spec/validation.md)'s
+cases. The suffix names the profiles and what the case checks. They share the inputs of the parse cases. The scenario
+line holds everything the validator needs, so a runner needs no other data:
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-record.json",
+ "rules":"IndustrialGlasses@1","device":{"id":"glasses-stub","kind":"optical-see-through","viewBudgetHDeg":55},
+ "actions":{"record.submit":"hold","view.overview":"none"},"data":["pump-b.temp"],"kits":[],"audit":true,"lightFills":false}
+```
+
+| Key | Value |
+|---|---|
+| `input` | The description, relative to the expected file |
+| `rules` | A built-in rule profile's name, or a custom profile as a JSON object (its `extends` names a built-in one) |
+| `device` | `null` (the rule profile alone), or an inline device: `id`, `kind` (`optical-see-through`, `video-passthrough` or `opaque-vr`) and any of `viewBudgetHDeg`, `viewBudgetVDeg`, `minTargetDeg`, `minTargetGapDeg`, `minTextArcmin`, `minStrokeArcmin`, `nearReachM`, `fontScale`, `fullSpaceScale` (numbers) and `panelDistanceM` (`[min, max]`). Values the device leaves out are unknown |
+| `actions` | The registered actions and their levels (`none`, `confirm`, `hold`) |
+| `data` | The data IDs the data source has |
+| `kits` | The installed kits, `<kit>/<major>.<minor>` |
+| `audit` | Whether an audit sink is configured |
+| `lightFills` | Whether the theme draws light fills |
+
+A runner builds the device, intersects the profiles (`LayoutLimits.of`) and validates the input's bytes. The result line
+is `{"ok":true}` or `{"ok":false}`, or `{"ok":false,"incompatible":true}` when the intersection is empty (then no
+findings follow). Each finding line is `{"severity":"error","rule":"V-ACT-003","path":"root.children[3].children[0].action"}`,
+in the validator's order. Lines are compared by value; messages and the hash are not compared.
+
+The cases cover every rule at least once failing and the rules' passing counterparts, the pump example's three views
+under both built-in profiles, a custom profile, `ImmersiveVR` on an optical see-through device (a full-view panel is
+refused, other views pass) and an empty intersection. From the repository root,
+`./gradlew :toolkit-spec:test --tests '*UiValidateConformanceTest*' -Pconformance.write=true` rewrites them from the
+cases listed in that test, and the same command without the property verifies them.
 

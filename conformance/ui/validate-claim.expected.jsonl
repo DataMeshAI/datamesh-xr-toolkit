@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-claim.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","id":"validate.claim","root":{"type":"card","slot":"below","children":[{"type":"text","role":"title","text":"Aligned with the pump flange"},{"type":"text","role":"caption","text":"Measured in the field"},{"type":"button","label":"Back","action":"view.overview"}]}}}

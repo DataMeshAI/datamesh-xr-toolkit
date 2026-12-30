@@ -1,0 +1,24 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "validate.placeholder",
+  "root": {
+    "type": "card",
+    "slot": "below",
+    "children": [
+      {
+        "type": "text",
+        "text": "Outlet {data:pump-b.temp} now"
+      },
+      {
+        "type": "status",
+        "level": "warning",
+        "text": "Inlet {data:pump-b.inlet}"
+      },
+      {
+        "type": "button",
+        "label": "Back",
+        "action": "view.overview"
+      }
+    ]
+  }
+}

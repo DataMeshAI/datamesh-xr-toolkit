@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-parse","input":"validate-kit-no-fallback.json"}
+{"ok":true,"canonical":{"schema":"datamesh-xr-ui/1.0","kits":["industrial/1.0"],"id":"validate.kit-no-fallback","anchors":[{"id":"a1","entity":"entity:pump-b"}],"root":{"type":"column","children":[{"type":"industrial.cutaway","anchor":"a1","mode":"variant"},{"type":"card","slot":"beside-anchor","anchor":"a1","children":[{"type":"text","role":"title","text":"Cutaway of pump B"},{"type":"button","label":"Back","action":"view.overview"}]}]}}}

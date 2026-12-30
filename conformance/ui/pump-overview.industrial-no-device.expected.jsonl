@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":null,"actions":{"record.submit":"hold","view.overview":"none","view.record":"none","view.sensor":"none"},"data":["pump-b.temp","pump-b.temp.series"],"kits":[],"audit":true,"lightFills":false}
+{"ok":true}

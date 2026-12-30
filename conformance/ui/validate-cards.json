@@ -1,0 +1,42 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "validate.cards",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "card",
+        "slot": "below",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Pump A"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "below",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Pump B"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "hand",
+        "children": [
+          {
+            "type": "button",
+            "label": "Back",
+            "action": "view.overview"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -27,6 +27,23 @@ internal object XrUiMetrics {
     const val TARGET_GAP = 12.0
     const val LINE_HEIGHT = 1.3
 
+    const val LIST_GAP = 4.0
+    const val LIST_MAX_HEIGHT = 240.0
+    const val CARDS_GAP = 24.0
+    const val PLACEHOLDER_CHARS = 8
+    const val DOT = 12.0
+    const val INLINE_GAP = 8.0
+    const val HINT_GLYPH = 20.0
+    const val HINT_GAP = 6.0
+    const val ICON = 24.0
+    const val SWITCH = 44.0
+    const val DIVIDER = 1.0
+    const val KIT_WIDTH = 320.0
+    const val KIT_HEIGHT = 160.0
+    const val WRAP_FILL = 0.9
+    const val NARROW = 0.6
+    const val WIDE = 1.0
+
     const val TITLE_SP = 20.0
     const val BODY_SP = 16.0
     const val CAPTION_SP = 13.0

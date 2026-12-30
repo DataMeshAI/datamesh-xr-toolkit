@@ -68,6 +68,17 @@ public final class com/datamesh/xr/toolkit/spec/DisplaySpec {
 	public final fun getSeeThrough ()Z
 }
 
+public final class com/datamesh/xr/toolkit/spec/Finding {
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getRule ()Ljava/lang/String;
+	public final fun getSeverity ()Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/spec/LayoutLimits {
 	public static final field Companion Lcom/datamesh/xr/toolkit/spec/LayoutLimits$Companion;
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/RuleProfile;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;DDIDDDDLkotlin/ranges/ClosedFloatingPointRange;DZZZLcom/datamesh/xr/toolkit/spec/DisplayKind;DDLjava/lang/Double;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -215,6 +226,15 @@ public final class com/datamesh/xr/toolkit/spec/Sourced {
 	public final fun getUnverified ()Z
 	public final fun getValue ()Ljava/lang/Object;
 	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/ValidationReport {
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getFindings ()Ljava/util/List;
+	public final fun getHash ()Ljava/lang/String;
+	public final fun getOk ()Z
+	public final fun getWarnings ()Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -388,6 +408,15 @@ public final class com/datamesh/xr/toolkit/spec/XrUiKitNode : com/datamesh/xr/to
 	public fun getType ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/spec/XrUiLayout {
+	public static final field DEG_PER_DP D
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiLayout;
+	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;D)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static synthetic fun sizeDp$default (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+}
+
 public final class com/datamesh/xr/toolkit/spec/XrUiLevel : java/lang/Enum {
 	public static final field ALARM Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
 	public static final field NORMAL Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
@@ -471,6 +500,15 @@ public final class com/datamesh/xr/toolkit/spec/XrUiSeverity : java/lang/Enum {
 	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrUiSeverity;
 }
 
+public final class com/datamesh/xr/toolkit/spec/XrUiSizeDp {
+	public fun <init> (DD)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()D
+	public final fun getWidth ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/spec/XrUiSlot : java/lang/Enum {
 	public static final field BELOW Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
 	public static final field BESIDE_ANCHOR Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
@@ -510,6 +548,23 @@ public final class com/datamesh/xr/toolkit/spec/XrUiToggle : com/datamesh/xr/too
 	public final fun getDataId ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Z)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;Z)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActions ()Ljava/util/Map;
+	public final fun getAudit ()Z
+	public final fun getData ()Lkotlin/jvm/functions/Function1;
+	public final fun getKits ()Ljava/util/Collection;
+	public final fun getLightFills ()Z
+	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun validate (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
+	public final fun validate (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
+	public final fun validate ([B)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
 }
 
 public final class com/datamesh/xr/toolkit/spec/XrUiValue : com/datamesh/xr/toolkit/spec/XrUiNode {

@@ -81,9 +81,12 @@ simulated hands and replay), each ending with a test that shows it works.
    (`LocalXrTheme.current.colors`) or a preset (`XrThemes.Additive`, `XrThemes.HighContrast`), never hard-coded white
    or pastel surfaces. On passthrough headsets use `XrThemes.Passthrough`.
    ([themes](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/themes.md))
-4. **No full-screen backgrounds.** Do not cover the whole view with an opaque or black layer (or a camera preview):
-   it hides the room on passthrough and is pointless on additive displays. Put content on small cards (`XrSlate`)
-   and panels sized to it.
+4. **No full-screen backgrounds in AR.** On optical see-through glasses, in content over the room, and under the rule
+   profile `RuleProfiles.IndustrialGlasses`, do not cover the whole view with an opaque or black layer (or a camera
+   preview): it hides the room on passthrough and is pointless on additive displays. Put content on small cards
+   (`XrSlate`) and panels sized to it. Only a fully immersive app on a headset (`RuleProfiles.ImmersiveVR`) may use
+   full-view panels; for generated views the validator enforces this (rule V-LAYOUT-003).
+   ([validation](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/validation.md#rules))
 5. **No precision claims.** Hand tracking, solvers and anchors place things approximately. Do not present an overlay
    as a measuring or alignment tool, and do not write accuracy figures in UI text or docs.
 6. **Simulated hands stay out of release builds.** `toolkit-sim` is `debugImplementation`; code that uses it lives in

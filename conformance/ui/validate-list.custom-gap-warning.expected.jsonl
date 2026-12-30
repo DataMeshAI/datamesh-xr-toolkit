@@ -1,0 +1,4 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"validate-list.json","rules":{"schema":"datamesh-xr-rules/1.0","id":"LooseGaps","version":1,"extends":"IndustrialGlasses@1","rules":{"V-TGT-002":"warning"}},"device":{"id":"glasses-stub","kind":"optical-see-through","viewBudgetHDeg":55,"viewBudgetVDeg":30,"minTargetDeg":2,"fontScale":1.3,"fullSpaceScale":1.75},"actions":{"pick.north-pump":"none","pick.south-pump":"none","pick.spare-pump":"none"},"data":[],"kits":[],"audit":true,"lightFills":false}
+{"ok":true}
+{"severity":"warning","rule":"V-TGT-002","path":"root.children[1].children[1]"}
+{"severity":"warning","rule":"V-TGT-002","path":"root.children[1].children[2]"}
