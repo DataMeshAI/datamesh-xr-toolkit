@@ -9,8 +9,8 @@ use the skill in [skills/datamesh-xr-toolkit](skills/datamesh-xr-toolkit/SKILL.m
 A Kotlin library for native Android XR apps (Jetpack Compose, Jetpack XR), published as `com.datamesh.xr:<module>`.
 
 - Modules: `toolkit-spec` ← `toolkit-core` ← `toolkit-solvers` ← `toolkit-commands` ← `toolkit-ui`, plus
-  `toolkit-sim` on core, `toolkit-voice` on commands and `toolkit-voice-vosk` on voice. ui never depends on voice, and
-  no library depends on `sample`. `toolkit-spec` (the [UI description format](docs/spec/ui.md)) is plain Kotlin/JVM:
+  `toolkit-render` on spec and ui, `toolkit-sim` on core, `toolkit-voice` on commands and `toolkit-voice-vosk` on
+  voice. ui and render never depend on voice, and no library depends on `sample`. `toolkit-spec` (the [UI description format](docs/spec/ui.md)) is plain Kotlin/JVM:
   its tests run under `testDebugUnitTest` too. `ArchitectureTest` in toolkit-core enforces this; see
   [module rules](CONTRIBUTING.md#module-rules).
 - Scope: what the Android XR system already does (ray and pinch on 2D panels, moving panels) is not re-implemented.

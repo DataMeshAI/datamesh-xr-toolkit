@@ -43,6 +43,29 @@ Before 1.0, minor versions may contain breaking API changes.
   `ToJson()` writes the same canonical form, and `ActionIds()` and `DataIds()` list what a view uses. It passes every
   `ui-parse` case. The runner also lists `conformance/ui` and skips a subject it does not implement. No validator or
   renderer yet. See [Godot: UI descriptions](docs/godot.md#ui-descriptions).
+- **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
+  `toolkit-spec` and `toolkit-ui`.
+  - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
+    checks a description off the main thread and swaps it in when it passes. A description that fails is never shown,
+    not even in part: the current view stays and `onRejected` receives every issue. When descriptions arrive faster
+    than they are checked, only the last one is shown.
+  - `rememberXrUiHost(limits, actions, data, ...)` takes the effective `LayoutLimits`: cards without a slot go to the
+    rule profile's default slot, and consequential actions need at least its confirmation.
+  - `XrUiCheck`, an optional pre-display check that returns `XrUiIssue`s: the validator and the app's own checks plug
+    in here. The renderer itself refuses a kit node without a fallback (`render.unsupported`); every kit node shows its
+    fallback for now.
+  - `XrAction(id, consequence, onInvoke)` and `XrActionRegistry`: the app registers each action and its consequence
+    (`XrUiConfirm.NONE`, `CONFIRM` or `HOLD`). A description can only make the confirmation stronger. An action that
+    needs one runs only after hold to confirm, never from a tap, a key or a voice phrase; an unregistered action is a
+    disabled control. `toCommand` turns a `NONE` action into an `XrCommand`, which is unchanged.
+  - `XrUiData`, `MutableXrUiData` and `XrUiDatum`: values by data ID, already formatted, with a status level. Views
+    redraw when they change; a missing value is a dash. Text is always plain.
+  - Each node maps to an existing component (`XrSlate`, `DockButton`, `XrSwitch`, `XrSayItHint`, the theme's text
+    styles), in the current theme. `XrUiHostContent(host, slot)` draws one slot's cards, for an app that puts each
+    slot in its own panel; the renderer does not compute slot poses yet.
+  - `host.voiceCommands` (labels and the description's `voice` phrases) feeds `VoiceCommands`, and `host.commands`
+    the focus list or the hand menu.
+  - Screenshots of the pump views of `conformance/ui` in the Additive and Passthrough themes (`PumpShotTest`).
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.

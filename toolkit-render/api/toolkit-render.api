@@ -1,0 +1,108 @@
+public final class com/datamesh/xr/toolkit/render/MutableXrUiData : com/datamesh/xr/toolkit/render/XrUiData {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun has (Ljava/lang/String;)Z
+	public fun observe (Ljava/lang/String;)Lkotlinx/coroutines/flow/StateFlow;
+	public final fun remove (Ljava/lang/String;)V
+	public final fun set (Ljava/lang/String;Lcom/datamesh/xr/toolkit/render/XrUiDatum;)V
+	public final fun set (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiLevel;)V
+	public static synthetic fun set$default (Lcom/datamesh/xr/toolkit/render/MutableXrUiData;Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiLevel;ILjava/lang/Object;)V
+}
+
+public final class com/datamesh/xr/toolkit/render/XrAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Lkotlin/jvm/functions/Function1;)V
+	public final fun getConsequence ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOnInvoke ()Lkotlin/jvm/functions/Function1;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrActionCall {
+	public static final field $stable I
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getConfirmedBy ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getOn ()Ljava/lang/Boolean;
+	public final fun getViewId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrActionRegistry {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun consequenceOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun contains (Ljava/lang/String;)Z
+	public final fun get (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrAction;
+	public final fun getIds ()Ljava/util/List;
+	public final fun register (Lcom/datamesh/xr/toolkit/render/XrAction;)Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
+	public final fun toCommand (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
+	public static synthetic fun toCommand$default (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/render/XrUiCheck {
+	public abstract fun check (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Ljava/util/List;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/render/XrUiData {
+	public abstract fun has (Ljava/lang/String;)Z
+	public abstract fun observe (Ljava/lang/String;)Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiDatum {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiDatum$Companion;
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiLevel;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiLevel;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Lcom/datamesh/xr/toolkit/spec/XrUiLevel;
+	public final fun getOn ()Ljava/lang/Boolean;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static final fun of (ZLjava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiDatum$Companion {
+	public final fun of (ZLjava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
+	public static synthetic fun of$default (Lcom/datamesh/xr/toolkit/render/XrUiDatum$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHost {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public final fun getActions ()Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
+	public final fun getCommands ()Ljava/util/List;
+	public final fun getData ()Lcom/datamesh/xr/toolkit/render/XrUiData;
+	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public final fun getDoc ()Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public final fun getHeard ()Ljava/lang/String;
+	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun getSlots ()Ljava/util/Set;
+	public final fun getVoiceCommands ()Ljava/util/List;
+	public final fun setHeard (Ljava/lang/String;)V
+	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lkotlinx/coroutines/Job;
+	public final fun submit (Ljava/lang/String;)Lkotlinx/coroutines/Job;
+	public final fun submit ([B)Lkotlinx/coroutines/Job;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHostContentKt {
+	public static final fun XrUiHostContent (Lcom/datamesh/xr/toolkit/render/XrUiHost;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun XrUiHostContent (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHostKt {
+	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
+	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiRejection {
+	public static final field $stable I
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getIssues ()Ljava/util/List;
+	public final fun getViewId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+

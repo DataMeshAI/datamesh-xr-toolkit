@@ -1,0 +1,31 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.render
+
+import com.datamesh.xr.toolkit.spec.XrUiConfirm
+import com.datamesh.xr.toolkit.spec.XrUiLevel
+import java.io.File
+
+/** The three pump views of conformance/ui (synthetic data), with the actions and data they use. */
+internal object Pump {
+    private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }
+        .first { File(it, "settings.gradle.kts").isFile && File(it, "conformance/ui").isDirectory }
+
+    /** A fixture of conformance/ui, for example `pump-overview`. */
+    fun json(name: String): String = File(root, "conformance/ui/$name.json").readText()
+
+    val views: List<String> = listOf("pump-overview", "pump-sensor", "pump-record")
+
+    /** The actions of the three views, each recording its calls in [calls]. */
+    fun actions(calls: MutableList<XrActionCall> = mutableListOf()): XrActionRegistry = XrActionRegistry()
+        .register(XrAction("view.sensor", XrUiConfirm.NONE) { calls += it })
+        .register(XrAction("view.record", XrUiConfirm.NONE) { calls += it })
+        .register(XrAction("view.overview", XrUiConfirm.NONE) { calls += it })
+        .register(XrAction("record.submit", XrUiConfirm.HOLD) { calls += it })
+
+    fun data(): MutableXrUiData = MutableXrUiData().apply {
+        set("pump-b.temp", XrUiDatum("86.4", XrUiLevel.ALARM))
+        set("pump-b.temp.series", XrUiDatum("rising"))
+    }
+}

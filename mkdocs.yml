@@ -83,6 +83,7 @@ nav:
       - toolkit-solvers: solvers.md
       - toolkit-commands: commands.md
       - toolkit-ui: ui.md
+      - toolkit-render: render.md
       - toolkit-voice: voice.md
       - toolkit-sim: sim.md
   - Guides:

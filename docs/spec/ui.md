@@ -7,8 +7,9 @@ opaque IDs and invokes only actions that the app registered.
 
 This page is the format's specification. The Kotlin implementation is the `toolkit-spec` module (plain Kotlin/JVM,
 standard library only; package `com.datamesh.xr.toolkit.spec`): it parses, checks, builds and writes descriptions. The
-structure is also published as a [JSON Schema](ui.schema.json) (draft 2020-12). The validator (layout, device and rule
-profiles) and the renderer are separate, later parts; they take a parsed description.
+structure is also published as a [JSON Schema](ui.schema.json) (draft 2020-12). The [renderer](../render.md)
+(`toolkit-render`) shows a parsed description; the validator (layout, device and rule profiles) is a separate, later
+part.
 
 **Status: Unreleased** (with 0.11). The format is version 1.0.
 

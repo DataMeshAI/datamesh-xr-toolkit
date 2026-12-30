@@ -29,6 +29,7 @@ class ArchitectureTest {
         "toolkit-solvers" to setOf("toolkit-core"),
         "toolkit-commands" to setOf("toolkit-core", "toolkit-solvers"),
         "toolkit-ui" to setOf("toolkit-commands"),
+        "toolkit-render" to setOf("toolkit-spec", "toolkit-ui"),
         "toolkit-sim" to setOf("toolkit-core"),
         "toolkit-voice" to setOf("toolkit-commands"),
         "toolkit-voice-vosk" to setOf("toolkit-voice"),
@@ -41,6 +42,7 @@ class ArchitectureTest {
         "toolkit-solvers" to setOf("solvers", "anchors"),
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
+        "toolkit-render" to setOf("render"),
         "toolkit-sim" to setOf("sim"),
         "toolkit-voice" to setOf("voice"),
         // Package voice.vosk: the check reads only the first segment after "toolkit.", so it counts as "voice".
