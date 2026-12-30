@@ -294,9 +294,11 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - Nodes keep their identity by the IDs they carry (`nodeIds`: `action:`, `data:`, and cards by slot and anchor); a
     key two nodes of one view share identifies neither. A card in both views that moved no more than `maxJumpDeg`
     (2 degrees) keeps its pose (`XrUiSpatialPanels`) and does not fade; the other cards fade in over `fadeMs`
-    (200 ms).
-  - On by default: `XrUiHost.transition`. Without an arbiter it swaps at once and only fades the new cards in; give it
-    the arbiter to wait for the hands. `XrUiViewTransition.None` turns it off. The first view shows at once, so the
+    (200 ms). A drawn card takes no pointer input until it has faded in.
+  - On by default: `XrUiHost.transition`. Without an arbiter it swaps at once, fades the new cards in (no pointer input
+    until then); give it the app's arbiter (and register the view's engines) to wait for the hands. The system
+    pointer on drawn panels claims nothing in the arbiter, so there the host does not wait: a held pointer still never
+    reaches the new view's controls, as before. `XrUiViewTransition.None` turns it off. The first view shows at once, so the
     screenshots are unchanged.
   - Conformance subject `view-transition` (4 script cases in `conformance/ui`): a press held while a new view is
     submitted, then released, fires nothing. The Godot plugin reports them as skipped; its port comes later.

@@ -156,9 +156,19 @@ internal fun fadeIn(host: XrUiHost): Animatable<Float, AnimationVector1D>? {
     return a
 }
 
-/** Draws at [fade]'s opacity, unless there is no fade or the card [keeps] its place from the last view. */
+/**
+ * Draws at [fade]'s opacity, unless there is no fade or the card [keeps] its place from the last view. While it fades
+ * in, pointer input inside it is consumed before its controls see it: nothing is pressed before it can be seen.
+ */
 internal fun Modifier.faded(fade: Animatable<Float, AnimationVector1D>?, keeps: Boolean): Modifier =
-    if (fade == null || keeps) this else graphicsLayer { alpha = fade.value }
+    if (fade == null || keeps) this else graphicsLayer { alpha = fade.value }.pointerInput(fade) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (fade.value < 1f) event.changes.forEach { it.consume() }
+            }
+        }
+    }
 
 /** Draws card [index] of [view] alone, for a panel of its own ([XrUiSpatialPanels]). */
 @Composable

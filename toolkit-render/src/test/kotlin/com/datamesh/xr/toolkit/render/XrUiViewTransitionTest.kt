@@ -231,27 +231,45 @@ class XrUiViewTransitionTest {
         assertEquals(XrUiViewTransition.nodeIds(doc("pump-record")).intersect(XrUiViewTransition.nodeIds(doc("pump-note"))), tr.retained)
     }
 
-    private fun placed(d: XrUiDoc, yawDeg: Float = 0f): Pair<XrUiPlacement, List<String?>> {
-        val head = Pose3(Vec3(0f, 1.6f, 0f), Quat.axisAngle(Vec3(0f, 1f, 0f), Math.toRadians(yawDeg.toDouble()).toFloat()))
-        val p = XrUiPlacement.place(d, limits, head)
+    private val head = Pose3(Vec3(0f, 1.6f, 0f))
+
+    private fun placed(d: XrUiDoc, config: XrUiPlacementConfig = XrUiPlacementConfig.DEFAULT): Pair<XrUiPlacement, List<String?>> {
+        val p = XrUiPlacement.place(d, limits, head, config = config)
         val (_, cards) = XrUiViewTransition.ids(XrUiPipeline.layout(d, limits.defaultSlot, ArrayList()))
         assertEquals(p.cards.size, cards.size)
         return p to cards
     }
 
+    private fun jumpDeg(a: XrUiCardPose, b: XrUiCardPose): Double {
+        val u = (a.pose!!.position - head.position).normalized()
+        val v = (b.pose!!.position - head.position).normalized()
+        return Math.toDegrees(kotlin.math.acos((u dot v).toDouble().coerceIn(-1.0, 1.0)))
+    }
+
+    /** The row lowered by [deg] from where it goes by default. */
+    private fun lowered(d: XrUiDoc, deg: Double): XrUiPlacementConfig {
+        val top = placed(d).first.cards[0].topDeg
+        return XrUiPlacementConfig(rowTopDeg = kotlin.math.abs(top) + deg)
+    }
+
     @Test fun aCardInBothViewsKeepsItsPoseWithinMaxJumpDeg() {
-        val (a, aIds) = placed(doc("pump-record"))
-        val (b, bIds) = placed(doc("pump-record"), yawDeg = 1.5f)
+        val record = doc("pump-record")
+        val (a, aIds) = placed(record)
+        val (b, bIds) = placed(record, lowered(record, 1.0))
+        assertTrue(jumpDeg(a.cards[0], b.cards[0]) in 0.5..2.0)
         val (kept, keeps) = settle(a, aIds, b, bIds, 2.0)
         assertTrue(keeps[0])
         assertEquals(a.cards[0].pose, kept.cards[0].pose)
         // Moved farther than maxJumpDeg: drawn as new, where it is placed.
-        val (far, farIds) = placed(doc("pump-record"), yawDeg = 5f)
+        val (far, farIds) = placed(record, lowered(record, 5.0))
+        assertTrue(jumpDeg(a.cards[0], far.cards[0]) > 2.0)
         val (moved, keeps2) = settle(a, aIds, far, farIds, 2.0)
         assertFalse(keeps2[0])
         assertEquals(far.cards[0].pose, moved.cards[0].pose)
-        // No view before: nothing kept.
+        // No view before, or another centre of view: nothing kept.
         assertFalse(settle(null, emptyList(), b, bIds, 2.0).second[0])
+        val turned = XrUiPlacement.place(record, limits, Pose3(head.position, Quat.axisAngle(Vec3(0f, 1f, 0f), 0.01f)))
+        assertFalse(settle(a, aIds, turned, aIds, 2.0).second[0])
     }
 
     @Test fun aCardWithAnotherIdOrSizeIsNotKept() {
@@ -262,6 +280,28 @@ class XrUiViewTransitionTest {
         val (c, _) = placed(doc("pump-note"))
         assertTrue(c.cards[0].sizeDp != a.cards[0].sizeDp)
         assertFalse(settle(a, aIds, c, aIds.take(1), 90.0).second[0])
+    }
+
+    private fun twoCards(text: String): XrUiDoc = XrUiDoc.parse("""{"schema":"datamesh-xr-ui/1.0","id":"two","root":{"type":"column","children":[
+        {"type":"card","children":[{"type":"button","label":"Back","action":"view.overview"}]},
+        {"type":"card","children":[{"type":"text","text":"$text"},{"type":"button","label":"Note","action":"view.note"}]}]}}""").orThrow()
+
+    @Test fun aKeptCardNeverOverlapsANeighbourPlacedAnew() {
+        val (a, aIds) = placed(twoCards("Short"))
+        var sawOverlapDropped = false
+        for (n in 1..40) {
+            val (b, bIds) = placed(twoCards("Wider " + "w".repeat(n)))
+            val (kept, keeps) = settle(a, aIds, b, bIds, 2.0)
+            for (i in keeps.indices) for (k in keeps.indices) if (i != k && keeps[i] && !keeps[k]) {
+                val p = kept.cards[i]
+                val q = kept.cards[k]
+                val apart = minOf(p.rightDeg, p.leftDeg) >= maxOf(q.rightDeg, q.leftDeg) || minOf(q.rightDeg, q.leftDeg) >= maxOf(p.rightDeg, p.leftDeg)
+                assertTrue("$n: kept card $i overlaps card $k", apart)
+            }
+            // The Back card moved less than maxJumpDeg but its old place is under the grown neighbour.
+            if (!keeps[0] && jumpDeg(a.cards[0], b.cards[0]) <= 2.0) sawOverlapDropped = true
+        }
+        assertTrue("no width made the neighbour reach the kept card", sawOverlapDropped)
     }
 
     // --- Fade --------------------------------------------------------------------------------------------------------

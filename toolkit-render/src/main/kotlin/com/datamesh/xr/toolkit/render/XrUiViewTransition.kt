@@ -225,8 +225,10 @@ public class XrUiViewTransition @JvmOverloads constructor(
 }
 
 /**
- * Which cards of [next] keep their place from [previous] (by card ID, the same size, and moved no more than
- * [maxJumpDeg] seen from the eye), and [next] with those cards at their old poses.
+ * Which cards of [next] keep their place from [previous], and [next] with those cards at their old poses. A card keeps
+ * its place when both views were placed from the same centre of view, it has the same card ID, slot and size, it moved
+ * no more than [maxJumpDeg] seen from the eye, and at its old place it overlaps none of the cards that do not keep
+ * theirs (a neighbour that grew, say).
  */
 internal fun settle(
     previous: XrUiPlacement?,
@@ -236,24 +238,50 @@ internal fun settle(
     maxJumpDeg: Double,
 ): Pair<XrUiPlacement, BooleanArray> {
     val keeps = BooleanArray(next.cards.size)
-    if (previous == null) return next to keeps
+    if (previous == null || previous.head != next.head) return next to keeps
     val eye = next.head.position
+    val from = IntArray(next.cards.size) { -1 }
     val used = BooleanArray(previous.cards.size)
-    val cards = next.cards.mapIndexed { i, card ->
-        val id = nextIds.getOrNull(i) ?: return@mapIndexed card
-        val pose = card.pose ?: return@mapIndexed card
-        val j = previousIds.indices.firstOrNull { !used[it] && previousIds[it] == id } ?: return@mapIndexed card
-        val old = previous.cards.getOrNull(j) ?: return@mapIndexed card
-        val oldPose = old.pose ?: return@mapIndexed card
-        if (old.slot != card.slot || old.sizeDp != card.sizeDp) return@mapIndexed card
-        if (angleDeg(oldPose.position - eye, pose.position - eye) > maxJumpDeg) return@mapIndexed card
+    for ((i, card) in next.cards.withIndex()) {
+        val id = nextIds.getOrNull(i) ?: continue
+        val pose = card.pose ?: continue
+        val j = previousIds.indices.firstOrNull { !used[it] && previousIds[it] == id } ?: continue
+        val old = previous.cards.getOrNull(j) ?: continue
+        val oldPose = old.pose ?: continue
+        if (old.slot != card.slot || old.sizeDp != card.sizeDp) continue
+        if (angleDeg(oldPose.position - eye, pose.position - eye) > maxJumpDeg) continue
         used[j] = true
+        from[i] = j
         keeps[i] = true
+    }
+    // A kept card must not overlap a card placed anew; dropping one places it anew too, so repeat until none does.
+    var changed = true
+    while (changed) {
+        changed = false
+        for (i in keeps.indices) {
+            if (!keeps[i]) continue
+            val old = previous.cards[from[i]]
+            if (next.cards.indices.any { k -> k != i && !keeps[k] && next.cards[k].pose != null && overlaps(old, next.cards[k]) }) {
+                keeps[i] = false
+                changed = true
+            }
+        }
+    }
+    val cards = next.cards.mapIndexed { i, card ->
+        if (!keeps[i]) return@mapIndexed card
+        val old = previous.cards[from[i]]
         XrUiCardPose(i, old.slot, old.anchorId, old.sizeDp, old.pose, old.distanceM, old.metresPerDp, old.widthM, old.heightM,
             old.leftDeg, old.rightDeg, old.topDeg, old.bottomDeg, old.nearestToCentreDeg, old.clearOfKeepOut, old.inRowInstead)
     }
     return XrUiPlacement(next.head, next.reference, cards, next.spanHDeg, next.spanVDeg, next.inBudget, next.clearOfKeepOut, next.notes) to keeps
 }
+
+/** Whether two cards placed from the same centre of view overlap in view (their angular boxes). */
+private fun overlaps(a: XrUiCardPose, b: XrUiCardPose): Boolean =
+    span(a.leftDeg, a.rightDeg, b.leftDeg, b.rightDeg) && span(a.topDeg, a.bottomDeg, b.topDeg, b.bottomDeg)
+
+private fun span(a0: Double, a1: Double, b0: Double, b1: Double): Boolean =
+    minOf(a0, a1) < maxOf(b0, b1) && minOf(b0, b1) < maxOf(a0, a1)
 
 private fun angleDeg(a: Vec3, b: Vec3): Double {
     val la = a.length

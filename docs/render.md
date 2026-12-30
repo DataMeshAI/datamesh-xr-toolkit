@@ -182,15 +182,19 @@ val engines = remember(host.doc) { XrUiTargetEngines(targets, config).also { hos
    view](#a-press-held-across-a-new-view)): `armDelayMs` (250 ms), then until no press holds a control. So after a
    forced swap the hand still pinching fires nothing when it lets go, even on a button with the same action under it.
    There is one arm delay, the engines'; the transition has none of its own.
-4. **Same IDs.** A card in both views keeps its pose when it has the same ID, the same slot and the same size and has
-   moved no more than `maxJumpDeg` (2 degrees, seen from the eye): it does not move at all and does not fade. Every
+4. **Same IDs.** A card in both views keeps its pose when it has the same ID, the same slot and the same size, both
+   views were placed from the same centre of view, it has moved no more than `maxJumpDeg` (2 degrees, seen from the
+   eye), and at its old place it overlaps no card placed anew (a neighbour that grew): it does not move at all and
+   does not fade. Every
    other card of the new view fades in where it is placed. So no card slides across the view under the wearer's
    hand: it stays or it fades in. `XrUiSpatialPanels` keeps the poses; `XrUiHostContent` (one column, no poses) only
    skips the fade for those cards. A kept card's hover on the toolkit's engines follows from its place, since they
    measure it from the hand each frame. The system pointer's hover on a drawn panel comes back on the pointer's next
    move: each view's controls are new, so a press can never carry over.
 5. **Fade.** The new view's cards fade in over `fadeMs` (200 ms; 150 to 250 ms reads as a change without slowing the
-   wearer down). The first view, and a `fadeMs` of 0, shows at once. The old view goes at the swap.
+   wearer down). The first view, and a `fadeMs` of 0, shows at once. The old view goes at the swap. While a drawn
+   card fades in, it takes no pointer input (touch or the system's pointer): nothing is pressed before it can be seen.
+   Keys, voice and TalkBack are not held back; a hold takes longer than the fade anyway.
 
 `deferMaxMs`, `fadeMs` and `maxJumpDeg` are in `XrUiViewTransitionConfig`: starting points to tune on a device, with
 `XrUiTargetEngines.armDelayMs`. `XrUiViewTransition.None` turns all of it off (every view swaps in at once, no fade,
