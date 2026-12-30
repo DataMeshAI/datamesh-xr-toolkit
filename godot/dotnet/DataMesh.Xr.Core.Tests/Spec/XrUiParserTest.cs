@@ -322,6 +322,19 @@ public class XrUiParserTest
     }
 
     [Fact]
+    public void SyntaxMessagesNameWholeCodePoints()
+    {
+        XrUiIssue emoji = Assert.Single(XrUiDoc.Parse("{\"schema\":\"x\"\U0001F680}").Errors);
+        Assert.Equal("unexpected '\U0001F680' (U+1F680), expected ',' or '}'", emoji.Message);
+        Assert.Equal((1, 14), (emoji.Line, emoji.Column));
+        // The message is whole code points, so a strict UTF-8 encoder takes it.
+        new UTF8Encoding(false, true).GetBytes(emoji.ToString());
+        Assert.Equal("unexpected 'x' (U+0078), expected a key in quotes", Assert.Single(XrUiDoc.Parse("{x}").Errors).Message);
+        Assert.Equal("unexpected character U+00A0 after the value", Assert.Single(XrUiDoc.Parse("{}\u00a0").Errors).Message);
+        Assert.Equal("unexpected character U+0085, expected a value", Assert.Single(XrUiDoc.Parse("\u0085").Errors).Message);
+    }
+
+    [Fact]
     public void AnErrorStopsTheDescription()
     {
         XrUiParseResult r = XrUiDoc.Parse(Doc("{\"type\":\"text\",\"text\":\"ok\"},{\"type\":\"text\"}"));

@@ -86,8 +86,19 @@ internal sealed class StrictJson
         return k is UnicodeCategory.SpaceSeparator or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
     }
 
-    private static string Describe(char c) =>
-        c < 0x20 || c == 0x7F || IsKotlinWhitespace(c) ? "character U+" + ((int)c).ToString("X4", CultureInfo.InvariantCulture) : "'" + c + "'";
+    /// <summary>
+    /// The character at <paramref name="at"/> for a message: the whole code point (a surrogate pair is one), written
+    /// <c>'x' (U+0078)</c>, or <c>character U+000A</c> when it is a control character, whitespace or an unpaired surrogate.
+    /// </summary>
+    private static string Describe(string s, int at)
+    {
+        char c = s[at];
+        bool pair = char.IsHighSurrogate(c) && at + 1 < s.Length && char.IsLowSurrogate(s[at + 1]);
+        int cp = pair ? char.ConvertToUtf32(c, s[at + 1]) : c;
+        string hex = "U+" + cp.ToString("X4", CultureInfo.InvariantCulture);
+        bool hidden = cp < 0x20 || cp is >= 0x7F and <= 0x9F || cp is >= 0xD800 and <= 0xDFFF || (cp <= 0xFFFF && IsKotlinWhitespace(c));
+        return hidden ? "character " + hex : "'" + (pair ? s.Substring(at, 2) : c.ToString()) + "' (" + hex + ")";
+    }
 
     private object? Value(string path)
     {
@@ -109,13 +120,13 @@ internal sealed class StrictJson
             case 'n': return Word(path, "null", null);
             default:
                 if (c == '-' || c is >= '0' and <= '9') return Number(path);
-                throw Syntax(path, $"unexpected {Describe(c)}, expected a value");
+                throw Syntax(path, $"unexpected {Describe(s, i)}, expected a value");
         }
     }
 
     private object? Word(string path, string w, object? v)
     {
-        if (!s.AsSpan(i).StartsWith(w, StringComparison.Ordinal)) throw Syntax(path, $"unexpected {Describe(s[i])}, expected a value");
+        if (!s.AsSpan(i).StartsWith(w, StringComparison.Ordinal)) throw Syntax(path, $"unexpected {Describe(s, i)}, expected a value");
         i += w.Length;
         return v;
     }
@@ -261,7 +272,7 @@ internal sealed class StrictJson
                 case ']':
                     i++;
                     return output.AsReadOnly();
-                default: throw Syntax(path, $"unexpected {Describe(s[i])}, expected ',' or ']'");
+                default: throw Syntax(path, $"unexpected {Describe(s, i)}, expected ',' or ']'");
             }
         }
     }
@@ -280,7 +291,7 @@ internal sealed class StrictJson
         {
             SkipSpace();
             if (i >= s.Length) throw Syntax(path, "unexpected end of input, expected a key");
-            if (s[i] != '"') throw Syntax(path, s[i] == '}' ? "trailing comma before '}'" : $"unexpected {Describe(s[i])}, expected a key in quotes");
+            if (s[i] != '"') throw Syntax(path, s[i] == '}' ? "trailing comma before '}'" : $"unexpected {Describe(s, i)}, expected a key in quotes");
             int keyAt = i;
             string key = String(path);
             string child = path.Length == 0 ? key : path + "." + key;
@@ -297,7 +308,7 @@ internal sealed class StrictJson
                 case '}':
                     i++;
                     return new ReadOnlyDictionary<string, object?>(output);
-                default: throw Syntax(path, $"unexpected {Describe(s[i])}, expected ',' or '}}'");
+                default: throw Syntax(path, $"unexpected {Describe(s, i)}, expected ',' or '}}'");
             }
         }
     }
@@ -401,7 +412,7 @@ internal sealed class StrictJson
         var p = new StrictJson(text, maxNesting);
         object? v = p.Value("");
         p.SkipSpace();
-        if (p.i != text.Length) throw p.Syntax("", $"unexpected {Describe(text[p.i])} after the value");
+        if (p.i != text.Length) throw p.Syntax("", $"unexpected {Describe(text, p.i)} after the value");
         return (v, p.Offsets);
     }
 

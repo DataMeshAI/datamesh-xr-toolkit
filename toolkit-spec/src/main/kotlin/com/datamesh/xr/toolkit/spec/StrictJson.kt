@@ -42,8 +42,16 @@ internal class StrictJson private constructor(private val s: String, private val
         }
     }
 
-    private fun describe(c: Char): String =
-        if (c.code < 0x20 || c.code == 0x7F || c.isWhitespace()) "character U+%04X".format(c.code) else "'$c'"
+    /**
+     * The character at [at] for a message: the whole code point (a surrogate pair is one), written `'x' (U+0078)`, or
+     * `character U+000A` when it is a control character, whitespace or an unpaired surrogate.
+     */
+    private fun describe(at: Int): String {
+        val cp = s.codePointAt(at)
+        val hex = "U+%04X".format(cp)
+        val hidden = cp < 0x20 || cp in 0x7F..0x9F || cp in 0xD800..0xDFFF || (cp <= 0xFFFF && cp.toChar().isWhitespace())
+        return if (hidden) "character $hex" else "'${String(Character.toChars(cp))}' ($hex)"
+    }
 
     private fun value(path: String): Any? {
         skipSpace()
@@ -56,7 +64,7 @@ internal class StrictJson private constructor(private val s: String, private val
             't' -> word(path, "true", true)
             'f' -> word(path, "false", false)
             'n' -> word(path, "null", null)
-            else -> if (c == '-' || c in '0'..'9') number(path) else syntax(path, "unexpected ${describe(c)}, expected a value")
+            else -> if (c == '-' || c in '0'..'9') number(path) else syntax(path, "unexpected ${describe(i)}, expected a value")
         }
     }
 
@@ -68,7 +76,7 @@ internal class StrictJson private constructor(private val s: String, private val
     }
 
     private fun word(path: String, w: String, v: Any?): Any? {
-        if (!s.startsWith(w, i)) syntax(path, "unexpected ${describe(s[i])}, expected a value")
+        if (!s.startsWith(w, i)) syntax(path, "unexpected ${describe(i)}, expected a value")
         i += w.length
         return v
     }
@@ -172,7 +180,7 @@ internal class StrictJson private constructor(private val s: String, private val
                     if (i < s.length && s[i] == ']') syntax(path, "trailing comma before ']'")
                 }
                 ']' -> { i++; return out }
-                else -> syntax(path, "unexpected ${describe(s[i])}, expected ',' or ']'")
+                else -> syntax(path, "unexpected ${describe(i)}, expected ',' or ']'")
             }
         }
     }
@@ -185,7 +193,7 @@ internal class StrictJson private constructor(private val s: String, private val
         while (true) {
             skipSpace()
             if (i >= s.length) syntax(path, "unexpected end of input, expected a key")
-            if (s[i] != '"') syntax(path, if (s[i] == '}') "trailing comma before '}'" else "unexpected ${describe(s[i])}, expected a key in quotes")
+            if (s[i] != '"') syntax(path, if (s[i] == '}') "trailing comma before '}'" else "unexpected ${describe(i)}, expected a key in quotes")
             val keyAt = i
             val key = string(path)
             val child = if (path.isEmpty()) key else "$path.$key"
@@ -199,7 +207,7 @@ internal class StrictJson private constructor(private val s: String, private val
             when (s[i]) {
                 ',' -> i++
                 '}' -> { i++; return out }
-                else -> syntax(path, "unexpected ${describe(s[i])}, expected ',' or '}'")
+                else -> syntax(path, "unexpected ${describe(i)}, expected ',' or '}'")
             }
         }
     }
@@ -246,7 +254,7 @@ internal class StrictJson private constructor(private val s: String, private val
             val p = StrictJson(text, maxNesting)
             val v = p.value("")
             p.skipSpace()
-            if (p.i != text.length) p.syntax("", "unexpected ${p.describe(text[p.i])} after the value")
+            if (p.i != text.length) p.syntax("", "unexpected ${p.describe(p.i)} after the value")
             return v to p.offsets
         }
 

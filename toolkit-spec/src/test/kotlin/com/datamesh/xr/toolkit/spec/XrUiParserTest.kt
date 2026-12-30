@@ -232,6 +232,17 @@ class XrUiParserTest {
         }
     }
 
+    @Test fun syntaxMessagesNameWholeCodePoints() {
+        val emoji = XrUiDoc.parse("{\"schema\":\"x\"\uD83D\uDE80}").errors.single()
+        assertEquals("unexpected '\uD83D\uDE80' (U+1F680), expected ',' or '}'", emoji.message)
+        assertEquals(1 to 14, emoji.line to emoji.column)
+        // The message is whole code points, so a strict UTF-8 encoder takes it.
+        Charsets.UTF_8.newEncoder().encode(java.nio.CharBuffer.wrap(emoji.toString()))
+        assertEquals("unexpected 'x' (U+0078), expected a key in quotes", XrUiDoc.parse("{x}").errors.single().message)
+        assertEquals("unexpected character U+00A0 after the value", XrUiDoc.parse("{}\u00a0").errors.single().message)
+        assertEquals("unexpected character U+0085, expected a value", XrUiDoc.parse("\u0085").errors.single().message)
+    }
+
     @Test fun anErrorStopsTheDescription() {
         val r = XrUiDoc.parse(doc("""{"type":"text","text":"ok"},{"type":"text"}"""))
         assertNull(r.doc)

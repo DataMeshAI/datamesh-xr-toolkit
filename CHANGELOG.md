@@ -25,7 +25,7 @@ Before 1.0, minor versions may contain breaking API changes.
     `toolkit-core` depends on it (`api`), so apps get it with core.
   - A [JSON Schema](docs/spec/ui.schema.json) (draft 2020-12). CI validates the spec's examples and the parse fixtures
     against it (`scripts/check-ui-schema.py`).
-  - 55 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
+  - 56 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
     of a pump example with synthetic data.
 - **Spec**: [rule profiles, device profiles and layout limits](docs/spec/validation.md), the inputs of the validator.
   - `RuleProfile`: the policy a view is checked against, as data. Two built-in ones, `RuleProfiles.IndustrialGlasses`
@@ -86,6 +86,9 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **Spec**: a `\u` escape takes ASCII hex digits only. Other scripts' digits and fullwidth letters were read as hex
   digits (`"\u٠٠٤١"` as `A`); they are now `json.syntax`. New fixtures cover both, and valid ASCII escapes.
+- **Spec**: a syntax error at an emoji or another character outside the Basic Multilingual Plane names the whole
+  character and its code point (`unexpected '🚀' (U+1F680)`). The message held half of its surrogate pair, which a
+  strict UTF-8 encoder refuses. Every syntax message now gives the code point. Kotlin and the Godot plugin agree.
 - **Sample**: in Device mode the main window no longer grows, shrinks and turns when you switch tabs.
   - Before, each tab with side panels narrowed the main panel and turned it about the eye by an angle that depended on
     the tab (6 to 11 degrees on the emulator), and each tab without them (Gallery and the others) put it back.
