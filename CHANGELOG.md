@@ -106,6 +106,12 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - `BesideAnchor` follows the Kotlin field-of-view rule: `BesideAnchorConfig.MaxPitchFromGazeDeg` and
     `HalfLimitDeg(fovDeg, viewBudgetDeg)`, `Update(head, fix, cardWidthM, cardHeightM)` and `Fits` (false when the card
     fits on neither side, so it goes in the row). The runner implements `beside-anchor`.
+  - On `main`, not in 0.6.0: slot poses ([Godot: slot poses](docs/godot.md#slot-poses)): `DataMesh.Xr.Render.XrUiPlacement`, the port of
+    toolkit-render's `XrUiPlacement`, with `XrUiPlacementConfig`, `XrUiPlacementReference` and `XrUiCardPose`, and
+    `XrUiCards.Of`, a view's cards with the renderer's own check (`render.unsupported`). A `beside-anchor` card that
+    fits on neither side of its entity within the field of view goes in the row (`XrUiCardPose.InRowInstead`,
+    `XrUiPlacement.Notes`), as in Kotlin. New conformance subject
+    `ui-place`: 29 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and

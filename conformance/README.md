@@ -77,7 +77,8 @@ instead.
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
-`ui-parse` since 0.6, and the script subjects `anchor-arrow` and `beside-anchor` on `main` (after 0.6).
+`ui-parse` since 0.6, and `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` on `main` (after
+0.6).
 
 ## Shared definitions
 
@@ -706,4 +707,43 @@ refused, other views pass), empty intersections, and the pump views on an XREAL 
 of view shortens the `below` band (the earlier, taller overview, `pump-overview-tall`, is refused there). From the repository root,
 `./gradlew :toolkit-spec:test --tests '*UiValidateConformanceTest*' -Pconformance.write=true` rewrites them from the
 cases listed in that test, and the same command without the property verifies them.
+
+## UI placement cases
+
+`ui/<input>.place-<suffix>.expected.jsonl` files with the subject `ui-place` are the [slot poses](../docs/render.md#slot-poses)
+of `XrUiPlacement`: where each card of a view goes. They share the inputs of the parse cases. The scenario line:
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-place","input":"pump-sensor.json",
+ "rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],
+ "entities":{"pump-b":{"pose":[600,400,-5000,0,0,0,1],"extentM":[0.6,0.8,0.6],"confidence":"LOCKED"}},
+ "config":{},"tolerance":0.001}
+```
+
+| Key | Value |
+|---|---|
+| `input` | The description, relative to the expected file |
+| `rules` | A built-in rule profile's name |
+| `device` | A built-in device profile's ID (`xreal-aura`, ...), an inline device as in `ui-validate`, or `null` |
+| `head` | The head pose, as a scene pose: millimetres, then the rotation quaternion |
+| `entities` | The entities' fixes by entity ID (an anchor's `entity` without the `entity:` prefix): `pose` (a scene pose, or `null`), `extentM` (`[x, y, z]` metres, or `null`) and `confidence` (`LOCKED`, `APPROXIMATE`, `LOST`). An entity not listed has no fix |
+| `config` | Overrides of `XrUiPlacementConfig` by property name: `distanceM`, `worldDistanceM`, `withinReach`, `anchorGapDeg`, `rowTopDeg`, `reference` (`HEADING` or `ANCHORED_ENTITY`) |
+| `tolerance` | Absolute tolerance for numbers |
+
+A runner intersects the profiles, parses the input, places it (the profile's default slot, no other host settings) and
+writes a summary line, `{"reference":"ANCHORED_ENTITY","spanHDeg":27.3,"spanVDeg":26.55,"inBudget":true,"clearOfKeepOut":true,"cards":2,"notes":0}`,
+then one line per card in document order with its `i`, `slot`, `anchor`, `widthDp`, `heightDp`, `placed`, `position`
+(metres) and `rotation`, `distanceM`, `metresPerDp`, `widthM`, `heightM`, `leftDeg`, `rightDeg`, `topDeg`, `bottomDeg`,
+`nearestToCentreDeg`, `clearOfKeepOut` and `inRowInstead`; the summary line also has the number of `notes`. A card without a pose (`hand`, or `world` where the limits refuse it) has
+`null` for its pose, its angles and its nearest angle. Every number is compared within `tolerance`; strings, booleans and
+`null` must be equal. The writer refuses a case whose span is within 1e-4 degrees of the view budget's threshold or
+whose row card is within 1e-4 degrees of the keep-out's (the margin guard above); a beside-anchor card's choice of side
+is not guarded, so its cases put the entity well inside or well outside the budget.
+
+The cases cover the pump views on the XREAL Aura and on the other built-in profiles, a turned and a tilted head, the
+config's switches, every slot and node, `world` cards where `ImmersiveVR` allows them, anchored entities (the row on the
+line of sight to the entity or on the heading, a card beside its entity, on its left near the edge of the view, a row
+that moves aside for an entity in the band, a card that fits on neither side and goes in the row, lost fixes). From the repository root,
+`./gradlew :toolkit-render:testDebugUnitTest --tests '*UiPlaceConformanceTest*' -Pconformance.write=true` rewrites
+them, and the same command without the property verifies them.
 

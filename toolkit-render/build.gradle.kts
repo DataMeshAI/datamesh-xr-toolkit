@@ -26,6 +26,8 @@ android {
                 ?: layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
             // The screenshot tests render the pump views of conformance/ui.
             test.inputs.dir(rootProject.file("conformance/ui")).withPropertyName("uiFixtures")
+            // -Pconformance.write=true makes UiPlaceConformanceTest rewrite the ui-place cases instead of verifying them.
+            test.systemProperty("conformance.write", project.findProperty("conformance.write")?.toString() ?: "false")
         }
     }
 }

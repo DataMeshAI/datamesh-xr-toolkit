@@ -270,6 +270,29 @@ check all of it in `dotnet test`.
 
 The plugin does not render descriptions yet, and Kotlin's `XrUi` builder is not ported: write the JSON.
 
+### Slot poses
+
+`DataMesh.Xr.Render.XrUiPlacement` is the C# port of Kotlin's [slot poses](render.md#slot-poses): where each card of a
+view goes, from the layout limits (rule profile and device profile), the head pose and the anchored entities' fixes.
+It is pure C# (no engine types), with the same rules and numbers: the `below` and `dock` row under the keep-out,
+centred on the line of sight to the view's anchored entity when it has a fix (`XrUiPlacementConfig.Reference`), a
+`beside-anchor` card beside its entity by `BesideAnchor` within the field of view (in the row instead when it fits on
+neither side, with a note), `hand` cards not placed, `world` cards ahead where the limits
+allow them. `XrUiCards.Of` lists a view's cards as the renderer shows them, with the default slot filled in and every
+kit node without a fallback reported (`render.unsupported`).
+
+```csharp
+using DataMesh.Xr.Render;
+
+XrUiPlacement placement = XrUiPlacement.Place(view, limits, head, anchor => locator.Locate(anchor.EntityId));
+foreach (XrUiCardPose card in placement.Cards)
+    if (card.Pose is Pose3 pose) GD.Print($"card {card.Index} ({card.Slot.ToJson()}) at {pose.Position}, {card.WidthM} m wide");
+```
+
+Take the head pose once, when the view is shown, not every frame, so the cards do not follow the head. Poses are in the
+space of the head pose you pass (the XROrigin3D's local space for `XRServer`'s head pose). The `ui-place` cases in
+`conformance/ui`, written by the Kotlin renderer, check every number in `dotnet test`.
+
 ### Device profiles
 
 The five built-in [device profiles](spec/device-profiles.md) are in `BuiltInDeviceProfiles`, with the same values and

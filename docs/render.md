@@ -429,7 +429,9 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
 `XrUiPlacementTest` (plain JVM) checks the slot poses: the pump views under every built-in device profile and three
 head poses are in budget, clear of the keep-out, inside the distance range, facing the eye and without overlaps, with
 one test per slot, and that a floor-level anchored entity gets the row below it, off its angular box and inside the
-field of view about the line of sight to it, while the row without such a fix is where it was. `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
+field of view about the line of sight to it, while the row without such a fix is where it was.
+`UiPlaceConformanceTest` writes the `ui-place` cases of [conformance/ui](../conformance/README.md#ui-placement-cases),
+which the [Godot plugin](godot.md#slot-poses)'s C# port replays. `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
 placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (Robolectric) draws views and drives
 their controls: missing data, plain text, disabled actions, hold to confirm and switches. `XrUiConfirmStepsTest` (plain
 JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a
