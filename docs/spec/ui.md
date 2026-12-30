@@ -217,9 +217,9 @@ problem it finds, so an AI can fix them all at once.
    the size in UTF-8 bytes.
 2. **JSON** ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), strictly): one value and nothing after it; no
    comments, trailing commas, single quotes, `NaN` or leading zeros; whitespace is only space, tab, line feed and
-   carriage return; no raw control characters in strings; `\u` escapes of surrogates must pair (`json.encoding`);
-   numbers must fit a double. A key repeated in one object is `json.duplicate-key`. Nesting deeper than 32 is
-   `limit.depth`. Other faults are `json.syntax`.
+   carriage return; no raw control characters in strings; a `\u` escape has four ASCII hex digits, and `\u`
+   escapes of surrogates must pair (`json.encoding`); numbers must fit a double. A key repeated in one object is
+   `json.duplicate-key`. Nesting deeper than 32 is `limit.depth`. Other faults are `json.syntax`.
 3. **The model.** First `schema`: if it is missing, not a string, not this format or another major version, that is
    the only issue reported. Then: string lengths (every string value), unknown top-level fields, `kits`, `id`,
    `anchors`, `voice` and the node tree from `root`, depth first in document order, each node's fields before its

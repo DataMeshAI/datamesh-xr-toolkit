@@ -100,8 +100,13 @@ internal class StrictJson private constructor(private val s: String, private val
         if (i + 4 > s.length) syntax(path, "malformed \\u escape")
         var v = 0
         for (k in 0 until 4) {
-            val d = Character.digit(s[i + k], 16)
-            if (d < 0) syntax(path, "malformed \\u escape")
+            // ASCII only: Character.digit would also take other scripts' digits and fullwidth letters.
+            val d = when (val c = s[i + k]) {
+                in '0'..'9' -> c - '0'
+                in 'a'..'f' -> c - 'a' + 10
+                in 'A'..'F' -> c - 'A' + 10
+                else -> syntax(path, "malformed \\u escape")
+            }
             v = v * 16 + d
         }
         i += 4
