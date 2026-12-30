@@ -48,7 +48,10 @@ internal class FakeKit(
     class FakeBinding(override val node: XrUiKitNode, private val host: XrUiHost) : XrUiKitBinding {
         private val fieldName = node.properties["field"] as? String
         var heard: String? = null
+        var capturing = false
         val speech = mutableListOf<String>()
+
+        override val capturesSpeech: Boolean get() = capturing
 
         @Composable
         override fun Content(modifier: Modifier) {

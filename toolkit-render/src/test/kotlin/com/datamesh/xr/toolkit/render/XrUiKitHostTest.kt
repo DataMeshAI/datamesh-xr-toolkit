@@ -189,6 +189,25 @@ class XrUiKitHostTest {
         assertEquals(listOf("86.4"), field.speech)
     }
 
+    @Test fun aCapturingNodeTakesAllSpeechAndTheViewsCommandsStepAside() = runTest {
+        val host = host(listOf(FakeKit()))
+        host.submit(Pump.json("pump-note")).join()
+        val field = host.kitBindings.single() as FakeKit.FakeBinding
+        assertTrue(host.voiceCommands.any { it.label == "Done" })
+        field.capturing = true
+        field.onSpeech("valve leaking")
+        // Only the capturing node's own commands: the view's "Done" button is not one now.
+        assertEquals(listOf("Done"), host.voiceCommands.map { it.label })
+        field.heard = null
+        assertTrue(host.voiceCommands.isEmpty())
+        assertTrue(host.onUnmatchedSpeech("runs back to normal"))
+        assertEquals("runs back to normal", field.speech.last())
+        // The focus list and buttons are not affected.
+        assertTrue(host.commands.any { it.label == "Done" })
+        field.capturing = false
+        assertTrue(host.voiceCommands.any { it.label == "Done" })
+    }
+
     @Test fun aFieldHeardButNotConfirmedIsLostOnANewView() = runTest {
         val host = host(listOf(FakeKit()))
         host.submit(Pump.json("pump-note")).join()

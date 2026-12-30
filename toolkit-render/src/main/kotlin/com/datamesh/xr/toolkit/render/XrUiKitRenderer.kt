@@ -77,6 +77,14 @@ public interface XrUiKitBinding {
      * when no button waits for a voice confirmation. Returns true when the node took it (a dictated value).
      */
     public fun onSpeech(text: String): Boolean = false
+
+    /**
+     * Whether the node takes all speech now (a field being dictated): then [XrUiHost.voiceCommands] holds only the
+     * capturing nodes' own [voiceCommands], so no view command matches a phrase inside the dictation, and unmatched
+     * speech goes to the capturing node first. The node itself must offer a way out (a stop phrase it matches in
+     * [onSpeech]). Read again whenever speech arrives.
+     */
+    public val capturesSpeech: Boolean get() = false
 }
 
 /** The kits installed in a host, and their nodes' sizes for the layout estimate. */

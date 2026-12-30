@@ -232,8 +232,11 @@ public class XrUiHost(
             cancelConfirmation()
             return false
         }
-        // No button waits for its voice confirmation: the view's kit nodes may take it (a dictated value).
+        // No button waits for its voice confirmation: the view's kit nodes may take it (a dictated value), a node
+        // that captures speech first.
         val v = view ?: return false
+        val capturing = v.bindings.list.filter { it.capturesSpeech }
+        if (capturing.isNotEmpty()) return capturing.any { it.onSpeech(text) }
         return v.bindings.list.any { it.onSpeech(text) }
     }
 
@@ -316,7 +319,9 @@ public class XrUiHost(
     /**
      * [commands] plus the description's extra voice phrases (`voice`), for `VoiceCommands.run(commands = {
      * host.voiceCommands })`: labels are voice phrases. Kit nodes' own commands come first (a field's confirm word while
-     * it waits for its confirmation), so they win over a button of the same label until the field is confirmed. No phrase runs an action that needs a confirmation. With
+     * it waits for its confirmation), so they win over a button of the same label until the field is confirmed. While
+     * a kit node captures speech ([XrUiKitBinding.capturesSpeech], a field being dictated), only the capturing nodes'
+     * own commands are here, and the view's are not: a phrase inside the dictation never runs a view command. No phrase runs an action that needs a confirmation. With
      * [voiceConfirm] set, such a button's label (and its action's `voice` phrases) is in it too, but only arms the
      * button: it runs on a confirm word said on its own next ([onUnmatchedSpeech]). Any other command in it disarms
      * an armed button.
@@ -419,7 +424,15 @@ public class XrUiHost(
         val armable = HashMap<String, XrUiButton>()
         val byVoice = withAliases && voiceConfirm != null
         fun add(label: String, command: () -> XrCommand) { if (labels.add(label)) out += command() }
-        if (withAliases) for (b in v.bindings.list) for (c in b.voiceCommands) add(c.label) { c }
+        if (withAliases) {
+            // A node capturing speech (a field being dictated) takes it all: only its own commands match.
+            val capturing = v.bindings.list.filter { it.capturesSpeech }
+            if (capturing.isNotEmpty()) {
+                for (b in capturing) for (c in b.voiceCommands) add(c.label) { c }
+                return out
+            }
+            for (b in v.bindings.list) for (c in b.voiceCommands) add(c.label) { c }
+        }
         fun visit(node: XrUiNode) {
             when (node) {
                 is XrUiButton -> when (confirmationOf(node)) {

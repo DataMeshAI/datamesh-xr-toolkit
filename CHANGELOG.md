@@ -329,6 +329,29 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     description of each node and an `action` definition; what it accepts is unchanged.
   - `scripts/check-ui-schema.py` also checks the example export, `docs/spec/agent-tools.example.json`, against the
     spec's examples and every parse fixture.
+- **Render**: `XrUiKitBinding.capturesSpeech`: while a kit node captures speech (a field being dictated),
+  `host.voiceCommands` holds only its own commands and unmatched speech goes to it first.
+- **Industrial kit** (0.12 preview): a new optional module, `toolkit-kit-industrial`, the kit `industrial/1.0`
+  ([toolkit-kit-industrial](docs/kit-industrial.md)), installed with `IndustrialKit(trends, cutaways, words, voice)`.
+  It stays out of the core: a host without it shows every node's fallback as before. No precision claims: the trend
+  shows only the data source's values, overlays are approximate, and a confirmed number is tagged as a manual reading.
+  - `industrial.trend`: at most 2 lines and 1 threshold line, only the current value and the threshold labelled, no
+    grid, cursor or error band; the stroke at least the device profile's `minStrokeArcmin`; the theme's additive
+    palette. Points from `IndustrialTrendData` (`MutableIndustrialTrendData`), the current value from the host's data.
+  - `industrial.highlight`: a part of an entity (`entity:<x>/part:<y>`), drawn as the entity highlight is.
+  - `industrial.cutaway`, `mode: variant`: the app's own cutaway model in place of the whole one
+    (`IndustrialCutaways`, `IndustrialCutawayController`). `mode: xray` is refused: SceneCore 1.0.1 has a translucent
+    material override but no clip plane, and the override has not been checked on the emulator or a device.
+  - `industrial.voiceField`: dictated, read back in full, confirmed by "Done" or its button, editable with "Change";
+    "Stop" and "Dictate" stop and start listening. While it listens it captures speech, so a remark with a view's
+    label in it ("runs back to normal") is dictated, never run as that command.
+  - `industrial.numberConfirm`: a number read by hand, read back, confirmed digit by digit, refused out of `range`;
+    it sets the host's field and never runs an action, so the record goes out through the view's held submit (a view
+    with a number and no held button is refused). A comma is refused: "1,450" is ambiguous.
+  - `IndustrialScene(host, cutaways, session, eye, entityPose)` draws the 3D content in Full Space;
+    `IndustrialSizes` is the kit's layout estimate: low enough for the pump views on the XREAL Aura, wide enough that a
+    field's text is never cut off.
+  - Unit, size and screenshot tests for every node. Not yet checked on a device.
 - **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
   identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
   record, note) shown by `toolkit-render` once the default pre-display check has passed them for `IndustrialGlasses`

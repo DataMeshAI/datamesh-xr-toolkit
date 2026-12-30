@@ -190,12 +190,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiInput : java/lang/Enum {
 
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiKitBinding {
 	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getCapturesSpeech ()Z
 	public abstract fun getNode ()Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;
 	public abstract fun getVoiceCommands ()Ljava/util/List;
 	public abstract fun onSpeech (Ljava/lang/String;)Z
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiKitBinding$DefaultImpls {
+	public static fun getCapturesSpeech (Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;)Z
 	public static fun getVoiceCommands (Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;)Ljava/util/List;
 	public static fun onSpeech (Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;Ljava/lang/String;)Z
 }

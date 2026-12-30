@@ -142,7 +142,7 @@ val validator = XrUiValidator(
     audit = true,                       // an audit sink is configured
     kits = listOf("industrial/1.0"),    // installed kits
     lightFills = false,                 // whether the renderer's theme draws light fills
-    kitSizes = myKit.sizes,             // the installed kits' own estimate of their nodes; null for the nominal size
+    kitSizes = industrialKit.sizes,     // the installed kits' own estimate of their nodes; null for the nominal size
 )
 val report = validator.validate(jsonBytes)   // or a String, or a parsed XrUiDoc
 if (!report.ok) for (f in report.errors) log(f.toString())   // rule, path and a message an AI can act on

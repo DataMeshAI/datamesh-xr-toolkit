@@ -390,12 +390,12 @@ presets, Additive and Passthrough.
 
 ## Kits
 
-A kit node (`<kit>.<node>`) is drawn by its kit when the host has the kit's renderer and the description declares the
+The toolkit has one kit, [toolkit-kit-industrial](kit-industrial.md). A kit node (`<kit>.<node>`) is drawn by its kit when the host has the kit's renderer and the description declares the
 kit at the renderer's major version and at most its minor version, the validator's rule for an installed kit.
 Otherwise its `fallback` shows, so **a host without kits draws every view as before**.
 
 ```kotlin
-val kits = remember { listOf(myKit) }   // XrUiKitRenderer instances, one per kit
+val kits = remember { listOf(IndustrialKit(trendData)) }   // toolkit-kit-industrial; one renderer per kit
 val host = rememberXrUiHost(limits, actions, data, kits = kits)
 ```
 
@@ -417,6 +417,11 @@ makes an `XrUiKitBinding` for each node of each shown view:
   no command goes to `host.onUnmatchedSpeech`: a button waiting for its [voice confirmation](#confirming-without-a-pointer)
   takes it first (any other text only cancels it and is not dictated); otherwise the view's bindings are offered it in
   document order (`onSpeech`), and the first that takes it keeps it.
+- **Capture.** While a binding captures speech (`capturesSpeech`, a field being dictated), `host.voiceCommands` holds
+  only the capturing bindings' own commands, so `VoiceCommands` matches no view command inside the dictation (its
+  rule that a phrase containing a label runs it would otherwise turn "runs back to normal" into Back), and unmatched
+  speech goes to the capturing binding first. The binding offers its own way out (a stop phrase). Buttons, the focus
+  list and TalkBack are not affected.
 
 ### Fields
 

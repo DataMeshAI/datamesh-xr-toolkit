@@ -10,7 +10,8 @@ import org.junit.Test
 
 /**
  * Guards the module graph. Library modules never depend on the sample app, and their main-scope project dependencies
- * follow the layering spec <- core <- solvers <- commands <- ui, with spec on nothing, sim on core only, voice on
+ * follow the layering spec <- core <- solvers <- commands <- ui, with spec on nothing, the industrial kit on render, solvers
+ * and voice, sim on core only, voice on
  * commands (ui never depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules
  * they depend on. Test-scope dependencies are not checked.
  *
@@ -30,6 +31,8 @@ class ArchitectureTest {
         "toolkit-commands" to setOf("toolkit-core", "toolkit-solvers"),
         "toolkit-ui" to setOf("toolkit-commands"),
         "toolkit-render" to setOf("toolkit-spec", "toolkit-ui"),
+        // The optional industrial kit: a kit renderer for toolkit-render, with solvers' highlights and voice's read-backs.
+        "toolkit-kit-industrial" to setOf("toolkit-render", "toolkit-solvers", "toolkit-voice"),
         "toolkit-sim" to setOf("toolkit-core"),
         "toolkit-voice" to setOf("toolkit-commands"),
         "toolkit-voice-vosk" to setOf("toolkit-voice"),
@@ -43,6 +46,7 @@ class ArchitectureTest {
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
         "toolkit-render" to setOf("render"),
+        "toolkit-kit-industrial" to setOf("kit"),
         "toolkit-sim" to setOf("sim"),
         "toolkit-voice" to setOf("voice"),
         // Package voice.vosk: the check reads only the first segment after "toolkit.", so it counts as "voice".

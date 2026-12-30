@@ -1,0 +1,156 @@
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialCutawayController {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;)V
+	public final fun clear ()V
+	public final fun getShowing ()Ljava/util/Set;
+	public final fun update (Ljava/util/List;)V
+}
+
+public abstract interface class com/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways {
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways$Companion;
+	public static final field None Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;
+	public abstract fun has (Ljava/lang/String;)Z
+	public abstract fun restore (Ljava/lang/String;)V
+	public abstract fun show (Ljava/lang/String;)V
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialHighlightDraw {
+	public static final field $stable I
+	public final fun getFrame ()Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
+	public final fun getHighlight ()Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;
+	public final fun getStrokeDeg ()F
+	public final fun getTone ()Lcom/datamesh/xr/toolkit/ui/HighlightTone;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialHighlightsKt {
+	public static final fun industrialHighlights (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Vec3;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialKit : com/datamesh/xr/toolkit/render/XrUiKitRenderer {
+	public static final field $stable I
+	public static final field CUTAWAY Ljava/lang/String;
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialKit$Companion;
+	public static final field HIGHLIGHT Ljava/lang/String;
+	public static final field NAME Ljava/lang/String;
+	public static final field NUMBER_CONFIRM Ljava/lang/String;
+	public static final field TREND Ljava/lang/String;
+	public static final field VOICE_FIELD Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;Lcom/datamesh/xr/toolkit/voice/SpokenFeedback;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;Lcom/datamesh/xr/toolkit/voice/SpokenFeedback;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun bind (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;
+	public fun check (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getSizes ()Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;
+	public fun getVersion ()Lcom/datamesh/xr/toolkit/spec/XrUiVersion;
+	public final fun getWords ()Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;
+	public fun handles (Ljava/lang/String;)Z
+	public fun inScene (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;)Z
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialKit$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialPoint {
+	public static final field $stable I
+	public fun <init> (JD)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTimeMs ()J
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialSceneKt {
+	public static final fun IndustrialScene (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialCutaways;Landroidx/xr/runtime/Session;Lcom/datamesh/xr/toolkit/math/Vec3;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialSizes : com/datamesh/xr/toolkit/spec/XrUiKitSizes {
+	public static final field $stable I
+	public static final field BUTTON_GAP D
+	public static final field BUTTON_HEIGHT D
+	public static final field BUTTON_WIDTH D
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialSizes$Companion;
+	public static final field TREND_HEIGHT D
+	public static final field TREND_WIDTH D
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialWords;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;D)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialSizes$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialThreshold {
+	public static final field $stable I
+	public fun <init> (DLjava/lang/String;)V
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()D
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialTrend {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrend$Companion;
+	public static final field MAX_LINES I
+	public static final field MAX_THRESHOLDS I
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getLines ()Ljava/util/List;
+	public final fun getThresholds ()Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialTrend$Companion {
+}
+
+public abstract interface class com/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData {
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData$Companion;
+	public static final field None Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData;
+	public abstract fun has (Ljava/lang/String;)Z
+	public abstract fun observe (Ljava/lang/String;)Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialWords {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getApproximate ()Ljava/lang/String;
+	public final fun getChange ()Ljava/lang/String;
+	public final fun getConfirmed ()Lkotlin/jvm/functions/Function1;
+	public final fun getCorrect ()Ljava/lang/String;
+	public final fun getCutaway ()Ljava/lang/String;
+	public final fun getDictate ()Ljava/lang/String;
+	public final fun getDigitPrompt ()Lkotlin/jvm/functions/Function3;
+	public final fun getDone ()Ljava/lang/String;
+	public final fun getManualReading ()Ljava/lang/String;
+	public final fun getNotANumber ()Ljava/lang/String;
+	public final fun getOutOfRange ()Lkotlin/jvm/functions/Function3;
+	public final fun getReadBack ()Lkotlin/jvm/functions/Function1;
+	public final fun getSayNumber ()Ljava/lang/String;
+	public final fun getSayText ()Ljava/lang/String;
+	public final fun getStop ()Ljava/lang/String;
+	public final fun getStopped ()Ljava/lang/String;
+	public final fun getTooLong ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/kit/industrial/MutableIndustrialTrendData : com/datamesh/xr/toolkit/kit/industrial/IndustrialTrendData {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun has (Ljava/lang/String;)Z
+	public fun observe (Ljava/lang/String;)Lkotlinx/coroutines/flow/StateFlow;
+	public final fun set (Ljava/lang/String;Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrend;)V
+}
+

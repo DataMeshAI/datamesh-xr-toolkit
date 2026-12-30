@@ -29,6 +29,7 @@ as `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>`.
 | [`toolkit-ui`](ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-render`](render.md) | The renderer of [UI descriptions](spec/ui.md): `XrUiHost`, `XrActionRegistry`, `XrUiData` (unreleased, for 0.11) | spec, ui |
 | [`toolkit-voice`](voice.md) | `SpeechEngine`, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations | commands |
+| [`toolkit-kit-industrial`](kit-industrial.md) | Optional industrial kit for `toolkit-render`: trend, part highlight, cutaway, voice field, manual number (0.12 preview) | render, solvers, voice |
 | [`toolkit-voice-vosk`](voice.md#vosk-offline) | Optional Vosk offline recognizer | voice |
 | [`toolkit-sim`](sim.md) | Simulated hands, keyboard and adb control, recording and replay, debug overlay (**debug builds only**) | core |
 

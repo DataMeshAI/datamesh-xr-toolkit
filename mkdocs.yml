@@ -84,6 +84,7 @@ nav:
       - toolkit-commands: commands.md
       - toolkit-ui: ui.md
       - toolkit-render: render.md
+      - toolkit-kit-industrial: kit-industrial.md
       - toolkit-voice: voice.md
       - toolkit-sim: sim.md
   - Guides:
