@@ -60,8 +60,8 @@ class PumpAppTest {
         go("Details", "Outlet temperature")
         rule.onNodeWithText("Rising for 30 min").assertExists()   // the trend's fallback
         shoot("pump-alarm-details.png")
-        go("Sensor location", "Temperature sensor")
-        rule.onNodeWithText("Position is indicative").assertExists()
+        go("Sensor location", "Temp sensor")
+        rule.onNodeWithText("Shown on the pump; indicative").assertExists()
         shoot("pump-alarm-sensor.png")
         go("Back", "Details")
         go("Fill in record", "Add note")

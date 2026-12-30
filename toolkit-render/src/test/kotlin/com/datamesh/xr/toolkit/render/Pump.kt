@@ -29,5 +29,6 @@ internal object Pump {
     fun data(): MutableXrUiData = MutableXrUiData().apply {
         set("pump-b.temp", XrUiDatum("86.4", XrUiLevel.ALARM))
         set("pump-b.temp.series", XrUiDatum("rising"))
+        set("gauge-7.pressure", XrUiDatum("4.2", XrUiLevel.NORMAL))
     }
 }

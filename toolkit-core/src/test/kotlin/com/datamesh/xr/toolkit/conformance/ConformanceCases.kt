@@ -641,16 +641,22 @@ internal object ConformanceCases {
             require(it.col("fallbackToRow") == listOf(false, false, true, false, false))
         },
         besideCase("beside-anchor-fov-known", "With the field of view known the limits are 29.7 across and 19.35 up and down: " +
-            "a card reaching 28.6 degrees across fits, and so does one 17 degrees below the gaze",
+            "a card reaching 28.6 degrees across fits, and so does one 17 degrees below a level gaze or 5 looking at the entity",
             config = auraLimits,
-            script = steps(card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"))) {
-            require(it.col("fallbackToRow") == listOf(false, false) && it.col("onRight") == listOf(true, true))
+            script = steps(
+                card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"),
+                card(200, entityAt(0.0, -12.0), "0.4", heightM = "0.437", pitchDeg = -12),
+            )) {
+            require(it.col("fallbackToRow") == listOf(false, false, false) && it.col("onRight") == listOf(true, true, true))
         },
         besideCase("beside-anchor-fov-unknown", "Without a field of view half the view budget holds, 27.5 across and 15 up and down: " +
-            "the same two cards fit on neither side and go to the row",
+            "the same two cards fit on neither side and go to the row; looking at the entity the second fits",
             config = """{"viewBudgetHDeg":55,"viewBudgetVDeg":30}""",
-            script = steps(card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"))) {
-            require(it.col("fallbackToRow") == listOf(true, true))
+            script = steps(
+                card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"),
+                card(200, entityAt(0.0, -12.0), "0.4", heightM = "0.437", pitchDeg = -12),
+            )) {
+            require(it.col("fallbackToRow") == listOf(true, true, false))
         },
     )
 

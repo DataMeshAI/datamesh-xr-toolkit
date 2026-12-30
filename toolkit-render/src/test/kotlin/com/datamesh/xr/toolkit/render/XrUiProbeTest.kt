@@ -171,7 +171,7 @@ class XrUiProbeTest {
         assertTrue("$lowest", -lowest > fovV / 2 - placement.cards.single().let { (it.topDeg - it.bottomDeg) / 2 })
         // The floor-level pump (the sample's stand-in and the pump example's): every pump view passes the validator and
         // the probe about it on every device. A beside-anchor card that fits on neither side of its entity within the
-        // field of view is put in the row instead: the sensor card beside a near pump on the Aura.
+        // field of view is put in the row instead: the gauge card beside a near entity on the Aura.
         for (device in BuiltInDeviceProfiles.all) for (rule in RuleProfiles.all) for (view in Pump.views) {
             val s = XrUiProbe(limits(device, rule), XrUiProbeConfig(entityPose = { pumpB })).probe(doc(view), actions)
             assertTrue("$view on ${device.id} under ${rule.name}: $s", s.ok && s.issues.isEmpty())
@@ -181,7 +181,7 @@ class XrUiProbeTest {
             assertTrue("$view: $placed", placed.notes.isEmpty() && placed.cards.none { it.inRowInstead })
         }
         val near = EntityFix(Pose3(head.position + Vec3(0f, -0.5f, -1.6f)), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE, 0L)
-        val sensor = XrUiPlacement.place(doc("pump-sensor"), limits, head, { near })
+        val sensor = XrUiPlacement.place(doc("gauge-beside"), limits, head, { near })
         assertTrue("$sensor", sensor.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }.inRowInstead)
         // A view that fits nowhere in the field of view is refused, never shown past it: on the heading, a beside-anchor
         // card 26 by 12.7 degrees fits neither level with the near pump 17 degrees below nor in the 9.35 degree band.

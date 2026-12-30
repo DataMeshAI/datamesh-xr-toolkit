@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.spec.XrUi
 import com.datamesh.xr.toolkit.spec.XrUiCard
 import com.datamesh.xr.toolkit.spec.XrUiDoc
 import com.datamesh.xr.toolkit.spec.XrUiKitNode
@@ -46,7 +47,9 @@ class RenderedSizeTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun overview() = measure("pump-overview")
+    @Test fun details() = measure("pump-details")
     @Test fun sensor() = measure("pump-sensor")
+    @Test fun gauge() = measure("gauge-beside")
     @Test fun record() = measure("pump-record")
     @Test fun allNodes() = measure("all-nodes")
 
@@ -70,9 +73,14 @@ class RenderedSizeTest {
         rule.waitUntil(5_000) { host.doc != null || rejected.isNotEmpty() }
         assertTrue("$rejected", rejected.isEmpty())
         val density = rule.activity.resources.displayMetrics.density
-        for ((s, card) in cards) {
+        for ((i, sc) in cards.withIndex()) {
+            val (s, card) = sc
             val estimate = XrUiLayout.sizeDp(card)
-            rule.runOnIdle { slot = s; width = estimate.width }
+            // One card at a time: a slot may hold more than one (the pump-sensor view's kit fallback and its card).
+            val one = XrUi.doc("${doc.id}.$i", card, doc.kits, doc.anchors)
+            rule.runOnIdle { host.submit(one); slot = s; width = estimate.width }
+            rule.waitUntil(5_000) { host.doc?.id == one.id || rejected.isNotEmpty() }
+            assertTrue("$rejected", rejected.isEmpty())
             rule.waitForIdle()
             val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
             val heightDp = root.boundsInRoot.height / density
@@ -105,7 +113,7 @@ class RenderedSizeTest {
         for (c in n.children) collect(c, out)
     }
 
-    /** Each slot of [doc] with its one card (the pump views have one card per slot). */
+    /** Each card of [doc] with its slot. */
     private fun cards(doc: XrUiDoc): List<Pair<XrUiSlot, XrUiCard>> {
         val root = doc.root
         val all = if (root is XrUiCard) listOf(root) else root.children.mapNotNull { (if (it is XrUiKitNode) it.fallback else it) as? XrUiCard }

@@ -106,8 +106,9 @@ public enum class XrUiPlacementReference {
  * @property clearOfKeepOut whether [nearestToCentreDeg] is at least the limits' `centralKeepOutDeg`. Always true for
  *   the slots the keep-out exempts (`beside-anchor`, `hand`, `world`) and without a pose; a `beside-anchor` card
  *   [inRowInstead] is not exempt.
- * @property inRowInstead whether this `beside-anchor` card fitted on neither side of its entity within the field of
- *   view and was put in the `below` row instead, as a `below` card ([XrUiPlacement.notes] says so).
+ * @property inRowInstead whether this `beside-anchor` card was put in the `below` row instead, as a `below` card: its
+ *   entity was not found, or it fitted on neither side of it within the field of view ([XrUiPlacement.notes] says
+ *   which).
  */
 public class XrUiCardPose internal constructor(
     public val index: Int,
@@ -149,7 +150,7 @@ public class XrUiCardPose internal constructor(
  *   the budget is a span (the cards may sit anywhere), not a window centred on the gaze.
  * @property clearOfKeepOut whether every card is [XrUiCardPose.clearOfKeepOut].
  * @property notes what the placement changed from the slots, in English: a `beside-anchor` card put in the row because
- *   it fitted on neither side of its entity ([XrUiCardPose.inRowInstead]).
+ *   its entity was not found or it fitted on neither side of it ([XrUiCardPose.inRowInstead]).
  */
 public class XrUiPlacement internal constructor(
     public val head: Pose3,
@@ -178,11 +179,11 @@ public class XrUiPlacement internal constructor(
          *   keep-out. This is the side-by-side model of the
          *   validator's layout estimate, so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
          * - `beside-anchor`: beside its entity ([entityPose] of the card's anchor), placed by [BesideAnchor] with the
-         *   limits' [besideAnchorConfig]: level with the entity, just past its edge, at its distance kept inside
-         *   `panelDistanceM`, on its right; on its left when the right would widen the view past its budget or overlap
-         *   the row. When both sides overlap the row (the entity is in the band), the row moves aside. A card whose
-         *   entity is not found takes its place in the row's sequence, on the line of sight (the keep-out exempts it),
-         *   as the layout estimate assumes.
+         *   limits' [besideAnchorConfig] from the centre of view: level with the entity, just past its edge, at its
+         *   distance kept inside `panelDistanceM`. Of the sides that keep it within the field of view (the right, then
+         *   the left), the first that overlaps none of the row and keeps the view within its budget, or else the first
+         *   (the row moves aside). When neither side fits, the card goes in the `below` row as a `below` card
+         *   ([XrUiCardPose.inRowInstead], [XrUiPlacement.notes]). So does a card whose entity is not found.
          * - `hand`: not placed (no pose): it follows the hand, on the hand menu's panel.
          * - `world`: when the limits allow it, a row ahead at [XrUiPlacementConfig.worldDistanceM], its bottom at the
          *   keep-out above the centre of view. Not placed otherwise.
@@ -313,7 +314,7 @@ internal class SlotPlacer(
 
     fun place(inputs: List<Input>): XrUiPlacement {
         val out = arrayOfNulls<Placed>(inputs.size)
-        // beside-anchor cards whose entity is found; the others join the row's sequence, on the line of sight.
+        // beside-anchor cards whose entity is found and that fit beside it; the others join the row as below cards.
         // A beside-anchor card that fits on neither side of its entity goes in the row as a below card.
         val beside = ArrayList<Pair<Input, EntityFix>>()
         val row = ArrayList<Input>()
@@ -324,7 +325,10 @@ internal class SlotPlacer(
             XrUiSlot.BESIDE_ANCHOR -> {
                 val e = c.anchorId?.let(entity)
                 when {
-                    e == null || !e.found -> row += c
+                    e == null || !e.found -> {
+                        row += Input(c.index, c.slot, c.anchorId, c.size, inRow = true)
+                        notes += "card ${c.index} (beside-anchor, anchor ${c.anchorId}): its entity is not found; placed in the below row"
+                    }
                     besideSides(c, e).isNotEmpty() -> beside += c to e
                     else -> {
                         row += Input(c.index, c.slot, c.anchorId, c.size, inRow = true)
@@ -369,11 +373,10 @@ internal class SlotPlacer(
     }
 
     /**
-     * The row: the `below` and `dock` cards and the `beside-anchor` cards without an entity, side by side in document
-     * order and centred on the centre of view (the layout estimate's model). The `below` and `dock` cards' centres are level
-     * with one another, the tallest one's top at the band's top, lowered until clear of the keep-out (the inner top
-     * corners of cards beside the centre come nearer it than their top edges' middles). A `beside-anchor` card without
-     * an entity sits on the line of sight, which the keep-out exempts.
+     * The row: the `below` and `dock` cards and the `beside-anchor` cards put in it ([Input.inRow]), side by side in
+     * document order and centred on the centre of view (the layout estimate's model). Their centres are level with one
+     * another, the tallest one's top at the band's top, lowered until clear of the keep-out (the inner top corners of
+     * cards beside the centre come nearer it than their top edges' middles).
      */
     private fun placeRow(row: List<Input>, d: Float, shiftDeg: Double): List<Placed> {
         if (row.isEmpty()) return emptyList()

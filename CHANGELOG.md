@@ -230,6 +230,12 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
 - **Spec**: `pump-details` is a compact `below` card (36 by 7.5 degrees on the Aura): beside Pump B it covered the
   pumps beside it. The sample's stand-in pump is on the floor 5 m ahead, as in the pump example, and its pre-display
   probe is given it.
+- **Render**: a `beside-anchor` card whose entity is not found goes in the `below` row as a `below` card, with the
+  keep-out applied, as one that fits beside its entity on neither side does (`XrUiCardPose.inRowInstead`, a note); it
+  sat on the line of sight, exempt from the keep-out. A `beside-anchor` card must therefore fit the band too.
+- **Spec**: `pump-sensor` is a compact `below` card (41 by 8.2 degrees on the Aura, with the kit's fallback): beside
+  Pump B a card covers the pumps next to it, and the sensor is shown by the highlight on the pump. A new fixture,
+  `gauge-beside`, keeps a card beside a single entity specified.
 - **Skill**: hard rule 4 (no full-screen backgrounds) now names the rule profiles: it stays a hard rule on optical
   see-through glasses, over the room and under `IndustrialGlasses`; only immersive headset apps (`ImmersiveVR`) may use
   full-view panels.

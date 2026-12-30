@@ -343,8 +343,9 @@ All examples use synthetic data. A CI check validates every `json` example on th
 
 ### Where the sensor is
 
-The pump in 3D with the sensor highlighted, and a small label card beside it. Without the `industrial` kit, the
-cutaway's fallback is shown as a card.
+The pump in 3D with the sensor highlighted on it, and a compact card in the `below` band: beside the pump a card would
+cover the pumps next to it. Without the `industrial` kit, the cutaway's fallback is shown as a card. (For a card
+beside a single entity, see the `gauge-beside` fixture in `conformance/ui`.)
 
 ```json
 {
@@ -359,11 +360,15 @@ cutaway's fallback is shown as a card.
     "type": "column",
     "children": [
       {"type": "industrial.cutaway", "anchor": "a1", "focus": "a2", "mode": "variant",
-       "fallback": {"type": "status", "level": "normal", "text": "Cutaway not available: the card beside the pump shows the sensor"}},
-      {"type": "card", "slot": "beside-anchor", "anchor": "a2", "children": [
-        {"type": "text", "role": "title", "text": "Temperature sensor"},
-        {"type": "text", "role": "caption", "text": "Position is indicative"},
-        {"type": "button", "label": "Back", "action": "view.overview"}
+       "fallback": {"type": "status", "level": "normal", "text": "Cutaway not available"}},
+      {"type": "card", "slot": "below", "anchor": "a2", "children": [
+        {"type": "row", "children": [
+          {"type": "column", "children": [
+            {"type": "text", "role": "title", "text": "Temp sensor"},
+            {"type": "text", "role": "caption", "text": "Shown on the pump; indicative"}
+          ]},
+          {"type": "button", "label": "Back", "action": "view.overview"}
+        ]}
       ]}
     ]
   }

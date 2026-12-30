@@ -231,8 +231,8 @@ keep-out (or with their top at `XrUiProbeConfig.belowTopDeg`, where your app put
 the `below` slot is poked, or at `XrUiProbeConfig.distanceM`. Given the entities' fixes (`XrUiProbeConfig.entityPose`),
 it centres the row on the line of sight to the anchored entity as the renderer does, and checks the field of view and
 the keep-out about that line. It then also places `beside-anchor` cards beside their entities, or in the row when
-they fit on neither side ([slot poses](#slot-poses)); without them a `beside-anchor` card takes its place in the row's sequence, on the line
-of sight. `hand` controls are on the hand menu; `world` cards are
+they fit on neither side ([slot poses](#slot-poses)); without them a `beside-anchor` card is in the row, as a `below`
+card. `hand` controls are on the hand menu; `world` cards are
 not probed. It cannot measure the drawn view, because Compose measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
 
 | Code | Checks | Level |
@@ -415,9 +415,16 @@ val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> 
   3. when neither side fits, the card goes in the `below` row instead, in its document order, as a `below` card (the
      keep-out applies to it), `XrUiCardPose.inRowInstead` is true and `XrUiPlacement.notes` says so.
 
-  A view whose cards fit nowhere in the field of view (a tall card that fits beside its entity on neither side and
-  not in the band either) is not shown past it: the geometry probe refuses it. A card whose entity is not found takes
-  its place in the row's sequence, on the line of sight (the keep-out exempts it), as the layout estimate assumes.
+  A card whose entity is not found goes in the row the same way, so a `beside-anchor` card must also fit the band:
+  the pre-display probe, which has no entities unless given them, checks it there. A view whose cards fit nowhere in the field of view
+  (a tall card that fits beside its entity on neither side and not in the band either) is not shown past it: the
+  geometry probe refuses it. The validator's layout estimate still exempts `beside-anchor` cards from the keep-out and
+  the band ([`V-LAYOUT-002`](spec/validation.md#layout-estimate)); the probe checks a card in the row against both,
+  so a view can pass the validator and still be refused by the probe ([not yet](#not-yet) aligned).
+
+  In a scene with several similar assets side by side, a card beside one covers its neighbours (beside Pump B it
+  reaches Pump C, 17.6 degrees away at 5 m): use a compact `below` card there and let the entity's highlight show
+  which one. The pump views do.
 - **`hand`** has no pose: it follows the hand, on the hand menu's panel.
 - **`world`**: when the limits allow it, a row ahead at `worldDistanceM` (1.5 m), its bottom at the keep-out above the
   centre of view.
@@ -460,6 +467,9 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
 
 ## Not yet
 
+- **The validator's estimate for `beside-anchor` cards** (Kotlin and the Godot plugin's C# core): it exempts them from
+  the keep-out and the `below` band, while the renderer puts a card whose entity is not found, or that fits beside it
+  on neither side, in the band, where the probe checks it. They are to agree.
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
 - **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
   view changes.

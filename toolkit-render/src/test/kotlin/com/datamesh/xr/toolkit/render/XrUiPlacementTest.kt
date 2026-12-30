@@ -208,11 +208,11 @@ class XrUiPlacementTest {
     @Test fun besideAnchorSitsBesideItsEntity() {
         // A wide field of view: on the Aura the sensor card fits beside this near pump on neither side.
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.GalaxyXr)
-        val d = doc(Pump.json("pump-sensor"))
+        val d = doc(Pump.json("gauge-beside"))
         val p = XrUiPlacement.place(d, limits, head(), { pump })
         assertSound(p, limits, "sensor")
         val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
-                assertEquals("a2", beside.anchorId)
+                assertEquals("a1", beside.anchorId)
         // On the entity's right, past its extent, level with it, at its distance.
         val local = Pose3(eye, Quat.lookRotation(pump.pose!!.position - eye)).inverseTransformPoint(beside.pose!!.position)
         assertTrue(local.x > pump.extentM!!.x / 2)
@@ -311,11 +311,8 @@ class XrUiPlacementTest {
             for (c in p.cards) {
                 assertTrue("$name: $c", maxOf(-c.leftDeg, c.rightDeg) <= fovH / 2 && maxOf(c.topDeg, -c.bottomDeg) <= fovV / 2)
             }
-            println("ANGLES $name " + p.cards.joinToString { "${it.slot.json} ${a(it.leftDeg)}..${a(it.rightDeg)} x ${a(it.topDeg)}..${a(it.bottomDeg)}" })
         }
     }
-
-    private fun a(d: Double) = String.format(java.util.Locale.ROOT, "%.1f", d)
 
     @Test fun withoutAnAnchoredFixTheRowStaysOnTheHeading() {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
@@ -352,12 +349,12 @@ class XrUiPlacementTest {
         // On the Aura (61.4 degrees across) the sensor card is too wide for either side of a pump 1.6 m away.
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
         for (reference in XrUiPlacementReference.values()) {
-            val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { pump }, XrUiPlacementConfig(reference = reference))
+            val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { pump }, XrUiPlacementConfig(reference = reference))
             val what = "$reference: $p"
             val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
             assertTrue(what, beside.inRowInstead)
             assertEquals(what, 1, p.notes.size)
-            assertTrue(what, "card 1 (beside-anchor, anchor a2) fits on neither side" in p.notes.single())
+            assertTrue(what, "card 1 (beside-anchor, anchor a1) fits on neither side" in p.notes.single())
             // In the row as a below card: under the keep-out, which no longer exempts it, beside the other card.
             assertTrue(what, beside.clearOfKeepOut && beside.nearestToCentreDeg >= limits.centralKeepOutDeg - 1e-3)
             val below = p.cards.single { it.slot == XrUiSlot.BELOW }
@@ -371,7 +368,7 @@ class XrUiPlacementTest {
         }
         // A card that fits keeps its side and says nothing.
         val far = fix(Pose3(eye + Vec3(0f, -0.5f, -3f)), 0.3f)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { far })
+        val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { far })
         assertFalse("$p", p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }.inRowInstead)
         assertTrue("$p", p.notes.isEmpty())
     }
@@ -390,7 +387,8 @@ class XrUiPlacementTest {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
         // An entity to the right of the row's right edge: a card on its right would widen the view past 55 degrees.
         val right = fix(Pose3(eye + SlotPlacer.direction(27.0, 0.0) * 1.5f), 0.02f)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { right }, heading)
+        val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { right }, heading)
+        assertFalse("$p", p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }.inRowInstead)
         val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
         val local = Pose3(eye, Quat.lookRotation(right.pose!!.position - eye)).inverseTransformPoint(beside.pose!!.position)
         assertTrue("left of the entity: $p", local.x < 0f)
@@ -400,23 +398,49 @@ class XrUiPlacementTest {
 
     @Test fun besideAnchorAvoidsTheRow() {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
-        // An entity just left of the row's middle, at its height: its right side is where the row is.
-        val low = fix(Pose3(eye + SlotPlacer.direction(-12.0, -18.0) * 1.0f), 0.02f)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { low }, heading)
+        // An entity just left of the row's middle, at its height (12 degrees down, where its card still fits within the
+        // field of view): its right side is where the row is, so the row moves aside.
+        val low = fix(Pose3(eye + SlotPlacer.direction(-12.0, -12.0) * 1.0f), 0.02f)
+        val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { low }, heading)
+        val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
+        val below = p.cards.single { it.slot == XrUiSlot.BELOW }
+        assertFalse("$p", beside.inRowInstead)
+        val alone = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), config = heading).cards.single { it.slot == XrUiSlot.BELOW }
+        assertTrue("the row moved: $p", abs((below.leftDeg + below.rightDeg) / 2 - (alone.leftDeg + alone.rightDeg) / 2) > 1.0)
         assertSound(p, limits, "avoids the row")
     }
 
-    @Test fun besideAnchorWithoutAnEntityTakesItsPlaceInTheRowOnTheLineOfSight() {
+    @Test fun besideAnchorWithoutAnEntityGoesInTheRowAsABelowCard() {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head())
+        for (fix in listOf<EntityFix?>(null, EntityFix.lost(0L))) {
+            val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { fix })
+            val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
+            val below = p.cards.single { it.slot == XrUiSlot.BELOW }
+            // In the band beside the row's other card (document order), level with it, the keep-out applied: as when
+            // it fits beside its entity on neither side.
+            assertTrue("$p", beside.inRowInstead)
+            assertEquals("$p", below.pose!!.position.y, beside.pose!!.position.y, 1e-3f)
+            assertTrue("$p", below.rightDeg < beside.leftDeg)
+            assertTrue("$p", beside.nearestToCentreDeg >= limits.centralKeepOutDeg - 1e-3)
+            assertTrue("$p", "its entity is not found" in p.notes.single())
+            assertSound(p, limits, "no entity")
+            assertTrue(p.inBudget)
+        }
+    }
+
+    @Test fun aSingleEntityKeepsItsCardBesideIt() {
+        // One gauge 2.5 m ahead, 20 cm across: on the Aura its card fits on its right, inside the field of view.
+        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
+        val gauge = fix(Pose3(eye + Vec3(0f, -0.4f, -2.5f)), 0.2f)
+        val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { gauge })
         val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
-        val below = p.cards.single { it.slot == XrUiSlot.BELOW }
-        // Level with the eye, beside the row's other card (document order), as the layout estimate assumes.
-        assertEquals(0.0, (beside.topDeg + beside.bottomDeg) / 2, 0.1)
-        assertTrue(below.rightDeg < beside.leftDeg)
-        assertTrue(beside.clearOfKeepOut)
-        assertSound(p, limits, "no entity")
-        assertTrue(p.inBudget)
+        assertFalse("$p", beside.inRowInstead)
+        assertTrue("$p", p.notes.isEmpty())
+        val local = Pose3(eye, Quat.lookRotation(gauge.pose!!.position - eye)).inverseTransformPoint(beside.pose!!.position)
+        assertTrue("on its right: $p", local.x > 0.1f)
+        val fovH = BuiltInDeviceProfiles.XrealAura.display.fovHDeg!!.value
+        for (c in p.cards) assertTrue("$p", maxOf(-c.leftDeg, c.rightDeg) <= fovH / 2)
+        assertSound(p, limits, "gauge")
     }
 
     @Test fun besideAnchorDistanceStaysInRange() {
@@ -424,7 +448,7 @@ class XrUiPlacementTest {
         val near = fix(Pose3(eye + Vec3(0f, -0.2f, -0.3f)), 0.05f)
         val far = fix(Pose3(eye + Vec3(0f, 0f, -6f)), 0.3f)
         for (e in listOf(near, far)) {
-            val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { e })
+            val p = XrUiPlacement.place(doc(Pump.json("gauge-beside")), limits, head(), { e })
             assertSound(p, limits, "entity at ${e.pose!!.position}")
         }
     }
@@ -487,7 +511,7 @@ class XrUiPlacementTest {
         assertNull("no limits", plain.placement(head()))
         val host = XrUiHost(Pump.actions(), Pump.data(), this, limits = limits, worker = worker)
         assertNull("nothing shown", host.placement(head()))
-        host.submit(Pump.json("pump-sensor")).join()
+        host.submit(Pump.json("gauge-beside")).join()
         val p = host.placement(head(), { pump })!!
         assertEquals(listOf(XrUiSlot.BELOW, XrUiSlot.BESIDE_ANCHOR), p.cards.map { it.slot })
         assertTrue(abs(p.spanHDeg) > 0)

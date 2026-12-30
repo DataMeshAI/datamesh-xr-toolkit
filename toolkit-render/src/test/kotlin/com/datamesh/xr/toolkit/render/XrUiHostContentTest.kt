@@ -160,9 +160,9 @@ class XrUiHostContentTest {
     }
 
     @Test fun oneSlotAtATime() {
-        show(Pump.json("pump-sensor"), slot = XrUiSlot.BESIDE_ANCHOR)
-        rule.onNodeWithText("Temperature sensor").assertExists()
-        rule.onNode(hasText("Cutaway", substring = true)).assertDoesNotExist()
+        show(Pump.json("gauge-beside"), slot = XrUiSlot.BESIDE_ANCHOR)
+        rule.onNodeWithText("Line pressure", substring = true).assertExists()
+        rule.onNode(hasText("Round 3", substring = true)).assertDoesNotExist()
     }
 
     private fun show(json: String, slot: XrUiSlot) = show(XrUiDoc.parse(json).orThrow(), slot = slot)

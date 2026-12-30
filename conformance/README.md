@@ -522,7 +522,7 @@ expected files did not change with the grace (on by default): in them every far 
 Four subjects read no hands: `input-modality`, `input-arbiter`, `anchor-arrow` and `beside-anchor`. Their scenario line has `"recording": null` and a
 `script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
 line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
-Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`), which are compared within
+Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`, `beside-anchor`), which are compared within
 `tolerance` as for frames. A runner reads the subject before anything else, so a script case whose subject it does
 not implement is reported as skipped, like any other unknown subject; the spec version stays 1.
 
@@ -607,8 +607,8 @@ No case points an arrow exactly left: `+180` and `-180` degrees are one float si
 ### `beside-anchor`
 
 A card beside an anchored entity ([a card beside it](../docs/entity-anchoring.md#a-card-beside-it)): `BesideAnchor`, a
-new one for each step (no side memory), as the renderer's slot poses use it. Only the Kotlin runner implements it so
-far. Config: the `BesideAnchorConfig` keys (`gapDeg` 2, `minDistanceM` 0.8, `maxDistanceM` 2.5, `maxYawFromGazeDeg`
+new one for each step (no side memory), as the renderer's slot poses use it. The Kotlin and Godot runners implement it.
+Config: the `BesideAnchorConfig` keys (`gapDeg` 2, `minDistanceM` 0.8, `maxDistanceM` 2.5, `maxYawFromGazeDeg`
 27.5, `preferRight` true, `defaultExtentM` 0.3, `maxPitchFromGazeDeg` 90) and the limits keys `viewBudgetHDeg`,
 `viewBudgetVDeg`, `fovHDeg`, `fovVDeg`. With `viewBudgetHDeg` given, `maxYawFromGazeDeg` is
 `halfLimitDeg(fovHDeg, viewBudgetHDeg)`; with `viewBudgetVDeg`, `maxPitchFromGazeDeg` is
@@ -626,11 +626,11 @@ halfLimitDeg(fov, budget) = fov != null ? fov / 2 - 1 : budget / 2          // F
 update(head, fix, w, h):
   if fix == null or not found: placed = false, fits = true
   eye = head.position; c = fix.position; e = fix.extent or defaultExtentM on each axis
-  flat = (c.x - eye.x, 0, c.z - eye.z); away = normalize(flat) (FORWARD when shorter than 1 mm); across = (-away.z, 0, away.x)
+  flat = (c.x - eye.x, 0, c.z - eye.z); away = normalize(flat) (FORWARD when shorter than MIN_M = 0.1 mm); across = (-away.z, 0, away.x)
   halfW, halfD = half the box's span along across, away
-  alpha = atan2(halfW, max(|flat| - halfD, 1 mm))                            // the entity's half width
+  alpha = atan2(halfW, max(|flat| - halfD, MIN_M))                         // the entity's half width
   distance = clamp(|c - eye|, minDistanceM, maxDistanceM)
-  pitch = atan2(c.y - eye.y, max(|flat|, 1 mm))
+  pitch = atan2(c.y - eye.y, max(|flat|, MIN_M))
   beta = atan2(w / 2, distance * cos(pitch))                                // the card's half width
   heading = yaw of away; gaze = yaw of head.forward (heading when it is vertical)
   step = alpha + gapDeg + beta
@@ -640,6 +640,9 @@ update(head, fix, w, h):
   fits = outer(side) <= maxYaw and outerV <= maxPitch
   pose: at eye + direction(yaw of the side, pitch) * distance, facing the eye about +Y
 ```
+
+The renderer puts a card that fits on neither side (`fallbackToRow`) in the `below` band as a `below` card, with the
+keep-out applied, and a card whose entity is not found (`placed` false) the same way.
 
 ## UI description cases
 

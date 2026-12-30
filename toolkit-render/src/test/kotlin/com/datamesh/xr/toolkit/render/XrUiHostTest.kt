@@ -79,10 +79,10 @@ class XrUiHostTest {
         val host = host()
         host.submit(Pump.json("pump-sensor")).join()
         val cards = host.current!!.cards
-        assertEquals(listOf(XrUiSlot.BELOW, XrUiSlot.BESIDE_ANCHOR), cards.map { it.slot })
+        assertEquals(listOf(XrUiSlot.BELOW, XrUiSlot.BELOW), cards.map { it.slot })
         assertEquals("status", cards[0].children.single().type)
         assertEquals("a2", cards[1].anchorId)
-        assertEquals(setOf(XrUiSlot.BELOW, XrUiSlot.BESIDE_ANCHOR), host.slots)
+        assertEquals(setOf(XrUiSlot.BELOW), host.slots)
     }
 
     @Test fun theDefaultSlotIsTheHosts() = runTest {
