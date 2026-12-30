@@ -232,7 +232,9 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   probe is given it.
 - **Render**: a `beside-anchor` card whose entity is not found goes in the `below` row as a `below` card, with the
   keep-out applied, as one that fits beside its entity on neither side does (`XrUiCardPose.inRowInstead`, a note); it
-  sat on the line of sight, exempt from the keep-out. A `beside-anchor` card must therefore fit the band too.
+  sat on the line of sight, exempt from the keep-out. A `beside-anchor` card must therefore fit the band too. The Godot
+  plugin's C# `XrUiPlacement` follows the same rule, and the `ui-place` cases with a beside-anchor card use
+  `gauge-beside`, adding one without a fix.
 - **Spec**: `pump-sensor` is a compact `below` card (41 by 8.2 degrees on the Aura, with the kit's fallback): beside
   Pump B a card covers the pumps next to it, and the sensor is shown by the highlight on the pump. A new fixture,
   `gauge-beside`, keeps a card beside a single entity specified.

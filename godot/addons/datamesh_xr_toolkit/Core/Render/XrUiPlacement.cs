@@ -165,8 +165,9 @@ public sealed class XrUiCardPose
     public bool ClearOfKeepOut { get; }
 
     /// <summary>
-    /// Whether this <c>beside-anchor</c> card fitted on neither side of its entity within the field of view and was put
-    /// in the <c>below</c> row instead, as a <c>below</c> card (<see cref="XrUiPlacement.Notes"/> says so).
+    /// Whether this <c>beside-anchor</c> card was put in the <c>below</c> row instead, as a <c>below</c> card: its entity
+    /// was not found, or it fitted on neither side of it within the field of view (<see cref="XrUiPlacement.Notes"/> says
+    /// which).
     /// </summary>
     public bool InRowInstead { get; }
 
@@ -204,8 +205,8 @@ public sealed class XrUiPlacement
     }
 
     /// <summary>
-    /// What the placement changed from the slots, in English: a <c>beside-anchor</c> card put in the row because it
-    /// fitted on neither side of its entity (<see cref="XrUiCardPose.InRowInstead"/>).
+    /// What the placement changed from the slots, in English: a <c>beside-anchor</c> card put in the row because its
+    /// entity was not found or it fitted on neither side of it (<see cref="XrUiCardPose.InRowInstead"/>).
     /// </summary>
     public IReadOnlyList<string> Notes { get; }
 
@@ -252,8 +253,7 @@ public sealed class XrUiPlacement
     /// of the sides that fit within the field of view (the right first), the first that overlaps none of the row and
     /// keeps the view within its budget, otherwise the first (the row then moves aside). When neither side fits, the card
     /// goes in the row as a <c>below</c> card (<see cref="XrUiCardPose.InRowInstead"/>, <see cref="XrUiPlacement.Notes"/>).
-    /// A card whose entity is not found takes its place in the row's sequence, on the line of sight (the keep-out exempts
-    /// it).</item>
+    /// So does a card whose entity is not found.</item>
     /// <item><c>hand</c>: not placed: it follows the hand.</item>
     /// <item><c>world</c>: when the limits allow it, a row ahead at <see cref="XrUiPlacementConfig.WorldDistanceM"/>,
     /// its bottom at the keep-out above the centre of view.</item>
@@ -295,7 +295,7 @@ public sealed class XrUiPlacement
 /// <summary>The geometry of <see cref="XrUiPlacement.Place"/>: Kotlin's <c>SlotPlacer</c>, operation for operation.</summary>
 internal sealed class SlotPlacer
 {
-    /// <summary><paramref name="InRow"/>: a <c>beside-anchor</c> card that fits beside its entity on neither side, placed in the row as <c>below</c>.</summary>
+    /// <summary><paramref name="InRow"/>: a <c>beside-anchor</c> card whose entity is not found or that fits beside it on neither side, placed in the row as <c>below</c>.</summary>
     internal sealed record Input(int Index, XrUiSlot Slot, string? AnchorId, XrUiSizeDp Size, bool InRow = false);
 
     private sealed record Placed(Input Input, XrUiSlot PlacedAs, Pose3? Pose, float DistanceM, float MPerDp);
@@ -349,7 +349,7 @@ internal sealed class SlotPlacer
     public XrUiPlacement Place(List<Input> inputs)
     {
         var output = new Placed?[inputs.Count];
-        // beside-anchor cards whose entity is found; the others join the row's sequence, on the line of sight.
+        // beside-anchor cards whose entity is found and that fit beside it; the others join the row as below cards.
         var beside = new List<(Input Card, EntityFix Fix)>();
         var row = new List<Input>();
         var world = new List<Input>();
@@ -365,13 +365,17 @@ internal sealed class SlotPlacer
                 case XrUiSlot.BesideAnchor:
                     // A beside-anchor card that fits on neither side of its entity goes in the row as a below card.
                     EntityFix? e = c.AnchorId != null ? entity(c.AnchorId) : null;
-                    if (e is not { Found: true }) row.Add(c);
+                    if (e is not { Found: true })
+                    {
+                        row.Add(c with { InRow = true });
+                        notes.Add($"card {c.Index} (beside-anchor, anchor {c.AnchorId ?? "null"}): its entity is not found; placed in the below row");
+                    }
                     else if (BesideSides(c, e).Count > 0) beside.Add((c, e));
                     else
                     {
                         row.Add(c with { InRow = true });
                         BesideAnchorConfig bc = limits.BesideAnchorConfig();
-                        notes.Add($"card {c.Index} (beside-anchor, anchor {c.AnchorId}) fits on neither side of its entity within " +
+                        notes.Add($"card {c.Index} (beside-anchor, anchor {c.AnchorId ?? "null"}) fits on neither side of its entity within " +
                             $"{XrUiCardPose.F(bc.MaxYawFromGazeDeg)} degrees across and {XrUiCardPose.F(bc.MaxPitchFromGazeDeg)} up and down: " +
                             "placed in the below row");
                     }

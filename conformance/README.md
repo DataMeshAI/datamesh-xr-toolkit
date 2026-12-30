@@ -717,9 +717,9 @@ cases listed in that test, and the same command without the property verifies th
 of `XrUiPlacement`: where each card of a view goes. They share the inputs of the parse cases. The scenario line:
 
 ```json
-{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-place","input":"pump-sensor.json",
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-place","input":"gauge-beside.json",
  "rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],
- "entities":{"pump-b":{"pose":[600,400,-5000,0,0,0,1],"extentM":[0.6,0.8,0.6],"confidence":"LOCKED"}},
+ "entities":{"gauge-7":{"pose":[0,1200,-2500,0,0,0,1],"extentM":[0.2,0.2,0.2],"confidence":"LOCKED"}},
  "config":{},"tolerance":0.001}
 ```
 
@@ -746,7 +746,8 @@ is not guarded, so its cases put the entity well inside or well outside the budg
 The cases cover the pump views on the XREAL Aura and on the other built-in profiles, a turned and a tilted head, the
 config's switches, every slot and node, `world` cards where `ImmersiveVR` allows them, anchored entities (the row on the
 line of sight to the entity or on the heading, a card beside its entity, on its left near the edge of the view, a row
-that moves aside for an entity in the band, a card that fits on neither side and goes in the row, lost fixes). From the repository root,
+that moves aside for an entity in the band, a card that fits on neither side and goes in the row, a card whose entity
+has no fix or a lost one and goes in the row the same way, lost fixes). From the repository root,
 `./gradlew :toolkit-render:testDebugUnitTest --tests '*UiPlaceConformanceTest*' -Pconformance.write=true` rewrites
 them, and the same command without the property verifies them.
 

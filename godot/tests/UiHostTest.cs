@@ -182,17 +182,20 @@ public partial class UiHostTest : XrTest
         var moved = new XrUiHost { Sounds = false, Position = new Vector3(2, 1, 3), RotationDegrees = new Vector3(0, 70, 0) };
         AddChild(moved);
         moved.HeadOverride = new Transform3D(Basis.Identity, new Vector3(0, 1.6f, 0));
-        var fix = new DataMesh.Xr.Entity.EntityFix(new DataMesh.Xr.Geometry.Pose3(new DataMesh.Xr.Geometry.Vec3(0.5f, 0.4f, -5f)),
-            new DataMesh.Xr.Geometry.Vec3(0.6f, 0.8f, 0.6f), DataMesh.Xr.Entity.FixConfidence.Locked, 0);
+        // A gauge 2.5 m ahead, a little below the eye, 20 cm across: on the Aura its card fits beside it.
+        var fix = new DataMesh.Xr.Entity.EntityFix(new DataMesh.Xr.Geometry.Pose3(new DataMesh.Xr.Geometry.Vec3(0f, 1.2f, -2.5f)),
+            new DataMesh.Xr.Geometry.Vec3(0.2f, 0.2f, 0.2f), DataMesh.Xr.Entity.FixConfidence.Locked, 0);
         moved.EntityPose = _ => fix;
+        data.Set("gauge-7.pressure", new XrUiDatum("4.2", XrUiLevel.Normal));
         moved.Configure(actions, data, limits, audit: true);
-        Check("the sensor view is shown on a moved host", await moved.Submit(Fixture("pump-sensor")));
+        Check("the gauge view is shown on a moved host", await moved.Submit(Fixture("gauge-beside")));
         XrUiPlacement mp = moved.Placement!;
         bool same = true;
         for (int i = 0; i < mp.Cards.Count; i++)
             if (mp.Cards[i].Pose is DataMesh.Xr.Geometry.Pose3 cp) same &= moved.Cards[i].GlobalPosition.DistanceTo(cp.Position.ToGodot()) < 1e-4f;
         Check("cards are at their poses in the parent's space", same && mp.Reference == XrUiPlacementReference.AnchoredEntity, mp);
-        Check("the beside-anchor card is beside the entity", mp.Cards[1].Pose!.Value.Position.Z < -1f, mp.Cards[1]);
+        Check("the beside-anchor card is beside the entity", mp.Cards[1].Slot == XrUiSlot.BesideAnchor && !mp.Cards[1].InRowInstead &&
+            mp.Cards[1].Pose!.Value.Position.Z < -2f && mp.Notes.Count == 0, mp);
     }
 
     private async Task Settle(XrUiHost host)

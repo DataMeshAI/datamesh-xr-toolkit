@@ -75,6 +75,8 @@ class UiPlaceConformanceTest {
     // The pump stands on the floor about 5 m away, a little to the right; its sensor is on its side.
     private val pumpB = Entity("pump-b", Vec3(0.6f, -1.2f, -5f), Vec3(0.6f, 0.8f, 0.6f))
     private val sensor = Entity("pump-b/part:temp-sensor", Vec3(0.9f, -1.0f, -4.8f), null)
+    // A gauge 2.5 m ahead, a little below the eye, 20 cm across.
+    private val gauge = Entity("gauge-7", Vec3(0f, -0.4f, -2.5f), Vec3(0.2f, 0.2f, 0.2f))
     private val heading = """{"reference":"HEADING"}"""
 
     private val cases: List<Case> = listOf(
@@ -96,7 +98,7 @@ class UiPlaceConformanceTest {
         Case("pump-record", "industrial-quest-reach", ind, quest, config = """{"withinReach":true}"""),
         Case("pump-overview", "industrial-aura-row-top", ind, aura, config = """{"rowTopDeg":14.5}"""),
         Case("pump-overview", "industrial-quest-far", ind, quest, config = """{"distanceM":1.8}"""),
-        // Every slot (a beside-anchor card without an entity joins the row), every node, cards side by side, world.
+        // Every slot, every node, cards side by side, world.
         Case("slots", "industrial-glasses", ind, glasses),
         Case("all-nodes", "industrial-quest", ind, quest),
         Case("validate-cards", "immersive-glasses", vr, glasses),
@@ -108,19 +110,25 @@ class UiPlaceConformanceTest {
         Case("pump-overview", "industrial-aura-entity-heading", ind, aura, config = heading, entities = listOf(pumpB)),
         Case("pump-sensor", "industrial-aura-entities", ind, aura, entities = listOf(pumpB, sensor)),
         Case("pump-sensor", "industrial-quest-entities-turned", ind, quest, yawDeg = 25f, entities = listOf(pumpB, sensor)),
-        // Lost fixes: the beside-anchor card joins the row, and the row stays on the heading.
+        // Lost fixes: the row stays on the heading.
         Case("pump-sensor", "industrial-aura-lost", ind, aura, entities = listOf(
             Entity(pumpB.id, Vec3.ZERO, null, FixConfidence.LOST), Entity(sensor.id, Vec3.ZERO, null, FixConfidence.LOST))),
+        // A beside-anchor card: beside its entity when it fits there, in the below row as a below card (the keep-out
+        // applied, with a note) when its entity is not found or it fits on neither side.
+        Case("gauge-beside", "industrial-aura-entity", ind, aura, entities = listOf(gauge)),
+        Case("gauge-beside", "industrial-quest-entity-turned", ind, quest, yawDeg = 25f, entities = listOf(gauge)),
+        Case("gauge-beside", "industrial-aura-no-entity", ind, aura),
+        // A lost fix: the beside-anchor card goes in the row, and the row stays on the heading.
+        Case("gauge-beside", "industrial-aura-lost", ind, aura, entities = listOf(Entity(gauge.id, Vec3.ZERO, null, FixConfidence.LOST))),
         // The entity far to the right: its card takes the left side, inside the view budget.
         Case("pump-details", "industrial-aura-right-edge", ind, aura, config = heading,
             entities = listOf(Entity(pumpB.id, Vec3(0.7f, -0.1f, -1.6f), Vec3(0.3f, 0.3f, 0.3f)))),
-        // The sensor in the band, right where the row goes: the row moves aside.
-        Case("pump-sensor", "industrial-quest-entity-in-band", ind, quest, config = heading,
-            entities = listOf(Entity(sensor.id, Vec3(0.05f, -0.3f, -1.0f), Vec3(0.1f, 0.1f, 0.1f)))),
+        // The gauge in the band, right where the row goes: the row moves aside.
+        Case("gauge-beside", "industrial-quest-entity-in-band", ind, quest, config = heading,
+            entities = listOf(Entity(gauge.id, Vec3(0.05f, -0.3f, -1.0f), Vec3(0.1f, 0.1f, 0.1f)))),
         // A wide entity near the eye: its card fits on neither side within the Aura's field of view, so it goes in the row.
-        Case("pump-sensor", "industrial-aura-fits-nowhere", ind, aura, config = heading,
-            entities = listOf(Entity(sensor.id, Vec3(0f, -0.2f, -1.0f), Vec3(1.2f, 0.4f, 0.4f)))),
-
+        Case("gauge-beside", "industrial-aura-fits-nowhere", ind, aura, config = heading,
+            entities = listOf(Entity(gauge.id, Vec3(0f, -0.2f, -1.0f), Vec3(1.2f, 0.4f, 0.4f)))),
     )
 
     private fun head(c: Case): Pose3 =
@@ -239,7 +247,7 @@ class UiPlaceConformanceTest {
         clear(p.spanVDeg, limits.viewBudgetVDeg + 1e-3, "spanVDeg")
         for (card in p.cards) {
             if (card.pose == null || card.slot == XrUiSlot.HAND || card.slot == XrUiSlot.WORLD) continue
-            if (card.slot == XrUiSlot.BESIDE_ANCHOR) continue
+            if (card.slot == XrUiSlot.BESIDE_ANCHOR && !card.inRowInstead) continue
             clear(card.nearestToCentreDeg, limits.centralKeepOutDeg - 1e-3, "card ${card.index} nearestToCentreDeg")
         }
     }

@@ -138,12 +138,16 @@ public class XrUiPlacementTest
     public void ABesideAnchorCardSitsBesideItsEntityAndOffTheRow()
     {
         LayoutLimits limits = Limits(BuiltInDeviceProfiles.MetaQuest3);
-        XrUiDoc doc = Fixture("pump-sensor");
+        XrUiDoc doc = Fixture("gauge-beside");
         var cfg = new XrUiPlacementConfig(Reference: XrUiPlacementReference.Heading);
-        // The sensor right where the row goes: the row moves aside, nothing overlaps.
-        XrUiPlacement p = XrUiPlacement.Place(doc, limits, Head(), a => a.Id == "a2" ? Fix(new Vec3(0.05f, -0.3f, -1f), 0.1f) : null, cfg);
+        // The gauge right where the row goes: the row moves aside, nothing overlaps.
+        XrUiPlacement p = XrUiPlacement.Place(doc, limits, Head(), a => a.Id == "a1" ? Fix(new Vec3(0.05f, -0.3f, -1f), 0.1f) : null, cfg);
         XrUiCardPose row = p.Cards[0], beside = p.Cards[1];
         Assert.Equal(XrUiSlot.BesideAnchor, beside.Slot);
+        Assert.False(beside.InRowInstead, p.ToString());
+        Assert.Empty(p.Notes);
+        XrUiCardPose alone = XrUiPlacement.Place(doc, limits, Head(), null, cfg).Cards[0];
+        Assert.True(Math.Abs((row.LeftDeg + row.RightDeg) / 2 - (alone.LeftDeg + alone.RightDeg) / 2) > 1.0, $"the row moved: {p}");
         bool overlap = row.LeftDeg < beside.RightDeg && beside.LeftDeg < row.RightDeg && row.BottomDeg < beside.TopDeg && beside.BottomDeg < row.TopDeg;
         Assert.False(overlap, p.ToString());
         Assert.True(p.InBudget, p.ToString());
@@ -156,15 +160,36 @@ public class XrUiPlacementTest
         var cfg = new XrUiPlacementConfig(Reference: XrUiPlacementReference.Heading);
         // A wide entity just ahead: its card fits on neither side within the Aura's field of view.
         var wide = new EntityFix(new Pose3(Eye + new Vec3(0f, -0.2f, -1f)), new Vec3(1.2f, 0.4f, 0.4f), FixConfidence.Locked, 0L);
-        XrUiPlacement p = XrUiPlacement.Place(Fixture("pump-sensor"), limits, Head(), a => a.Id == "a2" ? wide : null, cfg);
+        XrUiPlacement p = XrUiPlacement.Place(Fixture("gauge-beside"), limits, Head(), a => a.Id == "a1" ? wide : null, cfg);
         XrUiCardPose card = p.Cards[1];
         Assert.True(card.InRowInstead, p.ToString());
         Assert.Equal(XrUiSlot.BesideAnchor, card.Slot);
         Assert.True(card.ClearOfKeepOut && p.ClearOfKeepOut, p.ToString());
-        Assert.Contains("fits on neither side", Assert.Single(p.Notes));
+        Assert.Contains("card 1 (beside-anchor, anchor a1) fits on neither side", Assert.Single(p.Notes));
         Assert.True(card.TopDeg < 0 && p.Cards[0].TopDeg < 0, p.ToString());
         // The limits come from the field of view: half of it less a degree.
         Assert.Equal((float)(BuiltInDeviceProfiles.XrealAura.Display.FovVDeg!.Value / 2 - 1), limits.BesideAnchorConfig().MaxPitchFromGazeDeg, 3);
+    }
+
+    [Fact]
+    public void ABesideAnchorCardWithoutAnEntityGoesInTheRowAsABelowCard()
+    {
+        LayoutLimits limits = Limits(BuiltInDeviceProfiles.XrealAura);
+        foreach (EntityFix? fix in new[] { null, EntityFix.Lost(0L) })
+        {
+            XrUiPlacement p = XrUiPlacement.Place(Fixture("gauge-beside"), limits, Head(), _ => fix);
+            XrUiCardPose below = p.Cards[0], beside = p.Cards[1];
+            Assert.Equal(XrUiSlot.Below, below.Slot);
+            Assert.Equal(XrUiSlot.BesideAnchor, beside.Slot);
+            // In the band beside the row's other card (document order), level with it, the keep-out applied: as when it
+            // fits beside its entity on neither side.
+            Assert.True(beside.InRowInstead, p.ToString());
+            Assert.Equal(below.Pose!.Value.Position.Y, beside.Pose!.Value.Position.Y, 3);
+            Assert.True(below.RightDeg < beside.LeftDeg, p.ToString());
+            Assert.True(beside.NearestToCentreDeg >= limits.CentralKeepOutDeg - 1e-3, p.ToString());
+            Assert.Equal("card 1 (beside-anchor, anchor a1): its entity is not found; placed in the below row", Assert.Single(p.Notes));
+            Assert.True(p.InBudget && p.ClearOfKeepOut, p.ToString());
+        }
     }
 
     [Fact]

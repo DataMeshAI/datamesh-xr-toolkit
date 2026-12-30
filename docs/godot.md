@@ -281,8 +281,8 @@ Kotlin's `XrUi` builder is not ported: write the JSON. To show a description, se
 view goes, from the layout limits (rule profile and device profile), the head pose and the anchored entities' fixes.
 It is pure C# (no engine types), with the same rules and numbers: the `below` and `dock` row under the keep-out,
 centred on the line of sight to the view's anchored entity when it has a fix (`XrUiPlacementConfig.Reference`), a
-`beside-anchor` card beside its entity by `BesideAnchor` within the field of view (in the row instead when it fits on
-neither side, with a note), `hand` cards not placed, `world` cards ahead where the limits
+`beside-anchor` card beside its entity by `BesideAnchor` within the field of view (in the row as a `below` card
+instead, the keep-out applied, when its entity is not found or it fits on neither side, with a note), `hand` cards not placed, `world` cards ahead where the limits
 allow them. `XrUiCards.Of` lists a view's cards as the renderer shows them, with the default slot filled in and every
 kit node without a fallback reported (`render.unsupported`).
 
