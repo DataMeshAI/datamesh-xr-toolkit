@@ -583,7 +583,8 @@ that lists `ui/` and does not implement `ui-parse` reports each case as skipped.
 | File | Content |
 |---|---|
 | `ui/<case>.json` | The input: a description, valid or not (some are not even JSON) |
-| `ui/<case>.expected.jsonl` | The scenario (first line), the result (second line), then one line per issue |
+| `ui/<case>.expected.jsonl` | The `ui-parse` case of that input: the scenario (first line), the result (second line), then one line per issue |
+| `ui/<case>.<suffix>.expected.jsonl` | Cases of other subjects on the same input (for example the validator's `ui-validate`, with a suffix that names its profiles). A runner reads every expected file's subject first and skips the subjects it does not implement |
 
 The scenario line names the input relative to the expected file, or gives it as bytes in hexadecimal (`inputHex`) for
 input that is not UTF-8 text:

@@ -17,25 +17,18 @@ internal class JsonError(val code: String, val path: String, override val messag
  * zeros, raw control characters in strings, unpaired surrogates and any whitespace other than space, tab, line feed and
  * carriage return, and it refuses nesting deeper than [maxNesting] before it can exhaust the stack.
  *
- * It records the line and column (1-based, in code points) of every value under its document path, so later checks can
- * report where a value starts. Paths are written as in docs/spec/ui.md: `root.children[3].label`; the document itself
+ * It records the offset of every value under its document path, so later checks can report the line and column where a
+ * value starts ([lineColumn]). Paths are written as in docs/spec/ui.md: `root.children[3].label`; the document itself
  * is the empty path.
  */
 internal class StrictJson private constructor(private val s: String, private val maxNesting: Int) {
     private var i = 0
-    private var line = 1
-    private var lineStart = 0
     private var nesting = 0
-    val positions = HashMap<String, IntArray>()
-
-    private fun column(at: Int): Int = s.codePointCount(lineStart, at) + 1
+    val offsets = HashMap<String, Int>()
 
     private fun fail(code: String, path: String, message: String, at: Int = i): Nothing {
-        // A column is counted from the start of the line that contains `at`.
-        var l = 1
-        var start = 0
-        for (k in 0 until minOf(at, s.length)) if (s[k] == '\n') { l++; start = k + 1 }
-        throw JsonError(code, path, message, l, s.codePointCount(start, minOf(at, s.length)) + 1)
+        val (line, column) = lineColumn(s, at)
+        throw JsonError(code, path, message, line, column)
     }
 
     private fun syntax(path: String, message: String, at: Int = i): Nothing = fail("json.syntax", path, message, at)
@@ -43,8 +36,7 @@ internal class StrictJson private constructor(private val s: String, private val
     private fun skipSpace() {
         while (i < s.length) {
             when (s[i]) {
-                ' ', '\t', '\r' -> i++
-                '\n' -> { i++; line++; lineStart = i }
+                ' ', '\t', '\r', '\n' -> i++
                 else -> return
             }
         }
@@ -56,7 +48,7 @@ internal class StrictJson private constructor(private val s: String, private val
     private fun value(path: String): Any? {
         skipSpace()
         if (i >= s.length) syntax(path, "unexpected end of input, expected a value")
-        positions[path] = intArrayOf(line, column(i))
+        offsets[path] = i
         return when (val c = s[i]) {
             '{' -> nested(path) { obj(path) }
             '[' -> nested(path) { array(path) }
@@ -235,13 +227,22 @@ internal class StrictJson private constructor(private val s: String, private val
             }
         }
 
-        /** The value in [text], with the positions of its values by path. Throws [JsonError]. */
-        fun read(text: String, maxNesting: Int): Pair<Any?, Map<String, IntArray>> {
+        /** The line and column (1-based; columns in code points) of the character at [offset] in [text]. */
+        fun lineColumn(text: String, offset: Int): Pair<Int, Int> {
+            val at = minOf(offset, text.length)
+            var line = 1
+            var start = 0
+            for (k in 0 until at) if (text[k] == '\n') { line++; start = k + 1 }
+            return line to text.codePointCount(start, at) + 1
+        }
+
+        /** The value in [text], with the offsets of its values by path. Throws [JsonError]. */
+        fun read(text: String, maxNesting: Int): Pair<Any?, Map<String, Int>> {
             val p = StrictJson(text, maxNesting)
             val v = p.value("")
             p.skipSpace()
             if (p.i != text.length) p.syntax("", "unexpected ${p.describe(text[p.i])} after the value")
-            return v to p.positions
+            return v to p.offsets
         }
 
         /** Appends [v] (a value as [read] returns it, or a [Number]) as compact JSON, numbers without a needless `.0`. */

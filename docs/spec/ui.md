@@ -283,7 +283,8 @@ objects inside them too), fields at their defaults left out (empty `kits`, `anch
 version's description is written with its declared version and only what this reader understood.
 
 Parsing the canonical form gives the same description, and writing that again gives the same text. Two descriptions
-are equal when their canonical forms are.
+are equal when their canonical forms are. Implementations may write a number that is not whole with different digits
+(`1.0E-5` or `1E-05`), so canonical forms from different implementations are compared by value, not byte for byte.
 
 ## In Kotlin
 

@@ -266,6 +266,7 @@ class XrUiParserTest {
     @Test fun everyIssueCodeHasAFixture() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "conformance/ui").isDirectory }
         val seen = File(root, "conformance/ui").listFiles { f -> f.name.endsWith(".expected.jsonl") }!!
+            .filter { f -> "\"subject\":\"ui-parse\"" in f.readLines().first() }
             .flatMap { f -> f.readLines().drop(2).filter { it.isNotBlank() }.map { (StrictJson.read(it, 4).first as Map<*, *>)["code"] as String } }
             .toSet()
         assertEquals(CODES, seen)

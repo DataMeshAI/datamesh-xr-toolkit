@@ -72,24 +72,46 @@ class UiConformanceTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
-    /** What any runner does: replay each expected file, comparing the result and the issues by value. */
+    private fun subject(file: File): String? =
+        (StrictJson.read(file.readLines().first { it.isNotBlank() }, 8).first as Map<*, *>)["subject"] as String?
+
+    /**
+     * What any runner does: replay an expected file, comparing the result and the issues by value. Null (skipped) when
+     * its subject is not `ui-parse`: the other subjects of this directory (`ui-validate`) are the validator's.
+     */
+    private fun replay(file: File): String? {
+        val lines = file.readLines().filter { it.isNotBlank() }
+        val s = StrictJson.read(lines.first(), 8).first as Map<*, *>
+        if (s["subject"] != "ui-parse") return null
+        assertEquals(file.name, null, s["recording"])
+        val actual = run(input(s)).map { StrictJson.read(it, XrUiFormat.MAX_NESTING + 4).first }
+        val expected = lines.drop(1).map { StrictJson.read(it, XrUiFormat.MAX_NESTING + 4).first }
+        return if (expected == actual) "passed" else "${file.name}: expected $expected, got $actual"
+    }
+
     @Test fun everyExpectedFileReplays() {
         val files = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.sortedBy { it.name }
-        assertTrue("no ui-parse cases", files.size >= 40)
-        for (file in files) {
-            val lines = file.readLines().filter { it.isNotBlank() }
-            val s = StrictJson.read(lines.first(), 8).first as Map<*, *>
-            assertEquals(file.name, "ui-parse", s["subject"])
-            assertEquals(file.name, null, s["recording"])
-            val actual = run(input(s)).map { StrictJson.read(it, XrUiFormat.MAX_NESTING + 4).first }
-            val expected = lines.drop(1).map { StrictJson.read(it, XrUiFormat.MAX_NESTING + 4).first }
-            assertEquals(file.name, expected, actual)
-        }
+        val results = files.map { replay(it) }
+        assertTrue("no ui-parse cases", results.count { it == "passed" } >= 40)
+        val failed = results.filterNotNull().filter { it != "passed" }
+        assertTrue(failed.joinToString("\n"), failed.isEmpty())
+    }
+
+    @Test fun anUnknownSubjectIsSkipped() {
+        val tmp = kotlin.io.path.createTempDirectory("ui-conformance").toFile()
+        val file = File(tmp, "future.industrial.validate.expected.jsonl")
+        file.writeText(
+            """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate",""" +
+                """"input":"missing.json","rules":"IndustrialGlasses@1","device":"GenericAndroidXr"}""" + "\n" +
+                """{"ok":false}""" + "\n",
+        )
+        assertEquals(null, replay(file))
     }
 
     @Test fun everyInputHasAnExpectedFileAndBack() {
         val inputs = dir.listFiles { f -> f.name.endsWith(".json") }!!.map { it.name.removeSuffix(".json") }.toSet() + byteCases.keys
-        val expected = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.map { it.name.removeSuffix(".expected.jsonl") }.toSet()
+        val expected = dir.listFiles { f -> f.name.endsWith(".expected.jsonl") }!!.filter { subject(it) == "ui-parse" }
+            .map { it.name.removeSuffix(".expected.jsonl") }.toSet()
         assertEquals(inputs, expected)
     }
 

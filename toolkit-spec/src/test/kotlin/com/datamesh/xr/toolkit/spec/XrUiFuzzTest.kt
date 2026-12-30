@@ -53,6 +53,21 @@ class XrUiFuzzTest {
         repeat(5_000) { check(rnd.nextBytes(rnd.nextInt(200))) }
     }
 
+    /** One line of tens of thousands of values at the size limit parses in linear time (columns are found lazily). */
+    @Test fun aFullSizeSingleLineIsFast() {
+        val head = "{\"schema\":\"datamesh-xr-ui/1.0\",\"kits\":[\"demo/1.0\"],\"id\":\"x\",\"root\":{\"type\":\"card\",\"children\":[{\"type\":\"demo.x\",\"note\":\"é\",\"v\":["
+        val tail = "0]}]}}"
+        val n = (XrUiFormat.MAX_BYTES - head.toByteArray().size - tail.length) / 2
+        val text = head + "0,".repeat(n) + tail
+        assertTrue(text.toByteArray().size <= XrUiFormat.MAX_BYTES)
+        XrUiDoc.parse(text) // warm up
+        val start = System.nanoTime()
+        val r = XrUiDoc.parse(text)
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue(r.toString(), r.ok)
+        assertTrue("took $ms ms", ms < 1_000)
+    }
+
     @Test fun oversizedAndDeepInput() {
         check(ByteArray(10_000_000) { '['.code.toByte() })
         check(("{\"schema\":\"datamesh-xr-ui/1.0\",\"id\":\"x\",\"root\":" + "{\"type\":\"row\",\"children\":[".repeat(5_000)).toByteArray())

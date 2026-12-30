@@ -7,7 +7,7 @@
 - docs/spec/ui.schema.json must be a valid draft 2020-12 schema.
 - Every ```json block in docs/spec/ui.md that declares `"schema": "datamesh-xr-ui/1.0"` must validate. Examples of
   invalid descriptions in the spec use ```text blocks.
-- Every ui-parse fixture in conformance/ui that the Kotlin parser accepts without warnings must validate.
+- Every ui-parse fixture (other subjects are skipped) in conformance/ui that the Kotlin parser accepts without warnings must validate.
 - Every fixture the parser refuses must be refused by the schema too, unless all its errors are ones a schema cannot
   express (SCHEMA_BLIND below: JSON syntax and encoding, size, depth and node count, references and duplicates).
 
@@ -81,7 +81,7 @@ def main(root: Path) -> int:
     for expected in cases:
         lines = [json.loads(l) for l in expected.read_text(encoding="utf-8").splitlines() if l.strip()]
         scenario, result, issues = lines[0], lines[1], lines[2:]
-        if "input" not in scenario:
+        if scenario.get("subject") != "ui-parse" or "input" not in scenario:
             continue
         name = expected.name
         try:

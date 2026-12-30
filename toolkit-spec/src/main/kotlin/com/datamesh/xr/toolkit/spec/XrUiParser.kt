@@ -83,11 +83,11 @@ internal object XrUiParser {
         XrUiParseResult(null, listOf(XrUiIssue(XrUiSeverity.ERROR, e.code, e.path, e.message, e.line, e.column)))
 
     private fun parseChecked(text: String): XrUiParseResult {
-        val (value, positions) = try { StrictJson.read(text, XrUiFormat.MAX_NESTING) } catch (e: JsonError) { return single(e) }
-        return Checker(positions).run(value)
+        val (value, offsets) = try { StrictJson.read(text, XrUiFormat.MAX_NESTING) } catch (e: JsonError) { return single(e) }
+        return Checker(text, offsets).run(value)
     }
 
-    private class Checker(private val positions: Map<String, IntArray>) {
+    private class Checker(private val text: String, private val offsets: Map<String, Int>) {
         private val issues = ArrayList<XrUiIssue>()
         private var newer = false
         private var nodes = 0
@@ -95,8 +95,9 @@ internal object XrUiParser {
         private var anchorIds: Set<String> = emptySet()
 
         private fun issue(severity: XrUiSeverity, code: String, path: String, message: String, at: String = path) {
-            val p = positions[at] ?: positions[at.substringBeforeLast('.', "")]
-            issues += XrUiIssue(severity, code, path, message, p?.get(0) ?: 0, p?.get(1) ?: 0)
+            val offset = offsets[at] ?: offsets[at.substringBeforeLast('.', "")]
+            val (line, column) = if (offset == null) 0 to 0 else StrictJson.lineColumn(text, offset)
+            issues += XrUiIssue(severity, code, path, message, line, column)
         }
 
         private fun error(code: String, path: String, message: String, at: String = path) =
