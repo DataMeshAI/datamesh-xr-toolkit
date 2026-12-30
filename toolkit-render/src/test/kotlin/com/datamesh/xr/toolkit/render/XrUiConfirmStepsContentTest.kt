@@ -9,12 +9,20 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -25,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.spec.XrUiConfirm
@@ -50,6 +59,10 @@ class XrUiConfirmStepsContentTest {
     private val calls = mutableListOf<XrActionCall>()
     private lateinit var view: View
     private val elsewhere = FocusRequester()
+    private var windowFocused by mutableStateOf(true)
+    private val window = object : WindowInfo {
+        override val isWindowFocused: Boolean get() = windowFocused
+    }
 
     private fun show(talkBack: Boolean = false, voice: Boolean = false): XrUiHost {
         lateinit var host: XrUiHost
@@ -57,11 +70,15 @@ class XrUiConfirmStepsContentTest {
             view = LocalView.current
             host = rememberXrUiHost(Pump.actions(calls), Pump.data())
             host.clockMs = { rule.mainClock.currentTime }
-            if (talkBack) host.accessibilityConfirm = XrUiAccessibilityConfirm(arm = { "$it, needs confirmation" },
-                confirm = { "Confirm $it" }, cancel = "Cancel confirmation", prompt = { "Choose Confirm $it to finish" })
-            if (voice) host.voiceConfirm = XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" })
+            val talkBackWords = remember { XrUiAccessibilityConfirm(arm = { "$it, needs confirmation" },
+                confirm = { "Confirm $it" }, cancel = "Cancel confirmation", prompt = { "Choose Confirm $it to finish" }) }
+            val voiceWords = remember { XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" }) }
+            SideEffect {
+                if (talkBack) host.accessibilityConfirm = talkBackWords
+                if (voice) host.voiceConfirm = voiceWords
+            }
             Column {
-                XrUiHostContent(host, Modifier.width(420.dp))
+                CompositionLocalProvider(LocalWindowInfo provides window) { XrUiHostContent(host, Modifier.width(420.dp)) }
                 // Something else to move focus to.
                 androidx.compose.foundation.layout.Box(Modifier.size(48.dp).focusRequester(elsewhere).focusable())
             }
@@ -72,15 +89,27 @@ class XrUiConfirmStepsContentTest {
         return host
     }
 
-    /** Leaves touch mode, as a device's first key press does, and focuses the Submit button. */
-    private fun keyboardMode() {
+    /** Leaves touch mode, as a device's first key press does (the test's injected keys skip it). */
+    private fun leaveTouchMode() {
         val root = View::class.java.getMethod("getViewRootImpl").invoke(view)
         val ensure = root.javaClass.getDeclaredMethod("ensureTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }
         rule.runOnUiThread { ensure.invoke(root, false) }
         rule.waitForIdle()
-        rule.onNodeWithText("Submit").performSemanticsAction(SemanticsActions.RequestFocus)
+    }
+
+    /** Leaves touch mode and moves focus to the Submit button with the D-pad only. */
+    @OptIn(ExperimentalTestApi::class)
+    private fun keyboardMode() {
+        leaveTouchMode()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
         rule.onNodeWithText("Submit").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun press(key: Key) {
+        rule.onRoot().performKeyInput { pressKey(key) }
+        rule.waitForIdle()
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -106,6 +135,44 @@ class XrUiConfirmStepsContentTest {
             assertEquals(XrUiConfirm.HOLD, calls.single().confirmedBy)
             assertEquals(XrConfirmInput.KEY_HOLD, calls.single().confirmedWith)
         }
+    }
+
+    /** Only D-pad keys: across the row and back, then held. */
+    @Test fun theDpadAloneReachesAndHoldsIt() = dpadHold(talkBack = false)
+
+    /** The same with TalkBack's actions on the button, whose semantics then replace the button's own. */
+    @Test fun theDpadAloneReachesAndHoldsItWithTalkBackActions() = dpadHold(talkBack = true)
+
+    private fun dpadHold(talkBack: Boolean) {
+        show(talkBack = talkBack)
+        keyboardMode()
+        press(Key.DirectionRight)
+        rule.onNodeWithText("Cancel").assertIsFocused()
+        press(Key.DirectionLeft)
+        rule.onNodeWithText("Submit").assertIsFocused()
+        rule.mainClock.autoAdvance = false
+        key(down = true)
+        advance(800)
+        key(down = false)
+        advance(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertEquals(listOf(XrConfirmInput.KEY_HOLD), calls.map { it.confirmedWith }) }
+    }
+
+    @Test fun theWindowLosingFocusCancelsTheHold() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        key(down = true)
+        advance(300)
+        rule.runOnIdle { windowFocused = false }
+        advance(1_000)
+        rule.runOnIdle { assertTrue("the window lost focus", calls.isEmpty()) }
+        // The key-up went to another window; the window coming back with the key still "down" does not resume it.
+        rule.runOnIdle { windowFocused = true }
+        advance(1_000)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
     }
 
     @Test fun enterHoldsToo() {

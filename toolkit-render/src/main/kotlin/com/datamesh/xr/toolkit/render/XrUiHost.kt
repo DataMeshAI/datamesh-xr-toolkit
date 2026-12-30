@@ -142,16 +142,16 @@ public class XrUiHost(
     /**
      * The words for confirming buttons that need a confirmation by voice ([XrUiVoiceConfirm]), or null (the default)
      * for none: then no phrase arms such a button, and [voiceCommands] is only the buttons and switches that run
-     * without one. Set it before the view is drawn; it is read when a phrase is matched.
+     * without one. Remember the instance (`remember { XrUiVoiceConfirm(...) }`) and set it once.
      */
-    @Volatile public var voiceConfirm: XrUiVoiceConfirm? = null
+    public var voiceConfirm: XrUiVoiceConfirm? by mutableStateOf(null)
 
     /**
      * The words for confirming buttons that need a confirmation with TalkBack ([XrUiAccessibilityConfirm]), or null
      * (the default) for none: then such a button has no custom actions, and TalkBack can only hold it like a touch.
-     * Set it before the view is drawn; the buttons read it when they are drawn.
+     * Remember the instance and set it once; the buttons redraw when it changes.
      */
-    @Volatile public var accessibilityConfirm: XrUiAccessibilityConfirm? = null
+    public var accessibilityConfirm: XrUiAccessibilityConfirm? by mutableStateOf(null)
 
     private var pendingConfirm by mutableStateOf<PendingConfirm?>(null)
     private var pendingTokens = 0L

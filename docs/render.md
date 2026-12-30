@@ -334,8 +334,9 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (Robolectric) draws views and drives
 their controls: missing data, plain text, disabled actions, hold to confirm and switches. `XrUiConfirmStepsTest` (plain
 JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a
-pointer: the key hold, TalkBack's actions and voice, and that a short press, another key, focus moving away, a key
-already down, a double tap, another phrase, the timeout and a new view run nothing. `PumpShotTest` renders the
+pointer: the key hold (reached with D-pad keys only), TalkBack's actions and voice, and that a short press, another
+key, focus or the window's focus moving away, a key already down, a double tap, another phrase, the timeout and a new
+view run nothing. `PumpShotTest` renders the
 pump views of [conformance/ui](../conformance/README.md#ui-description-cases), and the fixture with every core node, in
 the Additive and Passthrough themes to `toolkit-render/build/screenshots` (or `-PrenderScreenshots=<dir>`).
 `RenderedSizeTest` (Robolectric, native graphics) measures the drawn pump views and the every-node fixture against the
