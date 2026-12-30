@@ -21,6 +21,7 @@ import com.datamesh.xr.toolkit.input.PanelMapping
 import com.datamesh.xr.toolkit.input.PokeButton
 import com.datamesh.xr.toolkit.input.PokeConfig
 import com.datamesh.xr.toolkit.input.PokeOrPinchButtons
+import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
@@ -440,6 +441,12 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         /** Every control triggered by one press of [t]. */
         fun press(t: XrUiPlacedTarget): List<XrUiPlacedTarget> {
             val out = ArrayList<XrUiPlacedTarget>(1)
+            // New engines wait for the arm delay with no hand on a control, as they do for a new view.
+            while (engines.arming) {
+                now += step; frames++
+                engines.update(HandsFrame(head = head, timeMs = now))?.let { out += it }
+                engines.updateFar(null, false, now)?.let { out += it }
+            }
             val holdFrames = ((if (t.needsHold) config.holdMs else 4 * step) / step).toInt()
             when (t.input) {
                 XrUiInput.POKE -> {
@@ -768,10 +775,38 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
  * (docs/render.md, "The full check"). Feed one [HandsFrame] per frame with [update]: it returns the control triggered
  * on that frame, if any. Nothing is run.
  *
+ * Make new engines for each view. They wait for the hands, so a press held when the view changed triggers none of
+ * its controls: they trigger nothing for [armDelayMs] (250 ms by default) after their first update, and after that
+ * until no finger or pinch holds a control down ([arming]). A press that began while they wait triggers nothing,
+ * even when it is released later. [reset] makes them wait again.
+ *
  * @param targets the placed controls.
  * @param config the engines' thresholds.
  */
 public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val config: XrUiProbeConfig = XrUiProbeConfig()) {
+    /**
+     * Engines that wait [armDelayMs] (0 or more) after their first update instead of the default 250 ms, and then
+     * until the hands let go.
+     */
+    public constructor(targets: List<XrUiPlacedTarget>, config: XrUiProbeConfig, armDelayMs: Long) : this(targets, config) {
+        require(armDelayMs >= 0) { "armDelayMs must not be negative: $armDelayMs" }
+        this.armDelayMs = armDelayMs
+    }
+
+    /**
+     * How long after their first update (and after [reset]) the engines trigger nothing, milliseconds. A starting
+     * point (250 ms, the same as the Godot plugin's `ArmDelayMs`); tune it on a device.
+     */
+    public var armDelayMs: Long = ARM_DELAY_MS
+        private set
+
+    /** Whether the engines are still waiting: for [armDelayMs], or for the hands to let go of every control. */
+    public val arming: Boolean get() = !armed
+
+    private var armed = false
+    private var firstUpdateMs = Long.MIN_VALUE
+    private var handsHold = false
+    private var farHolds = false
     private class Panel(val pose: Pose3, val targets: List<XrUiPlacedTarget>, val buttons: List<PokeButton>)
 
     private val pokePanels: List<Panel> = panels(targets, XrUiInput.POKE)
@@ -793,28 +828,45 @@ public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val conf
     /** Feeds one frame of both hands to every engine; returns the control triggered on it, or null. */
     public fun update(frame: HandsFrame): XrUiPlacedTarget? {
         var clicked: XrUiPlacedTarget? = null
+        var holds = false
         val hand = frame.right
         for (i in pokePanels.indices) {
             val p = pokePanels[i]
             val r = pokes[i].update(hand, p.pose, p.buttons, frame.timeMs)
+            if (r.pressed != null) holds = true
             if (clicked == null) r.clicked?.let { clicked = p.targets[it] }
         }
         if (farTargets.isNotEmpty() && frame.head != null) {
-            val c = far.update(hand, frame.head, farTargets, frame.timeMs).clicked
+            val r = far.update(hand, frame.head, farTargets, frame.timeMs)
+            if (r.pinching) holds = true
+            val c = r.clicked
             if (clicked == null && c != null) clicked = farPanels[c.first].targets[c.second]
         }
         if (menuCount > 0) {
             menuState = menu.update(frame, menuCount, menuEnabled, config.handMenuMetresPerDp)
+            val visuals = menuState.visuals
+            for (i in visuals.indices) if (visuals[i].phase == PressPhase.PRESSED) holds = true
             if (clicked == null) menuState.clicked?.let { clicked = menuTargets[it] }
         }
-        return clicked
+        handsHold = holds
+        return gate(frame.timeMs, clicked)
     }
 
     /** Feeds the far pointer a ray (null for none) and a pinch directly, without a hand. */
     internal fun updateFar(ray: Ray3?, pinching: Boolean, timeMs: Long): XrUiPlacedTarget? {
         if (farTargets.isEmpty()) return null
-        val c = far.update(ray, pinching, farTargets, timeMs).clicked ?: return null
-        return farPanels[c.first].targets[c.second]
+        farHolds = pinching
+        val c = far.update(ray, pinching, farTargets, timeMs).clicked
+        return gate(timeMs, c?.let { farPanels[it.first].targets[it.second] })
+    }
+
+    /** [clicked] once the engines are armed; null while they wait for the arm delay and for the hands to let go. */
+    private fun gate(timeMs: Long, clicked: XrUiPlacedTarget?): XrUiPlacedTarget? {
+        if (armed) return clicked
+        if (firstUpdateMs == Long.MIN_VALUE) firstUpdateMs = timeMs
+        // Armed from the next update, so the release of a press held while waiting clicks nothing.
+        if (timeMs - firstUpdateMs >= armDelayMs && !handsHold && !farHolds) armed = true
+        return null
     }
 
     /**
@@ -828,12 +880,16 @@ public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val conf
         return Pose3(pose.transformPoint(Vec3((r.left + r.right) / 2f, (r.bottom + r.top) / 2f, 0f)), pose.rotation)
     }
 
-    /** Drops every press in progress and hides the menu. */
+    /** Drops every press in progress and hides the menu; the engines wait for the hands again ([arming]). */
     public fun reset() {
         pokes.forEach { it.reset() }
         far.reset()
         menu.reset()
         menuState = HandMenuEngine.HandMenuState()
+        armed = false
+        firstUpdateMs = Long.MIN_VALUE
+        handsHold = false
+        farHolds = false
     }
 
     private companion object {
@@ -856,6 +912,8 @@ private fun fmt(v: Double): String {
 }
 
 private const val EPS = 1e-6
+/** [XrUiTargetEngines.armDelayMs] by default, milliseconds: the Godot plugin's `ArmDelayMs`. */
+private const val ARM_DELAY_MS = 250L
 /** Angles within this of a limit pass: the placement is exact only to float precision, degrees. */
 private const val ANGLE_SLACK = 0.05
 

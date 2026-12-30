@@ -94,6 +94,8 @@ public class SimTargetSweep(private val head: Pose3 = HeadPose.DEFAULT, private 
                 step(hands.frames.value)?.let { seen += it }
             }
         }
+        // The hands start away from the targets, as when a view is shown (engines made for it wait for that).
+        advance(REST_MS)
         var palmUp = false
         for (t in targets) {
             seen.clear()
