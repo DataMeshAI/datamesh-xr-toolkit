@@ -191,7 +191,8 @@ The first eight rules are fixed: a rule profile cannot change them.
   `Pump B`, `Valve 1` and `Valve 2`. The same phrase for the same action is not ambiguous.
 - **`V-CLAIM-001` is a heuristic reminder, not a safety guarantee.** It looks for `±` and for words starting with
   `accura`, `precis`, `measur`, `align`, `toleran` or `calibrat` (English only), in text, labels and voice phrases.
-  Passing it does not mean a view makes no claim; overlays are approximate whatever the wording.
+  Passing it does not mean a view makes no claim; overlays are approximate whatever the wording
+  ([anchor to an entity](../entity-anchoring.md)).
 - **`V-SEE-001`** checks only the theme, because a description cannot hold colours.
 
 ## Layout estimate

@@ -71,12 +71,13 @@ of them), as listed per subject.
 Kotlin computes in `Float`, so the C# core computes in `float` too. Even so, `exp` and rounding can differ in the last
 bit, so a threshold crossing could move by a frame. The Kotlin generator therefore refuses to write a case where a
 discrete decision depends on a value within `1e-4` of its threshold; recordings are made with a clear margin. The
-guard covers every subject.
+guard covers every subject the Godot plugin implements; the `anchor-arrow` cases are scripted with margins of at
+least a degree instead.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
-`ui-parse` since 0.6.
+`ui-parse` since 0.6, except the script subject `anchor-arrow`, which it reports as skipped.
 
 ## Shared definitions
 
@@ -517,10 +518,10 @@ expected files did not change with the grace (on by default): in them every far 
 
 ## Script cases
 
-Two subjects read no hands: `input-modality` and `input-arbiter`. Their scenario line has `"recording": null` and a
+Three subjects read no hands: `input-modality`, `input-arbiter` and `anchor-arrow`. Their scenario line has `"recording": null` and a
 `script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
 line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
-Every output key is discrete. A runner reads the subject before anything else, so a script case whose subject it does
+Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`). A runner reads the subject before anything else, so a script case whose subject it does
 not implement is reported as skipped, like any other unknown subject; the spec version stays 1.
 
 ```json
@@ -574,6 +575,32 @@ release(side, owner): if owner[side] == owner: owner[side] = null; engaged[side]
 frameFor(owner, frame): drops each hand whose owner is set and is not `owner`
 reset(): every owner null, engaged false
 ```
+
+### `anchor-arrow`
+
+The edge arrow and the highlight for an entity found by a locator ([anchor to an entity](../docs/entity-anchoring.md)):
+`EntityIndicator` (a `DirectionalIndicator` fed from the fixes) and `EntityHighlight.of(style, fix)`. Only the Kotlin
+runner implements it so far; the Godot plugin reports these cases as skipped. Config: the `DirectionalIndicatorConfig`
+keys (`halfFovHorizontalDeg` 30, `halfFovVerticalDeg` 20, `hysteresisDeg` 3, `edgeInset` 0.1) and `highlight`
+(`OUTLINE`, `GLOW` or `NONE`; `OUTLINE` by default).
+
+Steps: `{"t":..,"head":{"yawDeg":..,"pitchDeg":..},"fix":{"position":[x,y,z],"confidence":"LOCKED"}}`, or `"fix":null`
+when the locator has nothing. The head's eye is at `(0, 1.6, 0)`; its rotation is the yaw about +Y, then the pitch
+about the head's +X (positive yaw turns left, positive pitch looks up). Positions are metres in the runtime's tracking
+space with +Y up and -Z forward: ActivitySpace on Android XR, the `XROrigin3D`'s local space in Godot. A fix with
+confidence `LOST` has no position that counts.
+
+Output: `arrow` (the indicator's `outOfView`), `x`, `y`, `rotationDeg` (continuous; a hidden arrow gives `0`, `-1`,
+`-90`) and `highlight` (`SOLID`, `DASHED` or `HIDDEN`).
+
+```
+update(head, fix):
+  if fix == null or fix.confidence == LOST: indicator.reset(); arrow = hidden
+  else: arrow = indicator.update(head, fix.position)            // DirectionalIndicator, unchanged
+highlight = HIDDEN if style == NONE or fix == null or LOST, DASHED if APPROXIMATE, else SOLID
+```
+
+No case points an arrow exactly left: `+180` and `-180` degrees are one float sign apart.
 
 ## UI description cases
 

@@ -406,6 +406,10 @@ public final class com/datamesh/xr/toolkit/ui/XrDwellRingKt {
 	public static final fun XrDwellRing-UuyPYSY (FLandroidx/compose/ui/Modifier;FFLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/XrEntityHighlightKt {
+	public static final fun XrEntityHighlight-FJfuzF0 (Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/datamesh/xr/toolkit/ui/XrFlickKt {
 	public static final fun rememberXrFlick (Landroidx/compose/foundation/lazy/LazyListState;Lcom/datamesh/xr/toolkit/ui/FlickConfig;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/ui/XrFlickState;
 	public static final fun xrFlickOverscroll (Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/XrFlickState;)Landroidx/compose/ui/Modifier;

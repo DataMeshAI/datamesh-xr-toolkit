@@ -109,6 +109,31 @@ public final class com/datamesh/xr/toolkit/solvers/ArPlacement {
 	public static synthetic fun panelOffset$default (Lcom/datamesh/xr/toolkit/solvers/ArPlacement;FFFFILjava/lang/Object;)F
 }
 
+public final class com/datamesh/xr/toolkit/solvers/BesideAnchor {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;
+	public final fun getOnRight ()Z
+	public final fun reset ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;)V
+	public final fun step (FLkotlin/jvm/functions/Function0;)Lcom/datamesh/xr/toolkit/solvers/PoseStep;
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/entity/EntityFix;F)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/BesideAnchorConfig {
+	public fun <init> ()V
+	public fun <init> (FFFFZF)V
+	public synthetic fun <init> (FFFFZFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDefaultExtentM ()F
+	public final fun getGapDeg ()F
+	public final fun getMaxDistanceM ()F
+	public final fun getMaxYawFromGazeDeg ()F
+	public final fun getMinDistanceM ()F
+	public final fun getPreferRight ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/CardPlacement {
 	public static final field BandHighDeg F
 	public static final field BandLowDeg F
@@ -287,6 +312,37 @@ public final class com/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/EntityHighlight {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/EntityHighlight$Companion;
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;ZZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaptioned ()Z
+	public final fun getDashed ()Z
+	public final fun getStyle ()Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+	public final fun getVisible ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/EntityHighlight$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;Lcom/datamesh/xr/toolkit/entity/EntityFix;)Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;
+	public final fun of (Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;Lcom/datamesh/xr/toolkit/entity/FixConfidence;)Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/EntityIndicator {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/EntityIndicator$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getIndicator ()Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicator;
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/entity/EntityFix;)Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/EntityIndicator$Companion {
+	public final fun getHidden ()Lcom/datamesh/xr/toolkit/solvers/IndicatorState;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/FollowConfig {
 	public fun <init> ()V
 	public fun <init> (FFFFFFFFZ)V
@@ -361,6 +417,31 @@ public final class com/datamesh/xr/toolkit/solvers/HandConstraintSolver {
 	public static synthetic fun solve$default (Lcom/datamesh/xr/toolkit/solvers/HandConstraintSolver;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSide;Lcom/datamesh/xr/toolkit/math/Vec3;FFLcom/datamesh/xr/toolkit/solvers/HandConstraintConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/math/Pose3;
 }
 
+public final class com/datamesh/xr/toolkit/solvers/HighlightFrame {
+	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/HighlightFrame$Companion;
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightM ()F
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getWidthM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/HighlightFrame$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/entity/EntityFix;FF)Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
+	public static synthetic fun of$default (Lcom/datamesh/xr/toolkit/solvers/HighlightFrame$Companion;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/entity/EntityFix;FFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/HighlightStyle : java/lang/Enum {
+	public static final field GLOW Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+	public static final field NONE Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+	public static final field OUTLINE Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/HighlightStyle;
+}
+
 public final class com/datamesh/xr/toolkit/solvers/IndicatorState {
 	public fun <init> (ZFFFLcom/datamesh/xr/toolkit/solvers/CardPlacement$Offset;)V
 	public final fun component1 ()Z
@@ -392,6 +473,22 @@ public final class com/datamesh/xr/toolkit/solvers/MagnetismOrientation : java/l
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
 	public static fun values ()[Lcom/datamesh/xr/toolkit/solvers/MagnetismOrientation;
+}
+
+public final class com/datamesh/xr/toolkit/solvers/ManualLocator : com/datamesh/xr/toolkit/entity/EntityLocator {
+	public fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/anchors/WorldAnchors;Lcom/datamesh/xr/toolkit/solvers/TapToPlaceConfig;Lcom/datamesh/xr/toolkit/solvers/WorldLockConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun aim (Lcom/datamesh/xr/toolkit/math/Ray3;)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun cancel ()V
+	public final fun clear (Ljava/lang/String;J)V
+	public final fun confirm (J)Z
+	public fun getKind ()Ljava/lang/String;
+	public final fun getPlacing ()Ljava/lang/String;
+	public final fun getPreview ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public fun locate (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public final fun start (Ljava/lang/String;Lcom/datamesh/xr/toolkit/math/Vec3;)V
+	public static synthetic fun start$default (Lcom/datamesh/xr/toolkit/solvers/ManualLocator;Ljava/lang/String;Lcom/datamesh/xr/toolkit/math/Vec3;ILjava/lang/Object;)V
+	public final fun update (J)V
 }
 
 public final class com/datamesh/xr/toolkit/solvers/NearMenuPlacement {

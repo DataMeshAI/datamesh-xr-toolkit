@@ -109,6 +109,23 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.
+- **Anchor to an entity** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it):
+  [anchor UI to an entity](docs/entity-anchoring.md) that the app or a connector finds. Overlays only show roughly
+  where the entity is: no precision claim.
+  - `EntityLocator` (toolkit-core, package `entity`): `locate(entity)` is a `Flow<EntityFix>`; `EntityFix` (a plain
+    class) holds the pose in ActivitySpace, a rough extent, a `FixConfidence` (`LOCKED`, `APPROXIMATE`, `LOST`) and a
+    time. The toolkit ships `FixedPoseLocator` (fixes you set: samples, tests, the emulator) and, in toolkit-solvers,
+    `ManualLocator` (a person places the entity with tap to place; never more than approximate). Markers, codes,
+    visual recognition and twin poses are for apps and connectors.
+  - `EntityHighlight.of(style, confidence)`: `OUTLINE`, `GLOW` or `NONE`, solid when locked, dashed with an
+    "Approximate position" caption when approximate, nothing when lost. `HighlightFrame.of(eye, fix)` places the
+    highlight panel; `XrEntityHighlight` (toolkit-ui) draws it.
+  - `EntityIndicator`: the existing `DirectionalIndicator`, fed from the fixes; a lost fix hides the arrow.
+    `LayoutLimits.directionalIndicatorConfig()` (toolkit-render) takes the device profile's indicator half angles.
+  - `BesideAnchor` and `BesideAnchorConfig`: a card for the `beside-anchor` slot, beside the entity as seen from the
+    eye, facing the eye and never covering it, with a `SolverChain` step. `LayoutLimits.besideAnchorConfig()` fills its
+    distances and yaw limit from the layout limits.
+  - Conformance subject `anchor-arrow` (5 script cases). Kotlin only for now: the Godot plugin reports it as skipped.
 
 ### Changed
 

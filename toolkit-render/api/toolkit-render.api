@@ -1,3 +1,10 @@
+public final class com/datamesh/xr/toolkit/render/EntityAnchoringLimitsKt {
+	public static final fun besideAnchorConfig (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;FZF)Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;
+	public static synthetic fun besideAnchorConfig$default (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;FZFILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/BesideAnchorConfig;
+	public static final fun directionalIndicatorConfig (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;)Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;
+	public static synthetic fun directionalIndicatorConfig$default (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/solvers/DirectionalIndicatorConfig;
+}
+
 public final class com/datamesh/xr/toolkit/render/MutableXrUiData : com/datamesh/xr/toolkit/render/XrUiData {
 	public static final field $stable I
 	public fun <init> ()V

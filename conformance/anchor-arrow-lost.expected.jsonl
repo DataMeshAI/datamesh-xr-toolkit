@@ -1,0 +1,6 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"anchor-arrow","config":{"halfFovHorizontalDeg":25,"halfFovVerticalDeg":15},"script":[{"t":0,"head":{"yawDeg":50,"pitchDeg":0},"fix":{"position":[0,1.6,-2.5],"confidence":"LOCKED"}},{"t":100,"head":{"yawDeg":50,"pitchDeg":0},"fix":null},{"t":200,"head":{"yawDeg":50,"pitchDeg":0},"fix":{"position":[0,1.6,-2.5],"confidence":"LOST"}},{"t":300,"head":{"yawDeg":50,"pitchDeg":0},"fix":{"position":[0,1.6,-2.5],"confidence":"APPROXIMATE"}},{"t":400,"head":{"yawDeg":0,"pitchDeg":0},"fix":{"position":[0,1.6,-2.5],"confidence":"APPROXIMATE"}}],"tolerance":0.001}
+{"i":0,"t":0,"arrow":true,"x":0.9,"y":0,"rotationDeg":0,"highlight":"SOLID"}
+{"i":1,"t":100,"arrow":false,"x":0,"y":-1,"rotationDeg":-90,"highlight":"HIDDEN"}
+{"i":2,"t":200,"arrow":false,"x":0,"y":-1,"rotationDeg":-90,"highlight":"HIDDEN"}
+{"i":3,"t":300,"arrow":true,"x":0.9,"y":0,"rotationDeg":0,"highlight":"DASHED"}
+{"i":4,"t":400,"arrow":false,"x":0,"y":-0.9,"rotationDeg":-90,"highlight":"DASHED"}

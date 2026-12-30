@@ -1,0 +1,5 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"anchor-arrow","config":{"halfFovHorizontalDeg":25,"halfFovVerticalDeg":15,"highlight":"GLOW"},"script":[{"t":0,"head":{"yawDeg":0,"pitchDeg":0},"fix":{"position":[-2.5,1.8,0],"confidence":"LOCKED"}},{"t":100,"head":{"yawDeg":0,"pitchDeg":0},"fix":{"position":[-0.3,1.8,2.5],"confidence":"LOCKED"}},{"t":200,"head":{"yawDeg":0,"pitchDeg":0},"fix":{"position":[0.3,1.8,2.5],"confidence":"LOCKED"}},{"t":300,"head":{"yawDeg":0,"pitchDeg":0},"fix":{"position":[2.5,1.6,0],"confidence":"LOCKED"}}],"tolerance":0.001}
+{"i":0,"t":0,"arrow":true,"x":-0.9,"y":0.07623,"rotationDeg":175.15848,"highlight":"SOLID"}
+{"i":1,"t":100,"arrow":true,"x":-0.9,"y":0.03934,"rotationDeg":177.49706,"highlight":"SOLID"}
+{"i":2,"t":200,"arrow":true,"x":-0.9,"y":0.03934,"rotationDeg":177.49706,"highlight":"SOLID"}
+{"i":3,"t":300,"arrow":true,"x":0.9,"y":0,"rotationDeg":0,"highlight":"SOLID"}

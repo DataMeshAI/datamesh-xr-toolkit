@@ -9,15 +9,32 @@ import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.InputModality
 import com.datamesh.xr.toolkit.input.InputModalityTracker
 import com.datamesh.xr.toolkit.input.ModalityConfig
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.interaction.InputArbiter
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.CardPlacement
+import com.datamesh.xr.toolkit.solvers.DirectionalIndicatorConfig
+import com.datamesh.xr.toolkit.solvers.EntityHighlight
+import com.datamesh.xr.toolkit.solvers.EntityIndicator
+import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import java.util.Locale
 
 /**
- * The script subjects of `conformance/README.md` (`input-modality`, `input-arbiter`): cases with `"recording": null`
- * and a `script` of steps, one output line per step. Neither reads hands.
+ * The script subjects of `conformance/README.md` (`input-modality`, `input-arbiter`, `anchor-arrow`): cases with
+ * `"recording": null` and a `script` of steps, one output line per step. None reads hands.
  */
 internal object ScriptSubjects {
+    /** Script subjects the Godot plugin implements too. */
     val names = setOf("input-modality", "input-arbiter")
+
+    /** Script subjects only this runner implements so far (the Godot plugin reports them as skipped). */
+    val kotlinOnly = setOf("anchor-arrow")
+
+    /** Every script subject. */
+    val all = names + kotlinOnly
 
     fun run(s: ConformanceRunner.Scenario): ConformanceRunner.Run {
         val steps = requireNotNull(s.script) { "subject ${s.subject} needs a \"script\"" }
@@ -25,6 +42,7 @@ internal object ScriptSubjects {
         val step: (Map<*, *>) -> Map<String, Any?> = when (s.subject) {
             "input-modality" -> modality(s.config) { t }
             "input-arbiter" -> arbiter(s.config)
+            "anchor-arrow" -> anchorArrow(s.config)
             else -> throw IllegalArgumentException("unknown script subject ${s.subject}")
         }
         val lines = steps.mapIndexed { i, raw ->
@@ -79,6 +97,42 @@ internal object ScriptSubjects {
                 else -> throw IllegalArgumentException("unknown step $o")
             }
             linkedMapOf("result" to result, "left" to arbiter.owner(HandSide.LEFT), "right" to arbiter.owner(HandSide.RIGHT))
+        }
+    }
+
+    /** The eye of the `anchor-arrow` steps' head, ActivitySpace metres. */
+    private val Eye = Vec3(0f, 1.6f, 0f)
+
+    private fun anchorArrow(config: Map<*, *>): (Map<*, *>) -> Map<String, Any?> {
+        val extra = config.keys.map { it.toString() } - setOf("halfFovHorizontalDeg", "halfFovVerticalDeg", "hysteresisDeg", "edgeInset", "highlight")
+        require(extra.isEmpty()) { "unknown config keys $extra" }
+        val d = DirectionalIndicatorConfig()
+        fun f(key: String, default: Float) = (config[key] as Double?)?.toFloat() ?: default
+        val arrow = EntityIndicator(
+            DirectionalIndicatorConfig(
+                f("halfFovHorizontalDeg", d.halfFovHorizontalDeg), f("halfFovVerticalDeg", d.halfFovVerticalDeg),
+                f("hysteresisDeg", d.hysteresisDeg), f("edgeInset", d.edgeInset),
+            ),
+        )
+        val style = HighlightStyle.valueOf(config["highlight"] as String? ?: "OUTLINE")
+        return { o ->
+            val h = o["head"] as Map<*, *>? ?: throw IllegalArgumentException("step $o has no \"head\"")
+            val yaw = CardPlacement.rad((h["yawDeg"] as Double).toFloat())
+            val pitch = CardPlacement.rad((h["pitchDeg"] as Double? ?: 0.0).toFloat())
+            val head = Pose3(Eye, Quat.axisAngle(Vec3.UP, yaw) * Quat.axisAngle(Vec3.RIGHT, pitch))
+            require("fix" in o) { "step $o has no \"fix\"" }
+            val fix = (o["fix"] as Map<*, *>?)?.let {
+                val p = (it["position"] as List<*>).map { v -> (v as Double).toFloat() }
+                val c = FixConfidence.valueOf(it["confidence"] as String)
+                if (c == FixConfidence.LOST) EntityFix.lost(0) else EntityFix(Pose3(Vec3(p[0], p[1], p[2])), null, c, 0)
+            }
+            val state = arrow.update(head, fix)
+            val hl = EntityHighlight.of(style, fix)
+            linkedMapOf(
+                "arrow" to state.outOfView,
+                "x" to state.x, "y" to state.y, "rotationDeg" to state.rotationDeg,
+                "highlight" to when { !hl.visible -> "HIDDEN"; hl.dashed -> "DASHED"; else -> "SOLID" },
+            )
         }
     }
 }

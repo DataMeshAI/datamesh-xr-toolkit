@@ -555,7 +555,57 @@ internal object ConformanceCases {
     private fun arbiterCase(name: String, about: String, script: String, check: (List<Map<*, *>>) -> Unit) =
         CaseSpec(name, null, "input-arbiter", null, script = script, about = about, check = check)
 
-    private fun scriptCases(): List<CaseSpec> = listOf(
+    /** An `anchor-arrow` step: the head's yaw and pitch, and the entity's fix (null when the locator has none). */
+    private fun look(t: Int, yawDeg: Int, pitchDeg: Int = 0, at: String? = "[0,1.6,-2.5]", confidence: String = "LOCKED") =
+        """{"t":$t,"head":{"yawDeg":$yawDeg,"pitchDeg":$pitchDeg},"fix":""" +
+            (if (at == null) "null" else """{"position":$at,"confidence":"$confidence"}""") + "}"
+    private fun anchorCase(name: String, about: String, config: String = "{}", script: String, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, null, "anchor-arrow", null, config, script = script, about = about, check = check)
+
+    /** The device half angles of an optical see-through glasses profile: 25 by 15 degrees. */
+    private const val glassesFov = """{"halfFovHorizontalDeg":25,"halfFovVerticalDeg":15}"""
+
+    private fun anchorCases(): List<CaseSpec> = listOf(
+        anchorCase("anchor-arrow-turn", "Device half angles 25 by 15: turning away 40 degrees shows the arrow on the right; it stays until 3 degrees back inside",
+            config = glassesFov,
+            script = steps(look(0, 0), look(100, 20), look(200, 40), look(300, 60), look(400, 23), look(500, 21), look(600, -40, at = "[0,1.8,-2.5]"))) {
+            require(it.col("arrow") == listOf(false, false, true, true, true, false, true))
+            require((it[2]["x"] as Double) > 0.8 && (it[6]["x"] as Double) < -0.8)
+            require(it.all { o -> o["highlight"] == "SOLID" })
+        },
+        anchorCase("anchor-arrow-lost", "A lost fix hides the arrow and the highlight; an approximate fix brings the arrow back and is drawn dashed",
+            config = glassesFov,
+            script = steps(
+                look(0, 50), look(100, 50, at = null), look(200, 50, confidence = "LOST"), look(300, 50, confidence = "APPROXIMATE"),
+                look(400, 0, confidence = "APPROXIMATE"),
+            )) {
+            require(it.col("arrow") == listOf(true, false, false, true, false))
+            require(it.col("highlight") == listOf("SOLID", "HIDDEN", "HIDDEN", "DASHED", "DASHED"))
+        },
+        anchorCase("anchor-arrow-defaults", "Without device values the defaults (30 by 20) hold: 25 degrees is in view, 35 is not; above the gaze the arrow points up",
+            script = steps(look(0, 25), look(100, 35), look(200, 0, at = "[0,3.0,-2.0]"), look(300, 0, pitchDeg = 30, at = "[0,3.0,-2.0]"))) {
+            require(it.col("arrow") == listOf(false, true, true, false))
+            require(kotlin.math.abs((it[2]["rotationDeg"] as Double) - 90.0) < 1e-3)
+        },
+        anchorCase("anchor-arrow-behind", "An entity moving behind the wearer keeps the arrow on the side it left from; the glow style hides nothing",
+            config = """{"halfFovHorizontalDeg":25,"halfFovVerticalDeg":15,"highlight":"GLOW"}""",
+            script = steps(
+                look(0, 0, at = "[-2.5,1.8,0]"), look(100, 0, at = "[-0.3,1.8,2.5]"), look(200, 0, at = "[0.3,1.8,2.5]"),
+                look(300, 0, at = "[2.5,1.6,0]"),
+            )) {
+            require(it.col("arrow").all { a -> a == true })
+            require(it.take(3).all { o -> (o["x"] as Double) < 0 } && (it[3]["x"] as Double) > 0)
+            // No arrow points exactly left: +180 and -180 degrees would be one float sign apart between runners.
+            require(it.none { o -> kotlin.math.abs(kotlin.math.abs(o["rotationDeg"] as Double) - 180.0) < 1.0 })
+        },
+        anchorCase("anchor-arrow-none", "The none style draws no highlight; the arrow still works",
+            config = """{"highlight":"NONE"}""",
+            script = steps(look(0, 0), look(100, 90))) {
+            require(it.col("highlight").all { h -> h == "HIDDEN" } && it.col("arrow") == listOf(false, true))
+        },
+    )
+
+    private fun scriptCases(): List<CaseSpec> = anchorCases() + listOf(
         modalityCase("modality-hold-short", "The mouse keeps coming for 799 ms only: the hand stays active",
             script = steps(report(0, "HAND_POKE"), report(16, "HAND_POKE"), report(100, "MOUSE"), report(500, "MOUSE"), report(899, "MOUSE"))) {
             require(it.all { o -> o["active"] == "HAND_POKE" })

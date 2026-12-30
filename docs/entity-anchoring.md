@@ -1,0 +1,118 @@
+# Anchor to an entity
+
+!!! note "0.12 preview"
+    These types are on `main` ahead of the 0.12 release and may still change before it.
+
+To point a wearer at one machine in a row of identical ones, two things must happen: something must work out **which**
+one is meant and where it is, and the UI must be **put** there. The first is your app's job (or a connector's): reading
+a marker or code, visual recognition, the pose from a digital twin. The second is the toolkit's: a highlight on the
+entity, an arrow toward it when it is out of view, and a card beside it.
+
+!!! warning "Overlays are approximate"
+    A highlight, an arrow or a card beside an entity only shows **roughly** where the entity is. The toolkit makes no
+    precision claim: no centimetre accuracy, no error budget, no check of how well an overlay lines up with the real
+    thing. A locked fix is drawn solid, but that is not a measurement. Do not use an overlay to decide where to drill,
+    cut or reach. The validator's `V-CLAIM-001` warns about view text that sounds like a precision claim
+    ([validation](spec/validation.md#rules)).
+
+## Locators
+
+`EntityLocator` (toolkit-core, package `com.datamesh.xr.toolkit.entity`) is the one interface between the two sides:
+
+```kotlin
+public interface EntityLocator {
+    public val kind: String                          // "marker", "visual", "twin", "manual"...: for logs and audit only
+    public fun locate(entity: String): Flow<EntityFix>
+}
+```
+
+An entity is an opaque ID, the `entity` of a UI description's anchor; the toolkit never interprets it. `locate` never
+ends on its own, and an entity it cannot find emits a lost fix rather than nothing.
+
+`EntityFix` is a plain class (fields can be added later): `pose` (the entity's centre in ActivitySpace, metres, or null
+when not found), `extentM` (its rough size along its own axes, or null), `confidence` and `timeMs` (the caller's clock).
+
+| `FixConfidence` | Meaning | Drawn |
+|---|---|---|
+| `LOCKED` | The locator tracks the entity now | Solid |
+| `APPROXIMATE` | A rough position: placed by hand, estimated, or held from a while ago | Dashed, with an "Approximate position" caption |
+| `LOST` | Not found now (always the case without a pose) | Nothing: no highlight, no arrow |
+
+The toolkit ships two locators and no recognition:
+
+| Locator | Module | Use |
+|---|---|---|
+| `FixedPoseLocator(fixes)` | toolkit-core | Fixes you set with `set(entity, fix)` and `remove(entity)`: samples, tests, the emulator, or a game that knows where its scene nodes are |
+| `ManualLocator(anchors)` | toolkit-solvers | A person places the entity with [tap to place](placement.md#tap-to-place): `start(entity, extentM)`, `aim(ray)` every frame, `confirm(nowMs)` or `cancel()`, then `update(nowMs)` every frame. A spot placed by eye is never more than `APPROXIMATE`; while its anchor tracks or is paused the fix is approximate, and once the anchor stops the entity is lost |
+
+There is no marker or code locator in the toolkit: whether an app on the glasses can read the camera image is not
+verified yet. Write your own `EntityLocator` for that, with the APIs your device offers.
+
+## Highlight
+
+`EntityHighlight.of(style, confidence)` (toolkit-solvers) decides what to draw: `HighlightStyle.OUTLINE` (a thin
+accent line, the default on optical see-through glasses), `GLOW` (a wider soft line) or `NONE`. `visible`, `dashed`
+and `captioned` follow the table above; an approximate fix is never drawn like a locked one.
+
+`HighlightFrame.of(eye, fix)` gives a flat frame at the near side of the entity's box, facing the eye about +Y, sized
+to the box as seen from the eye (plus a margin): put a panel there and fill it with `XrEntityHighlight` (toolkit-ui).
+Size the panel from what is drawn, not from what the panel reports ([beside a panel](solvers.md#beside-a-panel)).
+
+```kotlin
+val fix by locator.locate("entity:unit-3").collectAsState(EntityFix.lost(0))
+val highlight = EntityHighlight.of(HighlightStyle.OUTLINE, fix)
+val frame = HighlightFrame.of(head.position, fix)   // null while lost: hide the panel
+XrEntityHighlight(highlight, Modifier.fillMaxSize(), contentDescription = "Unit 3")
+```
+
+`XrEntityHighlight` takes the caption as a parameter (`approximateCaption`) for other languages, and is decorative
+unless given a `contentDescription`.
+
+## Arrow
+
+`EntityIndicator` feeds an existing `DirectionalIndicator` from the fixes, and `XrDirectionalArrow` draws it as before
+([directional indicator](solvers.md#directional-indicator)). A lost fix hides the arrow and resets its memory, so it
+never points at a stale spot; an approximate fix still shows the direction.
+
+Its half angles should be the device's, not the 30 by 20 degree defaults. toolkit-solvers does not read profiles, so
+toolkit-render bridges them: `limits.directionalIndicatorConfig()` takes the device profile's `indicatorHalfFovHDeg`
+and `indicatorHalfFovVDeg` from the [layout limits](spec/validation.md#intersecting-profiles) and keeps the defaults for any the device does
+not give.
+
+```kotlin
+val arrow = remember(limits) { EntityIndicator(limits.directionalIndicatorConfig()) }
+val state = arrow.update(head, fix)
+XrDirectionalArrow(state, Modifier.fillMaxSize(), contentDescription = "Unit 3")
+```
+
+## A card beside it
+
+`BesideAnchor` places a card for the `beside-anchor` slot: level with the entity's centre, just past its left or right
+edge as seen from the eye, facing the eye, so it does not cover the entity. The gap is an angle, so a card nearer than
+the entity does not cover it either. The card keeps its side until that side would take it too far from the gaze while
+the other would not, so it does not sweep across the entity as the head moves.
+
+`BesideAnchorConfig(gapDeg = 2, minDistanceM = 0.8, maxDistanceM = 2.5, maxYawFromGazeDeg = 27.5, preferRight = true,
+defaultExtentM = 0.3)`; `limits.besideAnchorConfig()` (toolkit-render) fills the distances from the layout limits'
+panel distances and the yaw limit from half the view budget.
+
+```kotlin
+val beside = BesideAnchor(limits.besideAnchorConfig())
+val chain = SolverChain(listOf(beside.step(cardWidthM = 0.4f) { latestFix }))   // smoothed once, at the end
+val pose = chain.update(SolverFrame(head, nowMs))
+```
+
+## Coordinates
+
+Kotlin poses are in ActivitySpace, in metres, with +Y up and -Z forward. The conformance subject
+[`anchor-arrow`](../conformance/README.md#anchor-arrow) fixes
+the arrow's and the highlight's decisions for a scripted head and fix, so a port gives the same results. The Godot
+plugin does not implement it yet; its runner reports those cases as skipped.
+
+## Tests
+
+`FixedPoseLocatorTest` (core), `EntityAnchoringTest` and `ManualLocatorTest` (solvers) run on a plain JVM with a fixed
+locator and a turning head. `EntityAnchoringLimitsTest` (render) covers the bridge, `SolverWidgetsTest` (ui) the
+highlight's semantics, and `EntityHighlightShotTest` (render) renders the highlight styles and the arrow in the Additive
+and Passthrough themes to `toolkit-render/build/screenshots`. On a device: not checked yet; expected to work wherever
+the toolkit's solvers do.

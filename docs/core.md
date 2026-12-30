@@ -148,6 +148,13 @@ evidence, to log or show in a diagnostics readout. `DeviceProfiles.override` for
 Jetpack XR runtime is asked, are in [Detection](spec/device-profiles.md#detection). `DeviceProfiles.resolve(signals)`
 is the pure decision, for tests.
 
+## Entity locators
+
+`EntityLocator` (package `com.datamesh.xr.toolkit.entity`, 0.12 preview) is how an app or a connector tells the toolkit
+where an entity is: `locate(entity)` is a `Flow<EntityFix>` (pose in ActivitySpace, rough extent, `FixConfidence`
+`LOCKED` / `APPROXIMATE` / `LOST`, time). `FixedPoseLocator` holds fixes you set. Recognition is not in the toolkit. See
+[anchor to an entity](entity-anchoring.md).
+
 ## Maths
 
 `Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,

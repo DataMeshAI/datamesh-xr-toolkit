@@ -11,9 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.solvers.CardPlacement
 import com.datamesh.xr.toolkit.solvers.DirectionalIndicator
+import com.datamesh.xr.toolkit.solvers.EntityHighlight
+import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,5 +50,21 @@ class SolverWidgetsTest {
     @Test fun dwellRingIsDecorative() {
         rule.setContent { XrDwellRing(0.5f) }
         rule.onAllNodesWithContentDescription("", substring = true).assertCountEquals(0)
+    }
+
+    @Test fun highlightIsAnnouncedOnlyWhileDrawnAndCaptionedOnlyWhenApproximate() {
+        var confidence by mutableStateOf(FixConfidence.LOCKED)
+        rule.setContent {
+            XrEntityHighlight(EntityHighlight.of(HighlightStyle.OUTLINE, confidence), Modifier.size(200.dp), contentDescription = "Unit 3")
+        }
+        rule.onAllNodesWithContentDescription("Unit 3").assertCountEquals(1)
+        rule.onAllNodesWithText("Approximate position").assertCountEquals(0)
+        confidence = FixConfidence.APPROXIMATE
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Approximate position").assertCountEquals(1)
+        confidence = FixConfidence.LOST
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Unit 3").assertCountEquals(0)
+        rule.onAllNodesWithText("Approximate position").assertCountEquals(0)
     }
 }

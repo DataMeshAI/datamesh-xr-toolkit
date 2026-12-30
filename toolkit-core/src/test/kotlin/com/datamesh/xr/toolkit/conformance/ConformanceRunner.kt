@@ -73,6 +73,7 @@ internal object ConformanceRunner {
         "hand-menu" to setOf("position"),
         "far-pointer" to emptySet(),
         "object-manipulation" to setOf("position", "rotation", "scale"),
+        "anchor-arrow" to setOf("x", "y", "rotationDeg"),
     ) + ScriptSubjects.names.associateWith { emptySet<String>() }
 
     /** A value a decision compared with a threshold on frame [frame]. */
@@ -110,7 +111,7 @@ internal object ConformanceRunner {
 
     /** Runs a case: a script subject over its steps, any other subject over the recording [frames] returns. */
     fun run(s: Scenario, frames: () -> List<HandsFrame>): Run =
-        if (s.subject in ScriptSubjects.names) ScriptSubjects.run(s) else run(s, frames())
+        if (s.subject in ScriptSubjects.all) ScriptSubjects.run(s) else run(s, frames())
 
     fun run(s: Scenario, frames: List<HandsFrame>): Run {
         val margins = mutableListOf<Margin>()
