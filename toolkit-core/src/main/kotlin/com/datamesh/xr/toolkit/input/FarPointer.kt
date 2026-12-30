@@ -48,7 +48,13 @@ public data class FarPointerConfig(
  * @property point the hit point in ActivitySpace (for drawing the ray's end or a cursor).
  * @property distanceM the distance from the ray's origin to [point], metres.
  */
-public data class FarHit(val target: Int, val button: Int?, val point: Vec3, val distanceM: Float)
+public data class FarHit(val target: Int, val button: Int?, val point: Vec3, val distanceM: Float) {
+    /**
+     * The opaque entity ID of the hit target, from [entities] aligned with the targets passed to the hit test (entry
+     * [target] is this hit's entity). Null when that entry is null or the list is shorter. Allocates nothing.
+     */
+    public fun entityIn(entities: List<String?>): String? = if (target >= 0 && target < entities.size) entities[target] else null
+}
 
 /**
  * The result of one [FarPointer.update].

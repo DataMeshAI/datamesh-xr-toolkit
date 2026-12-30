@@ -18,6 +18,7 @@ API, so the tiers follow it:
 |---|---|
 | Recognizers that return a `Boolean` (`PinchRecognizer`, `TrackingGrace`) | 0 B/frame in steady state |
 | No hand (tracking lost, idle) on paths that return a `Boolean` or null (`PinchRecognizer`, `HandRay`) | 0 B/frame |
+| Sources that keep a value and return it (`HeadGazeTargetSource`) | 0 B/frame |
 | Paths that return a new object (`PalmUpState`, `PokeResult`, `PokeOrPinchResult`, `StickState`, `HoldState`, `DwellTimer.State`, `FarPointerResult`, `ManipulationState`, `HandMenuState`, a solver's `Pose3`, a `RenderedPanel`) | The measured value plus 10 % |
 | Hand sources (one new `HandFrame` per hand per frame) | None; recorded below |
 
@@ -84,6 +85,7 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `FarPointer.update` | far-pointer | 2,211 | 907 | 982 ns | 303 ns | 998 |
 | `FarPointer.update`, no hand | no hands | 256 | 34.5 | 161 ns | 48 ns | 39 |
 | `HeadGazeDwell.update` | head on a far panel | 1,327 | 595 | 397 ns | 192 ns | 655 |
+| `HeadGazeTargetSource.update` (the caller's hits) | head turning across two entities and off them | new | 0 | new | 23 ns | 0 |
 | `InteractionRegistry.report`, unchanged contributions, 3 controls | the same map every frame | 1,169 | 37.5 | 328 ns | 68 ns | 42 |
 | `FollowSolver.update` | head turning 60 degrees and back | 755 | 561 | 280 ns | 221 ns | 618 |
 | `NearMenuPlacement.update` | the same | 755 | 561 | 256 ns | 227 ns | 618 |

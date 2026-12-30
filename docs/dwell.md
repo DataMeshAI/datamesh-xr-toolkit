@@ -50,6 +50,9 @@ if (result.dwelling == 0 to i) XrDwellRing(result.progress)
 The defaults are starting points to tune on a device. Dwell selects whatever is looked at long enough, so keep it for
 targets where an accidental selection is harmless or can be undone, or ask for a confirmation.
 
+To know which entity the head points at (without selecting anything), give `result.hit` to a
+[`HeadGazeTargetSource`](context-inputs.md#head-gaze) with the same `DwellConfig`.
+
 ## Eye gaze
 
 ARCore for Jetpack XR 1.0 exposes the eyes: `Eye.left(session)` and `Eye.right(session)`, each with a state of

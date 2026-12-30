@@ -5,13 +5,14 @@
 
 A generated view is more useful when it knows the wearer's context: **which** entity they look at, **which** part
 they are dealing with, and **which** step of a task they are on. Working that out is your app's job (or a
-connector's): a hit test of the head or a pointer, eye tracking, a recogniser, a work order. The toolkit only
-defines three small interfaces that carry the answers, so the rest of an app (a view's `{data:<id>}` placeholders,
-an export to an agent) can read them without knowing where they come from.
+connector's): a hit test of the head or a pointer, eye tracking, a recogniser, a work order. The toolkit defines
+three small interfaces that carry the answers, so the rest of an app (a view's `{data:<id>}` placeholders, an export
+to an agent) can read them without knowing where they come from. It implements one of them itself, from head gaze
+([`HeadGazeTargetSource`](#head-gaze)).
 
 !!! warning "No recognition in the toolkit"
-    The toolkit ships no recognition and no eye tracking. It never interprets the IDs and never checks a score. A
-    part guess's confidence is its source's own score, not a probability or a measurement.
+    The toolkit ships no recognition and no eye-gaze target source. It never interprets the IDs and never checks a
+    score. A part guess's confidence is its source's own score, not a probability or a measurement.
 
 ## The interfaces
 
@@ -60,17 +61,50 @@ called from any thread, and an unchanged value does not emit again.
 | `FixedTaskStepSource(step, kind)` | `set(step)`, `set(null)` |
 
 ```kotlin
-val gaze = FixedGazeTargetSource(kind = "head")
+val gaze = FixedGazeTargetSource(kind = "pointer")
 val step = FixedTaskStepSource("step:check-seal")
 
-// For example, from your own hit test each frame: which of your targets is under the head ray.
-val hit = FarPointer.hitTest(HeadGazeDwell.ray(head), targets)
-gaze.set(hit?.let { entityOfTarget[it.target] })
-
+gaze.set("entity:unit-3")       // what your app knows is pointed at
 val target by gaze.target.collectAsState()
 ```
 
 To write your own source, implement the interface with a `MutableStateFlow` and expose it read-only.
+
+## Head gaze
+
+`HeadGazeTargetSource` (kind `"head"`) is a `GazeTargetSource` from head gaze: which entity the head's forward ray is
+on. It does no hit test of its own. Each frame, give it the hit you already have, from
+[`HeadGazeDwell`](dwell.md) (`DwellResult.hit`) or from `FarPointer.hitTest` with `HeadGazeDwell.ray(head)`, and the
+entity of each target:
+
+```kotlin
+val gaze = HeadGazeTargetSource(dwellConfig)            // the same DwellConfig as your HeadGazeDwell
+
+// Each frame. entities[i] is the entity of targets[i]; null for a target that is no entity (a menu).
+val result = dwell.update(head, targets, timeMs)
+gaze.update(result.hit, entities, timeMs)
+
+val target by gaze.target.collectAsState()
+```
+
+- **Targets to entities.** A `FarHit` names its target by index. `FarHit.entityIn(entities)` maps it to the entity
+  ID, from a list aligned with the targets passed to the hit test; a null entry or an index past the end is no
+  entity. `update` uses it, so the list and the hit come from the same frame. An entity's `FarTarget` needs `bounds`
+  (its face), or the hit test reports only its buttons.
+- **No flicker.** A new entity, or none, replaces the target only after the look has stayed on it for
+  `DwellConfig.graceMs` (150 ms by default). A glance across an entity, head jitter on the edge between two entities,
+  or a short gap in tracking leaves the target as it is; leaving every entity sets it to null after the same time.
+  The other `DwellConfig` values are not used here. Tune `graceMs` on your device.
+- **Approximate.** Head gaze is where the head points, not where the eyes look: the wearer can look at something
+  without turning to it. Treat the target as a hint for what "this" means in a view, not as a measurement.
+- `update` allocates nothing ([performance](performance.md#allocation-budgets)). Call it from the frame loop, on one
+  thread; collect `target` anywhere. `reset()` sets the target to null at once, for example when the entities hide.
+
+### Eye gaze
+
+An eye-gaze `GazeTargetSource` is not available yet: it needs a device with eye tracking to be built and tried on,
+and comes later. Dwell can already take an eye ray (the `EyeGazeSource` interface in [dwell](dwell.md#eye-gaze)), but
+that drives dwell selection only, not a gaze target.
 
 ## Godot
 
@@ -81,13 +115,18 @@ The Godot plugin's C# core has the same types, with C# casing, in `DataMesh.Xr.C
 `StepChanged`), as `IEntityLocator` does.
 
 ```csharp
-var gaze = new FixedGazeTargetSource(kind: "head");
+var gaze = new FixedGazeTargetSource(kind: "pointer");
 gaze.TargetChanged += entity => GD.Print($"looking at {entity ?? "nothing"}");
 gaze.Set("entity:unit-3");
 ```
 
+`HeadGazeTargetSource` and `FarHit.entityIn` are not ported: the C# core has `FarPointer` but not `HeadGazeDwell`.
+Until they are, set a `FixedGazeTargetSource` from your own hit test.
+
 ## Tests
 
 `ContextSourcesTest` in toolkit-core and its C# twin in `godot/dotnet/DataMesh.Xr.Core.Tests` check `PartGuess` and
-the settable sources on a plain JVM and in `dotnet test`. There is nothing to check on a device: the toolkit reads no
-sensor here.
+the settable sources on a plain JVM and in `dotnet test`. `HeadGazeTargetSourceTest` (toolkit-core) simulates a head
+turning across three entities and off them all (the target ends null), jitter on the edge between two entities, a
+short gap, a fast glance, and the mapping of `FarHit.entityIn`; `AllocationBudgetTest` holds `update` to 0 B/frame.
+The head-gaze source is expected to work on Android XR devices; it has not been tried on one yet.

@@ -160,7 +160,9 @@ where an entity is: `locate(entity)` is a `Flow<EntityFix>` (pose in ActivitySpa
 `GazeTargetSource`, `RecognisedPartSource` and `TaskStepSource` (package `com.datamesh.xr.toolkit.context`, 0.12
 preview) carry the wearer's context to the rest of an app: the entity looked at, a recogniser's `PartGuess` (an opaque
 part ID and the source's own score) and the current task step, each as a `StateFlow`. The toolkit ships a settable
-source for each and no recognition. See [context inputs](context-inputs.md).
+source for each, `HeadGazeTargetSource` (the entity the head points at, from a `FarHit` and `FarHit.entityIn`, held
+for `DwellConfig.graceMs` so it does not flicker; approximate), and no recognition. See
+[context inputs](context-inputs.md).
 
 ## Maths
 

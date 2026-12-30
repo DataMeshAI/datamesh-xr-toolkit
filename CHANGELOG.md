@@ -134,7 +134,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - On `main`, not in 0.6.0: the context inputs ([context inputs](docs/context-inputs.md#godot)):
     `DataMesh.Xr.Context` with `IGazeTargetSource`, `IRecognisedPartSource`, `ITaskStepSource`, `PartGuess` and the
     settable `FixedGazeTargetSource`, `FixedRecognisedPartSource` and `FixedTaskStepSource`. Each interface has the
-    current value and a changed event in place of Kotlin's `StateFlow`. No recognition.
+    current value and a changed event in place of Kotlin's `StateFlow`. No recognition. Kotlin's
+    `HeadGazeTargetSource` and `FarHit.entityIn` are not ported yet (nor is `HeadGazeDwell`).
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
@@ -316,6 +317,17 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   calibrated, and a time) and `TaskStepSource.step` the current step. IDs are opaque. The toolkit ships the settable
   `FixedGazeTargetSource`, `FixedRecognisedPartSource` and `FixedTaskStepSource`, and no recognition or eye tracking:
   apps and connectors implement the sources.
+  - `HeadGazeTargetSource` (0.12 preview, kind `"head"`): the entity the head points at, from the hit the app already
+    has each frame (`DwellResult.hit` of `HeadGazeDwell`, or `FarPointer.hitTest` with `HeadGazeDwell.ray`).
+    `update(hit, entities, timeMs)` takes a list of entity IDs aligned with the targets. A new entity, or none,
+    replaces the target only after the look has stayed on it for `DwellConfig.graceMs`, so jitter on an edge and
+    short gaps do not flicker. Head gaze is approximate: where the head points, not where the eyes look. `update`
+    allocates nothing (budget 0 B/frame). Unit tests simulate the head turning across three entities and off them
+    all. Expected to work on Android XR devices; not yet tested on one.
+  - `FarHit.entityIn(entities)`: the entity ID of a hit's target from a list aligned with the targets; null for a
+    null entry or an index past the end. A new member function; `FarHit`'s constructor and properties are unchanged.
+  - Not done yet: an eye-gaze `GazeTargetSource` (it needs a device with eye tracking). The Godot plugin's C#
+    core has no `HeadGazeTargetSource` or `FarHit.EntityIn` yet, because `HeadGazeDwell` is not ported.
 - **Spec**: [agent tool schemas](docs/spec/agent-tools.md) (0.12 preview: on `main` ahead of the 0.12 release, and may
   still change before it). `XrToolSchema.export(actions, catalog, limits)` writes one JSON document for a program that
   generates views: the node catalog, the registered actions with the confirmation each gets, the effective layout

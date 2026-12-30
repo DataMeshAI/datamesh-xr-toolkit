@@ -30,6 +30,16 @@ public abstract interface class com/datamesh/xr/toolkit/context/GazeTargetSource
 	public abstract fun getTarget ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
+public final class com/datamesh/xr/toolkit/context/HeadGazeTargetSource : com/datamesh/xr/toolkit/context/GazeTargetSource {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/DwellConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getKind ()Ljava/lang/String;
+	public fun getTarget ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/FarHit;Ljava/util/List;J)Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/context/PartGuess {
 	public fun <init> (Ljava/lang/String;FJ)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -318,6 +328,7 @@ public final class com/datamesh/xr/toolkit/input/FarHit {
 	public final fun component4 ()F
 	public final fun copy (ILjava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Vec3;F)Lcom/datamesh/xr/toolkit/input/FarHit;
 	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/FarHit;ILjava/lang/Integer;Lcom/datamesh/xr/toolkit/math/Vec3;FILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/FarHit;
+	public final fun entityIn (Ljava/util/List;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getButton ()Ljava/lang/Integer;
 	public final fun getDistanceM ()F

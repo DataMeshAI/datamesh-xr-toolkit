@@ -3,6 +3,7 @@
 
 package com.datamesh.xr.toolkit.perf
 
+import com.datamesh.xr.toolkit.context.HeadGazeTargetSource
 import com.datamesh.xr.toolkit.input.DwellTimer
 import com.datamesh.xr.toolkit.input.FarPointer
 import com.datamesh.xr.toolkit.input.FarTarget
@@ -131,6 +132,29 @@ class AllocationBudgetTest {
         val head = Pose3(Vec3(0f, 1.6f, 0f))
         val heads = List(90) { k -> k * 33L to Pose3(head.position, Quat.lookRotation(farPanel.position - head.position)) }
         assertAtMost("HeadGazeDwell.update", perFrame(heads, { HeadGazeDwell() }) { d, (t, h) -> sink = d.update(h, farTargets, t) }, 655.0)
+    }
+
+    @Test fun headGazeTargetSource() {
+        // The head turning to and fro across two entities and off them, 3 s at 30 Hz; the hits are the caller's.
+        val head = Pose3(Vec3(0f, 1.6f, 0f))
+        val bounds = RectM(-0.3f, -0.3f, 0.3f, 0.3f)
+        val entityTargets = listOf(
+            FarTarget(Pose3(Vec3(-0.3f, 1.6f, -2f)), emptyList(), bounds),
+            FarTarget(Pose3(Vec3(0.3f, 1.6f, -2f)), emptyList(), bounds),
+        )
+        val entities = listOf("entity:a", "entity:b")
+        val hits = List(90) { k ->
+            val x = -0.9f + 1.8f * (if (k < 45) k else 90 - k) / 45f
+            val h = Pose3(head.position, Quat.lookRotation(Vec3(x, 0f, -2f)))
+            k * 33L to FarPointer.hitTest(HeadGazeDwell.ray(h), entityTargets)
+        }
+        // The workload changes the target (on A, on B, on nothing), so the emit path is measured too.
+        check(hits.map { it.second?.target }.toSet() == setOf(0, 1, null))
+        assertAtMost(
+            "HeadGazeTargetSource.update",
+            perFrame(hits, { HeadGazeTargetSource() }) { s, (t, hit) -> sink = s.update(hit, entities, t) },
+            0.0,
+        )
     }
 
     @Test fun interactionRegistry() {

@@ -21,7 +21,8 @@ Two layers, both C#:
   [UI descriptions](#ui-descriptions)); on `main` also anchoring to an entity: the locator types (`Core/Entity`),
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
-  `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, see [context inputs](context-inputs.md#godot)).
+  `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, see [context inputs](context-inputs.md#godot);
+  not ported yet: `HeadGazeTargetSource` and `FarHit.entityIn`, because `HeadGazeDwell` is not ported either).
   Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
