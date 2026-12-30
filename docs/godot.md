@@ -243,11 +243,29 @@ IReadOnlyList<string> actions = view.ActionIds(), data = view.DataIds();
 
 It never throws for bad input: every issue has the code, the path, the line and column and the English message the
 Kotlin parser gives, sorted the same way, so an app or an AI gets the same report on both. `ToJson()` writes the
-same canonical form (numbers that are not whole are compared by value, as the spec says). The parse cases in `conformance/ui` (subject `ui-parse`) check this in
-`dotnet test`; the parser is pure C#, not per frame.
+same canonical form (numbers that are not whole are compared by value, as the spec says). The parse cases in
+`conformance/ui` (subject `ui-parse`) check this in `dotnet test`; the parser is pure C#, not per frame.
 
-The plugin parses descriptions only. It does not yet check them against registered actions, data or device limits
-(the validator), and it does not render them. Kotlin's `XrUi` builder is not ported: write the JSON.
+### Validation
+
+The [validator](spec/validation.md) is ported too, with the rule profiles, device profiles and their intersection:
+`RuleProfiles.IndustrialGlasses` and `RuleProfiles.ImmersiveVR`, custom profiles from JSON (`RuleProfile.FromJson`),
+`DeviceProfile.Builder`, `LayoutLimits.Of(rule, device)` and `XrUiValidator`. A view gets the same findings (rule,
+severity, path and message), in the same order, and the same report hash as on Kotlin:
+
+```csharp
+LayoutLimits limits = LayoutLimits.Of(RuleProfiles.IndustrialGlasses, device).OrThrow();
+var actions = new Dictionary<string, XrUiConfirm> { ["view.sensor"] = XrUiConfirm.None, ["record.submit"] = XrUiConfirm.Hold };
+var validator = new XrUiValidator(limits, actions, data.Contains, audit: true);
+ValidationReport report = validator.Validate(json);
+if (!report.Ok) foreach (Finding f in report.Errors) GD.PrintErr(f); // error V-ACT-001 at root.children[1].action: ...
+```
+
+`LayoutLimits.Of` returns `LimitsResult.Incompatible` when the profiles do not intersect; then no generated view can
+be shown. The layout estimate (`XrUiLayout.SizeDp`) is the Kotlin one. The `ui-validate` cases in `conformance/ui`
+check all of it in `dotnet test`.
+
+The plugin does not render descriptions yet, and Kotlin's `XrUi` builder is not ported: write the JSON.
 
 ## Tests
 

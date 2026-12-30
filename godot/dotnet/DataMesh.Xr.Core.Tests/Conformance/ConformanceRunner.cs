@@ -82,6 +82,7 @@ internal static class ConformanceRunner
 
         // The subject decides what to read: an unknown one is skipped before any recording or input is opened.
         if (subjectName == UiParseSubject.Name) return UiParseSubject.Run(name, dir, scenario, lines);
+        if (subjectName == UiValidateSubject.Name) return UiValidateSubject.Run(name, dir, scenario, lines);
         if (ScriptSubject.Create(subjectName, scenario) is { } script) return RunScript(name, subjectName, scenario, script, lines);
         Subject? subject = Subject.Create(subjectName, scenario);
         if (subject == null) return new CaseResult(name, subjectName, true, 0, 0, Array.Empty<string>());

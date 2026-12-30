@@ -54,6 +54,10 @@ public class AllocationTest
     {
         int warm = frames.Length / Passes;
         for (int i = 0; i < warm; i++) step(frames[i]);
+        // Settle the heap first: a collection during the measurement can add a few bytes to the thread's count.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = warm; i < frames.Length; i++) step(frames[i]);
         double perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)(frames.Length - warm);
