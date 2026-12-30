@@ -51,6 +51,6 @@ class XrUiKitContentTest {
         show("pump-sensor", listOf(FakeKit()))
         rule.onNodeWithTag("kit:industrial.cutaway").assertDoesNotExist()
         rule.onNodeWithText("Cutaway not available", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("Temperature sensor").assertExists()
+        rule.onNodeWithText("Temp sensor").assertExists()
     }
 }
