@@ -26,8 +26,8 @@ class XrUiValidatorTest {
     private val generic = DeviceProfile.Builder("generic-stub").viewBudgetHDeg(assumed(40.0)).build()
 
     private val pumpActions = mapOf(
-        "view.sensor" to XrUiConfirm.NONE, "view.record" to XrUiConfirm.NONE,
-        "view.overview" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD,
+        "view.sensor" to XrUiConfirm.NONE, "view.record" to XrUiConfirm.NONE, "view.details" to XrUiConfirm.NONE,
+        "view.note" to XrUiConfirm.NONE, "view.overview" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD,
     )
     private val pumpData = setOf("pump-b.temp", "pump-b.temp.series")
 
@@ -53,6 +53,32 @@ class XrUiValidatorTest {
         .first { File(it, "settings.gradle.kts").isFile && File(it, "conformance").isDirectory }.let { File(it, "conformance/ui") }
 
     private fun pump(name: String) = File(fixtures, "$name.json").readBytes()
+
+    @Test fun thePumpViewsPassOnTheAuraWithItsBandClampedToTheFieldOfView() {
+        val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura) as LimitsResult.Ok
+        val fovV = BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value
+        assertEquals(fovV / 2 - LayoutLimits.FOV_EDGE_MARGIN_DEG, r.limits.belowBandDeg.endInclusive, 1e-9)
+        assertEquals(10.0, r.limits.belowBandDeg.start, 0.0)
+        assertTrue(r.notes.any { it.startsWith("band clamped to the device FOV") })
+        assertTrue("belowBandDeg" in r.limits.unverified)
+        val v = XrUiValidator(r.limits, pumpActions, { it in pumpData }, true, emptyList(), false)
+        for (view in listOf("pump-overview", "pump-sensor", "pump-record")) {
+            val report = v.validate(pump(view))
+            assertTrue("$view: ${report.findings}", report.ok)
+            assertTrue("$view: ${report.findings}", report.findings.none { it.rule == XrUiRules.LAYOUT_002 })
+        }
+    }
+
+    @Test fun aFieldOfViewTooShortForTheBandIsIncompatible() {
+        val short = DeviceProfile.Builder("short-stub").fovVDeg(assumed(22.0)).build()
+        val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, short)
+        assertTrue(r is LimitsResult.Incompatible)
+        assertTrue((r as LimitsResult.Incompatible).reasons.any { it.startsWith("belowBandDeg:") })
+        // A field of view tall enough leaves the band as the rule profile has it.
+        val tall = LayoutLimits.of(RuleProfiles.IndustrialGlasses, DeviceProfile.Builder("tall").fovVDeg(assumed(100.0)).build()) as LimitsResult.Ok
+        assertEquals(RuleProfiles.IndustrialGlasses.belowBandDeg, tall.limits.belowBandDeg)
+        assertTrue(tall.notes.none { it.startsWith("band clamped") })
+    }
 
     @Test fun thePumpViewsPassUnderEveryProfileAndStubDevice() {
         for (rule in RuleProfiles.all) for (device in listOf(glasses, headset, generic, null)) {
@@ -271,7 +297,7 @@ class XrUiValidatorTest {
         assertEquals(a.hash, c.hash)
         assertEquals(64, a.hash.length)
         assertNotEquals(a.hash, validator(device = headset).validate(bytes).hash)
-        assertNotEquals(a.hash, validator(data = setOf("pump-b.temp")).validate(bytes).hash)
+        assertNotEquals(a.hash, validator(data = setOf("pump-b.temp.series")).validate(bytes).hash)
         assertNotEquals(a.hash, validator(audit = false).validate(bytes).hash)
         assertEquals(validator().validate("{").hash, validator().validate("{").hash)
         assertNotEquals(validator().validate("{").hash, validator().validate("[").hash)

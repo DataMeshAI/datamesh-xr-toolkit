@@ -147,7 +147,7 @@ class XrUiConfirmStepsContentTest {
         show(talkBack = talkBack)
         keyboardMode()
         press(Key.DirectionRight)
-        rule.onNodeWithText("Cancel").assertIsFocused()
+        rule.onNodeWithText("Add note").assertIsFocused()
         press(Key.DirectionLeft)
         rule.onNodeWithText("Submit").assertIsFocused()
         rule.mainClock.autoAdvance = false

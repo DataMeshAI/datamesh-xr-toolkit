@@ -18,6 +18,25 @@ class XrUiBuilderTest {
     @Test fun buildsThePumpOverview() {
         val built = XrUi.doc(
             id = "pump-alarm.overview",
+            anchors = listOf(XrUi.anchor("a1", entity = "pump-b", highlight = XrUiHighlight.OUTLINE, offscreen = XrUiOffscreen.ARROW)),
+            root = XrUi.card(
+                XrUi.row(
+                    XrUi.status(XrUiLevel.ALARM, "Pump B temperature high: {data:pump-b.temp} °C"),
+                    XrUi.button("Details", action = "view.details"),
+                    XrUi.button("Fill in record", action = "view.record"),
+                ),
+                slot = XrUiSlot.BELOW, anchor = "a1",
+            ),
+        )
+        val parsed = fixture("pump-overview")
+        assertEquals(parsed, built)
+        assertEquals(parsed.toJson(), built.toJson())
+    }
+
+    /** The same for the earlier, taller overview, which has a kit node with a fallback and a hint. */
+    @Test fun buildsTheTallPumpOverview() {
+        val built = XrUi.doc(
+            id = "pump-alarm.overview",
             kits = listOf(XrUi.kit("industrial", 1, 0)),
             anchors = listOf(XrUi.anchor("a1", entity = "pump-b", highlight = XrUiHighlight.OUTLINE, offscreen = XrUiOffscreen.ARROW)),
             root = XrUi.card(
@@ -36,7 +55,7 @@ class XrUiBuilderTest {
                 slot = XrUiSlot.BELOW, anchor = "a1",
             ),
         )
-        val parsed = fixture("pump-overview")
+        val parsed = fixture("pump-overview-tall")
         assertEquals(parsed, built)
         assertEquals(parsed.toJson(), built.toJson())
         assertEquals(parsed.hashCode(), built.hashCode())

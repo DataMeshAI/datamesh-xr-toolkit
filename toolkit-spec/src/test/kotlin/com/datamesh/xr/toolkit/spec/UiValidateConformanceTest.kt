@@ -26,7 +26,11 @@ class UiValidateConformanceTest {
     private val glasses = """{"id":"glasses-stub","kind":"optical-see-through","viewBudgetHDeg":55,"viewBudgetVDeg":30,""" +
         """"minTargetDeg":2,"fontScale":1.3,"fullSpaceScale":1.75}"""
     private val headset = """{"id":"headset-stub","kind":"video-passthrough","viewBudgetHDeg":80,"minTargetDeg":1.5}"""
-    private val pumpActions = """{"record.submit":"hold","view.overview":"none","view.record":"none","view.sensor":"none"}"""
+    // The XREAL Aura's values, with the field of view derived from the press diagonal (docs/spec/device-profiles.md).
+    private val aura = """{"id":"aura-stub","kind":"optical-see-through","viewBudgetHDeg":55,"viewBudgetVDeg":30,""" +
+        """"minTargetDeg":2,"fontScale":1.3,"fullSpaceScale":1.75,"fovHDeg":61.4,"fovVDeg":40.7}"""
+    private val pumpActions = """{"record.submit":"hold","view.details":"none","view.note":"none","view.overview":"none",""" +
+        """"view.record":"none","view.sensor":"none"}"""
     private val pumpData = """["pump-b.temp","pump-b.temp.series"]"""
     private val ind = "\"IndustrialGlasses@1\""
     private val vr = "\"ImmersiveVR@1\""
@@ -58,6 +62,17 @@ class UiValidateConformanceTest {
         Case("pump-record", "industrial-headset", ind, headset, pumpActions, pumpData),
         Case("pump-sensor", "immersive-headset", vr, headset, pumpActions, pumpData),
         Case("pump-record", "immersive-glasses", vr, glasses, pumpActions, pumpData),
+        // On the glasses the views are made for: the "below" band ends inside the vertical field of view.
+        Case("pump-overview", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("pump-details", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("pump-sensor", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("pump-record", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("pump-note", "industrial-aura", ind, aura, pumpActions, pumpData),
+        // The earlier, taller overview (status, value, trend, buttons and a hint in one card) does not fit that band.
+        Case("pump-overview-tall", "industrial-aura", ind, aura, pumpActions, pumpData),
+        // A vertical field of view too short for the band: an empty intersection.
+        Case("pump-overview", "industrial-short-fov", ind,
+            """{"id":"short-fov-stub","kind":"optical-see-through","fovVDeg":22}""", pumpActions, pumpData),
         // Structure: parse issues become V-SCHEMA-*.
         Case("json-comment", "industrial", ind, null, "{}", "[]"),
         Case("schema-major", "industrial", ind, null, "{}", "[]"),
@@ -92,6 +107,8 @@ class UiValidateConformanceTest {
         Case("validate-cards", "industrial-glasses", ind, glasses, pumpActions, "[]"),
         Case("validate-cards", "immersive-glasses", vr, glasses, pumpActions, "[]"),
         Case("pump-overview", "industrial-small-text", ind,
+            """{"id":"small-text-stub","kind":"optical-see-through","minTextArcmin":45}""", pumpActions, pumpData),
+        Case("pump-details", "industrial-small-text", ind,
             """{"id":"small-text-stub","kind":"optical-see-through","minTextArcmin":45}""", pumpActions, pumpData),
         Case("pump-overview", "industrial-large-targets", ind,
             """{"id":"large-target-stub","kind":"optical-see-through","minTargetDeg":3}""", pumpActions, pumpData),
@@ -135,6 +152,8 @@ class UiValidateConformanceTest {
                 "nearReachM" -> b.nearReachM(d(k))
                 "fontScale" -> b.fontScale(d(k))
                 "fullSpaceScale" -> b.fullSpaceScale(d(k))
+                "fovHDeg" -> b.fovHDeg(d(k))
+                "fovVDeg" -> b.fovVDeg(d(k))
                 "panelDistanceM" -> (o[k] as List<*>).let { b.panelDistanceM(Sourced((it[0] as Double)..(it[1] as Double), Source.ASSUMED)) }
                 else -> throw AssertionError("unknown device key $k")
             }

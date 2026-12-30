@@ -51,6 +51,21 @@ Before 1.0, minor versions may contain breaking API changes.
     `SupportTier`), `unverifiedValues()` and `toBuilder()`.
   - `DeviceModelTable` maps `Build.MANUFACTURER` and `Build.MODEL` to a profile. The strings an Aura and a Galaxy XR
     report are not recorded yet, so its rows match on the manufacturer and are marked as our assumption.
+- **Spec**: `LayoutLimits.of` keeps the `below` band inside the device's vertical field of view: when the device gives
+  `fovVDeg`, the band ends at most `FOV_EDGE_MARGIN_DEG` (1 degree) above its bottom edge, with a note, and an
+  intersection whose band has less room below the keep-out than the smallest view is `Incompatible`. The same in the
+  Godot plugin's C# core. On the XREAL Aura the `IndustrialGlasses` band becomes 10 to 19.35 degrees.
+- **Spec**: the pump example's views fit that band. The overview is one compact row (the alarm with the current value,
+  Details and Fill in record); the value, its trend and Sensor location move to a new `pump-details` view beside the
+  pump. The record card
+  holds the gauge reading with Submit, Add note and Back; the observation is a further step, `pump-note`. The earlier
+  overview is kept as `pump-overview-tall`, which the validator refuses on the Aura. `ui-validate` devices take
+  `fovHDeg` and `fovVDeg`.
+- **Spec**: the XREAL Aura profile gets a horizontal and vertical field of view, about 61 x 41 degrees, derived from
+  the press's 70-degree diagonal and the 16:10 panels (our assumption, flagged as unverified), so checks that need
+  them have values. Its near reach (0.6 m) is removed: it recorded that models at that distance were grabbed, not a
+  reach limit, and as a limit it left no room for a poke panel at the rule profile's nearest distance. The rule
+  profile's reach applies instead.
 - **Core**: device detection, package `com.datamesh.xr.toolkit.device`. `DeviceProfiles.detect(activity, session)`
   returns a `DetectedDevice` (the profile, how it was matched and the evidence): `DeviceProfiles.override` first; no
   profile off Android XR; then the model table, else `GenericAndroidXr`; the Jetpack XR runtime's preferred blend

@@ -48,13 +48,32 @@ class BuiltInDeviceProfilesTest {
     }
 
     @Test
-    fun theAurasFieldOfViewIsOnlyThePressDiagonal() {
+    fun theAurasFieldOfViewIsThePressDiagonalAndDerivedFromIt() {
         val d = BuiltInDeviceProfiles.XrealAura.display
-        assertNull(d.fovHDeg)
-        assertNull(d.fovVDeg)
         assertEquals(70.0, d.fovDiagDeg!!.value, 0.0)
         assertEquals(Source.PRESS, d.fovDiagDeg!!.source)
         assertTrue(d.fovDiagDeg!!.unverified)
+        // Horizontal and vertical: derived from the diagonal and the 16:10 panels, assuming a flat projection.
+        val t = Math.tan(Math.toRadians(35.0))
+        val diag = Math.hypot(16.0, 10.0)
+        assertEquals(Math.toDegrees(2 * Math.atan(t * 16 / diag)), d.fovHDeg!!.value, 0.05)
+        assertEquals(Math.toDegrees(2 * Math.atan(t * 10 / diag)), d.fovVDeg!!.value, 0.05)
+        for (v in listOf(d.fovHDeg!!, d.fovVDeg!!)) {
+            assertEquals(Source.ASSUMED, v.source)
+            assertTrue("derived" in v.note.orEmpty() && "16:10" in v.note.orEmpty())
+        }
+        // The view budget stays inside the derived field of view.
+        val c = BuiltInDeviceProfiles.XrealAura.comfort
+        assertTrue(c.viewBudgetHDeg!!.value <= d.fovHDeg!!.value && c.viewBudgetVDeg!!.value <= d.fovVDeg!!.value)
+    }
+
+    @Test
+    fun theAuraLeavesNearReachToTheRuleProfile() {
+        // Grabbing at about 0.6 m worked, but the reach limit itself was not measured, so a poke panel at the rule
+        // profile's nearest distance keeps its corners within reach.
+        assertNull(BuiltInDeviceProfiles.XrealAura.comfort.nearReachM)
+        val r = (LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura) as LimitsResult.Ok).limits
+        assertTrue(r.nearReachM > r.panelDistanceM.start)
     }
 
     @Test

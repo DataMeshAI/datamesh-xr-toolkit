@@ -9,6 +9,7 @@ import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.spec.DeviceProfile
 import com.datamesh.xr.toolkit.spec.LayoutLimits
+import com.datamesh.xr.toolkit.spec.LimitsResult
 import com.datamesh.xr.toolkit.spec.RuleProfile
 import com.datamesh.xr.toolkit.spec.RuleProfiles
 import com.datamesh.xr.toolkit.spec.Source
@@ -105,10 +106,14 @@ class XrUiProbeTest {
     }
 
     @Test fun aTargetOutsideTheFieldOfViewIsRefused() {
+        // Narrow but tall: the below band is not clamped, and the overview card is wider than the view.
         val narrow = BuiltInDeviceProfiles.GalaxyXr.toBuilder()
-            .fovHDeg(Sourced(40.0, Source.ASSUMED)).fovVDeg(Sourced(30.0, Source.ASSUMED)).build()
+            .fovHDeg(Sourced(30.0, Source.ASSUMED)).fovVDeg(Sourced(100.0, Source.ASSUMED)).build()
         val r = XrUiProbe(limits(narrow)).probe(doc("pump-overview"), actions)
-        assertTrue("$r", r.issues.isNotEmpty() && r.issues.all { it.code == "probe.fov" && "40 x 30 degree field of view" in it.message && it.path == "root" })
+        assertTrue("$r", r.issues.isNotEmpty() && r.issues.all { it.code == "probe.fov" && "30 x 100 degree field of view" in it.message && it.path == "root" })
+        // A vertical field of view of 30 degrees leaves no room for a card below the keep-out: no limits at all.
+        val short = BuiltInDeviceProfiles.GalaxyXr.toBuilder().fovVDeg(Sourced(30.0, Source.ASSUMED)).build()
+        assertTrue(LayoutLimits.of(RuleProfiles.IndustrialGlasses, short) is LimitsResult.Incompatible)
         assertTrue(r.notes.isEmpty())
         // Without a horizontal and vertical field of view the view budget stands in, and the report says so: each card
         // within half the horizontal budget, all of them within the vertical one.

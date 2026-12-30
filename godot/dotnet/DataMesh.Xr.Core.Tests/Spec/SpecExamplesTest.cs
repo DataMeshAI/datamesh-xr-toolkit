@@ -39,7 +39,7 @@ public class SpecExamplesTest
     public void ThePumpExamplesAreTheFixtures()
     {
         XrUiDoc[] docs = Blocks("json").Where(b => b.Contains("\"datamesh-xr-ui/1.0\"")).Select(b => XrUiDoc.Parse(b).OrThrow()).ToArray();
-        foreach (string name in new[] { "pump-overview", "pump-sensor", "pump-record" })
+        foreach (string name in new[] { "pump-overview", "pump-sensor", "pump-record", "pump-details", "pump-note" })
             Assert.Contains(XrUiDoc.Parse(File.ReadAllBytes(Path.Combine(UiConformanceTest.UiDir, name + ".json"))).OrThrow(), docs);
     }
 

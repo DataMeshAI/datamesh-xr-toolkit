@@ -55,11 +55,18 @@ class XrUiHostContentTest {
 
     @Test fun drawsTheOverview() {
         show(Pump.json("pump-overview"))
-        rule.onNodeWithText("Pump B temperature high").assertExists()
-        rule.onNodeWithText("Outlet temperature", substring = true).assertExists()
+        rule.onNodeWithText("Pump B temperature high", substring = true).assertExists()
         rule.onNodeWithText("86.4", substring = true).assertExists()
+        rule.onNodeWithText("Details").assertIsEnabled()
+        rule.onNodeWithText("Fill in record").assertIsEnabled()
+    }
+
+    @Test fun drawsTheDetailsWithTheTrendsFallback() {
+        show(Pump.json("pump-details"))
+        rule.onNodeWithText("Outlet temperature", substring = true).assertExists()
         rule.onNodeWithText("Rising for the last 30 minutes").assertExists()
         rule.onNodeWithText("Sensor location").assertIsEnabled()
+        rule.onNodeWithText("Back").assertIsEnabled()
     }
 
     @Test fun missingDataIsADashUntilItArrives() {

@@ -57,7 +57,7 @@ class XrUiConfirmStepsTest {
     @Test fun withoutTheWordsNothingChanges() = runTest {
         val host = host(voice = false, talkBack = false)
         host.submit(Pump.json("pump-record")).join()
-        assertEquals(listOf("Cancel"), host.voiceCommands.map { it.label })
+        assertEquals(listOf("Add note", "Back"), host.voiceCommands.map { it.label })
         assertFalse(host.arm(button(host, "Submit"), XrConfirmInput.VOICE))
         assertFalse(host.arm(button(host, "Submit"), XrConfirmInput.ACCESSIBILITY))
         host.say(voice, "submit")
@@ -68,8 +68,8 @@ class XrUiConfirmStepsTest {
     @Test fun thePhraseThenTheConfirmWordRunsIt() = runTest {
         val host = host()
         host.submit(Pump.json("pump-record")).join()
-        assertEquals("the focus list never gets it", listOf("Cancel"), host.commands.map { it.label })
-        assertEquals(listOf("Submit", "Cancel"), host.voiceCommands.map { it.label })
+        assertEquals("the focus list never gets it", listOf("Add note", "Back"), host.commands.map { it.label })
+        assertEquals(listOf("Submit", "Add note", "Back"), host.voiceCommands.map { it.label })
         host.say(voice, "submit")
         assertTrue("the phrase alone only arms", calls.isEmpty())
         assertEquals("Submit", host.awaitingConfirmation)
@@ -140,7 +140,7 @@ class XrUiConfirmStepsTest {
         val host = host()
         host.submit(Pump.json("pump-record")).join()
         host.say(voice, "submit")
-        host.say(voice, "cancel")
+        host.say(voice, "back")
         assertEquals(listOf("view.overview"), calls.map { it.actionId })
         host.say(voice, "confirm")
         assertEquals(listOf("view.overview"), calls.map { it.actionId })
@@ -236,7 +236,7 @@ class XrUiConfirmStepsTest {
         assertFalse(host.confirmPending(XrConfirmInput.ACCESSIBILITY, token))
         host.arm(submit, XrConfirmInput.ACCESSIBILITY)
         token = host.pending!!.token
-        host.tap(button(host, "Cancel"))
+        host.tap(button(host, "Back"))
         assertFalse("another control disarms", host.confirmPending(XrConfirmInput.ACCESSIBILITY, token))
         assertEquals(listOf("view.overview"), calls.map { it.actionId })
     }
@@ -244,7 +244,7 @@ class XrUiConfirmStepsTest {
     @Test fun onlyButtonsThatNeedAConfirmationArm() = runTest {
         val host = host()
         host.submit(Pump.json("pump-record")).join()
-        assertFalse(host.arm(button(host, "Cancel"), XrConfirmInput.ACCESSIBILITY))
+        assertFalse(host.arm(button(host, "Back"), XrConfirmInput.ACCESSIBILITY))
         assertFalse(host.arm(button(host, "Submit"), XrConfirmInput.KEY_HOLD))
         val unregistered = XrUi.button("Launch", action = "not.registered")
         assertFalse(host.arm(unregistered, XrConfirmInput.VOICE))

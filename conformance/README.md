@@ -650,7 +650,7 @@ line holds everything the validator needs, so a runner needs no other data:
 |---|---|
 | `input` | The description, relative to the expected file |
 | `rules` | A built-in rule profile's name, or a custom profile as a JSON object (its `extends` names a built-in one) |
-| `device` | `null` (the rule profile alone), or an inline device: `id`, `kind` (`optical-see-through`, `video-passthrough` or `opaque-vr`) and any of `viewBudgetHDeg`, `viewBudgetVDeg`, `minTargetDeg`, `minTargetGapDeg`, `minTextArcmin`, `minStrokeArcmin`, `nearReachM`, `fontScale`, `fullSpaceScale` (numbers) and `panelDistanceM` (`[min, max]`). Values the device leaves out are unknown |
+| `device` | `null` (the rule profile alone), or an inline device: `id`, `kind` (`optical-see-through`, `video-passthrough` or `opaque-vr`) and any of `viewBudgetHDeg`, `viewBudgetVDeg`, `minTargetDeg`, `minTargetGapDeg`, `minTextArcmin`, `minStrokeArcmin`, `nearReachM`, `fontScale`, `fullSpaceScale`, `fovHDeg`, `fovVDeg` (numbers) and `panelDistanceM` (`[min, max]`). Values the device leaves out are unknown |
 | `actions` | The registered actions and their levels (`none`, `confirm`, `hold`) |
 | `data` | The data IDs the data source has |
 | `kits` | The installed kits, `<kit>/<major>.<minor>` |
@@ -662,9 +662,10 @@ is `{"ok":true}` or `{"ok":false}`, or `{"ok":false,"incompatible":true}` when t
 findings follow). Each finding line is `{"severity":"error","rule":"V-ACT-003","path":"root.children[3].children[0].action"}`,
 in the validator's order. Lines are compared by value; messages and the hash are not compared.
 
-The cases cover every rule at least once failing and the rules' passing counterparts, the pump example's three views
+The cases cover every rule at least once failing and the rules' passing counterparts, the pump example's views
 under both built-in profiles, a custom profile, `ImmersiveVR` on an optical see-through device (a full-view panel is
-refused, other views pass) and an empty intersection. From the repository root,
+refused, other views pass), empty intersections, and the pump views on an XREAL Aura-like device whose vertical field
+of view shortens the `below` band (the earlier, taller overview, `pump-overview-tall`, is refused there). From the repository root,
 `./gradlew :toolkit-spec:test --tests '*UiValidateConformanceTest*' -Pconformance.write=true` rewrites them from the
 cases listed in that test, and the same command without the property verifies them.
 

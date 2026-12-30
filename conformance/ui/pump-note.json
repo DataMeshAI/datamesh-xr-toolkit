@@ -1,0 +1,15 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": ["industrial/1.0"],
+  "id": "pump-alarm.note",
+  "root": {
+    "type": "card", "slot": "below",
+    "children": [
+      {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
+       "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
+      {"type": "row", "children": [
+        {"type": "button", "label": "Done", "action": "view.record"}
+      ]}
+    ]
+  }
+}

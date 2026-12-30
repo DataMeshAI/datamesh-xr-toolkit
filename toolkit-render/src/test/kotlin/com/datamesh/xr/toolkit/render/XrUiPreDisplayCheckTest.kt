@@ -44,6 +44,19 @@ class XrUiPreDisplayCheckTest {
         }
     }
 
+    @Test fun onTheAuraEveryPumpViewIsShownAndTheTallOverviewRefused() = runTest {
+        // The Aura's vertical field of view (derived, about 40.7 degrees) ends the below band at about 19.35 degrees.
+        assertEquals(BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value / 2 - LayoutLimits.FOV_EDGE_MARGIN_DEG, aura.belowBandDeg.endInclusive, 1e-9)
+        val h = host(aura, XrUiPreDisplayCheck(audit = true, onReport = { reports += it }))
+        for (view in Pump.views) {
+            h.submit(Pump.json(view)).join()
+            assertTrue("$view: $rejected", rejected.isEmpty())
+            assertTrue("$view: ${reports.last()}", reports.last().ok && reports.last().probe!!.ok)
+        }
+        h.submit(Pump.json("pump-overview-tall")).join()
+        assertEquals(listOf("V-LAYOUT-002"), rejected.single().errors.map { it.code })
+    }
+
     @Test fun aHostWithLimitsChecksByDefault() = runTest {
         // Without an audit store, IndustrialGlasses refuses a view with a consequential action (V-ACT-003).
         val h = host(aura)

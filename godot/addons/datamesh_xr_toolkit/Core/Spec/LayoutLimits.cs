@@ -24,8 +24,10 @@ public sealed class LayoutLimits
     private LayoutLimits(RuleProfile rule, DeviceProfile? device, double viewBudgetHDeg, double viewBudgetVDeg, int maxCards,
         double minTargetDeg, double minTargetGapDeg, double minTextArcmin, double minStrokeArcmin, DoubleRange panelDistanceM,
         double nearReachM, bool allowFullscreen, bool allowOpaque, bool allowWorld, DisplayKind? displayKind, double fontScale,
-        double fullSpaceScale, double? indicatorHalfFovHDeg, double? indicatorHalfFovVDeg, bool? additiveBlack, IReadOnlyList<string> unverified)
+        double fullSpaceScale, double? indicatorHalfFovHDeg, double? indicatorHalfFovVDeg, bool? additiveBlack, DoubleRange belowBandDeg,
+        IReadOnlyList<string> unverified)
     {
+        BelowBandDeg = belowBandDeg;
         Rule = rule;
         Device = device;
         ViewBudgetHDeg = viewBudgetHDeg;
@@ -121,8 +123,15 @@ public sealed class LayoutLimits
     /// <summary>The rule profile's keep-out radius around the centre of view.</summary>
     public double CentralKeepOutDeg => Rule.CentralKeepOutDeg;
 
-    /// <summary>The rule profile's <c>below</c> band, degrees below the centre of view.</summary>
-    public DoubleRange BelowBandDeg => Rule.BelowBandDeg;
+    /// <summary>
+    /// The band of the <c>below</c> and <c>dock</c> slots, degrees below the centre of view: the rule profile's band, with
+    /// its lower edge kept <see cref="FovEdgeMarginDeg"/> inside the bottom of the device's vertical field of view when the
+    /// device gives one.
+    /// </summary>
+    public DoubleRange BelowBandDeg { get; }
+
+    /// <summary>How far inside the bottom edge of the device's vertical field of view the <c>below</c> band must end, degrees.</summary>
+    public const double FovEdgeMarginDeg = 1.0;
 
     /// <summary>The rule profile's default slot.</summary>
     public XrUiSlot DefaultSlot => Rule.DefaultSlot;
@@ -169,6 +178,7 @@ public sealed class LayoutLimits
         b.Append('|').Append(DisplayKind == null ? "null" : KindNames[(int)DisplayKind.Value]).Append(',').Append(J(FontScale)).Append(',').Append(J(FullSpaceScale));
         b.Append(',').Append(J(IndicatorHalfFovHDeg)).Append(',').Append(J(IndicatorHalfFovVDeg)).Append(',')
             .Append(AdditiveBlack == null ? "null" : J(AdditiveBlack.Value));
+        b.Append('|').Append(J(BelowBandDeg.Start)).Append(',').Append(J(BelowBandDeg.EndInclusive));
         return b.ToString();
     }
 
@@ -184,6 +194,9 @@ public sealed class LayoutLimits
     /// <remarks>
     /// A switch the device cannot honour is a downgrade, not an empty set: on an optical see-through display full-view
     /// panels and opaque backgrounds are off, with a note, and views that need them fail <c>V-LAYOUT-003</c>.
+    /// When the device gives a vertical field of view, the <c>below</c> band ends at most <see cref="FovEdgeMarginDeg"/>
+    /// above the bottom of it, with a note; if what is left below the band's top (or the central keep-out, whichever is
+    /// lower) is shorter than the smallest view, the result is <see cref="LimitsResult.Incompatible"/>.
     /// </remarks>
     public static LimitsResult Of(RuleProfile rule, DeviceProfile? device)
     {
@@ -233,12 +246,35 @@ public sealed class LayoutLimits
         (double sw, double sh) = XrUiMetrics.SmallestViewDeg(fontScale);
         if (sw > h) reasons.Add($"viewBudgetHDeg: {J(h)} degrees is narrower than the smallest view ({XrUiMetrics.Fmt(sw)} degrees)");
         if (sh > v) reasons.Add($"viewBudgetVDeg: {J(v)} degrees is shorter than the smallest view ({XrUiMetrics.Fmt(sh)} degrees)");
+        DoubleRange band = rule.BelowBandDeg;
+        Sourced<double>? fovV = device?.Display.FovVDeg;
+        if (fovV != null)
+        {
+            double bottom = fovV.Value / 2 - FovEdgeMarginDeg;
+            if (bottom < band.EndInclusive)
+            {
+                double top = Math.Max(band.Start, rule.CentralKeepOutDeg);
+                if (bottom - top < sh)
+                {
+                    reasons.Add($"belowBandDeg: the device's {XrUiMetrics.Fmt(fovV.Value)} degree vertical field of view ends " +
+                        $"{XrUiMetrics.Fmt(fovV.Value / 2)} degrees below the centre, which leaves {XrUiMetrics.Fmt(Math.Max(0.0, bottom - top))} " +
+                        $"degrees of the \"below\" band, less than the smallest view ({XrUiMetrics.Fmt(sh)} degrees)");
+                }
+                else
+                {
+                    notes.Add($"band clamped to the device FOV: \"below\" ends {XrUiMetrics.Fmt(bottom)} degrees below the centre, not " +
+                        $"{XrUiMetrics.Fmt(band.EndInclusive)} ({device!.Id}: {XrUiMetrics.Fmt(fovV.Value)} degree vertical field of view)");
+                    band = new DoubleRange(band.Start, bottom);
+                    if (fovV.Unverified) unverified.Add("belowBandDeg");
+                }
+            }
+        }
         if (reasons.Count > 0) return new LimitsResult.Incompatible(rule, device, reasons.AsReadOnly());
 
         var limits = new LayoutLimits(rule, device, h, v, rule.MaxCards, target, gap, text, stroke, new DoubleRange(lo, hi), reach,
             rule.AllowFullscreen && !seeThrough, rule.AllowOpaque && !seeThrough, rule.AllowWorld, kind, fontScale,
             device?.Platform.FullSpaceScale?.Value ?? 1.0, c?.IndicatorHalfFovHDeg?.Value, c?.IndicatorHalfFovVDeg?.Value,
-            device?.Display.AdditiveBlack?.Value, unverified.AsReadOnly());
+            device?.Display.AdditiveBlack?.Value, band, unverified.AsReadOnly());
         return new LimitsResult.Ok(limits, notes.AsReadOnly());
     }
 }

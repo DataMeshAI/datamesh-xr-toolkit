@@ -25,7 +25,7 @@ public class XrUiValidatorTest
 
     private static readonly Dictionary<string, XrUiConfirm> PumpActions = new()
     {
-        ["view.sensor"] = XrUiConfirm.None, ["view.record"] = XrUiConfirm.None,
+        ["view.sensor"] = XrUiConfirm.None, ["view.record"] = XrUiConfirm.None, ["view.details"] = XrUiConfirm.None, ["view.note"] = XrUiConfirm.None,
         ["view.overview"] = XrUiConfirm.None, ["record.submit"] = XrUiConfirm.Hold,
     };
 
@@ -129,7 +129,7 @@ public class XrUiValidatorTest
         Assert.Equal(a.Hash, Validator().Validate(XrUiDoc.Parse(bytes).OrThrow()).Hash);
         Assert.Equal(64, a.Hash.Length);
         Assert.NotEqual(a.Hash, Validator(device: ProfilesTest.Headset).Validate(bytes).Hash);
-        Assert.NotEqual(a.Hash, Validator(data: new HashSet<string> { "pump-b.temp" }).Validate(bytes).Hash);
+        Assert.NotEqual(a.Hash, Validator(data: new HashSet<string> { "pump-b.temp.series" }).Validate(bytes).Hash);
         Assert.NotEqual(a.Hash, Validator(audit: false).Validate(bytes).Hash);
         Assert.Equal(Validator().Validate("{").Hash, Validator().Validate("{").Hash);
         Assert.NotEqual(Validator().Validate("{").Hash, Validator().Validate("[").Hash);

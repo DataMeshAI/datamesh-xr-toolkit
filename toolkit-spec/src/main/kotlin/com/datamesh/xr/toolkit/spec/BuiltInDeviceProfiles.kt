@@ -49,8 +49,10 @@ public object BuiltInDeviceProfiles {
      * XREAL Aura: wired Android XR glasses (optical see-through, additive) with a compute unit. **Tested** with the
      * Kotlin libraries; the Godot plugin has not run on it.
      *
-     * Its only field-of-view figure, 70 degrees, is from the press and not confirmed to be diagonal, so the horizontal
-     * and vertical fields of view are unknown. Its view budget (55 x 30 degrees) is our layout budget, not the field
+     * Its only field-of-view figure, 70 degrees, is from the press and not confirmed to be diagonal; the horizontal and
+     * vertical fields of view (about 61 x 41 degrees) are derived from it and the 16:10 panels, not measured. Its near
+     * reach is left to the rule profile: models about 0.6 m from the eye were grabbed by hand, but the farthest
+     * comfortable reach was not measured. Its view budget (55 x 30 degrees) is our layout budget, not the field
      * of view: on the device we confirmed only that the sample's panels stay in view.
      */
     @JvmField
@@ -60,6 +62,16 @@ public object BuiltInDeviceProfiles {
         displayKind(Sourced(DisplayKind.OPTICAL_SEE_THROUGH, PLATFORM_DOC, "$DEVICES: wired XR glasses are additive"))
         additiveBlack(Sourced(true, PLATFORM_DOC, "$DEVICES: black is transparent on wired XR glasses"))
         fovDiagDeg(Sourced(70.0, PRESS, AURA_PRESS, "press only; that 70 degrees is diagonal is not confirmed"))
+        fovHDeg(Sourced(
+            61.4, ASSUMED, AURA_PRESS,
+            "derived from the press diagonal (70 degrees) and a 16:10 aspect (the press's 1920 x 1200 per eye), " +
+                "assuming a flat projection; not measured",
+        ))
+        fovVDeg(Sourced(
+            40.7, ASSUMED, AURA_PRESS,
+            "derived from the press diagonal (70 degrees) and a 16:10 aspect (the press's 1920 x 1200 per eye), " +
+                "assuming a flat projection; not measured",
+        ))
         resolutionPerEye(Sourced(PixelSize(1920, 1200), PRESS, AURA_PRESS, "press only; Sony Micro-OLED"))
         refreshHz(Sourced(120.0, PRESS, AURA_PRESS, "press only"))
         hands(Sourced(HandTracking.GOOD, MEASURED, "the sample's hand menu and manipulation on an Aura"))
@@ -82,10 +94,6 @@ public object BuiltInDeviceProfiles {
             "the handles were taken with the system's pointer on an Aura; a lone 2-degree target was not tested",
         ))
         fontScale(Sourced(1.3, MEASURED, "$GOTCHAS#content-enlarged-for-the-headset-overflows-fixed-panels"))
-        nearReachM(Sourced(
-            0.6, MEASURED, "the sample's grabbable models",
-            "models about 0.6 m from the eye were grabbed by hand; the farthest comfortable reach was not measured",
-        ))
         indicatorHalfFovHDeg(Sourced(25.0, ASSUMED, "derived from the 55-degree view budget"))
         indicatorHalfFovVDeg(Sourced(15.0, ASSUMED, "derived from the 30-degree view budget"))
         anchors(Sourced(true, MEASURED, "the sample's tap to place (ARCore for Jetpack XR)"))

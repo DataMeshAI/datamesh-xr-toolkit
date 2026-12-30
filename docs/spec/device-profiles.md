@@ -66,12 +66,12 @@ The main values, with their sources. `BuiltInDeviceProfiles` has all of them, wi
 | | XREAL Aura | Galaxy XR | Meta Quest 3 | Generic Android XR | Generic OpenXR |
 |---|---|---|---|---|---|
 | Display | Optical see-through, additive (platform doc) | Video passthrough (platform doc) | Video passthrough (vendor) | Optical see-through (assumed: the most conservative) | Optical see-through (assumed) until the runtime says otherwise |
-| Field of view | 70° diagonal (press; that it is diagonal is not confirmed); horizontal and vertical unknown | 109° x 100° (press; Samsung's page not read) | 110° x 96° (vendor; Meta's US page gives 104° horizontally) | From the runtime | From the runtime |
+| Field of view | 70° diagonal (press; that it is diagonal is not confirmed); about 61° x 41° derived from it and the 16:10 panels (assumed) | 109° x 100° (press; Samsung's page not read) | 110° x 96° (vendor; Meta's US page gives 104° horizontally) | From the runtime | From the runtime |
 | Per eye | 1920 x 1200, 120 Hz (press) | 3552 x 3840, 72 Hz by default (press; total pixels reported as 27 and as 29 million) | 2064 x 2208, 25 ppd (vendor; passthrough about 18 ppd) | | |
 | Hands, controllers | Hands (measured); no controllers, but the glasses register as a gamepad (measured) | Hands (platform doc); controllers optional, eye tracking (press) | Hands, controllers (assumed) | | |
 | View budget | 55° x 30° (assumed: only that the panels stay in view was checked) | 80° (assumed) | 80° (assumed) | 40° x 30° (assumed) | 40° x 30° (assumed) |
 | Smallest target | 2.0° (assumed) | 1.5° (assumed) | 1.5° (assumed) | 2.0° (assumed) | 2.0° (assumed) |
-| Other | Font scale 1.3, reach 0.6 m, Full Space draws panels about 1.75x larger (measured) | | | | |
+| Other | Font scale 1.3, Full Space draws panels about 1.75x larger (measured); near reach left to the rule profile (grabbing at about 0.6 m worked, the limit was not measured) | | | | |
 
 - **Generic Android XR**'s 40° budget scales the Aura's budget-to-view ratio (about 55/70) to 50°, the low end of
   the 50° to 70° that Android's documentation gives for wired XR glasses.

@@ -64,7 +64,7 @@ class XrUiHostTest {
     @Test fun aKitNodeWithoutFallbackRefusesTheWholeView() = runTest {
         val host = host()
         host.submit(Pump.json("pump-record")).join()
-        val json = Pump.json("pump-overview").replace(
+        val json = Pump.json("pump-details").replace(
             """,
        "fallback": {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"}""", "")
         assertTrue("the fixture changed", "fallback" !in json)
@@ -72,7 +72,7 @@ class XrUiHostTest {
         assertEquals("nothing of it is shown", "pump-alarm.record", host.doc?.id)
         val issue = rejected.single().errors.single()
         assertEquals("render.unsupported", issue.code)
-        assertEquals("root.children[2].type", issue.path)
+        assertEquals("root.children[1].type", issue.path)
     }
 
     @Test fun aRootColumnsFallbackIsACardInTheDefaultSlot() = runTest {
@@ -145,10 +145,10 @@ class XrUiHostTest {
     @Test fun tapRunsOnlyActionsWithoutAConfirmation() = runTest {
         val host = host()
         host.submit(Pump.json("pump-record")).join()
-        val (submit, cancel) = buttons(host)
+        val (submit, _, back) = buttons(host)
         assertEquals(XrUiConfirm.HOLD, host.confirmationOf(submit))
         assertFalse("a tap never submits", host.tap(submit))
-        assertTrue(host.tap(cancel))
+        assertTrue(host.tap(back))
         assertTrue(host.held(submit))
         assertEquals(listOf("view.overview", "record.submit"), calls.map { it.actionId })
         assertEquals(listOf("pump-alarm.record", "pump-alarm.record"), calls.map { it.viewId })

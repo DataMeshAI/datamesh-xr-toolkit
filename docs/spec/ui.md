@@ -18,7 +18,6 @@ shows it.
 ```json
 {
   "schema": "datamesh-xr-ui/1.0",
-  "kits": ["industrial/1.0"],
   "id": "pump-alarm.overview",
   "anchors": [
     {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
@@ -26,22 +25,20 @@ shows it.
   "root": {
     "type": "card", "slot": "below", "anchor": "a1",
     "children": [
-      {"type": "status", "level": "alarm", "text": "Pump B temperature high"},
-      {"type": "value", "label": "Outlet temperature", "bind": "data:pump-b.temp", "unit": "°C"},
-      {"type": "industrial.trend", "bind": "data:pump-b.temp.series", "window": "PT30M",
-       "fallback": {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"}},
       {"type": "row", "children": [
-        {"type": "button", "label": "Sensor location", "action": "view.sensor"},
+        {"type": "status", "level": "alarm", "text": "Pump B temperature high: {data:pump-b.temp} °C"},
+        {"type": "button", "label": "Details", "action": "view.details"},
         {"type": "button", "label": "Fill in record", "action": "view.record"}
-      ]},
-      {"type": "hint", "text": "Say \"Sensor location\""}
+      ]}
     ]
   }
 }
 ```
 
-The first pump view, with synthetic data. The trend line is a node of the `industrial` kit, so a renderer without the
-kit shows its `fallback`, a caption. More examples are at [the end](#examples).
+The first pump view, with synthetic data: one compact card below the line of sight, one row high, so that it fits the
+narrow vertical field of view of glasses. The value, its trend and the sensor's location are one action away
+("Details", [below](#details-and-the-trend)). More examples are
+at [the end](#examples).
 
 | Key | Required | Value |
 |---|---|---|
@@ -308,10 +305,10 @@ val view = XrUi.doc(
     id = "pump-alarm.record",
     kits = listOf(XrUi.kit("industrial", 1, 0)),
     root = XrUi.card(
-        XrUi.text("Inspection record · Pump B", XrUiTextRole.TITLE),
+        XrUi.text("Pump B gauge reading", XrUiTextRole.TITLE),
         XrUi.row(
             XrUi.button("Submit", action = "record.submit", confirm = XrUiConfirm.HOLD),
-            XrUi.button("Cancel", action = "view.overview"),
+            XrUi.button("Back", action = "view.overview"),
         ),
         slot = XrUiSlot.BELOW,
     ),
@@ -375,8 +372,10 @@ cutaway's fallback is shown as a card.
 
 ### A voice record card
 
-The app registers `record.submit` as `HOLD`, and the description asks for `hold` too. Without the kit both input
-fields fall back to hints, and the submit action receives no fields: the app's action must refuse an empty record.
+The app registers `record.submit` as `HOLD`, and the description asks for `hold` too. One field per card: the reading
+here, and the observation as a further step ("Add note", [below](#a-note-as-a-further-step)). Without the kit the
+input field falls back to a hint, and the submit action receives no fields: the app's action must refuse an empty
+record.
 
 ```json
 {
@@ -386,15 +385,63 @@ fields fall back to hints, and the submit action receives no fields: the app's a
   "root": {
     "type": "card", "slot": "below",
     "children": [
-      {"type": "text", "role": "title", "text": "Inspection record · Pump B"},
-      {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
-       "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
-      {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Gauge reading (read by you)", "unit": "°C",
-       "range": [0, 150],
-       "fallback": {"type": "hint", "text": "Say the gauge reading; it is read back to you"}},
+      {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Pump B gauge reading (read by you)",
+       "unit": "°C", "range": [0, 150],
+       "fallback": {"type": "hint", "text": "Say the gauge reading of pump B; it is read back to you"}},
       {"type": "row", "children": [
         {"type": "button", "label": "Submit", "action": "record.submit", "confirm": "hold"},
-        {"type": "button", "label": "Cancel", "action": "view.overview"}
+        {"type": "button", "label": "Add note", "action": "view.note"},
+        {"type": "button", "label": "Back", "action": "view.overview"}
+      ]}
+    ]
+  }
+}
+```
+
+### Details and the trend
+
+Behind the overview's "Details": the value and its trend, in a card beside the pump, with the way to the sensor. The
+trend line is a node of the `industrial` kit, so a renderer without the kit shows its `fallback`, a caption.
+
+```json
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": ["industrial/1.0"],
+  "id": "pump-alarm.details",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
+  "root": {
+    "type": "card", "slot": "beside-anchor", "anchor": "a1",
+    "children": [
+      {"type": "value", "label": "Outlet temperature", "bind": "data:pump-b.temp", "unit": "°C"},
+      {"type": "industrial.trend", "bind": "data:pump-b.temp.series", "window": "PT30M",
+       "fallback": {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"}},
+      {"type": "row", "children": [
+        {"type": "button", "label": "Sensor location", "action": "view.sensor"},
+        {"type": "button", "label": "Back", "action": "view.overview"}
+      ]}
+    ]
+  }
+}
+```
+
+### A note as a further step
+
+The record's "Add note": the observation, by voice, then back to the reading.
+
+```json
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "kits": ["industrial/1.0"],
+  "id": "pump-alarm.note",
+  "root": {
+    "type": "card", "slot": "below",
+    "children": [
+      {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
+       "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
+      {"type": "row", "children": [
+        {"type": "button", "label": "Done", "action": "view.record"}
       ]}
     ]
   }

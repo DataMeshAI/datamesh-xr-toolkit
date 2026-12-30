@@ -97,13 +97,15 @@ The five built-in profiles, their sources and detection on Android are in [Devic
 | Lower limits (`minTargetDeg`, `minTargetGapDeg`, `minTextArcmin`, `minStrokeArcmin`) | The larger value |
 | Ranges (`panelDistanceM`) | `[max(lower bounds), min(upper bounds)]` |
 | Switches (`allowFullscreen`, `allowOpaque`, `allowWorld`) | On when the rule profile allows it **and** the device can do it. An optical see-through display cannot show full-view panels or opaque backgrounds |
-| Rule only (`centralKeepOutDeg`, `belowBandDeg`, `largePanelFraction`, `defaultSlot`, `consequentialConfirm`, the rule levels) | Copied |
+| The `below` band (`belowBandDeg`) | The rule profile's band; when the device gives a vertical field of view (`fovVDeg`), its lower edge is kept `FOV_EDGE_MARGIN_DEG` (1 degree) inside the bottom of it, that is at most `fovVDeg / 2 - 1` degrees below the centre, with a note (`band clamped to the device FOV ...`) |
+| Rule only (`centralKeepOutDeg`, `largePanelFraction`, `defaultSlot`, `consequentialConfirm`, the rule levels) | Copied |
 | Device only (`fontScale`, `fullSpaceScale`, `indicatorHalfFovHDeg`, `indicatorHalfFovVDeg`, `additiveBlack`, the display kind) | Copied; `fontScale` and `fullSpaceScale` are 1 when unknown |
 
 All sizes are angles. Metres appear only in `panelDistanceM` and `nearReachM`.
 
-- **Empty.** When the distance ranges do not overlap, or a view budget is smaller than the smallest view (one card
-  with one line of text and one button, by the layout estimate), the result is `Incompatible`. A host then refuses
+- **Empty.** When the distance ranges do not overlap, a view budget is smaller than the smallest view (one card
+  with one line of text and one button, by the layout estimate), or the clamped `below` band leaves less room below
+  the keep-out than the smallest view is tall, the result is `Incompatible`. A host then refuses
   every generated view and shows the app's own static fallback, or voice only, and its diagnostics give the reasons.
 - **A downgrade is not empty.** `ImmersiveVR` on an optical see-through device turns `allowFullscreen` and
   `allowOpaque` off and records a note (`fullscreen not possible on optical see-through ...`). The result is `Ok`:
@@ -115,6 +117,12 @@ All sizes are angles. Metres appear only in `panelDistanceM` and `nearReachM`.
 
 For example, a horizontal budget of 60 degrees (`IndustrialGlasses`) and 55 (a glasses profile) gives 55; with 80 (a
 headset profile) it gives 60. The same view may be wider on the headset than on the glasses.
+
+On the XREAL Aura (vertical field of view about 40.7 degrees, derived from the press diagonal) the `below` band of
+`IndustrialGlasses` becomes 10 to 19.35 degrees instead of 10 to 30: a `below` card may be at most 9.35 degrees tall. The
+pump example's cards are made for that: at the Aura's text scale (1.3) the overview card is one row, about 5.6 degrees
+tall and 41 wide; the record card and the note card are about 8.1 tall. The earlier overview, with the value, the trend
+and a hint in the same card (about 18.9 degrees), is refused with `V-LAYOUT-002` (the `pump-overview-tall` case).
 
 ```kotlin
 when (val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device)) {

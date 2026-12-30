@@ -5,15 +5,13 @@
   "root": {
     "type": "card", "slot": "below",
     "children": [
-      {"type": "text", "role": "title", "text": "Inspection record · Pump B"},
-      {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
-       "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
-      {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Gauge reading (read by you)", "unit": "°C",
-       "range": [0, 150],
-       "fallback": {"type": "hint", "text": "Say the gauge reading; it is read back to you"}},
+      {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Pump B gauge reading (read by you)",
+       "unit": "°C", "range": [0, 150],
+       "fallback": {"type": "hint", "text": "Say the gauge reading of pump B; it is read back to you"}},
       {"type": "row", "children": [
         {"type": "button", "label": "Submit", "action": "record.submit", "confirm": "hold"},
-        {"type": "button", "label": "Cancel", "action": "view.overview"}
+        {"type": "button", "label": "Add note", "action": "view.note"},
+        {"type": "button", "label": "Back", "action": "view.overview"}
       ]}
     ]
   }

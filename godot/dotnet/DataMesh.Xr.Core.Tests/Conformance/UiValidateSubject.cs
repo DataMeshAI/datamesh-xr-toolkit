@@ -50,6 +50,8 @@ internal static class UiValidateSubject
                 case "nearReachM": b.NearReachM(D(p.Value)); break;
                 case "fontScale": b.FontScale(D(p.Value)); break;
                 case "fullSpaceScale": b.FullSpaceScale(D(p.Value)); break;
+                case "fovHDeg": b.FovHDeg(D(p.Value)); break;
+                case "fovVDeg": b.FovVDeg(D(p.Value)); break;
                 case "panelDistanceM":
                     double[] r = p.Value.EnumerateArray().Select(x => x.GetDouble()).ToArray();
                     b.PanelDistanceM(new Sourced<DoubleRange>(new DoubleRange(r[0], r[1]), Source.Assumed));

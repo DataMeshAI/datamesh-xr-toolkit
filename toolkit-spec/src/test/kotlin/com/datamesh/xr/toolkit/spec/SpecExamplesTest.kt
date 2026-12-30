@@ -27,7 +27,7 @@ class SpecExamplesTest {
 
     @Test fun thePumpExamplesAreTheFixtures() {
         val docs = blocks("json").filter { "\"datamesh-xr-ui/1.0\"" in it }.map { XrUiDoc.parse(it).orThrow() }
-        for (name in listOf("pump-overview", "pump-sensor", "pump-record")) {
+        for (name in listOf("pump-overview", "pump-sensor", "pump-record", "pump-details", "pump-note")) {
             val fixture = XrUiDoc.parse(File(root, "conformance/ui/$name.json").readBytes()).orThrow()
             assertTrue(name, fixture in docs)
         }
