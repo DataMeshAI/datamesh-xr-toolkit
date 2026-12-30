@@ -27,6 +27,8 @@ XrUiHostContent(host, Modifier.width(420.dp))         // the current view
 data.set("pump-b.temp", XrUiDatum("86.4", XrUiLevel.ALARM))   // values change; the view redraws
 ```
 
+The [pump-alarm example](examples.md#pump-alarm) is a whole app built this way.
+
 Remember the registry, the data source and the limits: a new instance makes a new host, which starts with no view.
 `check` and `onRejected` may change between compositions.
 

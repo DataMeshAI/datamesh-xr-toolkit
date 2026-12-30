@@ -1,0 +1,17 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "pump-alarm.overview",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
+  "root": {
+    "type": "card", "slot": "below", "anchor": "a1",
+    "children": [
+      {"type": "row", "children": [
+        {"type": "status", "level": "alarm", "text": "Pump B temperature high: {data:pump-b.temp} °C"},
+        {"type": "button", "label": "Details", "action": "view.details"},
+        {"type": "button", "label": "Fill in record", "action": "view.record"}
+      ]}
+    ]
+  }
+}

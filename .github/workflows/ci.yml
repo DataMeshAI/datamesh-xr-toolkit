@@ -80,6 +80,12 @@ jobs:
         run: |
           version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
           ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
+      # The pump-alarm example (a generated view on synthetic data with toolkit-render), built and tested the same way.
+      - name: Pump-alarm example build and tests
+        working-directory: examples/pump-alarm
+        run: |
+          version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
+          ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
       - name: Upload gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -93,6 +99,13 @@ jobs:
         with:
           name: starter-screenshots
           path: templates/starter/app/build/screenshots/
+          if-no-files-found: ignore
+      - name: Upload the pump-alarm example's screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pump-alarm-screenshots
+          path: examples/pump-alarm/app/build/screenshots/
           if-no-files-found: ignore
       - name: Upload reports on failure
         if: failure()

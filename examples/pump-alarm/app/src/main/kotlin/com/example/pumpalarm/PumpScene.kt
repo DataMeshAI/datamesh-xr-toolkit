@@ -1,0 +1,368 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.example.pumpalarm
+
+import android.os.SystemClock
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.xr.runtime.Session
+import androidx.xr.runtime.math.FloatSize2d
+import androidx.xr.runtime.math.Pose
+import androidx.xr.runtime.math.Quaternion
+import androidx.xr.runtime.math.Vector3
+import androidx.xr.scenecore.Entity
+import androidx.xr.scenecore.GltfModel
+import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.PanelEntity
+import androidx.xr.scenecore.scene
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.entity.FixConfidence
+import com.datamesh.xr.toolkit.entity.FixedPoseLocator
+import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.render.XrUiData
+import com.datamesh.xr.toolkit.solvers.EntityHighlight
+import com.datamesh.xr.toolkit.solvers.HighlightFrame
+import com.datamesh.xr.toolkit.solvers.HighlightStyle
+import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
+import com.datamesh.xr.toolkit.spec.XrUiLevel
+import com.datamesh.xr.toolkit.theme.LocalXrTheme
+import com.datamesh.xr.toolkit.theme.XrType
+import com.datamesh.xr.toolkit.ui.HighlightTone
+import com.datamesh.xr.toolkit.ui.XrEntityHighlight
+import java.nio.file.Paths
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+
+/**
+ * Where the three pumps go: a row on the floor in front of the wearer, at full size, each on a low concrete pad,
+ * placed once from the head pose. Each pump is turned a little, so the wearer sees its motor, nameplate and suction
+ * side at once. The row fits in the glasses' horizontal view budget; the card goes in the band below the gaze toward
+ * pump B, so looking at the pump puts the card just under it.
+ */
+object PumpLayout {
+    /** The glTF model in the app's assets: a generic centrifugal pump (see model/README.md). */
+    const val Asset = "models/pump.glb"
+
+    /**
+     * The low concrete pad under each pump, with a soft contact shadow round it (see model/README.md): 1.3 m by
+     * 0.75 m, [PadHeightM] high, its origin the middle of its top face, so it goes at the pump's pose.
+     */
+    const val PadAsset = "models/pad.glb"
+    const val PadHeightM = 0.18f
+
+    /** The floor this far below the eye: a standing wearer. */
+    const val EyeHeightM = 1.6f
+
+    /** Full size: the model is in metres, about 1.04 m long, 0.66 m high and 0.5 m deep. */
+    const val Scale = 1f
+    const val DistanceM = 5.0f
+    const val SpacingM = 1.55f
+
+    /** The turn of each pump about the vertical, so its suction end points towards the wearer's right. */
+    const val YawDeg = -35f
+
+    /** The pumps' base this far below the eye: on its pad on the floor. */
+    const val BelowEyeM = EyeHeightM - PadHeightM
+
+    /**
+     * The box of a pump on its pad, in the pump's axes, and the box's centre from the pump's origin (the base's
+     * underside, the pad's top): the entity a fix and its outline stand for, so the outline is in front of the pad too.
+     */
+    val Extent: Vec3 = Vec3(1.3f, 0.86f, 0.75f)
+    val BoxCentre: Vec3 = Vec3(0f, 0.25f, 0f)
+
+    /**
+     * The card (the main panel, for now) this far from the eye and this many degrees below the gaze toward pump B: in
+     * the industrial-glasses band (10 to 30 degrees below the centre of view; on the Aura's profile, 10 to about 19).
+     */
+    const val CardDistanceM = 1.8f
+    const val CardBelowGazeDeg = 18f
+
+    /** The label above each pump, this far above its base. */
+    const val LabelAboveM = 0.85f
+    const val LabelWidthM = 0.6f
+    const val LabelHeightM = 0.14f
+
+    /** The wearer's heading (level), from an [eye] in ActivitySpace (+Y up, -Z ahead). */
+    private fun ahead(eye: Pose3): Vec3 {
+        val f = eye.forward
+        val heading = atan2(-f.x, -f.z)
+        return Vec3(-sin(heading), 0f, -cos(heading))
+    }
+
+    /**
+     * The pose of each pump's origin (the middle of its base's underside) for an [eye] in ActivitySpace: [DistanceM]
+     * ahead on the eye's heading, [BelowEyeM] down, [SpacingM] apart from left to right, turned by [YawDeg].
+     */
+    fun poses(eye: Pose3): List<Pose3> {
+        val ahead = ahead(eye)
+        val right = Vec3(-ahead.z, 0f, ahead.x)
+        val rotation = Quat.lookRotation(ahead) * Quat.axisAngle(Vec3.UP, Math.toRadians(YawDeg.toDouble()).toFloat())
+        val centre = eye.position + ahead * DistanceM + Vec3(0f, -BelowEyeM, 0f)
+        return Pump.entries.mapIndexed { i, _ -> Pose3(centre + right * ((i - 1) * SpacingM), rotation) }
+    }
+
+    /** The temperature sensor's entity on pump B, as the sensor view anchors it. */
+    const val SensorEntity = "pump-b/part:temp-sensor"
+
+    /** Where the temperature sensor is on the model (on the discharge, near its flange), in the model's axes. */
+    val SensorAt: Vec3 = Vec3(0.35f, 0.5f, -0.17f)
+
+    /**
+     * The sensor's fix on a pump at [pose]: approximate, since the model is generic and the spot illustrative, so its
+     * highlight is dashed and captioned "Approximate position".
+     */
+    fun sensorFix(pose: Pose3, timeMs: Long): EntityFix =
+        EntityFix(Pose3(pose.position + pose.rotation.rotate(SensorAt * Scale), pose.rotation), Vec3(0.12f, 0.12f, 0.12f), FixConfidence.APPROXIMATE, timeMs)
+
+    /** The fix of a pump at [pose]: the centre of its box, its extent, locked (the app placed it, so it knows). */
+    fun fix(pose: Pose3, timeMs: Long): EntityFix =
+        EntityFix(Pose3(pose.position + pose.rotation.rotate(BoxCentre * Scale), pose.rotation), Extent * Scale, FixConfidence.LOCKED, timeMs)
+
+    /** The pitch of the gaze from [eye] to pump B's centre, degrees (negative: down). */
+    fun gazePitchDeg(eye: Pose3): Double {
+        val d = fix(poses(eye)[1], 0L).pose!!.position - eye.position
+        return Math.toDegrees(atan2(d.y, kotlin.math.hypot(d.x, d.z)).toDouble())
+    }
+
+    /**
+     * The card's pose for an [eye]: [CardDistanceM] away on the eye's heading, [CardBelowGazeDeg] below the gaze toward
+     * pump B, facing the eye. The card is in the main panel until the renderer places slots itself.
+     */
+    fun cardPose(eye: Pose3): Pose3 {
+        val ahead = ahead(eye)
+        val pitch = Math.toRadians(gazePitchDeg(eye) - CardBelowGazeDeg)
+        val dir = ahead * cos(pitch).toFloat() + Vec3(0f, sin(pitch).toFloat(), 0f)
+        return Pose3(eye.position + dir * CardDistanceM, Quat.lookRotation(dir))
+    }
+
+    /** The label's pose for a pump at [pump]: above it, facing the wearer. */
+    fun labelPose(pump: Pose3, eye: Pose3): Pose3 =
+        Pose3(pump.position + Vec3(0f, LabelAboveM * Scale, 0f), Quat.lookRotation(ahead(eye)))
+
+    /**
+     * An eye estimated in front of the main panel: for the emulator only, whose head pose is fixed and not where its
+     * camera is (docs/android-xr-gotchas.md, "Turning things to face the emulator's head"). The app uses it only when
+     * launched with `--ez eye_from_panel true`.
+     */
+    fun eyeFromPanel(panel: Pose3, panelWidthM: Float): Pose3 {
+        val distance = (panelWidthM * 0.55f).coerceIn(0.9f, 2.5f)
+        val normal = panel.rotation.rotate(Vec3(0f, 0f, 1f))
+        val flat = Vec3(normal.x, 0f, normal.z).normalized().takeIf { it.length > 0.5f } ?: Vec3(0f, 0f, 1f)
+        return Pose3(panel.position + flat * distance, Quat.lookRotation(-flat))
+    }
+}
+
+/** Where the pump models are. */
+enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
+
+/**
+ * Shows the three pumps as SceneCore glTF entities, each with a small label, in [session]'s ActivitySpace, and moves
+ * the main panel (the card) below them ([PumpLayout.cardPose]). Placed once, in Full Space, from the first head pose
+ * [hands] report (docs/android-xr-gotchas.md, "Place from the head pose, not the main panel"); with [eyeFromPanel]
+ * (the emulator), from an eye in front of the main panel instead.
+ *
+ * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
+ * entity ID: pump B in the overview) is outlined ([XrEntityHighlight]). The outline only shows roughly where the pump
+ * is (docs/entity-anchoring.md).
+ */
+@Composable
+fun PumpScene(
+    session: Session?,
+    hands: HandSource?,
+    data: XrUiData,
+    locator: FixedPoseLocator,
+    highlights: Map<String, HighlightStyle>,
+    eyeFromPanel: Boolean,
+): SceneStatus {
+    if (session == null) return SceneStatus.NO_XR
+    val currentHighlights = rememberUpdatedState(highlights)
+    val activity = LocalContext.current as ComponentActivity
+    val parent = rememberCompositionContext()
+    val currentHands by rememberUpdatedState(hands)
+    var status by remember(session) { mutableStateOf(SceneStatus.WAITING_FOR_HEAD) }
+    LaunchedEffect(session) {
+        awaitFullSpace(session)
+        val eye = if (eyeFromPanel) {
+            runCatching {
+                val p = RenderedPanelProbe(session, session.scene.mainPanelEntity).read()
+                PumpLayout.eyeFromPanel(p.pose, p.widthM)
+            }.onFailure { Log.w(PumpDevice.LogTag, "main panel not read", it) }.getOrNull()
+        } else {
+            // The head once, from the first frame that has it; the pumps then stay where they are.
+            var source = currentHands
+            while (source == null) { delay(200); source = currentHands }
+            source.frames.first { it.head != null }.head
+        }
+        if (eye == null) {
+            status = SceneStatus.FAILED
+            return@LaunchedEffect
+        }
+        // Once, from the same eye: the main panel (the card) goes to the band below the line of sight.
+        runCatching { session.scene.mainPanelEntity.setPose(PumpLayout.cardPose(eye).toRuntime()) }
+            .onFailure { Log.w(PumpDevice.LogTag, "main panel not moved", it) }
+        status = SceneStatus.LOADING
+        val model = loadModel(session, PumpLayout.Asset)
+        val pad = loadModel(session, PumpLayout.PadAsset)
+        if (model == null) {
+            status = SceneStatus.FAILED
+            return@LaunchedEffect
+        }
+        val entities = mutableListOf<Entity>()
+        try {
+            val poses = PumpLayout.poses(eye)
+            for ((i, pump) in Pump.entries.withIndex()) {
+                if (pad != null) entities += GltfModelEntity.create(session, pad, poses[i].toRuntime(), session.scene.activitySpace)
+                val e = GltfModelEntity.create(session, model, poses[i].toRuntime(), session.scene.activitySpace)
+                e.setScale(PumpLayout.Scale)
+                e.contentDescription = pump.label
+                entities += e
+                val fix = PumpLayout.fix(poses[i], SystemClock.uptimeMillis())
+                locator.set(pump.id, fix)
+                val size = PumpLayout.LabelWidthM to PumpLayout.LabelHeightM
+                composePanel(session, activity, parent, pump.label, size) { PumpLabel(pump, data) }?.let { label ->
+                    label.setPose(PumpLayout.labelPose(poses[i], eye).toRuntime())
+                    label.setEnabled(true)
+                    entities += label
+                }
+            }
+            // The outlines: a frame at the near side of each entity's box, facing the eye, drawn only while the
+            // current view anchors to that entity with a highlight. The sensor's spot is approximate (dashed).
+            val sensor = PumpLayout.sensorFix(poses[1], SystemClock.uptimeMillis())
+            locator.set(PumpLayout.SensorEntity, sensor)
+            val outlined = Pump.entries.map { Triple(it.id, it.label, it.temp) } +
+                Triple(PumpLayout.SensorEntity, "Pump B temperature sensor", null)
+            for ((entity, label, temp) in outlined) {
+                val fix = locator.fix(entity)
+                val frame = HighlightFrame.of(eye.position, fix) ?: continue
+                composePanel(session, activity, parent, "$label highlight", frame.widthM to frame.heightM) {
+                    val style = currentHighlights.value[entity] ?: HighlightStyle.NONE
+                    val current by locator.locate(entity).collectAsState(EntityFix.lost(0L))
+                    // A pump in alarm is outlined in the alarm colour; the view says why (its status line).
+                    val level = temp?.let { data.observe(it).collectAsState().value?.level }
+                    XrEntityHighlight(
+                        EntityHighlight.of(style, current), frame, Modifier.fillMaxSize(),
+                        tone = if (level == XrUiLevel.ALARM) HighlightTone.ALERT else HighlightTone.NORMAL,
+                        contentDescription = if (style == HighlightStyle.NONE) null else label,
+                    )
+                }?.let { outline ->
+                    outline.setPose(frame.pose.toRuntime())
+                    outline.setEnabled(true)
+                    entities += outline
+                }
+            }
+            Log.i(PumpDevice.LogTag, "pumps placed from eye ${eye.position}, first at ${poses[0].position}")
+            status = SceneStatus.SHOWN
+            kotlinx.coroutines.awaitCancellation()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(PumpDevice.LogTag, "pumps not placed", e)
+            status = SceneStatus.FAILED
+        } finally {
+            for (e in entities) runCatching { e.setEnabled(false) }
+            runCatching { model.close() }
+            runCatching { pad?.close() }
+        }
+    }
+    return status
+}
+
+/** A pump's label: its name and temperature, with the alarm colour when it is in alarm. */
+@Composable
+fun PumpLabel(pump: Pump, data: XrUiData) {
+    val colors = LocalXrTheme.current.colors
+    val datum by data.observe(pump.temp).collectAsState()
+    val alarm = datum?.level == XrUiLevel.ALARM
+    Box(
+        Modifier.fillMaxSize().background(colors.panel, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val text = pump.label + (datum?.let { "  ${it.text} °C" } ?: "")
+        // Large type: the label is read from a few metres away (the panel is drawn at its size in metres).
+        Text(text, style = XrType.Title.copy(fontSize = LabelTextSp.sp), color = if (alarm) colors.fail else colors.textHi, maxLines = 1)
+    }
+}
+
+/** The labels' text size: about half the label's height. */
+private const val LabelTextSp = 40
+
+/** Loads the model, trying again when a renderer restart cancels the load; null (logged) when it cannot. */
+private suspend fun loadModel(session: Session, asset: String): GltfModel? {
+    repeat(5) { attempt ->
+        try {
+            return GltfModel.create(session, Paths.get(asset))
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.i(PumpDevice.LogTag, "model load cancelled by the renderer (attempt ${attempt + 1}), trying again")
+            delay(500)
+        } catch (e: Exception) {
+            Log.w(PumpDevice.LogTag, "model $asset not loaded", e)
+            return null
+        }
+    }
+    return null
+}
+
+/** A SceneCore panel in ActivitySpace, [size] (width, height) metres, showing [content], hidden until enabled. */
+private fun composePanel(
+    session: Session,
+    activity: ComponentActivity,
+    parent: androidx.compose.runtime.CompositionContext,
+    name: String,
+    size: Pair<Float, Float>,
+    content: @Composable () -> Unit,
+): PanelEntity? {
+    val view = ComposeView(activity).apply {
+        setViewTreeLifecycleOwner(activity)
+        setViewTreeSavedStateRegistryOwner(activity)
+        setParentCompositionContext(parent)
+        setContent(content)
+    }
+    return runCatching {
+        PanelEntity.create(
+            session, view, FloatSize2d(size.first, size.second), name, Pose.Identity,
+            session.scene.activitySpace,
+        ).also {
+            it.cornerRadius = 0f
+            it.setEnabled(false)
+        }
+    }.onFailure { Log.w(PumpDevice.LogTag, "label $name not created", it) }.getOrNull()
+}
+
+/** A toolkit pose as a Jetpack XR pose (both in metres, the same axes). */
+internal fun Pose3.toRuntime(): Pose =
+    Pose(Vector3(position.x, position.y, position.z), Quaternion(rotation.x, rotation.y, rotation.z, rotation.w))

@@ -219,6 +219,17 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     eye, facing the eye and never covering it, with a `SolverChain` step. `LayoutLimits.besideAnchorConfig()` fills its
     distances and yaw limit from the layout limits.
   - Conformance subject `anchor-arrow` (5 script cases). Kotlin only for now: the Godot plugin reports it as skipped.
+- **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
+  identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
+  record, note) shown by `toolkit-render` once the default pre-display check has passed them for `IndustrialGlasses`
+  and the detected device profile. The data is generated (`FakeDataSource`), the app registers the actions (Submit is
+  held to confirm and refuses an empty record) and keeps an audit log, the buttons are voice phrases, and kit nodes
+  use their fallbacks. On Android XR the pumps (a generic model with CC0 PBR textures, under 2 MB, with the scripts
+  that build it) stand at full size on low concrete pads, placed once from the head pose; pump B is outlined in the
+  alarm colour from the view's anchor, and the card goes below the line of sight. Its tests check every view under
+  both rule profiles and all five device profiles, the full check with simulated hands, the data, the layout and the
+  models, and draw the app with Robolectric. CI builds and tests it. Tested on the emulator; expected to work on
+  Android XR devices, not yet tested on one.
 
 ### Changed
 

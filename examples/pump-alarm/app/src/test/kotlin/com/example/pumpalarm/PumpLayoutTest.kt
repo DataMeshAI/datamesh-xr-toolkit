@@ -1,0 +1,110 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.example.pumpalarm
+
+import com.datamesh.xr.toolkit.entity.FixConfidence
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.HighlightFrame
+import com.datamesh.xr.toolkit.solvers.HighlightStyle
+import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
+import com.datamesh.xr.toolkit.spec.XrUiHighlight
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PumpLayoutTest {
+    /** A wearer at 1.6 m, turned 30 degrees left and looking a little down. */
+    private val eye = Pose3(Vec3(0.4f, 1.6f, -0.2f), Quat.axisAngle(Vec3.UP, 0.52f) * Quat.axisAngle(Vec3.RIGHT, -0.2f))
+    private val heading = atan2(-eye.forward.x, -eye.forward.z)
+
+    /** The angle of [p] from the eye, left-right (positive: right) and up-down (positive: up), in degrees. */
+    private fun angles(p: Vec3): Pair<Double, Double> {
+        val d = p - eye.position
+        val yaw = Math.toDegrees((heading - atan2(-d.x, -d.z)).toDouble())
+        val pitch = Math.toDegrees(atan2(d.y, hypot(d.x, d.z)).toDouble())
+        return yaw to pitch
+    }
+
+    /** The corners of a pump's box at [pose], in ActivitySpace. */
+    private fun corners(pose: Pose3): List<Vec3> {
+        val fix = PumpLayout.fix(pose, 0L)
+        val h = fix.extentM!! * 0.5f
+        return listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z ->
+            fix.pose!!.position + fix.pose!!.rotation.rotate(Vec3(h.x * x, h.y * y, h.z * z))
+        } } }
+    }
+
+    @Test fun aLevelRowAtFullSizeOnTheHeading() {
+        val poses = PumpLayout.poses(eye)
+        assertEquals(3, poses.size)
+        val middle = poses[1].position - eye.position
+        assertEquals(PumpLayout.DistanceM, hypot(middle.x, middle.z), 1e-4f)
+        assertEquals(-PumpLayout.BelowEyeM, middle.y, 1e-4f)
+        assertEquals(0.0, angles(poses[1].position).first, 1e-3)
+        for (p in poses) assertEquals(poses[0].position.y, p.position.y, 1e-5f)
+        assertEquals(PumpLayout.SpacingM, (poses[2].position - poses[1].position).length, 1e-4f)
+        assertEquals(1f, PumpLayout.Scale)
+        // On its pad on the floor, for a standing wearer.
+        assertEquals(PumpLayout.EyeHeightM, PumpLayout.BelowEyeM + PumpLayout.PadHeightM, 1e-4f)
+    }
+
+    @Test fun pumpsDoNotOverlapAndFaceTheWearer() {
+        val poses = PumpLayout.poses(eye)
+        // The turned footprint across the row is narrower than the spacing.
+        val yaw = Math.toRadians(PumpLayout.YawDeg.toDouble())
+        val across = PumpLayout.Extent.x * abs(kotlin.math.cos(yaw)) + PumpLayout.Extent.z * abs(kotlin.math.sin(yaw))
+        assertTrue("$across", across < PumpLayout.SpacingM)
+        for (p in poses) {
+            // The nameplate side (+Z) is turned towards the wearer.
+            val towards = p.rotation.rotate(Vec3(0f, 0f, 1f))
+            val back = Vec3(eye.position.x - p.position.x, 0f, eye.position.z - p.position.z).normalized()
+            assertTrue("${towards.dot(back)}", towards.dot(back) > 0.5f)   // within 60 degrees
+        }
+    }
+
+    @Test fun theRowFitsTheAurasViewBudgetAboveTheCard() {
+        val budget = BuiltInDeviceProfiles.XrealAura.comfort.viewBudgetHDeg!!.value
+        val all = PumpLayout.poses(eye).flatMap { corners(it) }.map { angles(it) }
+        val width = all.maxOf { it.first } - all.minOf { it.first }
+        assertTrue("row spans $width degrees", width < budget)
+        // Looking at pump B, the card is 18 degrees below the gaze: inside the band under the keep-out, and its top
+        // (a card about 0.4 m tall at 1.8 m: about 6.5 degrees either side) clears the pumps' lowest corner.
+        val gaze = PumpLayout.gazePitchDeg(eye)
+        val card = angles(PumpLayout.cardPose(eye).position).second
+        assertEquals(gaze - PumpLayout.CardBelowGazeDeg, card, 1e-3)
+        assertTrue(PumpLayout.CardBelowGazeDeg > 10 && PumpLayout.CardBelowGazeDeg < 19.35)
+        assertTrue("lowest corner ${all.minOf { it.second }}, card top ${card + 6.5}", all.minOf { it.second } > card + 6.5)
+    }
+
+    @Test fun theCardFacesTheEyeAtItsDistance() {
+        val card = PumpLayout.cardPose(eye)
+        assertEquals(PumpLayout.CardDistanceM, (card.position - eye.position).length, 1e-4f)
+        assertEquals(0.0, angles(card.position).first, 1e-3)
+        val back = (eye.position - card.position).normalized()
+        assertTrue(card.rotation.rotate(Vec3(0f, 0f, 1f)).dot(back) > 0.999f)
+    }
+
+    @Test fun pumpBIsOutlinedFromItsFix() {
+        val b = PumpLayout.fix(PumpLayout.poses(eye)[1], 0L)
+        assertEquals(FixConfidence.LOCKED, b.confidence)
+        val frame = HighlightFrame.of(eye.position, b)!!
+        // The frame is in front of the pump, nearer the eye than the box's centre, and wider than it is tall.
+        assertTrue((frame.pose.position - eye.position).length < (b.pose!!.position - eye.position).length)
+        assertTrue(frame.widthM > frame.heightM)
+        assertEquals(HighlightStyle.OUTLINE, highlightStyle(XrUiHighlight.OUTLINE))
+        assertEquals(HighlightStyle.NONE, highlightStyle(XrUiHighlight.NONE))
+    }
+
+    @Test fun theEmulatorEyeIsInFrontOfThePanel() {
+        val panel = Pose3(Vec3(0f, 1.5f, -1.5f), Quat.IDENTITY)
+        val e = PumpLayout.eyeFromPanel(panel, 2f)
+        assertEquals(1.1f, e.position.z - panel.position.z, 1e-4f)
+        assertTrue(e.forward.z < -0.99f)
+    }
+}
