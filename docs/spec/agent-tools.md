@@ -85,7 +85,8 @@ also one registered as `NONE`.
 ## Kits
 
 A kit describes its nodes with `XrToolKit`. The node's `schema` is applied together with the format's rules for kit
-nodes (`type`, `bind`, `action`, `fallback`) and must be self-contained (no `$ref`):
+nodes (`type`, `bind`, `action`, `fallback`) and must be self-contained (no `$ref`). It must not set
+`additionalProperties: false`: applied alongside the format's rules, that would refuse `type`, `bind` and `fallback`.
 
 ```kotlin
 val catalog = XrNodeCatalog.core.plus(

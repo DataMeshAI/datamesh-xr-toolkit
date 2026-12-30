@@ -44,8 +44,9 @@ public class XrToolAction(
  * @property description what it shows, in a sentence for the model.
  * @property schema a JSON Schema object (draft 2020-12, as JSON text) for the node's own properties, for example
  *   `{"properties": {"window": {"type": "string"}}, "required": ["window"]}`. It is applied together with the format's
- *   rules for kit nodes (`type`, `bind`, `action`, `fallback`), so it need not repeat them. It must be self-contained:
- *   no `$ref`. `{}` allows any properties.
+ *   rules for kit nodes (`type`, `bind`, `action`, `fallback`), so it need not repeat them. It must be self-contained
+ *   (no `$ref`) and must not set `additionalProperties: false`, which would refuse those fields. `{}` allows any
+ *   properties.
  */
 public class XrToolKitNode @JvmOverloads constructor(
     public val type: String,
