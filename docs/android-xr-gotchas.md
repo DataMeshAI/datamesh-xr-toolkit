@@ -73,8 +73,41 @@ fits it again, and so on, about once a second.
 On an XREAL Aura a main panel fitted narrower than tall crashed instead, in the system's layout
 (`NullPointerException` in `DecorView.onMeasure`).
 
-**Fix.** Size the main panel once per process, not once per activity, and never make it square or portrait (the
-sample's `DeviceXr.layOutMainPanel` and `landscapeWidth`).
+**Fix.** Declare the size and layout changes on the activity, so a resize reaches the running activity as a
+configuration change instead of a restart (Compose relays it out):
+
+```xml
+<activity
+    android:name=".MainActivity"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+    android:exported="true">
+```
+
+Also size the main panel once per process, not once per activity, and never make it square or portrait:
+`configChanges` stops the restart, not the crash on the Aura (the sample's `DeviceXr.layOutMainPanel` and
+`landscapeWidth`; the [maintenance app example](examples.md) sizes its main panel to its content and declares
+`configChanges`).
+
+### Don't leave an empty main panel
+
+**What happens.** In Full Space the app's main panel stays where the system put it, at the size it had in Home Space
+(and drawn larger than it reports, see above). An app that shows its UI in spatial panels of its own and leaves the
+main panel empty puts a large grey rectangle behind everything. On glasses its bottom edge, where the system draws the
+bar that moves the window, is then out of view, so the wearer cannot drag the window either.
+
+**How to recognise it.** A blank rectangle behind your panels; the window's move bar is not visible without looking
+down.
+
+**Fix.** Pick one:
+
+- Put the UI in the main panel, and use spatial panels only for what sits beside it.
+- Size the main panel to its content, in Full Space and once per process (landscape, never square or portrait), and
+  declare `configChanges` as above. `session.scene.mainPanelEntity.size` takes metres as SceneCore reports them; use
+  `RenderedPanel.toSize(drawnM)` for a size you want as drawn. The maintenance app example's `MainPanelSize.kt` does
+  this.
+- Hide it (`mainPanelEntity.setEnabled(false)`) only if the app has another way to be moved and closed.
+
+Whichever you pick, keep the main panel's move bar in the field of view.
 
 ## 3D models
 
@@ -105,9 +138,12 @@ are given. A 17 cm model is 17 cm. Size models for the glasses' field of view at
 
 ### Turning things to face the emulator's head
 
-The emulator's head pose is fixed and is not where its camera is: content turned to face the reported head (handle
-panels, a cursor) is seen edge-on. Where it matters, turn it toward an eye in front of the main panel when the head is
-not there (the sample's `SidePanels.eye`).
+**Emulator only.** The emulator's head pose is fixed and is not where its camera is: content turned to face the
+reported head (handle panels, a cursor) is seen edge-on there. To make emulator screenshots readable you can turn such
+content toward an eye estimated in front of the main panel, but only behind an explicit switch your app owns (an
+emulator or simulated mode). On a device, always use the real head pose: see
+[place from the head pose](#place-from-the-head-pose-not-the-main-panel). The sample's `SidePanels.eye` still picks the
+estimate automatically when the head is not in front of the main panel; don't copy that into an app.
 
 ## Input
 
@@ -130,6 +166,37 @@ ArCoreHandSource.enableDeviceTracking(session)   // head pose for the hand menu,
 
 It sets `DeviceTrackingMode.LAST_KNOWN` and keeps the other settings. The sample's `DeviceXr` also declares and requests
 `android.permission.HEAD_TRACKING`; if the call returns false, check the log and that permission.
+
+### Place from the head pose, not the main panel
+
+**What happens.** An app placed its content from an eye estimated in front of the main panel, because it accepted
+the real head pose only while the head looked at the main panel. On an XREAL Aura the main panel's reported pose can
+sit at the ActivitySpace origin, so the estimated eye was far from the wearer's: the content appeared about a metre
+below the head and off to one side. Far grabs then started at a steep angle and the object did not follow the hand,
+because the grab was computed from an eye where nobody was.
+
+**How to recognise it.** Content is much lower than expected, or not where the wearer was looking when it appeared;
+the distance from `HandsFrame.head` to the content is not the distance you placed it at.
+
+**Fix.** On a device, the eye is `HandsFrame.head` (with [device tracking](#no-head-pose-without-device-tracking) on).
+Wait for the first frame where it is non-null, take it once, and place from it, about 0.6 m ahead on its heading for
+grabbable content. Don't gate it on where the head looks, and never derive an eye from the main panel's pose. An
+estimate is for the emulator only, behind an explicit switch
+([the emulator's head](#turning-things-to-face-the-emulators-head)).
+
+```kotlin
+var placed = false
+hands.frames.collect { frame ->
+    val head = frame.head ?: return@collect   // null until device tracking gives a pose
+    if (!placed) {
+        placed = true
+        val ahead = Vec3(head.forward.x, 0f, head.forward.z).normalized()
+        val at = head.position + ahead * 0.6f + Vec3(0f, -0.15f, 0f)
+        manipulator.transform = ManipulationTransform(Pose3(at, Quat.lookRotation(ahead)))
+    }
+    entity.applyManipulation(manipulator.update(frame).transform, bounds)
+}
+```
 
 ### The system's cursor is not your ray
 
@@ -183,8 +250,13 @@ the target hovered just before it, not on the ray of the pinch's frame alone.
 
 Near grab only works within arm's reach. Content placed at the depth of a main panel (1.5–2 m away) has to be grabbed
 with a far pinch, and the aim of a far pinch is only visible if the app draws a cursor for the toolkit's ray. Put
-grabbable content at about 0.6 m from the eye (the sample puts its vice there, beside the main panel), take the eye
-once when placing it rather than following the head, and draw a cursor at `ManipulationState.rayHits` for far grabs.
+grabbable content at about 0.6 m from the eye, offset from panels (the sample puts its vice beside the main panel).
+The eye is `HandsFrame.head`, taken once when placing
+([place from the head pose](#place-from-the-head-pose-not-the-main-panel)); don't follow the head. Parent the entity to
+`session.scene.activitySpace`, give the manipulator its `ModelBounds`, and each frame write only the manipulator's
+result with `applyManipulation(transform, bounds)`: an app that computes a fresh placement every frame moves the object
+back while it is held. With `systemRay` the system draws the cursor; without it, draw one at
+`ManipulationState.rayHits` for far grabs.
 
 ### The palm-up gesture is shared with the system
 

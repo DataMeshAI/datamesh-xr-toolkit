@@ -198,6 +198,10 @@ Checked on the Android XR emulator: tap to place on its simulated room's wall, t
 the emulator's floor plane and anchored there with a pinch. Not verified on hardware yet. Worth checking first: how the defaults feel (distances, cone, glide speed), the hit
 pose's normal axis on planes, and how often anchors re-pose while the wearer walks.
 
+Content placed in front of the wearer is placed from the real head pose, `HandsFrame.head` with device tracking on,
+taken once at the first frame where it is non-null; never from an eye estimated from the main panel's pose
+([place from the head pose](android-xr-gotchas.md#place-from-the-head-pose-not-the-main-panel)).
+
 The sample's **Device** mode is made for this (see "Testing on a device" in the README). Its Placement screen runs
 `NearMenuPlacement` on the real head pose and `TapToPlace` on `ArCoreWorldAnchors`. It shows the near menu's state and
 distance, the aim (right-hand ray, or gaze when no hand is seen), the plane hit with its normal and whether it counts as

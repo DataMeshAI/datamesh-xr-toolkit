@@ -263,6 +263,11 @@ LaunchedEffect(hands) {
 }
 ```
 
+Set the start transform once (on a device, from the first non-null `HandsFrame.head`:
+[place from the head pose](android-xr-gotchas.md#place-from-the-head-pose-not-the-main-panel)), then write only the
+manipulator's result each frame. Computing a new placement for the entity every frame, while it is grabbed or could
+be, fights the grab and moves the object back.
+
 `entity.modelBounds()` is SceneCore's `getGltfModelBoundingBox()` as `ModelBounds`; it is available as soon as the
 entity exists. `ModelBounds.of(min, max)` builds one from known corners, and `bounds.entityPose(transform)` /
 `bounds.transformOf(entityPose, scale)` do the conversion without an entity (for a child of an `AnchorSpace`, for
