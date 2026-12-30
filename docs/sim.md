@@ -74,7 +74,8 @@ adb shell am broadcast -a your.app.SIM_HAND --es cmd "palm_up:left"
 `SimTargetSweep(head, config).run(targets) { frame -> ... }` presses each `SimTarget` (an ID, a `SimTargetKind` and
 where it is now) in virtual time: `POKE` a press along the face's normal, `FAR` an aim, a pinch and a release, and
 `HAND_MENU` a left palm up, then a press. Feed each frame to your engines and return the ID of what it triggered; each
-result is `ONCE`, `MISSED`, `WRONG_TARGET`, `REPEATED` or `NOT_SHOWN`. It is the full form of the renderer's
+result is `ONCE`, `MISSED`, `WRONG_TARGET`, `REPEATED` or `NOT_SHOWN`. The hands start away from the targets for
+500 ms, as when a view is shown, so engines that wait for the hands (`XrUiTargetEngines`) are ready. It is the full form of the renderer's
 [pre-display checks](render.md#the-full-check-ci-and-debug-only), for unit tests and debug builds only.
 
 ## Recording and replay

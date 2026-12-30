@@ -357,6 +357,9 @@ public final class com/datamesh/xr/toolkit/render/XrUiTargetEngines {
 	public static final field $stable I
 	public fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;)V
 	public synthetic fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;J)V
+	public final fun getArmDelayMs ()J
+	public final fun getArming ()Z
 	public final fun getMenuState ()Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
 	public final fun menuButtonPose (I)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun reset ()V

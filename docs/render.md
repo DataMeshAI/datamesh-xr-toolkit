@@ -130,6 +130,28 @@ LaunchedEffect(voice) {
 - **The focus list and the hand menu** run a command on one press, so they never get these buttons. On a screen
   driven only by a D-pad, draw the view's buttons (they take D-pad focus) and hold the confirm key on them.
 
+### A press held across a new view
+
+A press or an armed step that began on one view never runs a control of the next one, even a button drawn in the
+same place (a tap that changes the view, or a new description submitted while the wearer still pinches):
+
+- **Pointer, touch and the system's pinch.** Each view's controls are new (`XrUiHostContent` and `XrUiSpatialPanels`
+  draw every view afresh), and Compose sends a pointer's events only to the controls it went down on. A pointer still
+  down from the old view reaches none of the new view's buttons: lift it and press again.
+- **The confirm key.** Only a new press starts a hold: a key still down from the old view (its auto-repeat) is
+  ignored, also when focus moves to a new button while it is down.
+- **TalkBack and voice.** A new view disarms the armed button (`awaitingConfirmation` is null), and a second step
+  runs only in the view the button was armed in.
+- **The toolkit's engines** (`XrUiTargetEngines`, made anew for each view) wait for the hands: they trigger nothing
+  for `armDelayMs` (250 ms, as the Godot plugin's `ArmDelayMs`) after their first update, and then until no finger or
+  pinch holds a control down (`arming`). A press that began while they wait triggers nothing, even when it is
+  released later; `reset()` makes them wait again. `XrUiTargetEngines(targets, config, armDelayMs)` sets another
+  delay (0 for none: they still wait for the hands to let go).
+
+The Compose renderer has no arm delay of its own: it does not need one, since a held pointer never reaches the new
+controls and a new press still has to be held for `HoldConfig.holdMs`. `XrUiViewSwapTest` and
+`XrUiTargetEnginesSwapTest` check each case.
+
 ## Data
 
 The app's `XrUiData` supplies every value by data ID, already formatted (`XrUiDatum.text`), with a status level that a
@@ -216,7 +238,8 @@ not probed. It cannot measure the drawn view, because Compose measures on the ma
 For each control it feeds synthetic hand frames, made with core types only (`HandsFrame`, `HandFrame`, `Pose3`), to the
 engine that handles it (`XrUiTargetEngines`): a poke along the face's normal for `XrUiInput.POKE`
 (`PokeOrPinchButtons`), a far ray from the eye and a pinch for `XrUiInput.FAR` (`FarPointer`), a palm up and a poke
-for `XrUiInput.HAND_MENU` (`HandMenuEngine`). Actions are only recorded, never run.
+for `XrUiInput.HAND_MENU` (`HandMenuEngine`). Actions are only recorded, never run. The engines first wait out
+their [arm delay](#a-press-held-across-a-new-view) with no hand on a control, as they do for a new view.
 
 **System input is not probed.** The system's pointer on an interactive panel cannot be simulated, so controls whose
 slot is `XrUiInput.SYSTEM` (the default for every slot but `hand`) get the static checks and the geometry, and are

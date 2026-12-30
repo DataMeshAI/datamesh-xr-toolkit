@@ -241,6 +241,20 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
 
 ### Fixed
 
+- **Render**: a pinch held when the view changes no longer clicks a control of the new view through the toolkit's
+  engines. New `XrUiTargetEngines` (made for each view) treated a near pinch already held at their first update as a
+  new pinch, so its release clicked the button under it in the new view.
+  - They now wait for the hands, as the Godot plugin's renderer does: nothing triggers for `armDelayMs` (250 ms, the
+    Godot plugin's `ArmDelayMs`) after their first update, and then until no finger or pinch holds a control down
+    (`arming`). A press that began while they wait triggers nothing. `reset()` makes them wait again, and
+    `XrUiTargetEngines(targets, config, armDelayMs)` sets another delay.
+  - The geometry probe waits out the delay before its first press, and `SimTargetSweep` starts with the hands away
+    for 500 ms, so both still press every control once.
+  - The Compose renderer was already safe, and new tests (`XrUiViewSwapTest`) now cover it: a touch, a mouse button
+    or the confirm key held across a new view (also the same description shown again, and a card drawn alone as a
+    spatial panel draws it) never holds the new view's button, and TalkBack or voice armed on the old view confirm
+    nothing on the new one. A new press still does. See
+    [a press held across a new view](docs/render.md#a-press-held-across-a-new-view).
 - **Tests**: the allocation budget tests no longer fail now and then on a busy machine. On CI, the "no hand" budget of
   `HandMenuEngine.update` (2 B/frame; it allocates 1.3) once read 3.7. The extra bytes, about 47 KB, match what a
   local run under load shows: the JIT has the test thread load classes (`Ray3`, `FarHit`) in the middle of the
