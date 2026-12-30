@@ -419,12 +419,14 @@ public final class com/datamesh/xr/toolkit/solvers/HandConstraintSolver {
 
 public final class com/datamesh/xr/toolkit/solvers/HighlightFrame {
 	public static final field Companion Lcom/datamesh/xr/toolkit/solvers/HighlightFrame$Companion;
-	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;FFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDistanceM ()F
 	public final fun getHeightM ()F
 	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun getWidthM ()F
 	public fun hashCode ()I
+	public final fun sizeForAngleM (F)F
 	public fun toString ()Ljava/lang/String;
 }
 

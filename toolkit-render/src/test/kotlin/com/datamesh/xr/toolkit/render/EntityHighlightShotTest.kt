@@ -22,12 +22,17 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.solvers.CardPlacement
 import com.datamesh.xr.toolkit.solvers.DirectionalIndicator
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.EntityHighlight
+import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.theme.XrTheme
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.ui.XrDirectionalArrow
+import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -39,7 +44,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The entity highlight in its styles and confidences (outline and glow, locked and approximate), with the edge arrow,
+ * The entity highlight in its styles and confidences (outline and glow, locked and approximate), the angle-sized
+ * highlight of an entity in alarm, with the edge arrow,
  * written as `render-entity-highlight-<theme>.png` next to the pump views. Checks that the locked and approximate
  * highlights differ; it does not compare with golden images.
  */
@@ -47,6 +53,9 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w600dp-h900dp-hdpi")
 class EntityHighlightShotTest {
+    private val alarmFrame = HighlightFrame.of(
+        Vec3(0f, 1.6f, 0f), EntityFix(Pose3(Vec3(0f, 1.2f, -3.85f)), Vec3(1.1f, 0.7f, 0.5f), FixConfidence.LOCKED, 0),
+    )!!
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
 
@@ -66,6 +75,12 @@ class EntityHighlightShotTest {
                                 for (c in listOf(FixConfidence.LOCKED, FixConfidence.APPROXIMATE)) {
                                     XrEntityHighlight(EntityHighlight.of(style, c), Modifier.size(220.dp, 260.dp))
                                 }
+                            }
+                        }
+                        // Angle-sized, in alarm: a 1.1 m pump at 3.6 m, its line 0.2 degrees wide whatever the distance.
+                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            for (c in listOf(FixConfidence.LOCKED, FixConfidence.APPROXIMATE)) {
+                                XrEntityHighlight(EntityHighlight.of(HighlightStyle.OUTLINE, c), alarmFrame, Modifier.size(220.dp, 160.dp), tone = HighlightTone.ALERT)
                             }
                         }
                         Box(Modifier.size(464.dp, 120.dp)) {
@@ -92,6 +107,15 @@ class EntityHighlightShotTest {
         File(dir, name).outputStream().use { crop(bmp).compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertTrue("the locked outline must be solid", gaps(24) == 0)
         assertTrue("the approximate outline must be dashed", gaps(24 + 220 + 24) > 10)
+        // The alarm row's top edge is drawn in the theme's failure colour, as thick as 0.2 degrees at the frame's distance.
+        val alarmTop = 24 + 2 * (260 + 24)
+        val fail = theme.colors.fail
+        val x = ((24 + 110) * density).toInt()
+        val drawn = (0 until (12 * density).toInt()).map { bmp.getPixel(x, (alarmTop * density).toInt() + it) }
+        fun isFail(p: Int) = near(p, android.graphics.Color.rgb((fail.red * 255).toInt(), (fail.green * 255).toInt(), (fail.blue * 255).toInt()))
+        val thick = drawn.count { isFail(it) }
+        val expected = alarmFrame.sizeForAngleM(0.2f) * 220 * density / alarmFrame.widthM
+        assertTrue("the alarm outline must be in the failure colour, about $expected px thick ($thick px)", thick >= 1 && kotlin.math.abs(thick - expected) <= 2f)
     }
 
     /** The content wraps; cut off the empty (transparent) rest of the window. */

@@ -187,6 +187,11 @@ Before 1.0, minor versions may contain breaking API changes.
   - `EntityHighlight.of(style, confidence)`: `OUTLINE`, `GLOW` or `NONE`, solid when locked, dashed with an
     "Approximate position" caption when approximate, nothing when lost. `HighlightFrame.of(eye, fix)` places the
     highlight panel; `XrEntityHighlight` (toolkit-ui) draws it.
+  - `XrEntityHighlight(highlight, frame, ...)` sizes the line, corners and caption **in angle** (`strokeDeg`, default
+    `DefaultStrokeDeg` 0.2 degrees, about 3.5 dp at 1 m; `cornerDeg`; `captionDeg`, 30 arcminutes), so the highlight
+    stays visible at any distance: a fixed 2 dp line on a panel several metres away is a few millimetres wide.
+    `HighlightTone.ALERT` draws it in the theme's failure colour, for an entity in alarm. `HighlightFrame` gains
+    `distanceM` and `sizeForAngleM(deg)`. The first overload is unchanged.
   - `EntityIndicator`: the existing `DirectionalIndicator`, fed from the fixes; a lost fix hides the arrow.
     `LayoutLimits.directionalIndicatorConfig()` (toolkit-render) takes the device profile's indicator half angles.
   - `BesideAnchor` and `BesideAnchorConfig`: a card for the `beside-anchor` slot, beside the entity as seen from the

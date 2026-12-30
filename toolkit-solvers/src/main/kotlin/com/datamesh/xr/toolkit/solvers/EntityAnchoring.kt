@@ -13,6 +13,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+import kotlin.math.tan
 
 /** How an entity is highlighted. */
 public enum class HighlightStyle {
@@ -73,16 +74,29 @@ public class EntityHighlight private constructor(
  * A flat frame in front of an entity, facing the eye (about +Y only), sized to the entity as seen from the eye: where a
  * highlight panel goes. Its face (+Z) points at the eye.
  *
+ * The frame is drawn at its size in metres, so a line a fixed number of dp wide gets thinner as the entity gets farther
+ * away. [sizeForAngleM] gives the size in metres that keeps an angle (a stroke, a caption) the same at any distance.
+ *
  * @property pose the frame's centre and rotation (ActivitySpace).
  * @property widthM the frame's width, metres.
  * @property heightM the frame's height, metres.
+ * @property distanceM the distance from the eye to the frame's centre, metres.
  */
-public class HighlightFrame private constructor(public val pose: Pose3, public val widthM: Float, public val heightM: Float) {
-    override fun equals(other: Any?): Boolean = other is HighlightFrame && pose == other.pose && widthM == other.widthM && heightM == other.heightM
+public class HighlightFrame private constructor(
+    public val pose: Pose3,
+    public val widthM: Float,
+    public val heightM: Float,
+    public val distanceM: Float,
+) {
+    /** The size in metres, on the frame, that the eye sees under [deg] degrees. */
+    public fun sizeForAngleM(deg: Float): Float = distanceM * tan(Math.toRadians(deg.toDouble())).toFloat()
 
-    override fun hashCode(): Int = (pose.hashCode() * 31 + widthM.hashCode()) * 31 + heightM.hashCode()
+    override fun equals(other: Any?): Boolean =
+        other is HighlightFrame && pose == other.pose && widthM == other.widthM && heightM == other.heightM && distanceM == other.distanceM
 
-    override fun toString(): String = "HighlightFrame(pose=$pose, widthM=$widthM, heightM=$heightM)"
+    override fun hashCode(): Int = ((pose.hashCode() * 31 + widthM.hashCode()) * 31 + heightM.hashCode()) * 31 + distanceM.hashCode()
+
+    override fun toString(): String = "HighlightFrame(pose=$pose, widthM=$widthM, heightM=$heightM, distanceM=$distanceM)"
 
     /** Pure helpers. */
     public companion object {
@@ -102,7 +116,7 @@ public class HighlightFrame private constructor(public val pose: Pose3, public v
             val half = { axis: Vec3 -> span(pose, e, axis) / 2f }
             val at = c - away * half(away)
             val facing = FollowSolver.facing(at, eye)
-            return HighlightFrame(facing, 2f * (half(right) + marginM), 2f * (half(Vec3.UP) + marginM))
+            return HighlightFrame(facing, 2f * (half(right) + marginM), 2f * (half(Vec3.UP) + marginM), (at - eye).length)
         }
 
         /** The length of the box ([extent] along [pose]'s axes) projected on the unit [axis]. */

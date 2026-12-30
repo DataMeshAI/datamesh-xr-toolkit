@@ -64,6 +64,19 @@ class EntityAnchoringTest {
         assertEquals(0.4f, HighlightFrame.of(eye, fix(extent = null), defaultExtentM = 0.3f)!!.widthM, 1e-4f)
     }
 
+    @Test fun highlightFrameGivesSizesForAnAngleAtItsDistance() {
+        val f = HighlightFrame.of(eye, fix(), marginM = 0.05f)!!
+        assertEquals((f.pose.position - eye).length, f.distanceM, 1e-5f)
+        // The same angle at 1, 3 and 6 m: the size grows with the distance, the angle stays.
+        for (d in listOf(1f, 3f, 6f)) {
+            val g = HighlightFrame.of(Vec3(0f, 1.6f, 0f), fix(at = Vec3(0f, 1.6f, -d - 0.3f)))!!
+            assertEquals(d, g.distanceM, 1e-3f)
+            val size = g.sizeForAngleM(0.2f)
+            assertEquals(0.2, Math.toDegrees(kotlin.math.atan2(size, g.distanceM).toDouble()), 1e-4)
+        }
+        assertEquals(0f, f.sizeForAngleM(0f), 0f)
+    }
+
     @Test fun arrowFollowsTheLocatorAsTheHeadTurns() = runBlocking {
         val locator = FixedPoseLocator(mapOf("pump" to fix(at = Vec3(0f, 1.6f, -2.5f))))
         val arrow = EntityIndicator(DirectionalIndicatorConfig(halfFovHorizontalDeg = 25f, halfFovVerticalDeg = 15f))

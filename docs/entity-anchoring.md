@@ -68,6 +68,30 @@ XrEntityHighlight(highlight, Modifier.fillMaxSize(), contentDescription = "Unit 
 `XrEntityHighlight` takes the caption as a parameter (`approximateCaption`) for other languages, and is decorative
 unless given a `contentDescription`.
 
+### Sized in angle
+
+The highlight panel is drawn at its size in metres, so a line a fixed number of dp wide gets thinner the farther away
+the entity is: at 3 or 4 m a 2 dp outline is a few millimetres, too faint on see-through glasses. Pass the frame, and
+the line, its corners and the caption are sized as angles seen from the eye, the same at any distance:
+
+```kotlin
+XrEntityHighlight(
+    highlight, frame, Modifier.fillMaxSize(),
+    tone = if (inAlarm) HighlightTone.ALERT else HighlightTone.NORMAL,   // ALERT: the theme's failure colour
+    contentDescription = "Unit 3",
+)
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `strokeDeg` | `DefaultStrokeDeg`, 0.2 degrees (about 3.5 dp at 1 m) | The line's width; a glow's line is twice that |
+| `cornerDeg` | `DefaultCornerDeg`, 0.7 degrees | The corner radius |
+| `captionDeg` | `DefaultCaptionDeg`, 0.5 degrees (30 arcminutes) | The approximate caption's text size |
+| `tone` | `HighlightTone.NORMAL` (the accent) | `ALERT` for an entity in alarm: the theme's failure colour. Colour is never the only cue: the view says why too |
+
+`HighlightFrame.distanceM` is the frame's distance from the eye and `sizeForAngleM(deg)` the size in metres that an
+angle covers there. The defaults are starting points to check on a device.
+
 ## Arrow
 
 `EntityIndicator` feeds an existing `DirectionalIndicator` from the fixes, and `XrDirectionalArrow` draws it as before

@@ -67,4 +67,28 @@ class SolverWidgetsTest {
         rule.onAllNodesWithContentDescription("Unit 3").assertCountEquals(0)
         rule.onAllNodesWithText("Approximate position").assertCountEquals(0)
     }
+
+    @Test fun angleSizedHighlightIsAnnouncedAndCaptionedTheSameWay() {
+        var confidence by mutableStateOf(FixConfidence.LOCKED)
+        val eye = com.datamesh.xr.toolkit.math.Vec3(0f, 1.6f, 0f)
+        val fix = com.datamesh.xr.toolkit.entity.EntityFix(
+            com.datamesh.xr.toolkit.math.Pose3(com.datamesh.xr.toolkit.math.Vec3(0f, 1.6f, -3f)),
+            com.datamesh.xr.toolkit.math.Vec3(1f, 0.7f, 0.5f), FixConfidence.LOCKED, 0,
+        )
+        val frame = com.datamesh.xr.toolkit.solvers.HighlightFrame.of(eye, fix)!!
+        rule.setContent {
+            XrEntityHighlight(
+                EntityHighlight.of(HighlightStyle.OUTLINE, confidence), frame, Modifier.size(300.dp, 200.dp),
+                tone = HighlightTone.ALERT, contentDescription = "Pump B",
+            )
+        }
+        rule.onAllNodesWithContentDescription("Pump B").assertCountEquals(1)
+        rule.onAllNodesWithText("Approximate position").assertCountEquals(0)
+        confidence = FixConfidence.APPROXIMATE
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Approximate position").assertCountEquals(1)
+        confidence = FixConfidence.LOST
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Pump B").assertCountEquals(0)
+    }
 }

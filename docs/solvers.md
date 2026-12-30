@@ -21,7 +21,7 @@ Placement maths, pure and unit-tested. Package `com.datamesh.xr.toolkit.solvers`
 | `SurfaceMagnetism(anchors, SurfaceMagnetismConfig)` | Snaps content onto the surface a ray meets, every frame, with an offset, an orientation (`AUTO`, `FACE_USER`, `KEEP_UPRIGHT`, `ALIGN_TO_SURFACE`) and smoothing. `SurfaceMagnetismConfig(surfaceOffsetM = 0.01, maxDistanceM = 8, missDistanceM = null, halfLifeMs = 60)` |
 | `SolverChain(steps, halfLifeMs = 80)` | Runs `PoseStep`s in order and smooths once at the end: `PoseSteps.followTarget`, `fixedDistance`, `faceUser`, `surface` ([solver chain](#solver-chain)) |
 | `BesideAnchor(BesideAnchorConfig)` (0.12 preview) | A card beside an anchored entity (the `beside-anchor` slot): past its edge as seen from the eye, level with it, facing the eye, never covering it; `step(cardWidthM) { fix }` for a `SolverChain` ([anchor to an entity](entity-anchoring.md#a-card-beside-it)) |
-| `EntityIndicator`, `EntityHighlight`, `HighlightFrame`, `ManualLocator` (0.12 preview) | The edge arrow toward an entity's fix, what its highlight draws for each confidence, where the highlight panel goes, and a locator a person places by hand ([anchor to an entity](entity-anchoring.md)) |
+| `EntityIndicator`, `EntityHighlight`, `HighlightFrame`, `ManualLocator` (0.12 preview) | The edge arrow toward an entity's fix, what its highlight draws for each confidence, where the highlight panel goes (and its distance, for sizes in angle), and a locator a person places by hand ([anchor to an entity](entity-anchoring.md)) |
 
 Follow: Compose for XR has a follow of its own, `Subspace(follow = FollowTarget...)` (it replaces the deprecated
 `FollowingSubspace`), still marked `ExperimentalFollowingSubspaceApi` in compose 1.0. `FollowSolver` stays the toolkit's
