@@ -160,3 +160,25 @@ https://polyhaven.com/a/bench_vice_01
   examples/maintenance-app-run2/app/src/main/assets/models/bench_vice.glb
       Unchanged copies of the sample's bench_vice.glb above (the same Poly
       Haven model, CC0 1.0 Universal), used by the maintenance examples.
+
+-------------------------------------------------------------------------------
+ambientCG material sets (textures of the models in the pump-alarm example)
+https://ambientcg.com
+-------------------------------------------------------------------------------
+
+  examples/pump-alarm/app/src/main/assets/models/pump.glb
+  examples/pump-alarm/app/src/main/assets/models/pad.glb
+      A generic pump and a concrete pad modelled for the example
+      (examples/pump-alarm/model), textured with maps derived from the
+      ambientCG material sets "Painted Metal 002"
+      (https://ambientcg.com/view?id=PaintedMetal002), "Painted Metal 004"
+      (https://ambientcg.com/view?id=PaintedMetal004), "Metal 009"
+      (https://ambientcg.com/view?id=Metal009), "Rubber 004"
+      (https://ambientcg.com/view?id=Rubber004) and "Concrete 031"
+      (https://ambientcg.com/view?id=Concrete031), released under CC0 1.0
+      Universal (public domain dedication,
+      https://creativecommons.org/publicdomain/zero/1.0/). Modified for the
+      example: tinted, the wear toned down, the roughness raised, the
+      roughness and metalness maps packed together and the maps reduced to at
+      most 1024 px. No attribution is required; it is given here as a
+      courtesy.
