@@ -114,6 +114,50 @@ public class BesideAnchorTest
         Pose3[] heads = new Pose3[90];
         for (int i = 0; i < heads.Length; i++) heads[i] = Head(i - 45);
         Assert.Equal(0, EntityAllocation.PerCall(i => beside.Update(heads[i % heads.Length], fix, 0.4f)));
+        Assert.Equal(0, EntityAllocation.PerCall(i => beside.Update(heads[i % heads.Length], fix, 0.4f, 0.3f)));
+    }
+
+    private static EntityFix Small(Vec3 at) => new(new Pose3(at), new Vec3(0.1f, 0.1f, 0.1f), FixConfidence.Locked, 0);
+
+    [Fact]
+    public void ACardThatFitsOnNeitherSideSaysSo()
+    {
+        // The pump straight ahead, a card too wide for 12 degrees either side: it keeps the preferred side, not fitting.
+        var beside = new BesideAnchor(new BesideAnchorConfig(maxYawFromGazeDeg: 12f));
+        Assert.True(beside.Fits);
+        Assert.NotNull(beside.Update(Head(0f), Fix(at: new Vec3(0f, 1.6f, -2.5f)), 0.4f));
+        Assert.True(beside.OnRight);
+        Assert.False(beside.Fits);
+        // A narrow one fits.
+        beside.Update(Head(0f), Small(new Vec3(0f, 1.6f, -2.5f)), 0.05f);
+        Assert.True(beside.Fits);
+        // A lost entity: nothing to fit.
+        Assert.Null(beside.Update(Head(0f), EntityFix.Lost(0), 0.4f));
+        Assert.True(beside.Fits);
+    }
+
+    [Fact]
+    public void TheCardsHeightIsCheckedUpAndDown()
+    {
+        // The pump 20 degrees below a level gaze, a card 0.3 m tall at 2 m (about 4.3 degrees half height).
+        var at = new Vec3(0f, 1.6f - 2.5f * KMath.Tan(KMath.Rad(20f)), -2.5f);
+        var beside = new BesideAnchor(new BesideAnchorConfig(maxPitchFromGazeDeg: 20f, maxDistanceM: 2f));
+        beside.Update(Head(0f), Small(at), 0.2f, 0.3f);
+        Assert.False(beside.Fits);
+        // Looking at the pump, the card is level with the gaze.
+        beside.Update(Head(0f, -20f), Small(at), 0.2f, 0.3f);
+        Assert.True(beside.Fits);
+        // Without a height (the three-argument update) only the centre counts: 20 degrees is within 20.5.
+        var loose = new BesideAnchor(new BesideAnchorConfig(maxPitchFromGazeDeg: 20.5f, maxDistanceM: 2f));
+        loose.Update(Head(0f), Small(at), 0.2f);
+        Assert.True(loose.Fits);
+    }
+
+    [Fact]
+    public void TheHalfLimitIsTheFieldOfViewsLessAMarginOrTheBudgets()
+    {
+        Assert.Equal(61.4f / 2 - 1f, BesideAnchorConfig.HalfLimitDeg(61.4, 55.0), 1e-4f);
+        Assert.Equal(27.5f, BesideAnchorConfig.HalfLimitDeg(null, 55.0), 1e-4f);
     }
 
     [Fact]
@@ -123,6 +167,7 @@ public class BesideAnchorTest
         Assert.Throws<ArgumentException>(() => new BesideAnchorConfig(minDistanceM: 2f, maxDistanceM: 1f));
         Assert.Throws<ArgumentException>(() => new BesideAnchorConfig(gapDeg: -1f));
         Assert.Throws<ArgumentException>(() => new BesideAnchorConfig(maxYawFromGazeDeg: 0f));
+        Assert.Throws<ArgumentException>(() => new BesideAnchorConfig(maxPitchFromGazeDeg: 0f));
     }
 }
 

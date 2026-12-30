@@ -99,6 +99,9 @@ Before 1.0, minor versions may contain breaking API changes.
     subjects can now have continuous keys. Two nodes draw them: `XrEntityHighlight` (outline or glow, solid or dashed
     with a caption, sized in angle as seen from the eye, `HighlightTone.Alert` in the theme's failure colour) and
     `XrDirectionalArrow` (a head-locked edge arrow). A headless test, `test_entity_anchoring`, runs both.
+  - `BesideAnchor` follows the Kotlin field-of-view rule: `BesideAnchorConfig.MaxPitchFromGazeDeg` and
+    `HalfLimitDeg(fovDeg, viewBudgetDeg)`, `Update(head, fix, cardWidthM, cardHeightM)` and `Fits` (false when the card
+    fits on neither side, so it goes in the row). The runner implements `beside-anchor`.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
