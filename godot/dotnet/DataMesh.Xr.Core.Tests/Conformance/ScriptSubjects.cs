@@ -40,6 +40,7 @@ internal abstract class ScriptSubject
             "input-modality" => new ModalitySubject(config),
             "input-arbiter" => new ArbiterSubject(config),
             "anchor-arrow" => new AnchorArrowSubject(config),
+            "beside-anchor" => new BesideAnchorSubject(config),
             _ => null,
         };
     }
@@ -148,14 +149,14 @@ internal sealed class ArbiterSubject : ScriptSubject
 internal sealed class AnchorArrowSubject : ScriptSubject
 {
     /// <summary>The eye of the steps' head, metres.</summary>
-    private static readonly Vec3 Eye = new(0f, 1.6f, 0f);
+    internal static readonly Vec3 Eye = new(0f, 1.6f, 0f);
 
     private static readonly IReadOnlyDictionary<string, HighlightStyle> Styles = new Dictionary<string, HighlightStyle>
     {
         ["OUTLINE"] = HighlightStyle.Outline, ["GLOW"] = HighlightStyle.Glow, ["NONE"] = HighlightStyle.None,
     };
 
-    private static readonly IReadOnlyDictionary<string, FixConfidence> Confidences = new Dictionary<string, FixConfidence>
+    internal static readonly IReadOnlyDictionary<string, FixConfidence> Confidences = new Dictionary<string, FixConfidence>
     {
         ["LOCKED"] = FixConfidence.Locked, ["APPROXIMATE"] = FixConfidence.Approximate, ["LOST"] = FixConfidence.Lost,
     };
@@ -175,7 +176,7 @@ internal sealed class AnchorArrowSubject : ScriptSubject
     public override string[] ContinuousKeys { get; } = { "x", "y", "rotationDeg" };
 
     /// <summary>Kotlin's <c>Quat.axisAngle</c> for a unit axis: sin and cos through double (the core's uses MathF), so the head is the same to the bit.</summary>
-    private static Quat AxisAngle(Vec3 axis, float radians)
+    internal static Quat AxisAngle(Vec3 axis, float radians)
     {
         float s = KMath.Sin(radians / 2), c = KMath.Cos(radians / 2);
         return new Quat(axis.X * s, axis.Y * s, axis.Z * s, c);
@@ -205,6 +206,77 @@ internal sealed class AnchorArrowSubject : ScriptSubject
             ["y"] = state.Y,
             ["rotationDeg"] = state.RotationDeg,
             ["highlight"] = !hl.Visible ? "HIDDEN" : hl.Dashed ? "DASHED" : "SOLID",
+        };
+    }
+}
+
+/// <summary>
+/// <c>beside-anchor</c>: a card beside the entity with a new <see cref="BesideAnchor"/> for each step (no side memory),
+/// as the renderer's slot poses use it. The limits keys set the two angles by <see cref="BesideAnchorConfig.HalfLimitDeg"/>.
+/// </summary>
+internal sealed class BesideAnchorSubject : ScriptSubject
+{
+    private static readonly string[] Known =
+    {
+        "gapDeg", "minDistanceM", "maxDistanceM", "maxYawFromGazeDeg", "preferRight", "defaultExtentM", "maxPitchFromGazeDeg",
+        "fovHDeg", "fovVDeg", "viewBudgetHDeg", "viewBudgetVDeg",
+    };
+
+    private readonly BesideAnchorConfig config;
+
+    public BesideAnchorSubject(JsonElement c)
+    {
+        var d = new BesideAnchorConfig();
+        if (c.ValueKind == JsonValueKind.Object)
+            foreach (JsonProperty p in c.EnumerateObject())
+                if (Array.IndexOf(Known, p.Name) < 0) throw new FormatException($"unknown config key \"{p.Name}\" for beside-anchor");
+        bool Has(string k, out JsonElement v)
+        {
+            v = default;
+            return c.ValueKind == JsonValueKind.Object && c.TryGetProperty(k, out v) && v.ValueKind != JsonValueKind.Null;
+        }
+        float F(string k, float def) => Has(k, out JsonElement v) ? (float)v.GetDouble() : def;
+        double? D(string k) => Has(k, out JsonElement v) ? v.GetDouble() : null;
+        float yaw = D("viewBudgetHDeg") is double bh ? BesideAnchorConfig.HalfLimitDeg(D("fovHDeg"), bh) : F("maxYawFromGazeDeg", d.MaxYawFromGazeDeg);
+        float pitch = D("viewBudgetVDeg") is double bv ? BesideAnchorConfig.HalfLimitDeg(D("fovVDeg"), bv) : F("maxPitchFromGazeDeg", d.MaxPitchFromGazeDeg);
+        config = new BesideAnchorConfig(F("gapDeg", d.GapDeg), F("minDistanceM", d.MinDistanceM), F("maxDistanceM", d.MaxDistanceM), yaw,
+            Has("preferRight", out JsonElement pr) ? pr.GetBoolean() : d.PreferRight, F("defaultExtentM", d.DefaultExtentM), pitch);
+    }
+
+    public override string[] Keys { get; } = { "placed", "x", "y", "z", "onRight", "fallbackToRow" };
+
+    public override string[] ContinuousKeys { get; } = { "x", "y", "z" };
+
+    private static float[] Floats(JsonElement v) => v.EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
+
+    public override Dictionary<string, object?> Step(JsonElement step, long timeMs)
+    {
+        if (!step.TryGetProperty("head", out JsonElement h)) throw new FormatException($"step {step.GetRawText()} has no \"head\"");
+        float yaw = KMath.Rad((float)h.GetProperty("yawDeg").GetDouble());
+        float pitch = KMath.Rad(h.TryGetProperty("pitchDeg", out JsonElement pe) ? (float)pe.GetDouble() : 0f);
+        var head = new Pose3(AnchorArrowSubject.Eye, AnchorArrowSubject.AxisAngle(Vec3.Up, yaw) * AnchorArrowSubject.AxisAngle(Vec3.Right, pitch));
+        if (!step.TryGetProperty("fix", out JsonElement f)) throw new FormatException($"step {step.GetRawText()} has no \"fix\"");
+        EntityFix? fix = null;
+        if (f.ValueKind != JsonValueKind.Null)
+        {
+            float[] p = Floats(f.GetProperty("position"));
+            float[]? e = f.TryGetProperty("extent", out JsonElement ee) && ee.ValueKind != JsonValueKind.Null ? Floats(ee) : null;
+            string name = f.GetProperty("confidence").GetString() ?? "";
+            FixConfidence c = AnchorArrowSubject.Confidences.TryGetValue(name, out FixConfidence cc) ? cc : throw new FormatException($"unknown confidence \"{name}\"");
+            fix = c == FixConfidence.Lost ? EntityFix.Lost(0) : new EntityFix(new Pose3(new Vec3(p[0], p[1], p[2])), e == null ? null : new Vec3(e[0], e[1], e[2]), c, 0);
+        }
+        if (!step.TryGetProperty("card", out JsonElement card)) throw new FormatException($"step {step.GetRawText()} has no \"card\"");
+        var solver = new BesideAnchor(config);
+        Pose3? pose = fix == null ? null : solver.Update(head, fix, (float)card.GetProperty("widthM").GetDouble(), (float)card.GetProperty("heightM").GetDouble());
+        Vec3 at = pose?.Position ?? Vec3.Zero;
+        return new Dictionary<string, object?>
+        {
+            ["placed"] = pose != null,
+            ["x"] = at.X,
+            ["y"] = at.Y,
+            ["z"] = at.Z,
+            ["onRight"] = pose != null && solver.OnRight,
+            ["fallbackToRow"] = pose != null && !solver.Fits,
         };
     }
 }

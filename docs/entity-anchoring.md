@@ -147,7 +147,9 @@ The Godot plugin's C# core has the same types, with C# casing, in `DataMesh.Xr.E
 `HighlightFrame`, `DirectionalIndicator`, `EntityIndicator`, `BesideAnchor` and their configs). Poses are in
 the `XROrigin3D`'s local space, in metres, with +Y up and -Z forward. `IEntityLocator.Locate(entity)` returns the
 current fix (read it every frame) and `FixChanged` fires when a fix changes, in place of Kotlin's `Flow`.
-`ManualLocator` is not ported: the core has no tap to place or world anchors, so write a locator from a Godot ray
+`BesideAnchor` has the same field-of-view rule as Kotlin: `BesideAnchorConfig.HalfLimitDeg(fovDeg, viewBudgetDeg)` for
+`MaxYawFromGazeDeg` and `MaxPitchFromGazeDeg`, `Update(head, fix, cardWidthM, cardHeightM)`, and `Fits`, false when the
+card fits on neither side. `ManualLocator` is not ported: the core has no tap to place or world anchors, so write a locator from a Godot ray
 cast if you need one. The same rule holds as on Kotlin: an overlay only shows roughly where the entity is.
 
 ```csharp
