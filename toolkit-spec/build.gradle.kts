@@ -18,5 +18,8 @@ tasks.test {
     // the tests. -Pconformance.write=true makes UiConformanceTest rewrite the expected files instead.
     inputs.dir(rootProject.file("conformance/ui")).withPropertyName("uiFixtures")
     inputs.file(rootProject.file("docs/spec/ui.md")).withPropertyName("uiSpec")
+    // XrToolSchemaTest keeps the published schema and the example agent tool export equal to what the code writes.
+    inputs.file(rootProject.file("docs/spec/ui.schema.json")).withPropertyName("uiSchema")
+    inputs.file(rootProject.file("docs/spec/agent-tools.example.json")).withPropertyName("agentToolsExample")
     systemProperty("conformance.write", project.findProperty("conformance.write")?.toString() ?: "false")
 }

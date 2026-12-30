@@ -43,7 +43,7 @@
             "$ref": "#/$defs/label"
           },
           "action": {
-            "$ref": "#/$defs/id"
+            "$ref": "#/$defs/action"
           }
         },
         "required": [
@@ -68,6 +68,10 @@
     "data": {
       "type": "string",
       "pattern": "^data:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"
+    },
+    "action": {
+      "description": "An action ID the app registered",
+      "$ref": "#/$defs/id"
     },
     "string": {
       "type": "string",
@@ -176,6 +180,7 @@
       "additionalProperties": false
     },
     "card": {
+      "description": "A small card. Everything visible sits on a card. Cards do not nest; slot says where it goes (the rule profile's default slot without one), and beside-anchor needs an anchor",
       "type": "object",
       "properties": {
         "type": {
@@ -223,6 +228,7 @@
       }
     },
     "rootColumn": {
+      "description": "The root column: its children are cards and kit nodes",
       "type": "object",
       "properties": {
         "type": {
@@ -306,6 +312,7 @@
       ]
     },
     "row": {
+      "description": "Children side by side",
       "type": "object",
       "properties": {
         "type": {
@@ -326,6 +333,7 @@
       "additionalProperties": false
     },
     "column": {
+      "description": "Children one above the other",
       "type": "object",
       "properties": {
         "type": {
@@ -346,6 +354,7 @@
       "additionalProperties": false
     },
     "textNode": {
+      "description": "Plain text (never Markdown or HTML); role title, body (default) or caption. The text may hold {data:<id>} placeholders",
       "type": "object",
       "properties": {
         "type": {
@@ -369,6 +378,7 @@
       "additionalProperties": false
     },
     "value": {
+      "description": "A label, a value bound to a data ID and an optional unit; the app's data source supplies the value and its status",
       "type": "object",
       "properties": {
         "type": {
@@ -392,6 +402,7 @@
       "additionalProperties": false
     },
     "status": {
+      "description": "A status dot (normal, warning or alarm) and a line of text, which may hold placeholders",
       "type": "object",
       "properties": {
         "type": {
@@ -416,6 +427,7 @@
       "additionalProperties": false
     },
     "iconNode": {
+      "description": "An icon from the format's icon set; a label makes it readable by screen readers",
       "type": "object",
       "properties": {
         "type": {
@@ -435,6 +447,7 @@
       "additionalProperties": false
     },
     "button": {
+      "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one",
       "type": "object",
       "properties": {
         "type": {
@@ -444,7 +457,7 @@
           "$ref": "#/$defs/label"
         },
         "action": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/action"
         },
         "confirm": {
           "enum": [
@@ -465,6 +478,7 @@
       "additionalProperties": false
     },
     "toggle": {
+      "description": "A switch for an on/off action. Its label is also its voice phrase; bind is the current state",
       "type": "object",
       "properties": {
         "type": {
@@ -474,7 +488,7 @@
           "$ref": "#/$defs/label"
         },
         "action": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/action"
         },
         "bind": {
           "$ref": "#/$defs/data"
@@ -488,6 +502,7 @@
       "additionalProperties": false
     },
     "list": {
+      "description": "A scrolling, focusable list of text, value and button nodes",
       "type": "object",
       "properties": {
         "type": {
@@ -508,6 +523,7 @@
       "additionalProperties": false
     },
     "hint": {
+      "description": "A \"say X\" hint on one line; its text may hold placeholders",
       "type": "object",
       "properties": {
         "type": {
@@ -524,6 +540,7 @@
       "additionalProperties": false
     },
     "divider": {
+      "description": "A divider line",
       "type": "object",
       "properties": {
         "type": {
@@ -536,6 +553,7 @@
       "additionalProperties": false
     },
     "kitNode": {
+      "description": "A node of a kit (<kit>.<node>), whose kit is listed in kits. Its fallback is a core node, shown where the kit is not installed",
       "type": "object",
       "properties": {
         "type": {
@@ -546,7 +564,7 @@
           "$ref": "#/$defs/data"
         },
         "action": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/action"
         },
         "fallback": {
           "oneOf": [
@@ -594,6 +612,7 @@
       }
     },
     "rootKitNode": {
+      "description": "A kit node as a child of the root column; its fallback may be a card",
       "type": "object",
       "properties": {
         "type": {
@@ -604,7 +623,7 @@
           "$ref": "#/$defs/data"
         },
         "action": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/action"
         },
         "fallback": {
           "oneOf": [

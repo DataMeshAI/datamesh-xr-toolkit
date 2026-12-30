@@ -316,6 +316,19 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   calibrated, and a time) and `TaskStepSource.step` the current step. IDs are opaque. The toolkit ships the settable
   `FixedGazeTargetSource`, `FixedRecognisedPartSource` and `FixedTaskStepSource`, and no recognition or eye tracking:
   apps and connectors implement the sources.
+- **Spec**: [agent tool schemas](docs/spec/agent-tools.md) (0.12 preview: on `main` ahead of the 0.12 release, and may
+  still change before it). `XrToolSchema.export(actions, catalog, limits)` writes one JSON document for a program that
+  generates views: the node catalog, the registered actions with the confirmation each gets, the effective layout
+  limits and rule levels, and a `validate_ui` tool definition (plain JSON Schema `inputSchema` and `outputSchema`, no
+  model SDK or vendor format). Its input schema is the description schema narrowed to the registered actions and the
+  catalog's kits. `XrToolSchema.validateUi(validator, arguments)` runs a call and returns the findings as JSON. No
+  action is exported as a tool a model can call: a model can only put an action in a view, where a person invokes and
+  confirms it. Actions are plain data (`XrToolAction`), so `toolkit-spec` stays independent of the renderer; kits
+  describe their nodes with `XrToolKit` and `XrToolKitNode` (`XrNodeCatalog.plus`), wired to no kit yet.
+  - `docs/spec/ui.schema.json` is now generated from the Kotlin format (`XrToolSchemaTest` keeps it equal) and gains a
+    description of each node and an `action` definition; what it accepts is unchanged.
+  - `scripts/check-ui-schema.py` also checks the example export, `docs/spec/agent-tools.example.json`, against the
+    spec's examples and every parse fixture.
 - **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
   identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
   record, note) shown by `toolkit-render` once the default pre-display check has passed them for `IndustrialGlasses`

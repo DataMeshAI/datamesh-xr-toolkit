@@ -7,7 +7,8 @@ opaque IDs and invokes only actions that the app registered.
 
 This page is the format's specification. The Kotlin implementation is the `toolkit-spec` module (plain Kotlin/JVM,
 standard library only; package `com.datamesh.xr.toolkit.spec`): it parses, checks, builds and writes descriptions. The
-structure is also published as a [JSON Schema](ui.schema.json) (draft 2020-12). The [validator](validation.md) (rule and
+structure is also published as a [JSON Schema](ui.schema.json) (draft 2020-12), generated from the Kotlin
+implementation; [agent tool schemas](agent-tools.md) narrow it to an app's actions and kits. The [validator](validation.md) (rule and
 device profiles, layout, references) checks a parsed description, and the [renderer](../render.md) (`toolkit-render`)
 shows it.
 

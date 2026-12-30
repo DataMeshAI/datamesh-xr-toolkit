@@ -341,12 +341,58 @@ public final class com/datamesh/xr/toolkit/spec/ValidationReport {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/spec/XrNodeCatalog {
+	public static final field Companion Lcom/datamesh/xr/toolkit/spec/XrNodeCatalog$Companion;
+	public static final field core Lcom/datamesh/xr/toolkit/spec/XrNodeCatalog;
+	public final fun getKitIds ()Ljava/util/List;
+	public final fun getKits ()Ljava/util/List;
+	public final fun plus (Lcom/datamesh/xr/toolkit/spec/XrToolKit;)Lcom/datamesh/xr/toolkit/spec/XrNodeCatalog;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrNodeCatalog$Companion {
+}
+
 public final class com/datamesh/xr/toolkit/spec/XrStack : java/lang/Enum {
 	public static final field JETPACK_XR Lcom/datamesh/xr/toolkit/spec/XrStack;
 	public static final field OPENXR_GODOT Lcom/datamesh/xr/toolkit/spec/XrStack;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/XrStack;
 	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/XrStack;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrToolAction {
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Ljava/lang/String;)V
+	public final fun getConsequence ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrToolKit {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun getKit ()Ljava/lang/String;
+	public final fun getNodes ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrToolKitNode {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getSchema ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrToolSchema {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrToolSchema;
+	public static final field SCHEMA Ljava/lang/String;
+	public static final field VALIDATE_UI Ljava/lang/String;
+	public static final fun export (Ljava/util/List;Lcom/datamesh/xr/toolkit/spec/XrNodeCatalog;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;)Ljava/lang/String;
+	public static final fun result (Lcom/datamesh/xr/toolkit/spec/ValidationReport;)Ljava/lang/String;
+	public static final fun validateUi (Lcom/datamesh/xr/toolkit/spec/XrUiValidator;Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class com/datamesh/xr/toolkit/spec/XrUi {
