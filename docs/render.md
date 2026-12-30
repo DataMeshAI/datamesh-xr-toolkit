@@ -37,13 +37,15 @@ the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc
 
 | Type | What it is |
 |---|---|
-| `XrUiHost(actions, data, scope, limits, check, onRejected, defaultSlot, worker)` | Holds the current view. `submit(json)`, `submit(bytes)`, `submit(doc)`, `clear()`; `doc`, `slots`, `commands`, `voiceCommands`, `heard`, `limits` |
+| `XrUiHost(actions, data, scope, limits, check, onRejected, defaultSlot, worker)` | Holds the current view. `submit(json)`, `submit(bytes)`, `submit(doc)`, `clear()`; `doc`, `slots`, `commands`, `voiceCommands`, `heard`, `limits`; [confirming without a pointer](#confirming-without-a-pointer): `voiceConfirm`, `accessibilityConfirm`, `onUnmatchedSpeech(text)`, `awaitingConfirmation`, `cancelConfirmation()` |
 | `rememberXrUiHost(actions, data, check, onRejected)` | A host for the composition's lifetime, swapping views in on the main thread |
 | `rememberXrUiHost(limits, actions, data, check, onRejected)` | The same with the effective [layout limits](spec/validation.md) (`LayoutLimits.of(rule, device)`): the rule profile's default slot and least confirmation apply, and every description must pass the [pre-display checks](#pre-display-checks) |
 | `XrUiHostContent(host, modifier)` | Draws every card of the current view, one above the other, as wide as `modifier` allows |
 | `XrUiHostContent(host, slot, modifier)` | Draws only the cards of one [slot](#slots), for an app that puts each slot in its own place |
 | `XrAction(id, consequence, onInvoke)`, `XrActionRegistry` | The app's actions, by ID |
-| `XrActionCall` | One invocation: `actionId`, `viewId`, `on` (a switch's new state), `confirmedBy`, `fields` |
+| `XrActionCall` | One invocation: `actionId`, `viewId`, `on` (a switch's new state), `confirmedBy`, `confirmedWith`, `fields` |
+| `XrUiVoiceConfirm(phrases, prompt, timeoutMs)`, `XrUiAccessibilityConfirm(arm, confirm, cancel, prompt, timeoutMs)` | The app's words for [confirming by voice and with TalkBack](#confirming-without-a-pointer) |
+| `XrConfirmInput` | How a confirmation was given: `POINTER_HOLD`, `KEY_HOLD`, `ACCESSIBILITY`, `VOICE` |
 | `XrUiData`, `MutableXrUiData`, `XrUiDatum(text, level, on)` | Where values come from, by data ID |
 | `XrUiCheck`, `XrUiCheck.None` | The [pre-display check](#checks); `None` turns it off |
 | `XrUiPreDisplayCheck(audit, lightFills, probe, onReport)` | The default check of a host with limits: the validator, then the [geometry probe](#pre-display-checks) |
@@ -59,15 +61,17 @@ A description names an action only by ID. The app registers each one, with the c
 | Consequence | How the renderer runs it |
 |---|---|
 | `XrUiConfirm.NONE` | On a tap, the focus list's confirm key or the button's voice phrase |
-| `XrUiConfirm.CONFIRM` | After hold to confirm (a confirmation dialog may come later; a hold is never weaker) |
-| `XrUiConfirm.HOLD` | After hold to confirm: the button must stay pressed for `HoldConfig.holdMs` (600 ms by default), and fires once per press. A bar along its bottom fills while it is held; moving off the button or past the touch slop (a drag, a scroll) cancels the hold until the pointer is lifted |
+| `XrUiConfirm.CONFIRM` | After hold to confirm, or another [second step](#confirming-without-a-pointer) (a confirmation dialog may come later; a hold is never weaker) |
+| `XrUiConfirm.HOLD` | After hold to confirm: the button must stay pressed for `HoldConfig.holdMs` (600 ms by default), and fires once per press. A bar along its bottom fills while it is held; moving off the button or past the touch slop (a drag, a scroll) cancels the hold until the pointer is lifted. The confirm key held on the focused button holds it the same way, and TalkBack and voice confirm it in [two steps](#confirming-without-a-pointer) |
 
 - **A description can only make it stronger.** The confirmation a button needs is the stronger of the registered
   consequence and its `confirm`. `"confirm": "none"` on an action registered as `HOLD` still needs a hold. With
   layout limits, a consequential action needs at least the rule profile's confirmation
   (`LayoutLimits.confirmationFor`; `HOLD` for industrial glasses).
-- **An action that needs a confirmation never runs from a tap, a key or a voice phrase.** It is left out of the host's
-  `commands` and `voiceCommands`, and `XrActionRegistry.toCommand` refuses it. Every path runs actions through the
+- **An action that needs a confirmation never runs from one tap, key press, voice phrase or accessibility action.**
+  It always needs a second step: a hold, or the [two steps](#confirming-without-a-pointer) of TalkBack and voice. It
+  is left out of the host's `commands` (the focus list and the hand menu run a command on one press), its phrase in
+  `voiceCommands` only arms it, and `XrActionRegistry.toCommand` refuses it. Every path runs actions through the
   registry, which checks the confirmation it was given against the registered consequence.
 - **An unregistered action** is drawn as a disabled control and never runs; the view is still shown. (The validator,
   as a [pre-display check](#checks), refuses such a view instead.)
@@ -78,6 +82,50 @@ A description names an action only by ID. The app registers each one, with the c
   action must handle missing fields, for example refuse an empty record.
 - `XrActionRegistry.toCommand(id, label, icon, style)` makes an `XrCommand` of a `NONE` action for code that shows
   commands itself. `XrCommand` is unchanged.
+
+## Confirming without a pointer
+
+A button that needs a confirmation can be confirmed without a pointer or a touch, for glasses driven by a D-pad or a
+touchpad, for TalkBack and for voice. Every way has an explicit second step, and `XrActionCall.confirmedWith` says
+which one was used (`confirmedBy` is `HOLD` for each).
+
+| Input | First step | Second step | Cancelled by |
+|---|---|---|---|
+| Pointer or touch | Press the button | Keep it pressed for `HoldConfig.holdMs`, the bar filling | Lifting early; moving off the button or past the touch slop |
+| Confirm key (Enter, the numeric keypad's Enter, the D-pad centre, Space) | Press it while the button has focus | Keep it down for the same time, with the same bar | Releasing early; any other key; focus or the window's focus moving away; a key already down before the button had focus (its auto-repeat never starts a hold) |
+| TalkBack | The button's custom action `arm` | Its custom action `confirm`, which exists only while it is armed | Its `cancel` action; the timeout (10 s by default); any other control or command; a new view |
+| Voice | The button's label, or a `voice` phrase of its action | A confirm word said on its own | Any other phrase or command, including the confirm word in a longer phrase ("submit confirm", "do not confirm"); the timeout (5 s by default); a new view |
+
+The key hold needs nothing from the app. TalkBack and voice need your words (the library ships no UI strings), so they
+are off until you set them:
+
+```kotlin
+host.accessibilityConfirm = XrUiAccessibilityConfirm(
+    arm = { "$it, needs confirmation" }, confirm = { "Confirm $it" }, cancel = "Cancel",
+    prompt = { "Choose Confirm $it in the actions to finish" },
+)
+host.voiceConfirm = XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" })
+LaunchedEffect(voice) {
+    voice.run(commands = { host.voiceCommands }, onUnmatched = { host.onUnmatchedSpeech(it.text) })
+}
+```
+
+- **The prompt.** While a button is armed by TalkBack or voice it is drawn heard and its `prompt` is shown under it,
+  in the accent colour, as a polite live region that TalkBack announces. `host.awaitingConfirmation` is its label, for
+  an app that also shows or speaks the prompt elsewhere; `host.cancelConfirmation()` disarms it.
+- **One at a time.** Arming another button replaces the first, and the prompt names the one that is armed. The second
+  step runs only the armed button, only in the view it was armed in, and only before its timeout (checked again when
+  the step arrives, not only by a timer).
+- **TalkBack.** With `accessibilityConfirm` set, the button's custom actions are `arm` and then `confirm` and
+  `cancel`. A double tap is a click, as on the button itself: it never arms or runs it. Compose does not report
+  TalkBack's focus, so moving TalkBack's focus away does not cancel; the `confirm` action is only on the armed button,
+  and the timeout and every other control cancel.
+- **Voice.** The confirm word must be the whole utterance, compared ignoring case, punctuation and spacing, so it
+  reaches the host as speech that matched no command: wire `onUnmatched` as above. Without that, a voice-armed button
+  never runs. Do not use the confirm word as a label (a button labelled with it runs itself, and cancels). With a
+  grammar-limited engine, add the confirm words to the grammar. Unmatched speech that is not a confirm word cancels.
+- **The focus list and the hand menu** run a command on one press, so they never get these buttons. On a screen
+  driven only by a D-pad, draw the view's buttons (they take D-pad focus) and hold the confirm key on them.
 
 ## Data
 
@@ -253,7 +301,9 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 ## Voice, focus and accessibility
 
 - **Voice.** Labels are voice phrases. `host.voiceCommands` lists the current view's buttons and switches that run
-  without a confirmation, plus the description's `voice` phrases, as `XrCommand`s for the [voice](voice.md) layer:
+  without a confirmation, plus the description's `voice` phrases, as `XrCommand`s for the [voice](voice.md) layer.
+  With `host.voiceConfirm` set, it also lists the buttons that need one, whose phrase only
+  [arms them](#confirming-without-a-pointer):
 
   ```kotlin
   LaunchedEffect(voice) { voice.run(commands = { host.voiceCommands }) }
@@ -262,9 +312,11 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
   ```
 
 - **No hands, a touchpad or a D-pad.** `host.commands` (the same, without the extra phrases) feeds `XrFocusList` for
-  `Presenter.FOCUS_LIST`, or the hand menu. The drawn controls take keyboard and D-pad focus too.
+  `Presenter.FOCUS_LIST`, or the hand menu. The drawn controls take keyboard and D-pad focus too, and a button that
+  needs a confirmation is held with the confirm key.
 - **TalkBack.** Buttons and switches have their roles and labels, disabled ones read as disabled; titles are headings;
-  a value or a status is read as one item; an icon with a `label` is read by it. Each card is a traversal group.
+  a value or a status is read as one item; an icon with a `label` is read by it. Each card is a traversal group. With
+  `host.accessibilityConfirm` set, a button that needs a confirmation has custom actions for its two steps.
 
 ## Not yet
 
@@ -273,14 +325,17 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 - **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
   view changes.
 - **Kit renderers**: every kit node shows its fallback.
-- Hold to confirm with the confirm key or TalkBack: a button that needs a confirmation is held with a pointer or a
-  touch for now.
+- A confirmation dialog for `CONFIRM`, and an entry in the focus list for an action that needs a confirmation (it is
+  held on the drawn button instead).
 
 ## Tests
 
 `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
 placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (Robolectric) draws views and drives
-their controls: missing data, plain text, disabled actions, hold to confirm and switches. `PumpShotTest` renders the
+their controls: missing data, plain text, disabled actions, hold to confirm and switches. `XrUiConfirmStepsTest` (plain
+JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a
+pointer: the key hold, TalkBack's actions and voice, and that a short press, another key, focus moving away, a key
+already down, a double tap, another phrase, the timeout and a new view run nothing. `PumpShotTest` renders the
 pump views of [conformance/ui](../conformance/README.md#ui-description-cases), and the fixture with every core node, in
 the Additive and Passthrough themes to `toolkit-render/build/screenshots` (or `-PrenderScreenshots=<dir>`).
 `RenderedSizeTest` (Robolectric, native graphics) measures the drawn pump views and the every-node fixture against the

@@ -29,6 +29,7 @@ public final class com/datamesh/xr/toolkit/render/XrActionCall {
 	public static final field $stable I
 	public final fun getActionId ()Ljava/lang/String;
 	public final fun getConfirmedBy ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getConfirmedWith ()Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
 	public final fun getFields ()Ljava/util/Map;
 	public final fun getOn ()Ljava/lang/Boolean;
 	public final fun getViewId ()Ljava/lang/String;
@@ -45,6 +46,27 @@ public final class com/datamesh/xr/toolkit/render/XrActionRegistry {
 	public final fun register (Lcom/datamesh/xr/toolkit/render/XrAction;)Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
 	public final fun toCommand (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public static synthetic fun toCommand$default (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/datamesh/xr/toolkit/commands/CommandStyle;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrConfirmInput : java/lang/Enum {
+	public static final field ACCESSIBILITY Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+	public static final field KEY_HOLD Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+	public static final field POINTER_HOLD Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+	public static final field VOICE Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/render/XrConfirmInput;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;J)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getArm ()Lkotlin/jvm/functions/Function1;
+	public final fun getCancel ()Ljava/lang/String;
+	public final fun getConfirm ()Lkotlin/jvm/functions/Function1;
+	public final fun getPrompt ()Lkotlin/jvm/functions/Function1;
+	public final fun getTimeoutMs ()J
 }
 
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiCheck {
@@ -84,8 +106,11 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public static final field $stable I
 	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun cancelConfirmation ()V
 	public final fun clear ()V
+	public final fun getAccessibilityConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;
 	public final fun getActions ()Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
+	public final fun getAwaitingConfirmation ()Ljava/lang/String;
 	public final fun getCommands ()Ljava/util/List;
 	public final fun getData ()Lcom/datamesh/xr/toolkit/render/XrUiData;
 	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
@@ -94,7 +119,11 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
 	public final fun getSlots ()Ljava/util/Set;
 	public final fun getVoiceCommands ()Ljava/util/List;
+	public final fun getVoiceConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;
+	public final fun onUnmatchedSpeech (Ljava/lang/String;)Z
+	public final fun setAccessibilityConfirm (Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;)V
 	public final fun setHeard (Ljava/lang/String;)V
+	public final fun setVoiceConfirm (Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;)V
 	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lkotlinx/coroutines/Job;
 	public final fun submit (Ljava/lang/String;)Lkotlinx/coroutines/Job;
 	public final fun submit ([B)Lkotlinx/coroutines/Job;
@@ -242,5 +271,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiTargetEngines {
 	public final fun menuButtonPose (I)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun reset ()V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/render/XrUiPlacedTarget;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiVoiceConfirm {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function1;J)V
+	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function1;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPhrases ()Ljava/util/List;
+	public final fun getPrompt ()Lkotlin/jvm/functions/Function1;
+	public final fun getTimeoutMs ()J
 }
 

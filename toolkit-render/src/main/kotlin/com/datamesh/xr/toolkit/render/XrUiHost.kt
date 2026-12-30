@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,9 +88,11 @@ public class XrUiRejection internal constructor(public val viewId: String?, publ
  *   confirmation is the stronger of the registered consequence and the button's `confirm`, raised to the rule
  *   profile's least confirmation for consequential actions when [limits] are given
  *   ([LayoutLimits.confirmationFor]): a button that needs one
- *   ([XrUiConfirm.CONFIRM] or [XrUiConfirm.HOLD]) runs only after a hold (hold to confirm; a confirmation dialog may
- *   come later, and a hold is never weaker), and is left out of [commands] and [voiceCommands]. A switch whose action
- *   needs a confirmation is drawn disabled.
+ *   ([XrUiConfirm.CONFIRM] or [XrUiConfirm.HOLD]) runs only after a second step: a hold with a pointer or with the
+ *   confirm key on the focused button (hold to confirm; a confirmation dialog may come later, and a hold is never
+ *   weaker), or, when the app gives the words, TalkBack's arming action then its confirm action
+ *   ([accessibilityConfirm]), or the button's phrase then a confirm word ([voiceConfirm]). It is left out of
+ *   [commands], and is in [voiceCommands] only to arm it. A switch whose action needs a confirmation is drawn disabled.
  * - **Data** come only from [data]: a missing value is drawn as a dash.
  * - **Kits.** No kit renderer is installed yet: every kit node shows its fallback.
  *
@@ -136,6 +139,53 @@ public class XrUiHost(
      */
     public var heard: String? by mutableStateOf(null)
 
+    /**
+     * The words for confirming buttons that need a confirmation by voice ([XrUiVoiceConfirm]), or null (the default)
+     * for none: then no phrase arms such a button, and [voiceCommands] is only the buttons and switches that run
+     * without one. Set it before the view is drawn; it is read when a phrase is matched.
+     */
+    @Volatile public var voiceConfirm: XrUiVoiceConfirm? = null
+
+    /**
+     * The words for confirming buttons that need a confirmation with TalkBack ([XrUiAccessibilityConfirm]), or null
+     * (the default) for none: then such a button has no custom actions, and TalkBack can only hold it like a touch.
+     * Set it before the view is drawn; the buttons read it when they are drawn.
+     */
+    @Volatile public var accessibilityConfirm: XrUiAccessibilityConfirm? = null
+
+    private var pendingConfirm by mutableStateOf<PendingConfirm?>(null)
+    private var pendingTokens = 0L
+    private var pendingTimeout: Job? = null
+
+    /** The clock an armed button's timeout is measured on, milliseconds (tests step a virtual one). */
+    internal var clockMs: () -> Long = { System.nanoTime() / 1_000_000 }
+
+    /**
+     * The label of the button armed by TalkBack or voice and waiting for its second step, or null. It is cleared when
+     * the button runs, on [cancelConfirmation], on any other control or command, on a new view and after the timeout.
+     */
+    public val awaitingConfirmation: String? get() = pendingConfirm?.button?.label
+
+    /** Disarms the button waiting for its second step, if any: nothing runs. */
+    public fun cancelConfirmation() {
+        pendingTimeout?.cancel()
+        pendingTimeout = null
+        pendingConfirm = null
+    }
+
+    /**
+     * Speech that matched no command, for `VoiceCommands.run(onUnmatched = { host.onUnmatchedSpeech(it.text) })`: when
+     * a button was armed by voice and [text] is one of [voiceConfirm]'s confirm words on its own, runs it and returns
+     * true. Any other text cancels the armed button. Pass the most likely text only.
+     */
+    public fun onUnmatchedSpeech(text: String): Boolean {
+        val p = pendingConfirm ?: return false
+        if (p.input != XrConfirmInput.VOICE) return false
+        if (voiceConfirm?.matches(text) == true) return confirmPending(XrConfirmInput.VOICE, p.token)
+        cancelConfirmation()
+        return false
+    }
+
     /** Parses [json] and shows it if it passes every check. Returns the job that parses, checks and shows it. */
     public fun submit(json: String): Job = submitWith { XrUiPipeline.parse(json) }
 
@@ -147,6 +197,7 @@ public class XrUiHost(
 
     /** Shows nothing until the next description is shown. Pending submissions still complete. */
     public fun clear() {
+        cancelConfirmation()
         view = null
     }
 
@@ -159,8 +210,10 @@ public class XrUiHost(
 
     /**
      * [commands] plus the description's extra voice phrases (`voice`), for `VoiceCommands.run(commands = {
-     * host.voiceCommands })`: labels are voice phrases. Actions that need a confirmation are never in it, so no phrase
-     * runs one.
+     * host.voiceCommands })`: labels are voice phrases. No phrase runs an action that needs a confirmation. With
+     * [voiceConfirm] set, such a button's label (and its action's `voice` phrases) is in it too, but only arms the
+     * button: it runs on a confirm word said on its own next ([onUnmatchedSpeech]). Any other command in it disarms
+     * an armed button.
      */
     public val voiceCommands: List<XrCommand> get() = buildCommands(withAliases = true)
 
@@ -169,7 +222,7 @@ public class XrUiHost(
         return scope.launch {
             val result = withContext(worker) { XrUiPipeline.prepare(parse(), this@XrUiHost) }
             when (result) {
-                is RenderView -> if (seq == submitted.get()) view = result
+                is RenderView -> if (seq == submitted.get()) { cancelConfirmation(); view = result }
                 is XrUiRejection -> onRejected(result)
             }
         }
@@ -182,13 +235,59 @@ public class XrUiHost(
         limits?.confirmationFor(it, button.confirm) ?: strongest(it, button.confirm)
     }
 
-    /** A tap on [button]: runs its action only when it needs no confirmation. */
-    internal fun tap(button: XrUiButton): Boolean =
-        confirmationOf(button) == XrUiConfirm.NONE && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.NONE)
+    /** A tap on [button]: runs its action only when it needs no confirmation. Disarms any armed button. */
+    internal fun tap(button: XrUiButton): Boolean {
+        cancelConfirmation()
+        return confirmationOf(button) == XrUiConfirm.NONE && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.NONE)
+    }
 
-    /** A completed hold on [button]. */
-    internal fun held(button: XrUiButton): Boolean =
-        confirmationOf(button) != null && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.HOLD)
+    /** A completed hold on [button], with a pointer or the confirm key ([input]). */
+    internal fun held(button: XrUiButton, input: XrConfirmInput = XrConfirmInput.POINTER_HOLD): Boolean {
+        cancelConfirmation()
+        return confirmationOf(button) != null && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.HOLD, input)
+    }
+
+    /** The button armed by TalkBack or voice, or null. */
+    internal val pending: PendingConfirm? get() = pendingConfirm
+
+    /**
+     * Arms [button] of the current view for its second step by [input] (TalkBack or voice), when it needs a
+     * confirmation and the app gave the words for [input]. Replaces any armed button; returns whether it armed.
+     */
+    internal fun arm(button: XrUiButton, input: XrConfirmInput): Boolean {
+        val v = view ?: return false
+        val c = confirmationOf(button)
+        if (c == null || c == XrUiConfirm.NONE || !v.has(button)) return false
+        val words: Pair<String, Long> = when (input) {
+            XrConfirmInput.VOICE -> voiceConfirm?.let { it.prompt(button.label) to it.timeoutMs }
+            XrConfirmInput.ACCESSIBILITY -> accessibilityConfirm?.let { it.prompt(button.label) to it.timeoutMs }
+            XrConfirmInput.POINTER_HOLD, XrConfirmInput.KEY_HOLD -> null
+        } ?: return false
+        cancelConfirmation()
+        val token = ++pendingTokens
+        pendingConfirm = PendingConfirm(button, v.doc.id, input, words.first, clockMs(), words.second, token)
+        pendingTimeout = scope.launch {
+            delay(words.second)
+            if (pendingConfirm?.token == token) pendingConfirm = null
+        }
+        return true
+    }
+
+    /**
+     * The second step by [input] for the button armed as [token]: runs it if it is still armed by that input, still in
+     * the view it was armed in and within its timeout. Disarms it either way.
+     */
+    internal fun confirmPending(input: XrConfirmInput, token: Long): Boolean {
+        val p = pendingConfirm ?: return false
+        if (p.input != input || p.token != token) return false
+        cancelConfirmation()
+        val v = view ?: return false
+        if (v.doc.id != p.viewId || !v.has(p.button)) return false
+        if (clockMs() - p.armedAtMs >= p.timeoutMs) return false
+        val c = confirmationOf(p.button)
+        if (c == null || c == XrUiConfirm.NONE) return false
+        return actions.invoke(p.button.actionId, v.doc.id, null, XrUiConfirm.HOLD, input)
+    }
 
     /** Whether [toggle] can be used: its action is registered and needs no confirmation. */
     internal fun usable(toggle: XrUiToggle): Boolean = actions.consequenceOf(toggle.actionId) == XrUiConfirm.NONE
@@ -199,6 +298,7 @@ public class XrUiHost(
 
     /** Sets [toggle] to [on] and runs its action with the new state. */
     internal fun setToggle(toggle: XrUiToggle, on: Boolean): Boolean {
+        cancelConfirmation()
         if (!usable(toggle)) return false
         if (toggle.dataId == null) localToggles[toggle.actionId] = on
         return actions.invoke(toggle.actionId, view?.doc?.id, on, XrUiConfirm.NONE)
@@ -209,11 +309,19 @@ public class XrUiHost(
         val out = ArrayList<XrCommand>()
         val labels = HashSet<String>()
         val toggles = HashMap<String, XrUiToggle>()
+        // Buttons that need a confirmation, by action: by voice they only arm, and only with the app's confirm words.
+        val armable = HashMap<String, XrUiButton>()
+        val byVoice = withAliases && voiceConfirm != null
         fun add(label: String, command: () -> XrCommand) { if (labels.add(label)) out += command() }
         fun visit(node: XrUiNode) {
             when (node) {
-                is XrUiButton -> if (confirmationOf(node) == XrUiConfirm.NONE) {
-                    add(node.label) { XrCommand(node.label, node.icon?.let(XrUiGlyphs::of), CommandStyle.TONAL) { tap(node) } }
+                is XrUiButton -> when (confirmationOf(node)) {
+                    XrUiConfirm.NONE -> add(node.label) { XrCommand(node.label, node.icon?.let(XrUiGlyphs::of), CommandStyle.TONAL) { tap(node) } }
+                    null -> Unit
+                    else -> if (byVoice) {
+                        armable.putIfAbsent(node.actionId, node)
+                        add(node.label) { XrCommand(node.label, node.icon?.let(XrUiGlyphs::of), CommandStyle.TONAL) { arm(node, XrConfirmInput.VOICE) } }
+                    }
                 }
                 is XrUiToggle -> if (usable(node)) {
                     toggles.putIfAbsent(node.actionId, node)
@@ -229,7 +337,13 @@ public class XrUiHost(
             when {
                 toggle != null -> add(alias.phrase) { XrCommand(alias.phrase, null, CommandStyle.TONAL) { setToggle(toggle, !isOn(toggle)) } }
                 actions.consequenceOf(alias.actionId) == XrUiConfirm.NONE -> add(alias.phrase) {
-                    XrCommand(alias.phrase, null, CommandStyle.TONAL) { actions.invoke(alias.actionId, v.doc.id, null, XrUiConfirm.NONE) }
+                    XrCommand(alias.phrase, null, CommandStyle.TONAL) {
+                        cancelConfirmation()
+                        actions.invoke(alias.actionId, v.doc.id, null, XrUiConfirm.NONE)
+                    }
+                }
+                else -> armable[alias.actionId]?.let { button ->
+                    add(alias.phrase) { XrCommand(alias.phrase, null, CommandStyle.TONAL) { arm(button, XrConfirmInput.VOICE) } }
                 }
             }
         }
@@ -289,7 +403,13 @@ public fun rememberXrUiHost(
 }
 
 /** A view ready to draw: the description and its cards, each in its slot. */
-internal class RenderView(val doc: XrUiDoc, val cards: List<RenderCard>)
+internal class RenderView(val doc: XrUiDoc, val cards: List<RenderCard>) {
+    /** True when [node] (by identity) is drawn in this view, a kit node's fallback included. */
+    fun has(node: XrUiNode): Boolean {
+        fun visit(n: XrUiNode): Boolean = n === node || (if (n is XrUiKitNode) n.fallback?.let(::visit) == true else n.children.any(::visit))
+        return cards.any { card -> card.children.any(::visit) }
+    }
+}
 
 /**
  * One card of a view: a card node, or a root column's other child (a fallback) shown as a card in the default slot.

@@ -30,20 +30,39 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.commands.CommandBar
@@ -193,7 +212,8 @@ private fun IconNode(node: XrUiIcon, modifier: Modifier) {
 private fun ButtonNode(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
     val confirm = host.confirmationOf(node)
     val icon = node.icon?.let(XrUiGlyphs::of)
-    val heard = host.heard == node.label
+    // A button armed by TalkBack or voice is drawn heard until its second step.
+    val heard = host.heard == node.label || host.pending?.button === node
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = if (constraints.hasBoundedWidth) maxWidth else CommandBar.buttonWidth().dp
         val lines = if (CommandBar.em(node.label) * CommandBar.LabelSp * 1.04f <= width.value - 2 * CommandBar.LabelInset) 1 else 2
@@ -201,8 +221,11 @@ private fun ButtonNode(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
         if (confirm == null || confirm == XrUiConfirm.NONE) {
             DockButton(node.label, icon, CommandStyle.TONAL, enabled = confirm != null, heard = heard, width = width, height = height) { host.tap(node) }
         } else {
-            // Room for the hold bar under an icon and its label.
-            HoldButton(host, node, icon, heard, width, if (icon != null) height + 12.dp else height)
+            Column {
+                // Room for the hold bar under an icon and its label.
+                HoldButton(host, node, icon, heard, width, if (icon != null) height + 12.dp else height)
+                ConfirmPrompt(host, node)
+            }
         }
     }
 }
@@ -210,32 +233,76 @@ private fun ButtonNode(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
 /**
  * A button for an action that needs a confirmation: it runs only after being held for [HoldToConfirm]'s time, once per
  * press, with a bar along its bottom that fills while held (always drawn, so the button reads as hold to confirm). A
- * pointer that moves off the button or past the touch slop cancels the hold until it is lifted. A click, a key or a
- * voice phrase does nothing.
+ * pointer that moves off the button or past the touch slop cancels the hold until it is lifted. The confirm key held
+ * while the button has focus holds it the same way; releasing it, any other key, focus or the window's focus moving
+ * away cancels. With the app's words, TalkBack's custom actions and voice arm it for a second step (see
+ * [XrUiAccessibilityConfirm], [XrUiVoiceConfirm]); the prompt for that step is shown under it. A click, a key press or
+ * a voice phrase alone does nothing.
  */
 @Composable
 private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.ui.graphics.vector.ImageVector?, heard: Boolean, width: Dp, height: Dp) {
     val theme = LocalXrTheme.current
-    var pressed by remember { mutableStateOf(false) }
+    var pointerHeld by remember { mutableStateOf(false) }
+    var keyHeld by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     val hold = remember { HoldToConfirm() }
+    val window = LocalWindowInfo.current
+    // Read live in the frame loop, so a release, a focus change or the window losing focus stops the hold that frame.
+    fun keyDown() = keyHeld && focused && window.isWindowFocused
+    LaunchedEffect(window) { snapshotFlow { window.isWindowFocused }.collect { if (!it) keyHeld = false } }
+    val pressed = pointerHeld || keyDown()
     LaunchedEffect(pressed) {
         if (!pressed) { hold.reset(); progress = 0f; return@LaunchedEffect }
         while (true) withFrameMillis { t ->
-            val s = hold.update(pressed = true, timeMs = t)
+            val byPointer = pointerHeld
+            val s = hold.update(pressed = byPointer || keyDown(), timeMs = t)
             progress = s.progress
-            if (s.fired) host.held(node)
+            if (s.fired) host.held(node, if (byPointer) XrConfirmInput.POINTER_HOLD else XrConfirmInput.KEY_HOLD)
         }
     }
+    val pending = host.pending?.takeIf { it.button === node }
+    val words = host.accessibilityConfirm
     Box(
         Modifier
+            .onFocusChanged { focused = it.hasFocus; if (!it.hasFocus) keyHeld = false }
+            // Watches the keys without taking them, so the button below still draws its pressed look.
+            .onPreviewKeyEvent { e ->
+                if (e.key in ConfirmKeys) {
+                    when (e.type) {
+                        // Only a new press starts a hold: a key still down from an earlier view repeats, and is ignored.
+                        KeyEventType.KeyDown -> if (e.nativeKeyEvent.repeatCount == 0) keyHeld = true
+                        KeyEventType.KeyUp -> keyHeld = false
+                    }
+                } else if (e.type == KeyEventType.KeyDown) {
+                    keyHeld = false
+                }
+                false
+            }
+            .then(if (words == null) Modifier else Modifier.clearAndSetSemantics {
+                // The button's own semantics, plus TalkBack's two steps as custom actions. A double tap (a click) does
+                // what the button's click does: nothing.
+                role = Role.Button
+                text = AnnotatedString(node.label)
+                this.focused = focused
+                onClick { true }
+                customActions = if (pending != null && pending.input == XrConfirmInput.ACCESSIBILITY) {
+                    val token = pending.token
+                    listOf(
+                        CustomAccessibilityAction(words.confirm(node.label)) { host.confirmPending(XrConfirmInput.ACCESSIBILITY, token) },
+                        CustomAccessibilityAction(words.cancel) { host.cancelConfirmation(); true },
+                    )
+                } else {
+                    listOf(CustomAccessibilityAction(words.arm(node.label)) { host.arm(node, XrConfirmInput.ACCESSIBILITY) })
+                }
+            })
             // Watches the press without taking it, so the button below still draws it.
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val first = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed } ?: continue
                         val start = first.position
-                        pressed = true
+                        pointerHeld = true
                         // Held while the pointer stays down where it went down. Moving off the button or past the touch
                         // slop (a drag, a scroll of the list it is in) cancels the hold until the pointer is lifted.
                         while (true) {
@@ -243,9 +310,9 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
                             if (c == null || !c.pressed) break
                             val p = c.position
                             val off = p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height
-                            if (off || (p - start).getDistance() > viewConfiguration.touchSlop) pressed = false
+                            if (off || (p - start).getDistance() > viewConfiguration.touchSlop) pointerHeld = false
                         }
-                        pressed = false
+                        pointerHeld = false
                     }
                 }
             }
@@ -264,6 +331,17 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
         DockButton(node.label, icon, CommandStyle.TONAL, enabled = true, heard = heard, width = width, height = height) { }
     }
 }
+
+/** The prompt for an armed button's second step: shown under it, and announced by TalkBack. Not a control. */
+@Composable
+private fun ConfirmPrompt(host: XrUiHost, node: XrUiButton) {
+    val pending = host.pending?.takeIf { it.button === node } ?: return
+    Text(pending.prompt, Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        style = XrType.Meta, color = LocalXrTheme.current.colors.accent)
+}
+
+/** The keys that click a focused control, and so hold a button that needs a confirmation. */
+private val ConfirmKeys = setOf(Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar)
 
 @Composable
 private fun ToggleNode(host: XrUiHost, node: XrUiToggle, modifier: Modifier) {

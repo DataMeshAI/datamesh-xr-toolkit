@@ -116,6 +116,25 @@ or D-pad: it takes focus as soon as it appears (in touch mode too) and shows it 
 [commands](commands.md#focus-list). `XrFocusRow`, its horizontal layout, does the same unless it is given
 `requestFocus = false` ([focus row](commands.md#focus-row)).
 
+## Actions that need a confirmation
+
+A hold to confirm must never need a pointer. The [renderer](render.md#confirming-without-a-pointer)'s buttons for
+actions that need a confirmation take every input, each with an explicit second step:
+
+- **Keyboard, D-pad and touchpad**: hold the confirm key (Enter, the numeric keypad's Enter, the D-pad centre or Space)
+  on the focused button for the same time as a pointer, with the same bar. A short press, another key, focus or the
+  window's focus moving away, and a key that was already down cancel.
+- **TalkBack**: a custom action arms the button and shows and announces a prompt; a second custom action, there only
+  while it is armed, runs it. A double tap never does. Arming ends after a timeout, on its cancel action and on any
+  other control.
+- **Voice**: the button's phrase arms it and shows the prompt; the confirm word said on its own runs it. Any other
+  phrase and the timeout cancel.
+
+The names of the TalkBack actions, the prompts and the confirm words are yours (`XrUiAccessibilityConfirm`,
+`XrUiVoiceConfirm`): until you set them, only the key hold is on. To build the same for your own hold-to-confirm
+control, feed `HoldToConfirm` from both the pointer and the confirm key, and add custom actions with
+`Modifier.semantics { customActions = ... }`.
+
 ## Labels are voice phrases
 
 A command's label is also what the user says (see [voice](voice.md)), so labels never shrink below 14 sp: they wrap
@@ -131,5 +150,6 @@ Offer it as a setting; see [themes](themes.md) for the measured ratios. The fixe
 
 `SemanticsTest` in toolkit-ui runs the components on the JVM (Robolectric and Compose UI test) and checks roles,
 labels, disabled state, headings, pane titles, state descriptions, target sizes and the announcer's live region;
-`XrAnnouncerTest` checks that a repeated announcement moves to the other live region. Add the same kind of test for
-your own screens.
+`XrAnnouncerTest` checks that a repeated announcement moves to the other live region. `XrUiConfirmStepsContentTest` in
+toolkit-render holds a button with the confirm key and confirms one through its TalkBack actions. Add the same kind of
+test for your own screens.

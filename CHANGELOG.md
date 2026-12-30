@@ -80,8 +80,16 @@ Before 1.0, minor versions may contain breaking API changes.
     fallback for now.
   - `XrAction(id, consequence, onInvoke)` and `XrActionRegistry`: the app registers each action and its consequence
     (`XrUiConfirm.NONE`, `CONFIRM` or `HOLD`). A description can only make the confirmation stronger. An action that
-    needs one runs only after hold to confirm, never from a tap, a key or a voice phrase; an unregistered action is a
-    disabled control. `toCommand` turns a `NONE` action into an `XrCommand`, which is unchanged.
+    needs one runs only after a second step (hold to confirm, or the two steps below), never from one tap, key press or
+    voice phrase; an unregistered action is a disabled control. `toCommand` turns a `NONE` action into an `XrCommand`,
+    which is unchanged.
+  - [Confirming without a pointer](docs/render.md#confirming-without-a-pointer): a button that needs a confirmation is
+    held with the confirm key on the focused button (Enter, the D-pad centre: the same time and bar as a pointer;
+    releasing early, another key or focus moving away cancels). With the app's words, TalkBack confirms it with two
+    custom actions (`XrUiAccessibilityConfirm`: arm, then confirm, which exists only while armed) and voice with the
+    button's phrase then a confirm word on its own (`XrUiVoiceConfirm`, `host.onUnmatchedSpeech` for `onUnmatched`).
+    The prompt is shown under the armed button and announced; the timeout, another phrase or control and a new view
+    disarm it. `XrActionCall.confirmedWith` (`XrConfirmInput`) says which input confirmed it.
   - `XrUiData`, `MutableXrUiData` and `XrUiDatum`: values by data ID, already formatted, with a status level. Views
     redraw when they change; a missing value is a dash. Text is always plain.
   - Each node maps to an existing component (`XrSlate`, `DockButton`, `XrSwitch`, `XrSayItHint`, the theme's text

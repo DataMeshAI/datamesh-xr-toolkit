@@ -1,0 +1,247 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.render
+
+import android.view.KeyEvent as NativeKeyEvent
+import android.view.View
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performKeyPress
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import com.datamesh.xr.toolkit.spec.XrUiConfirm
+import com.datamesh.xr.toolkit.spec.XrUiDoc
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * A button that needs a confirmation, driven without a pointer (Robolectric): the confirm key held on the focused
+ * button, TalkBack's custom actions and the voice prompt. Short presses, other keys, focus moving away, a key that was
+ * already down, a double tap and the timeout run nothing.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class XrUiConfirmStepsContentTest {
+    @get:Rule val rule = createComposeRule()
+    private val calls = mutableListOf<XrActionCall>()
+    private lateinit var view: View
+    private val elsewhere = FocusRequester()
+
+    private fun show(talkBack: Boolean = false, voice: Boolean = false): XrUiHost {
+        lateinit var host: XrUiHost
+        rule.setContent {
+            view = LocalView.current
+            host = rememberXrUiHost(Pump.actions(calls), Pump.data())
+            host.clockMs = { rule.mainClock.currentTime }
+            if (talkBack) host.accessibilityConfirm = XrUiAccessibilityConfirm(arm = { "$it, needs confirmation" },
+                confirm = { "Confirm $it" }, cancel = "Cancel confirmation", prompt = { "Choose Confirm $it to finish" })
+            if (voice) host.voiceConfirm = XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" })
+            Column {
+                XrUiHostContent(host, Modifier.width(420.dp))
+                // Something else to move focus to.
+                androidx.compose.foundation.layout.Box(Modifier.size(48.dp).focusRequester(elsewhere).focusable())
+            }
+        }
+        rule.runOnIdle { host.submit(XrUiDoc.parse(Pump.json("pump-record")).orThrow()) }
+        rule.waitUntil(5_000) { host.doc != null }
+        rule.waitForIdle()
+        return host
+    }
+
+    /** Leaves touch mode, as a device's first key press does, and focuses the Submit button. */
+    private fun keyboardMode() {
+        val root = View::class.java.getMethod("getViewRootImpl").invoke(view)
+        val ensure = root.javaClass.getDeclaredMethod("ensureTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }
+        rule.runOnUiThread { ensure.invoke(root, false) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Submit").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        rule.onNodeWithText("Submit").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun key(down: Boolean, key: Key = Key.DirectionCenter) {
+        rule.onRoot().performKeyInput { if (down) keyDown(key) else keyUp(key) }
+    }
+
+    private fun advance(ms: Long) = rule.mainClock.advanceTimeBy(ms)
+
+    @Test fun holdingTheConfirmKeySubmits() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        key(down = true)
+        advance(300)
+        rule.runOnIdle { assertTrue("not yet", calls.isEmpty()) }
+        advance(500)
+        key(down = false)
+        advance(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle {
+            assertEquals(listOf("record.submit"), calls.map { it.actionId })
+            assertEquals(XrUiConfirm.HOLD, calls.single().confirmedBy)
+            assertEquals(XrConfirmInput.KEY_HOLD, calls.single().confirmedWith)
+        }
+    }
+
+    @Test fun enterHoldsToo() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        key(down = true, Key.Enter)
+        advance(800)
+        key(down = false, Key.Enter)
+        advance(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertEquals(listOf(XrConfirmInput.KEY_HOLD), calls.map { it.confirmedWith }) }
+    }
+
+    @Test fun aShortKeyPressDoesNotSubmit() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        repeat(3) {
+            key(down = true)
+            advance(200)
+            key(down = false)
+            advance(300)
+        }
+        advance(1_000)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    @Test fun anotherKeyCancelsTheHold() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        key(down = true)
+        advance(300)
+        // A key that does not move focus (a key that does, such as a D-pad arrow, also cancels by moving focus).
+        key(down = true, Key.A)
+        key(down = false, Key.A)
+        rule.onNodeWithText("Submit").assertIsFocused()
+        advance(1_000)
+        key(down = false)
+        advance(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    @Test fun focusMovingAwayCancelsTheHold() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        key(down = true)
+        advance(300)
+        rule.runOnIdle { elsewhere.requestFocus() }
+        advance(1_000)
+        rule.runOnIdle { assertTrue("focus moved away", calls.isEmpty()) }
+        // Focus coming back while the key is still down does not resume the hold.
+        rule.runOnIdle { rule.onNodeWithText("Submit").performSemanticsAction(SemanticsActions.RequestFocus) }
+        advance(1_000)
+        key(down = false)
+        advance(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    @Test fun aKeyAlreadyDownDoesNotStartAHold() {
+        show()
+        keyboardMode()
+        rule.mainClock.autoAdvance = false
+        // Auto-repeat of a key pressed before the button had focus (for example on the previous view).
+        val repeat = NativeKeyEvent(0L, 0L, NativeKeyEvent.ACTION_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER, 3)
+        rule.onNodeWithText("Submit").performKeyPress(KeyEvent(repeat))
+        advance(1_000)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    @Test fun withoutTheWordsTalkBackSeesThePlainButton() {
+        show()
+        val config = rule.onNodeWithText("Submit").fetchSemanticsNode().config
+        assertNull(config.getOrNull(SemanticsActions.CustomActions))
+    }
+
+    @Test fun talkBackArmsThenConfirms() {
+        show(talkBack = true)
+        val submit = rule.onNodeWithText("Submit")
+        assertEquals(listOf("Submit, needs confirmation"), actions())
+        // A double tap is a click: it never arms or runs it.
+        submit.performSemanticsAction(SemanticsActions.OnClick)
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+        run("Submit, needs confirmation")
+        rule.onNodeWithText("Choose Confirm Submit to finish").assertExists()
+        val prompt = rule.onNodeWithText("Choose Confirm Submit to finish").fetchSemanticsNode().config
+        assertTrue("announced", prompt.getOrNull(SemanticsProperties.LiveRegion) != null)
+        assertEquals(listOf("Confirm Submit", "Cancel confirmation"), actions())
+        rule.runOnIdle { assertTrue("arming alone runs nothing", calls.isEmpty()) }
+        submit.performSemanticsAction(SemanticsActions.OnClick)
+        rule.runOnIdle { assertTrue("nor does a double tap while armed", calls.isEmpty()) }
+        run("Confirm Submit")
+        rule.runOnIdle { assertEquals(listOf(XrConfirmInput.ACCESSIBILITY), calls.map { it.confirmedWith }) }
+        rule.onNodeWithText("Choose Confirm Submit to finish").assertDoesNotExist()
+        assertEquals(listOf("Submit, needs confirmation"), actions())
+    }
+
+    @Test fun talkBackCancelAndTimeout() {
+        show(talkBack = true)
+        run("Submit, needs confirmation")
+        run("Cancel confirmation")
+        assertEquals(listOf("Submit, needs confirmation"), actions())
+        run("Submit, needs confirmation")
+        val confirm = action("Confirm Submit")
+        rule.mainClock.advanceTimeBy(10_100)
+        rule.onNodeWithText("Choose Confirm Submit to finish").assertDoesNotExist()
+        assertEquals(listOf("Submit, needs confirmation"), actions())
+        rule.runOnIdle { confirm() }
+        rule.runOnIdle { assertTrue("a confirm action kept past the timeout runs nothing", calls.isEmpty()) }
+    }
+
+    @Test fun theVoicePromptShowsWhileArmed() {
+        val host = show(voice = true)
+        rule.runOnIdle { host.voiceCommands.first { it.label == "Submit" }.onClick() }
+        rule.onNodeWithText("Say \"Confirm\" to Submit").assertExists()
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+        rule.runOnIdle { host.onUnmatchedSpeech("confirm") }
+        rule.onNodeWithText("Say \"Confirm\" to Submit").assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf(XrConfirmInput.VOICE), calls.map { it.confirmedWith }) }
+    }
+
+    private fun actions(): List<String> =
+        rule.onNodeWithText("Submit").fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+
+    private fun action(label: String): () -> Boolean =
+        rule.onNodeWithText("Submit").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }.action
+
+    private fun run(label: String) {
+        val a = action(label)
+        rule.runOnIdle { a() }
+        rule.waitForIdle()
+    }
+}

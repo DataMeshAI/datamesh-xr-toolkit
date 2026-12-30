@@ -22,7 +22,8 @@ import com.datamesh.xr.toolkit.spec.XrUiConfirm
  *   digits and `.` `_` `:` `/` `-`, at most 128 characters (the format's ID syntax).
  * @property consequence how it must be confirmed. [XrUiConfirm.NONE] runs it on a tap or a voice phrase;
  *   [XrUiConfirm.CONFIRM] and [XrUiConfirm.HOLD] need a confirmation, which this renderer asks for as hold to confirm
- *   (see [XrUiHost]). The app decides it; a description can only make it stronger.
+ *   (a pointer, or the confirm key on the focused button) or as a two-step confirmation by TalkBack or voice (see
+ *   [XrUiHost]). The app decides it; a description can only make it stronger.
  * @property onInvoke what it does. Runs on the main thread.
  */
 public class XrAction(
@@ -48,10 +49,12 @@ public class XrAction(
  * @property viewId the ID of the view it was invoked from, or null when it was not invoked from a view.
  * @property on the new state, for an action invoked by a switch (`toggle`); null otherwise.
  * @property confirmedBy how the wearer confirmed it: [XrUiConfirm.NONE] for a tap or a voice phrase,
- *   [XrUiConfirm.HOLD] for hold to confirm.
+ *   [XrUiConfirm.HOLD] for hold to confirm or a two-step confirmation by TalkBack or voice ([confirmedWith] says which).
  * @property fields the values of the view's input fields, by field name. Empty for now: input fields are kit nodes,
  *   and without the kit they fall back to hints, so an action must handle missing fields (for example refuse an empty
  *   record).
+ * @property confirmedWith the input that gave the confirmation (a pointer hold, a key hold, TalkBack or voice), or null
+ *   for an action run without one.
  */
 public class XrActionCall internal constructor(
     public val actionId: String,
@@ -59,8 +62,10 @@ public class XrActionCall internal constructor(
     public val on: Boolean?,
     public val confirmedBy: XrUiConfirm,
     public val fields: Map<String, String>,
+    public val confirmedWith: XrConfirmInput?,
 ) {
-    override fun toString(): String = "XrActionCall($actionId, view=$viewId, on=$on, confirmedBy=$confirmedBy)"
+    override fun toString(): String =
+        "XrActionCall($actionId, view=$viewId, on=$on, confirmedBy=$confirmedBy" + (confirmedWith?.let { ", with=$it" } ?: "") + ")"
 }
 
 /**
@@ -118,10 +123,10 @@ public class XrActionRegistry {
      * Runs [id] if it is registered and [confirmedBy] is at least its registered consequence; returns whether it ran.
      * Every path that runs an action goes through here, so a confirmation can never be skipped.
      */
-    internal fun invoke(id: String, viewId: String?, on: Boolean?, confirmedBy: XrUiConfirm): Boolean {
+    internal fun invoke(id: String, viewId: String?, on: Boolean?, confirmedBy: XrUiConfirm, with: XrConfirmInput? = null): Boolean {
         val action = get(id) ?: return false
         if (!confirmedBy.satisfies(action.consequence)) return false
-        action.onInvoke(XrActionCall(id, viewId, on, confirmedBy, emptyMap()))
+        action.onInvoke(XrActionCall(id, viewId, on, confirmedBy, emptyMap(), with))
         return true
     }
 }
