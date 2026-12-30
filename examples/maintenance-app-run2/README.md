@@ -25,7 +25,7 @@ wrote the procedure, the vice in Full Space, the palm-up menu in its own panel a
 test for Confirm. Without being asked, it applied the skill's device advice: it turns Jetpack XR device tracking on
 (`ArCoreHandSource.enableDeviceTracking`), asks for the hand- and head-tracking permissions, and places the vice
 0.6 m from the eye, the eye taken once. On the Android XR emulator the simulated poke on Confirm moved to the next
-step. The prompt did not ask for grabbing, and the agent said so and left it out.
+step. The prompt did not ask for grabbing, and the agent left it out.
 
 **Follow-up prompts**, in order:
 
@@ -44,13 +44,15 @@ For the grab, the agent used the skill's real-device setup on its own: the vice'
 `InteractableComponent`, so the system's cursor grabs it from afar. The agent had no adb access; the emulator
 screenshot and logcat were made outside the session. The two prompts took about 26 minutes of agent time.
 
-**Manual changes.** No code was edited by hand. After the session:
+**Manual changes.**
 
-- `app/src/testDebug/.../scratch/ProbeTest.kt`, a scratch probe the agent emptied and asked to have deleted, is not
-  included.
-- The template's "Start a project" section at the top of this README was replaced by this introduction. The rest of
-  the README below is the agent's.
-- The toolkit's CI builds this project and runs its tests against the toolkit modules of the same commit.
+- `MaintenanceApp.kt`: with the device's hands, the vice is placed from the device's head pose.
+- `DevicePanel.kt` (new) and `MaintenanceApp.kt`: with the device's hands, the main panel is sized to the card once.
+- `AndroidManifest.xml`: `configChanges` on the activity, so resizing the main panel does not restart it.
+- `DevicePanel.kt` and `AssemblyModel.kt`: with the device's hands, the head is read and the panel sized only once the
+  app is in Full Space.
+- `app/src/testDebug/.../scratch/ProbeTest.kt`, an empty scratch file the agent asked to have deleted, is not included.
+- The template's "Start a project" section at the top of this README was replaced by this introduction.
 
 ## Run 1 (0.8.0)
 

@@ -16,7 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.commands.HandMenuEngine
@@ -105,7 +108,7 @@ fun MaintenanceApp(device: XrDevice? = null) {
         vice = vice,
         // On a headset the device's head; on the emulator (whose head is not where its camera is) and with
         // simulated hands, an eye estimated from the main panel, which is in view.
-        eye = { if (appHands.simulated) device?.viewEye() else device?.trustedHead(deviceHead.get()) },
+        eye = { if (appHands.simulated) device?.viewEye() else deviceHead.get() },
         fallbackEye = { device?.viewEye() },
         systemRay = if (appHands.simulated || deviceHands == null) null else systemRay,
     )
@@ -115,6 +118,15 @@ fun MaintenanceApp(device: XrDevice? = null) {
     if (session != null) {
         WorldHandMenu(session, menu, marked)
         if (appHands.simulated) FingertipMarkers(session, hands)
+    }
+
+    // With the device's hands, the main panel is sized to the card (once), so no empty panel shows around it.
+    var contentPx by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(session, contentPx, appHands.simulated) {
+        if (session != null && !appHands.simulated && contentPx.width > 0) {
+            awaitFullSpace(session)
+            sizeMainPanelToContent(session, contentPx.width, contentPx.height)
+        }
     }
 
     // tutorial:k2-screen begin
@@ -134,6 +146,7 @@ fun MaintenanceApp(device: XrDevice? = null) {
                     else -> microphone.launch(Manifest.permission.RECORD_AUDIO)
                 }
             },
+            modifier = Modifier.onSizeChanged { contentPx = it },
         )
     }
     // tutorial:k2-screen end

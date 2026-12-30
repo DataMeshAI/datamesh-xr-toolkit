@@ -139,6 +139,7 @@ fun AssemblyModel(
                 status = ModelStatus.FAILED
                 return@LaunchedEffect
             }
+            if (currentRay != null) awaitFullSpace(session)   // real hands: read the head in Full Space's ActivitySpace
             // The eye once, at placement; the vice then stays put rather than following the head.
             // Polled: the eye can come from snapshot state (the device head) or from reading the panel (not state).
             val at = withTimeoutOrNull(Assembly.HeadWaitMs) {
