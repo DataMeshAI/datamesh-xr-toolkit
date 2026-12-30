@@ -71,8 +71,8 @@ of them), as listed per subject.
 Kotlin computes in `Float`, so the C# core computes in `float` too. Even so, `exp` and rounding can differ in the last
 bit, so a threshold crossing could move by a frame. The Kotlin generator therefore refuses to write a case where a
 discrete decision depends on a value within `1e-4` of its threshold; recordings are made with a clear margin. The
-guard covers every subject the Godot plugin implements; the `anchor-arrow` cases are scripted with margins of at
-least a degree instead.
+guard covers every subject except `anchor-arrow`, whose cases are scripted with margins of at least a degree
+instead.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and

@@ -98,6 +98,9 @@ public partial class XrEntityHighlight : Node3D
     /// <summary>The caption's text height on the frame on the last update, metres.</summary>
     public float CaptionM { get; private set; }
 
+    /// <summary>The length of a dash on the frame on the last update, metres: five strokes (for a glow too).</summary>
+    public float DashOnM { get; private set; }
+
     /// <summary>The line's colour on the last update.</summary>
     public Color LineColor { get; private set; }
 
@@ -152,8 +155,10 @@ public partial class XrEntityHighlight : Node3D
         material.SetShaderParameter("stroke", LineWidthM);
         material.SetShaderParameter("glow", glow);
         material.SetShaderParameter("dashed", highlight.Dashed);
-        material.SetShaderParameter("dash_on", LineWidthM * 5f);
-        material.SetShaderParameter("dash_off", LineWidthM * 3.5f);
+        // Dashes follow the stroke angle, not the glow's doubled line (as in Kotlin).
+        DashOnM = stroke * 5f;
+        material.SetShaderParameter("dash_on", DashOnM);
+        material.SetShaderParameter("dash_off", stroke * 3.5f);
         material.SetShaderParameter("color", LineColor);
         caption!.Visible = highlight.Captioned;
         if (highlight.Captioned)

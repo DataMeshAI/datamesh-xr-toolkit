@@ -63,6 +63,12 @@ public partial class EntityAnchoringTest : XrTest
         await Frames(2);
         Check("a glow's line is twice the stroke", Mathf.IsEqualApprox(highlight.LineWidthM, near * 2f, 1e-5f), highlight.LineWidthM);
         Check("the alert tone", highlight.LineColor.IsEqualApprox(XrStyle.Theme.Colors.Fail.ToGodot()), highlight.LineColor);
+        // An approximate glow: dashes of five strokes, not five doubled lines.
+        highlight.Fix = Fix(0f, 0f, -2.5f, FixConfidence.Approximate);
+        await Frames(2);
+        var outline = highlight.GetNode<MeshInstance3D>("Outline").MaterialOverride as ShaderMaterial;
+        float dashOn = (float)outline!.GetShaderParameter("dash_on");
+        Check("a glow's dashes follow the stroke", highlight.Highlight.Dashed && Mathf.IsEqualApprox(dashOn, near * 5f, 1e-5f) && Mathf.IsEqualApprox(highlight.DashOnM, dashOn, 1e-6f), dashOn);
 
         // Lost, null and no style: nothing.
         highlight.Fix = EntityFix.Lost(5);
