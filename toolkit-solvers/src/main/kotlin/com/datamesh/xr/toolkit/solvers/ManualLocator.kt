@@ -116,9 +116,11 @@ public class ManualLocator(
             tap.lock.tracking == AnchorTracking.STOPPED -> FixConfidence.LOST
             else -> FixConfidence.APPROXIMATE // TRACKING, or PAUSED with the pose held: placed by eye either way
         }
-        val old = fixes.value[entity]
+        val old = fixes.value[entity] ?: Unknown
         val newPose = if (confidence == FixConfidence.LOST) null else pose
-        if (old != null && old.pose == newPose && old.confidence == confidence && old.extentM == p.extentM) return
+        // Lost stays lost (whatever the extent): no new fix every frame before the first placement.
+        if (newPose == null && !old.found) return
+        if (old.pose == newPose && old.confidence == confidence && old.extentM == p.extentM) return
         set(entity, if (newPose == null) EntityFix.lost(nowMs) else EntityFix(newPose, p.extentM, confidence, nowMs))
     }
 

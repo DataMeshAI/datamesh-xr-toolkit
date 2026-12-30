@@ -92,6 +92,48 @@ public final class com/datamesh/xr/toolkit/device/RuntimeFieldOfView {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/datamesh/xr/toolkit/entity/EntityFix {
+	public static final field Companion Lcom/datamesh/xr/toolkit/entity/EntityFix$Companion;
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/entity/FixConfidence;J)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfidence ()Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public final fun getExtentM ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getFound ()Z
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTimeMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/entity/EntityFix$Companion {
+	public final fun lost (J)Lcom/datamesh/xr/toolkit/entity/EntityFix;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/entity/EntityLocator {
+	public abstract fun getKind ()Ljava/lang/String;
+	public abstract fun locate (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/datamesh/xr/toolkit/entity/FixConfidence : java/lang/Enum {
+	public static final field APPROXIMATE Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public static final field LOCKED Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public static final field LOST Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+}
+
+public final class com/datamesh/xr/toolkit/entity/FixedPoseLocator : com/datamesh/xr/toolkit/entity/EntityLocator {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun fix (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/entity/EntityFix;
+	public fun getKind ()Ljava/lang/String;
+	public fun locate (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public final fun remove (Ljava/lang/String;)V
+	public final fun set (Ljava/lang/String;Lcom/datamesh/xr/toolkit/entity/EntityFix;)V
+}
+
 public final class com/datamesh/xr/toolkit/input/AdaptivePinchRelease {
 	public fun <init> ()V
 	public fun <init> (FF)V

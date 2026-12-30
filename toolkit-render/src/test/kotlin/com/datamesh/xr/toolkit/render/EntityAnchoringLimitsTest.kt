@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.render
 
 import com.datamesh.xr.toolkit.solvers.DirectionalIndicatorConfig
+import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.spec.DeviceProfile
 import com.datamesh.xr.toolkit.spec.DisplayKind
 import com.datamesh.xr.toolkit.spec.LayoutLimits
@@ -30,6 +31,12 @@ class EntityAnchoringLimitsTest {
         assertEquals(25f, c.halfFovHorizontalDeg, 0f)
         assertEquals(15f, c.halfFovVerticalDeg, 0f)
         assertEquals(DirectionalIndicatorConfig().hysteresisDeg, c.hysteresisDeg, 0f)
+    }
+
+    @Test fun theBuiltInGlassesProfileGivesItsHalfAngles() {
+        val c = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow().directionalIndicatorConfig()
+        assertEquals(25f, c.halfFovHorizontalDeg, 0f)
+        assertEquals(15f, c.halfFovVerticalDeg, 0f)
     }
 
     @Test fun withoutDeviceValuesTheDefaultsStay() {

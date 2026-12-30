@@ -74,4 +74,17 @@ class ManualLocatorTest {
         assertEquals(EntityFix.lost(50), m.now("pump"))
         assertTrue(anchors.anchors.isEmpty())
     }
+
+    @Test fun noNewFixesWhileNothingIsPlacedOrNothingMoves() {
+        val m = ManualLocator(InMemoryWorldAnchors(listOf(floor)))
+        m.start("pump", Vec3(0.6f, 0.9f, 0.6f))
+        m.aim(towards(Vec3(0f, 0f, -2f)))
+        m.update(16); m.update(32)
+        assertEquals(EntityFix.lost(0), m.now("pump"))
+        m.confirm(40)
+        repeat(60) { m.update(48L + it * 16) } // the world lock settles
+        val settled = m.now("pump")
+        m.update(5000)
+        assertEquals(settled, m.now("pump"))
+    }
 }
