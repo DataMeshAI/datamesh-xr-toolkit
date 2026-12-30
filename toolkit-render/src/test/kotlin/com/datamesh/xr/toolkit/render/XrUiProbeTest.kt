@@ -3,6 +3,8 @@
 
 package com.datamesh.xr.toolkit.render
 
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
@@ -146,6 +148,39 @@ class XrUiProbeTest {
         val vr = XrUiProbe(limits(BuiltInDeviceProfiles.MetaQuest3, RuleProfiles.ImmersiveVR), XrUiProbeConfig(belowTopDeg = 4.0))
             .probe(doc("pump-overview"), actions)
         assertTrue("$vr", vr.issues.none { it.code == "probe.keep-out" })
+    }
+
+    @Test fun withAnAnchoredEntityTheProbeChecksAboutTheLineOfSightToIt() {
+        // The pump on the floor about 5 m ahead: the renderer centres the row on the line of sight to it, and the probe
+        // places the cards there and checks the field of view and the keep-out about that line.
+        val head = XrUiProbeConfig().head
+        val pumpB = EntityFix(Pose3(head.position + Vec3(0f, -1.2f, -5f)), Vec3(0.6f, 0.8f, 0.6f), FixConfidence.LOCKED, 0L)
+        val limits = limits(BuiltInDeviceProfiles.XrealAura)
+        val d = doc("pump-overview")
+        val config = XrUiProbeConfig(entityPose = { pumpB })
+        val r = XrUiProbe(limits, config).probe(d, actions)
+        assertTrue("$r", r.ok && r.issues.isEmpty())
+        val placement = XrUiPlacement.place(d, limits, head, { pumpB })
+        assertEquals(XrUiPlacementReference.ANCHORED_ENTITY, placement.reference)
+        val panel = XrUiProbe(limits, config).place(d, actions).first { it.panel != null }.panel!!
+        assertEquals(placement.cards.single().pose!!.position, panel.position)
+        // The card.s bottom edge is past half the Aura.s vertical field of view below the level line: about the head,
+        // the probe would refuse it.
+        val fovV = BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value
+        val lowest = Math.toDegrees(kotlin.math.asin(((panel.position - head.position).normalized().y).toDouble()))
+        assertTrue("$lowest", -lowest > fovV / 2 - placement.cards.single().let { (it.topDeg - it.bottomDeg) / 2 })
+        // The sample's stand-in pump (1.6 m ahead, 0.5 m below the eye): the views whose cards are all in the row pass
+        // about it on every device. (Placed beside the entity, the pump-details and pump-sensor cards reach past the
+        // Aura's horizontal field of view under either reference: BesideAnchor aims for half the view budget across
+        // the gaze and keeps its side when neither side fits.)
+        val standIn = EntityFix(Pose3(head.position + Vec3(0f, -0.5f, -1.6f)), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE, 0L)
+        for (device in BuiltInDeviceProfiles.all) for (rule in RuleProfiles.all) for (view in listOf("pump-overview", "pump-record", "pump-note")) {
+            val s = XrUiProbe(limits(device, rule), XrUiProbeConfig(entityPose = { standIn })).probe(doc(view), actions)
+            assertTrue("$view on ${device.id} under ${rule.name}: $s", s.ok && s.issues.isEmpty())
+        }
+        // HEADING keeps the level row, as without an entity.
+        val level = XrUiProbe(limits, XrUiProbeConfig(entityPose = { pumpB }, reference = XrUiPlacementReference.HEADING)).place(d, actions)
+        assertEquals(XrUiProbe(limits).place(d, actions).map { it.panel }, level.map { it.panel })
     }
 
     @Test fun theHorizontalBudgetAllowsTheBulgeOfATiltedCard() {

@@ -224,11 +224,110 @@ class XrUiPlacementTest {
         assertNotNull(p.cards.single { it.slot == XrUiSlot.BELOW }.pose)
     }
 
+    /** The row on the heading even with an entity's fix: the beside-anchor tests below keep the row where it was. */
+    private val heading = XrUiPlacementConfig(reference = XrUiPlacementReference.HEADING)
+
+    /** The angular box of [fix]'s extent seen from [eye], in the level heading frame straight ahead: degrees. */
+    private class Box(val left: Double, val right: Double, val top: Double, val bottom: Double)
+
+    private fun box(fix: EntityFix): Box {
+        val c = fix.pose!!.position; val e = fix.extentM!! * 0.5f
+        var l = 90.0; var r = -90.0; var t = -90.0; var b = 90.0
+        for (x in listOf(-1f, 1f)) for (y in listOf(-1f, 1f)) for (z in listOf(-1f, 1f)) {
+            val d = (c + Vec3(x * e.x, y * e.y, z * e.z) - eye).normalized()
+            val yaw = Math.toDegrees(kotlin.math.asin(d.x.toDouble())); val pitch = Math.toDegrees(kotlin.math.asin(d.y.toDouble()))
+            l = minOf(l, yaw); r = maxOf(r, yaw); t = maxOf(t, pitch); b = minOf(b, pitch)
+        }
+        return Box(l, r, t, b)
+    }
+
+    /** A card's edges in the level heading frame straight ahead (the frame of [box]), degrees. */
+    private fun levelEdges(c: XrUiCardPose): Box {
+        var l = 90.0; var r = -90.0; var t = -90.0; var b = 90.0
+        for (i in 0..16) for (e in 0 until 4) {
+            val s = i / 16f - 0.5f
+            val x = when (e) { 0 -> -c.widthM / 2; 1 -> c.widthM / 2; else -> s * c.widthM }
+            val y = when (e) { 2 -> c.heightM / 2; 3 -> -c.heightM / 2; else -> s * c.heightM }
+            val d = (c.pose!!.transformPoint(Vec3(x, y, 0f)) - eye).normalized()
+            val yaw = Math.toDegrees(kotlin.math.asin(d.x.toDouble())); val pitch = Math.toDegrees(kotlin.math.asin(d.y.toDouble()))
+            l = minOf(l, yaw); r = maxOf(r, yaw); t = maxOf(t, pitch); b = minOf(b, pitch)
+        }
+        return Box(l, r, t, b)
+    }
+
+    @Test fun theRowGoesBelowAFloorLevelEntity() {
+        // The pump stands on the floor about 5 m ahead (its box from about -10 to -19 degrees, seen from a 1.6 m eye):
+        // below the level heading the row would cover it.
+        val pumpB = EntityFix(Pose3(eye + Vec3(0.6f, -1.2f, -5f)), Vec3(0.6f, 0.8f, 0.6f), FixConfidence.LOCKED, 0L)
+        val e = box(pumpB)
+        for (device in listOf(BuiltInDeviceProfiles.XrealAura, BuiltInDeviceProfiles.GenericAndroidXr, BuiltInDeviceProfiles.GalaxyXr)) {
+            if (device === BuiltInDeviceProfiles.XrealAura) assertNotNull("the Aura's field of view is known", device.display.fovVDeg)
+            val limits = limits(RuleProfiles.IndustrialGlasses, device)
+            val d = doc(Pump.json("pump-overview"))
+            val what = device.id
+            val level = XrUiPlacement.place(d, limits, head(), { pumpB }, heading).cards.single()
+            val l = levelEdges(level)
+            assertTrue("$what: on the heading the card covers the pump, $level", l.top > e.bottom && l.bottom < e.top && l.left < e.right && e.left < l.right)
+
+            val p = XrUiPlacement.place(d, limits, head(), { pumpB })
+            assertEquals(XrUiPlacementReference.ANCHORED_ENTITY, p.reference)
+            assertEquals("$what: the centre of view is the line of sight to the pump", 1f,
+                p.head.forward dot (pumpB.pose!!.position - eye).normalized(), 1e-5f)
+            assertSound(p, limits, what)
+            assertTrue("$what: clear of the keep-out about that line, $p", p.clearOfKeepOut && p.inBudget)
+            val c = p.cards.single()
+            // Centred across on the pump, below it, clear of its box.
+            assertEquals("$what: $c", 0.0, (c.leftDeg + c.rightDeg) / 2, 0.05)
+            val b = levelEdges(c)
+            assertTrue("$what: under the pump's box (${e.bottom}), $c", b.top < e.bottom)
+            // Within the device's field of view about the line of sight to the pump (where it is not known, the view
+            // budget is a span: inBudget above), and inside the below band.
+            val fovH = device.display.fovHDeg?.value
+            val fovV = device.display.fovVDeg?.value
+            if (fovH != null && fovV != null) {
+                assertTrue("$what: $c in $fovH degrees across", maxOf(-c.leftDeg, c.rightDeg) <= fovH / 2)
+                assertTrue("$what: $c in $fovV degrees up and down", -c.bottomDeg <= fovV / 2)
+            }
+            assertTrue("$what: $c in the band ${limits.belowBandDeg}", -c.bottomDeg <= limits.belowBandDeg.endInclusive + 0.2)
+        }
+    }
+
+    @Test fun withoutAnAnchoredFixTheRowStaysOnTheHeading() {
+        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
+        val floor = fix(Pose3(eye + Vec3(0f, -1.2f, -5f)), 0.6f)
+        for (name in Pump.views) for (h in listOf(head(), head(70f, -20f))) {
+            val d = doc(Pump.json(name))
+            val none = XrUiPlacement.place(d, limits, h)
+            assertEquals(XrUiPlacementReference.HEADING, none.reference)
+            // A lost fix, the heading with a fix (for the views whose cards all stay in the row: a beside-anchor card
+            // with a fix leaves it) and a view without anchors (pump-record, pump-note) place the row as before.
+            val lost = XrUiPlacement.place(d, limits, h, { EntityFix.lost(0L) })
+            val rowOnly = none.cards.none { it.slot == XrUiSlot.BESIDE_ANCHOR }
+            val pinned = XrUiPlacement.place(d, limits, h, { floor }, heading)
+            assertEquals(XrUiPlacementReference.HEADING, pinned.reference)
+            for (other in if (rowOnly) listOf(pinned, lost) else listOf(lost)) {
+                assertEquals(XrUiPlacementReference.HEADING, other.reference)
+                assertEquals(none.head, other.head)
+                for ((a, b) in none.cards.zip(other.cards)) if (a.slot == XrUiSlot.BELOW || a.slot == XrUiSlot.DOCK) {
+                    assertEquals("$name: $a", a.pose, b.pose)
+                }
+            }
+            if (d.anchors.isEmpty()) {
+                val unanchored = XrUiPlacement.place(d, limits, h, { floor })
+                assertEquals(XrUiPlacementReference.HEADING, unanchored.reference)
+                assertEquals(none.cards.map { it.pose }, unanchored.cards.map { it.pose })
+            }
+        }
+        // An entity nearly straight below the eye is no centre of view: the heading stands in.
+        val under = fix(Pose3(eye + Vec3(0f, -1.5f, -0.1f)), 0.3f)
+        assertEquals(XrUiPlacementReference.HEADING, XrUiPlacement.place(doc(Pump.json("pump-overview")), limits, head(), { under }).reference)
+    }
+
     @Test fun besideAnchorTakesTheLeftWhenTheRightLeavesTheBudget() {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
         // An entity to the right of the row's right edge: a card on its right would widen the view past 55 degrees.
         val right = fix(Pose3(eye + SlotPlacer.direction(27.0, 0.0) * 1.5f), 0.02f)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { right })
+        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { right }, heading)
         val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
         val local = Pose3(eye, Quat.lookRotation(right.pose!!.position - eye)).inverseTransformPoint(beside.pose!!.position)
         assertTrue("left of the entity: $p", local.x < 0f)
@@ -240,7 +339,7 @@ class XrUiPlacementTest {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
         // An entity just left of the row's middle, at its height: its right side is where the row is.
         val low = fix(Pose3(eye + SlotPlacer.direction(-12.0, -18.0) * 1.0f), 0.02f)
-        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { low })
+        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { low }, heading)
         assertSound(p, limits, "avoids the row")
     }
 

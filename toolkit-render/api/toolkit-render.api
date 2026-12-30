@@ -203,6 +203,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public final fun getClearOfKeepOut ()Z
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun getInBudget ()Z
+	public final fun getReference ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
 	public final fun getSpanHDeg ()D
 	public final fun getSpanVDeg ()D
 	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
@@ -222,18 +223,20 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacementConfig {
 	public static final field $stable I
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (FFZFLjava/lang/Double;)V
-	public synthetic fun <init> (FFZFLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFZFLjava/lang/Double;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;)V
+	public synthetic fun <init> (FFZFLjava/lang/Double;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()Z
 	public final fun component4 ()F
 	public final fun component5 ()Ljava/lang/Double;
-	public final fun copy (FFZFLjava/lang/Double;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;FFZFLjava/lang/Double;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
+	public final fun component6 ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
+	public final fun copy (FFZFLjava/lang/Double;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;FFZFLjava/lang/Double;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnchorGapDeg ()F
 	public final fun getDistanceM ()F
+	public final fun getReference ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
 	public final fun getRowTopDeg ()Ljava/lang/Double;
 	public final fun getWithinReach ()Z
 	public final fun getWorldDistanceM ()F
@@ -250,6 +253,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacementKt {
 	public static final fun placement (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public static final fun placement (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public static synthetic fun placement$default (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacementReference : java/lang/Enum {
+	public static final field ANCHORED_ENTITY Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
+	public static final field HEADING Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiPreDisplayCheck : com/datamesh/xr/toolkit/render/XrUiCheck {
@@ -287,10 +298,11 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig$Companion;
 	public static final field DefaultInputs Ljava/util/Map;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJ)V
-	public synthetic fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;)V
+	public synthetic fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBelowTopDeg ()Ljava/lang/Double;
 	public final fun getDistanceM ()Ljava/lang/Double;
+	public final fun getEntityPose ()Lkotlin/jvm/functions/Function1;
 	public final fun getFar ()Lcom/datamesh/xr/toolkit/input/FarPointerConfig;
 	public final fun getFrameMs ()J
 	public final fun getHandMenuMetresPerDp ()F
@@ -299,6 +311,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {
 	public final fun getInputs ()Ljava/util/Map;
 	public final fun getNearPinch ()Lcom/datamesh/xr/toolkit/input/NearPinchConfig;
 	public final fun getPoke ()Lcom/datamesh/xr/toolkit/input/PokeConfig;
+	public final fun getReference ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
 	public final fun inputOf (Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Lcom/datamesh/xr/toolkit/render/XrUiInput;
 }
 

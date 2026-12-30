@@ -199,8 +199,12 @@ val host = rememberXrUiHost(limits, actions, data, check = check)
 **The probe.** It places the cards where the renderer does, with `XrUiPlacement` ([slot poses](#slot-poses)), at the
 sizes of the [layout estimate](spec/validation.md#layout-estimate): `below` and `dock` cards in one row under the
 keep-out (or with their top at `XrUiProbeConfig.belowTopDeg`, where your app puts them), at 1 m, at arm's reach when
-the `below` slot is poked, or at `XrUiProbeConfig.distanceM`. It has no anchored entities, so a `beside-anchor` card
-takes its place in the row's sequence, on the line of sight. `hand` controls are on the hand menu; `world` cards are
+the `below` slot is poked, or at `XrUiProbeConfig.distanceM`. Given the entities' fixes (`XrUiProbeConfig.entityPose`),
+it centres the row on the line of sight to the anchored entity as the renderer does, and checks the field of view and
+the keep-out about that line. It then also places `beside-anchor` cards beside their entities, where a wide card can
+reach past the field of view (the pump-details and pump-sensor cards beside a pump straight ahead do on the Aura);
+without them a `beside-anchor` card takes its place in the row's sequence, on the line
+of sight. `hand` controls are on the hand menu; `world` cards are
 not probed. It cannot measure the drawn view, because Compose measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
 
 | Code | Checks | Level |
@@ -314,13 +318,22 @@ val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> 
 - **The head pose is taken once.** `XrUiHeadLatch` keeps the first non-null `HandsFrame.head` once the app is in Full
   Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)), until `reset()`.
   Later views are placed from the same pose, so cards do not follow the head. Never derive it from the main panel; an
-  estimate is for the emulator only, behind a switch the app owns. The centre of view is the head's heading, level.
+  estimate is for the emulator only, behind a switch the app owns.
+- **The centre of view** (`XrUiPlacementConfig.reference`) is where the wearer looks. With
+  `XrUiPlacementReference.ANCHORED_ENTITY`, the default, it is the line of sight from the eye to the view's anchored
+  entity, with its pitch: the first of the document's `anchors` whose `entityPose` is a found `EntityFix`. A pump on
+  the floor 5 m away is about 8 to 16 degrees below a level line, where a level row would cover it; the row goes below it
+  instead. The heading, level, stands in when no anchor has a found fix, when the entity is at the eye or more than
+  80 degrees above or below it, and always with `XrUiPlacementReference.HEADING`. `XrUiPlacement.head` is that
+  centre of view (its +X level) and `XrUiPlacement.reference` the one used. A card stays clear of the entity while
+  the entity's angular half height is under the keep-out (10 degrees), as on that pump; a larger or nearer entity
+  can still reach into the row.
 - **Sizes** are the layout estimate's (`XrUiLayout.sizeDp` with the device's `fontScale`): a panel is as large as its
   card's estimate, and a dp covers the same angle at any distance (0.868 mm at 1 m).
-- **`below` and `dock`**: one row in document order, 24 dp apart and centred on the heading, at
+- **`below` and `dock`**: one row in document order, 24 dp apart and centred on the centre of view, at
   `XrUiPlacementConfig.distanceM` (1 m), or with `withinReach` near enough that every corner is within `nearReachM`.
   The tallest card's top is at the larger of the band's top (`belowBandDeg`, which the layout limits keep inside the
-  device's field of view) and the keep-out (`centralKeepOutDeg`), then lowered until no point of any card is inside
+  device's field of view) and the keep-out (`centralKeepOutDeg`), both below the centre of view, then lowered until no point of any card is inside
   the keep-out: the inner top corners of cards beside the centre come nearer it than their top edges' middles. This is the side-by-side model of the [layout estimate](spec/validation.md#layout-estimate),
   so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
 - **`beside-anchor`**: beside its entity, by `BesideAnchor` with `limits.besideAnchorConfig()`
@@ -382,7 +395,8 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
 
 `XrUiPlacementTest` (plain JVM) checks the slot poses: the pump views under every built-in device profile and three
 head poses are in budget, clear of the keep-out, inside the distance range, facing the eye and without overlaps, with
-one test per slot. `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
+one test per slot, and that a floor-level anchored entity gets the row below it, off its angular box and inside the
+field of view about the line of sight to it, while the row without such a fix is where it was. `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
 placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (Robolectric) draws views and drives
 their controls: missing data, plain text, disabled actions, hold to confirm and switches. `XrUiConfirmStepsTest` (plain
 JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a

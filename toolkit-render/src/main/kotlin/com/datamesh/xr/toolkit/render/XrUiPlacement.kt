@@ -43,6 +43,9 @@ import kotlin.math.tan
  * @property rowTopDeg where the top of the `below` and `dock` row goes, degrees below the centre of view, for an app
  *   that puts that row somewhere of its own (a pre-display probe then checks it there); null for the larger of the band's
  *   top and the keep-out, lowered until clear of the keep-out.
+ * @property reference the line the `below` and `dock` row is centred on, and its keep-out, band and angles measured
+ *   from: [XrUiPlacementReference.ANCHORED_ENTITY] (the line of sight to the view's anchored entity, when one has a
+ *   fix; the heading otherwise) or [XrUiPlacementReference.HEADING].
  */
 public data class XrUiPlacementConfig(
     val distanceM: Float = 1.0f,
@@ -50,6 +53,7 @@ public data class XrUiPlacementConfig(
     val withinReach: Boolean = false,
     val anchorGapDeg: Float = 2f,
     val rowTopDeg: Double? = null,
+    val reference: XrUiPlacementReference = XrUiPlacementReference.ANCHORED_ENTITY,
 ) {
     /** Constants. */
     public companion object {
@@ -59,11 +63,28 @@ public data class XrUiPlacementConfig(
 }
 
 /**
+ * What the centre of view is when [XrUiPlacement] places the `below` and `dock` row: the line the row is centred on and
+ * lowered from, the keep-out's centre and the line the card angles are measured from.
+ */
+public enum class XrUiPlacementReference {
+    /** The head's heading, level. */
+    HEADING,
+
+    /**
+     * The line of sight from the eye to the view's anchored entity, with its pitch: the first of the document's
+     * `anchors` whose entity has a found fix. The heading when none has one, or when the entity is at the eye or
+     * nearly straight above or below it.
+     */
+    ANCHORED_ENTITY,
+}
+
+/**
  * One card of a view and where [XrUiPlacement] put it.
  *
- * Angles are degrees from the centre of view (the head's heading, level), seen from the eye: [leftDeg] and [rightDeg]
- * across (right positive, the angle out of the vertical plane through the heading), [topDeg] and [bottomDeg] up and
- * down (up positive, the angle out of the level plane through the eye). They are NaN when [pose] is null.
+ * Angles are degrees from the centre of view ([XrUiPlacement.head]: the head's heading, level, or the line of sight to
+ * the anchored entity), seen from the eye: [leftDeg] and [rightDeg] across (right positive, the angle out of the plane
+ * through the centre of view and its up), [topDeg] and [bottomDeg] up and down (up positive, the angle out of the plane
+ * through the centre of view and its right). They are NaN when [pose] is null.
  *
  * @property index the card's index in the view, in document order (the cards `XrUiHostContent` draws).
  * @property slot the card's slot.
@@ -112,7 +133,10 @@ public class XrUiCardPose internal constructor(
 /**
  * Where every card of a view goes: [cards] in document order, seen from [head].
  *
- * @property head the head pose the cards were placed from (taken once; see [XrUiHeadLatch]).
+ * @property head the centre of view the cards were placed from and their angles are measured from: at the eye, its -Z
+ *   the head's heading, level, or the line of sight to the anchored entity ([reference]), its +X level.
+ * @property reference the centre of view used: [XrUiPlacementReference.ANCHORED_ENTITY] only when an anchored entity
+ *   had a fix.
  * @property cards each card's pose.
  * @property spanHDeg the in-view cards' horizontal span ([XrUiCardPose.inView]), from the leftmost edge to the
  *   rightmost; 0 without one.
@@ -123,6 +147,7 @@ public class XrUiCardPose internal constructor(
  */
 public class XrUiPlacement internal constructor(
     public val head: Pose3,
+    public val reference: XrUiPlacementReference,
     public val cards: List<XrUiCardPose>,
     public val spanHDeg: Double,
     public val spanVDeg: Double,
@@ -139,9 +164,11 @@ public class XrUiPlacement internal constructor(
          * Places every card of [doc] from [head] under [limits] (docs/render.md, "Slot poses"). Pure math, no Android:
          * call it again when the view changes, with the same head pose.
          *
-         * - `below` and `dock`: one row, in document order, [CARDS_GAP_DP] apart and centred on the head's heading, at
-         *   [XrUiPlacementConfig.distanceM]. The tallest card's top is at the larger of the `below` band's top and the
-         *   keep-out, lowered until no point of any card is inside the keep-out. This is the side-by-side model of the
+         * - `below` and `dock`: one row, in document order, [CARDS_GAP_DP] apart and centred on the centre of view
+         *   ([XrUiPlacementConfig.reference]: the line of sight to the view's anchored entity when it has a fix, the
+         *   head's heading otherwise), at [XrUiPlacementConfig.distanceM]. The tallest card's top is at the larger of
+         *   the `below` band's top and the keep-out below that line, lowered until no point of any card is inside the
+         *   keep-out. This is the side-by-side model of the
          *   validator's layout estimate, so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
          * - `beside-anchor`: beside its entity ([entityPose] of the card's anchor), placed by [BesideAnchor] with the
          *   limits' [besideAnchorConfig]: level with the entity, just past its edge, at its distance kept inside
@@ -189,7 +216,12 @@ public class XrUiPlacement internal constructor(
                 SlotPlacer.Input(i, c.slot, c.anchorId, XrUiLayout.sizeDp(node, limits.fontScale))
             }
             val anchors = doc.anchors.associateBy { it.id }
-            return SlotPlacer(limits, head, config, exactRowDistance) { id -> anchors[id]?.let(entityPose) }.place(inputs)
+            val referenceFix = if (config.reference == XrUiPlacementReference.ANCHORED_ENTITY) {
+                doc.anchors.firstNotNullOfOrNull { a -> entityPose(a)?.takeIf { it.found } }
+            } else {
+                null
+            }
+            return SlotPlacer(limits, head, config, exactRowDistance, referenceFix) { id -> anchors[id]?.let(entityPose) }.place(inputs)
         }
 
         /** The gap between two cards side by side, dp: the layout estimate's (docs/spec/validation.md). */
@@ -245,13 +277,22 @@ internal class SlotPlacer(
     head: Pose3,
     private val config: XrUiPlacementConfig,
     private val exactRowDistance: Boolean,
+    referenceFix: EntityFix?,
     private val entity: (String) -> EntityFix?,
 ) {
     class Input(val index: Int, val slot: XrUiSlot, val anchorId: String?, val size: XrUiSizeDp)
 
-    /** The head's heading, level: -Z the centre of view, +Y up, at the eye. */
-    private val frame: Pose3 = heading(head)
     private val eye: Vec3 = head.position
+
+    /** The head's heading, level, at the eye: where `world` cards go and what [BesideAnchor] is given. */
+    private val headingFrame: Pose3 = heading(head)
+
+    /**
+     * The centre of view, at the eye: -Z the line of sight to [referenceFix]'s entity (no roll), or [headingFrame].
+     * The row is placed and every card measured in it.
+     */
+    private val frame: Pose3 = referenceFix?.pose?.let { toward(eye, it.position) } ?: headingFrame
+    private val reference = if (frame === headingFrame) XrUiPlacementReference.HEADING else XrUiPlacementReference.ANCHORED_ENTITY
     private val keepOut = limits.centralKeepOutDeg
     private val gapDeg = angleOfDp(XrUiPlacement.CARDS_GAP_DP)
 
@@ -300,12 +341,12 @@ internal class SlotPlacer(
         val spanH = if (inView.isEmpty()) 0.0 else r - l
         val spanV = if (inView.isEmpty()) 0.0 else t - b
         val inBudget = spanH <= limits.viewBudgetHDeg + EPS_DEG && spanV <= limits.viewBudgetVDeg + EPS_DEG
-        return XrUiPlacement(frame, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut })
+        return XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut })
     }
 
     /**
      * The row: the `below` and `dock` cards and the `beside-anchor` cards without an entity, side by side in document
-     * order and centred on the heading (the layout estimate's model). The `below` and `dock` cards' centres are level
+     * order and centred on the centre of view (the layout estimate's model). The `below` and `dock` cards' centres are level
      * with one another, the tallest one's top at the band's top, lowered until clear of the keep-out (the inner top
      * corners of cards beside the centre come nearer it than their top edges' middles). A `beside-anchor` card without
      * an entity sits on the line of sight, which the keep-out exempts.
@@ -345,15 +386,23 @@ internal class SlotPlacer(
         if (world.isEmpty()) return emptyList()
         val d = clampDistance(config.worldDistanceM)
         val tallest = world.maxOf { angleOfDp(it.size.height) }
-        return side(world, { keepOut + tallest / 2 }, d, metresPerDp(d), XrUiSlot.WORLD)
+        return side(world, { keepOut + tallest / 2 }, d, metresPerDp(d), XrUiSlot.WORLD, on = headingFrame)
     }
 
     /**
-     * [cards] side by side, [XrUiPlacement.CARDS_GAP_DP] apart and centred [shiftDeg] right of the heading, each card's
-     * centre [pitchOf] it degrees up; each faces the eye with no roll. Positions are angles across (out of the vertical
-     * plane through the heading) and up (out of the level plane), the measure of [XrUiCardPose].
+     * [cards] side by side, [XrUiPlacement.CARDS_GAP_DP] apart and centred [shiftDeg] right of [on]'s -Z, each card's
+     * centre [pitchOf] it degrees up; each faces the eye with no roll. Positions are angles across (out of [on]'s
+     * vertical plane) and up (out of its horizontal plane), the measure of [XrUiCardPose] when [on] is [frame].
      */
-    private fun side(cards: List<Input>, pitchOf: (Input) -> Double, d: Float, mPerDp: Float, keep: XrUiSlot, shiftDeg: Double = 0.0): List<Placed> {
+    private fun side(
+        cards: List<Input>,
+        pitchOf: (Input) -> Double,
+        d: Float,
+        mPerDp: Float,
+        keep: XrUiSlot,
+        shiftDeg: Double = 0.0,
+        on: Pose3 = frame,
+    ): List<Placed> {
         val widths = cards.map { angleOfDp(it.size.width) }
         val total = widths.sum() + gapDeg * (cards.size - 1)
         var at = -total / 2 + shiftDeg
@@ -362,7 +411,7 @@ internal class SlotPlacer(
             at += widths[i] + gapDeg
             val x = sin(across); val y = sin(rad(pitchOf(card)))
             val local = Vec3(x.toFloat(), y.toFloat(), (-sqrt(max(0.0, 1 - x * x - y * y))).toFloat())
-            val dir = frame.rotation.rotate(local)
+            val dir = on.rotation.rotate(local)
             val placedAs = if (keep == XrUiSlot.BELOW) card.slot else keep
             Placed(card, placedAs, Pose3(eye + dir * d, Quat.lookRotation(dir)), d, mPerDp)
         }
@@ -378,7 +427,7 @@ internal class SlotPlacer(
             val d = clampDistance(fix.pose!!.position.distanceTo(eye))
             val mPerDp = metresPerDp(d)
             val anchor = BesideAnchor(limits.besideAnchorConfig(gapDeg = config.anchorGapDeg, preferRight = right))
-            val pose = anchor.update(frame, fix, (c.size.width * mPerDp).toFloat()) ?: return null
+            val pose = anchor.update(headingFrame, fix, (c.size.width * mPerDp).toFloat()) ?: return null
             return Placed(c, XrUiSlot.BESIDE_ANCHOR, pose, pose.position.distanceTo(eye), mPerDp)
         }
         val right = at(true) ?: return Placed(c, XrUiSlot.BESIDE_ANCHOR, null, 0f, 0f)
@@ -543,6 +592,21 @@ internal class SlotPlacer(
             }
             return Pose3(head.position, Quat.lookRotation(flat))
         }
+
+        /**
+         * The frame at [eye] whose -Z points at [target], with no roll; null when [target] is at the eye or within
+         * [MAX_REFERENCE_PITCH_DEG] of straight above or below it, where the frame's roll is not defined well.
+         */
+        fun toward(eye: Vec3, target: Vec3): Pose3? {
+            val to = target - eye
+            if (to.length < 1e-3f) return null
+            val dir = to.normalized()
+            if (abs(dir.y) > sin(rad(MAX_REFERENCE_PITCH_DEG))) return null
+            return Pose3(eye, Quat.lookRotation(dir))
+        }
+
+        /** The steepest line of sight to an anchored entity that is still a centre of view, degrees. */
+        const val MAX_REFERENCE_PITCH_DEG: Double = 80.0
 
         /** The unit direction [yawDeg] right and [pitchDeg] up of -Z. */
         fun direction(yawDeg: Double, pitchDeg: Double): Vec3 {

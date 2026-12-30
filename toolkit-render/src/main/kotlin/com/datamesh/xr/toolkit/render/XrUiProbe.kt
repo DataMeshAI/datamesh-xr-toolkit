@@ -5,6 +5,7 @@ package com.datamesh.xr.toolkit.render
 
 import com.datamesh.xr.toolkit.commands.HandMenuEngine
 import com.datamesh.xr.toolkit.commands.HandMenuLayout
+import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.input.FarPointer
 import com.datamesh.xr.toolkit.input.FarPointerConfig
 import com.datamesh.xr.toolkit.input.FarTarget
@@ -29,6 +30,7 @@ import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.ArPlacement
 import com.datamesh.xr.toolkit.spec.LayoutLimits
 import com.datamesh.xr.toolkit.spec.RuleLevel
+import com.datamesh.xr.toolkit.spec.XrUiAnchor
 import com.datamesh.xr.toolkit.spec.XrUiButton
 import com.datamesh.xr.toolkit.spec.XrUiCard
 import com.datamesh.xr.toolkit.spec.XrUiColumn
@@ -116,6 +118,10 @@ public enum class XrUiProbeOutcome {
  * @property frameMs the virtual time between two synthetic frames, milliseconds.
  * @property holdMs how long a press of a control that needs a confirmation is held, milliseconds (longer than
  *   [com.datamesh.xr.toolkit.interaction.HoldConfig.holdMs]).
+ * @property entityPose where an anchor's entity is, as [XrUiSpatialPanels] is given it, or null when it is not known
+ *   (the default: `beside-anchor` cards then join the row).
+ * @property reference the centre of view of the `below` and `dock` row ([XrUiPlacementConfig.reference]). With an
+ *   anchored entity's fix, the field of view and the keep-out are checked about the line of sight to it.
  */
 public class XrUiProbeConfig(
     public val inputs: Map<XrUiSlot, XrUiInput> = DefaultInputs,
@@ -128,6 +134,8 @@ public class XrUiProbeConfig(
     public val handMenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale,
     public val frameMs: Long = 11L,
     public val holdMs: Long = 700L,
+    public val entityPose: (XrUiAnchor) -> EntityFix? = { null },
+    public val reference: XrUiPlacementReference = XrUiPlacementReference.ANCHORED_ENTITY,
 ) {
     /** The input of [slot]'s controls. */
     public fun inputOf(slot: XrUiSlot): XrUiInput = inputs[slot] ?: XrUiInput.SYSTEM
@@ -255,8 +263,8 @@ public class XrUiProbeReport internal constructor(
 public class XrUiProbe(private val limits: LayoutLimits, private val config: XrUiProbeConfig = XrUiProbeConfig()) {
     /**
      * Places [doc]'s controls as the probe does: the cards with their estimated sizes where [XrUiPlacement] puts them
-     * (the `below` and `dock` row's top at [XrUiProbeConfig.belowTopDeg] when set; `beside-anchor` cards in the row, as
-     * the probe has no anchored entities), at [XrUiProbeConfig.distanceM] when set; `hand` controls in the hand menu. [actions] says which controls are enabled and
+     * (the `below` and `dock` row's top at [XrUiProbeConfig.belowTopDeg] when set; `beside-anchor` cards beside the
+     * entities [XrUiProbeConfig.entityPose] finds, in the row otherwise), at [XrUiProbeConfig.distanceM] when set; `hand` controls in the hand menu. [actions] says which controls are enabled and
      * which need a hold; a card without a slot goes to [defaultSlot].
      */
     public fun place(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot = limits.defaultSlot): List<XrUiPlacedTarget> =
@@ -268,8 +276,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         val placer = Placer(doc, actions, defaultSlot).also { it.place() }
         val issues = ArrayList<XrUiIssue>()
         val notes = ArrayList<String>()
-        fieldOfView(placer.placed, issues, notes)
-        for (c in placer.placed) keepOut(c, issues)
+        fieldOfView(placer.placed, placer.centre, issues, notes)
+        for (c in placer.placed) keepOut(c, placer.centre, issues)
         return probe(doc.id, placer.out, start, issues, notes)
     }
 
@@ -356,14 +364,14 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
      * the cards together no taller than the vertical budget (it is a span, not a window centred on the line of sight:
      * the `below` band starts under the keep-out).
      */
-    private fun fieldOfView(cards: List<PlacedCard>, issues: MutableList<XrUiIssue>, notes: MutableList<String>) {
+    private fun fieldOfView(cards: List<PlacedCard>, centre: Pose3, issues: MutableList<XrUiIssue>, notes: MutableList<String>) {
         if (cards.isEmpty()) return
         val display = limits.device?.display
         val fovH = display?.fovHDeg?.value
         val fovV = display?.fovVDeg?.value
         if (fovH != null && fovV != null) {
             for (c in cards) {
-                val a = Angles.of(config.head, c.panel, c.rect)
+                val a = Angles.of(centre, c.panel, c.rect)
                 val outH = max(abs(a.yawMin), abs(a.yawMax)) - fovH / 2
                 val outV = max(abs(a.pitchMin), abs(a.pitchMax)) - fovV / 2
                 if (outH > ANGLE_SLACK || outV > ANGLE_SLACK) {
@@ -379,8 +387,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         var top = -Double.MAX_VALUE
         var bottom = Double.MAX_VALUE
         for (c in cards) {
-            // The placement's angles, the layout estimate's measure: across out of the vertical plane through the
-            // heading, up out of the level plane. A card tilted back to face the eye bulges a little at its lower
+            // The placement's angles, the layout estimate's measure: across and up from its centre of view. A card tilted back to face the eye bulges a little at its lower
             // corners, so half the budget is allowed SPAN_BULGE more.
             top = max(top, c.pose.topDeg)
             bottom = min(bottom, c.pose.bottomDeg)
@@ -397,10 +404,10 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
     }
 
     /** A `below` or `dock` card against the central keep-out. */
-    private fun keepOut(c: PlacedCard, issues: MutableList<XrUiIssue>) {
+    private fun keepOut(c: PlacedCard, centre: Pose3, issues: MutableList<XrUiIssue>) {
         if (c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK) {
             val keepOut = limits.centralKeepOutDeg
-            val r = Angles.nearestToCentreDeg(config.head, c.panel, c.rect)
+            val r = Angles.nearestToCentreDeg(centre, c.panel, c.rect)
             if (r < keepOut - ANGLE_SLACK) {
                 rule("V-LAYOUT-002", issues, "probe.keep-out", c.path, "the card comes within ${fmt(r)} degrees of the centre of view " +
                     "as placed and the keep-out is ${fmt(keepOut)}: place the \"${c.slot.json}\" panel lower")
@@ -532,6 +539,12 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         private var menuCount = 0
         private val menuLabels = HashSet<String>()
 
+        /**
+         * The pose the field of view and the keep-out are checked about: the head, or the placement's centre of view
+         * when it is the line of sight to an anchored entity.
+         */
+        var centre: Pose3 = config.head
+
         private inner class Card(val path: String, val slot: XrUiSlot, val node: XrUiNode, val children: List<XrUiNode>, val childPath: (Int) -> String) {
             val size = XrUiLayout.sizeDp(node, fontScale)
             val width = if (node is XrUiCard) size.width else max(CARD_MIN, size.width + 2 * PAD)
@@ -540,16 +553,18 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
 
         fun place() {
             val cards = cards()
-            // The renderer's own placement (XrUiPlacement), so the probe checks the poses XrUiSpatialPanels uses. The
-            // probe has no anchored entities: a beside-anchor card joins the row, as it does without an entity pose.
+            // The renderer's own placement (XrUiPlacement), so the probe checks the poses XrUiSpatialPanels uses, with
+            // the entities it is given: without one, a beside-anchor card joins the row.
             val poke = config.inputOf(XrUiSlot.BELOW) == XrUiInput.POKE
             val placementConfig = XrUiPlacementConfig(
                 distanceM = config.distanceM?.toFloat() ?: XrUiPlacementConfig.DEFAULT.distanceM,
                 withinReach = config.distanceM == null && poke,
                 rowTopDeg = config.belowTopDeg,
+                reference = config.reference,
             )
-            val placement = XrUiPlacement.place(doc, limits, config.head, { null }, placementConfig, defaultSlot,
+            val placement = XrUiPlacement.place(doc, limits, config.head, config.entityPose, placementConfig, defaultSlot,
                 exactRowDistance = config.distanceM != null)
+            if (placement.reference == XrUiPlacementReference.ANCHORED_ENTITY) centre = placement.head
             for ((i, c) in cards.withIndex()) {
                 val p = placement.cards.getOrNull(i)
                 // The cards in view only: hand controls are on the hand menu, and world cards are the app's to place.

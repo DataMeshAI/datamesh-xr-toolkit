@@ -163,12 +163,18 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   (and `host.placement(...)`) computes each card's pose from its slot and the layout limits: the view budget, the
   central keep-out, the `below` band, arm's reach and the panel distance range. Pure math, so a pre-display probe and
   tests use the same poses.
-  - `below` and `dock` cards share one row below the line of sight, centred on the head's heading, lowered until clear
-    of the keep-out; `beside-anchor` cards sit beside their entity's `EntityFix` with `BesideAnchor` (on the side that
+  - `below` and `dock` cards share one row below the line of sight, lowered until clear of the keep-out; `beside-anchor` cards sit beside their entity's `EntityFix` with `BesideAnchor` (on the side that
     keeps the view in budget and off the row, or the row moves aside); `world` cards go ahead, above the keep-out, only where the rule profile allows them; `hand` cards are
     left to the hand menu.
   - `XrUiCardPose` gives each card's pose, distance, metres per dp, size and angles from the centre of view;
     `XrUiPlacement` the in-view span, `inBudget` and `clearOfKeepOut`. `XrUiPlacementConfig` holds the distances.
+  - The row is centred on the line of sight to the view's anchored entity (`XrUiPlacementConfig.reference`,
+    `XrUiPlacementReference.ANCHORED_ENTITY`, the default): from the eye to the first of the document's `anchors`
+    whose entity has a found `EntityFix`, with its pitch, so a card goes below an entity on the floor rather than over
+    it. The keep-out, the `below` band and the card angles are measured from that line. Without such a fix, and with
+    `XrUiPlacementReference.HEADING`, it is centred on the head's heading, level. `XrUiPlacement.reference` says which
+    was used. The geometry probe takes the same entities (`XrUiProbeConfig.entityPose`, `reference`) and checks the
+    field of view and the keep-out about the same line.
   - `XrUiHeadLatch` takes the head pose once, the first one in Full Space, never from the main panel.
   - `XrUiSpatialPanels(host, session, head, ...)` shows the current view in Full Space, one SceneCore panel per card
     at its pose: square corners, the drawn scale read with `RenderedPanelProbe`, resized only when its size changes.

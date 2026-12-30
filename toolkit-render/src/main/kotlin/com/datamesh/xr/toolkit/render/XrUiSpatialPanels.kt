@@ -49,7 +49,9 @@ import kotlin.math.roundToInt
  * - **The head pose** is taken once: pass the pose an [XrUiHeadLatch] holds (`latch.offer(frame.head, fullSpace)`),
  *   never one derived from the main panel. Nothing is shown while it is null. The cards are placed again when the view,
  *   the head pose or [config] changes, not when the head moves, and not when [entityPose] would answer differently
- *   (an anchored entity that moves needs a new head pose or view).
+ *   (an anchored entity that moves needs a new head pose or view). The row's centre of view
+ *   ([XrUiPlacementConfig.reference]) is the line of sight to the anchored entity's fix at that moment: an entity
+ *   found only later needs a new head pose or view too ([XrUiHeadLatch.reset]).
  * - **Panels** have square corners (`cornerRadius` 0: SceneCore's default rounding cuts small panels' content), are
  *   sized to the card's layout estimate and drawn at the slot's distance. Their drawn scale is read with a
  *   [RenderedPanelProbe] and the size set divided by it, so a system scale cannot make them larger than placed. A
