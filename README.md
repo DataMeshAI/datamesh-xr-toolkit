@@ -137,7 +137,8 @@ dependencies {
 To start a new app with a theme, commands, a dock, a hand menu, voice and simulated hands already wired, copy the
 [starter template](templates/starter/). The [maintenance example](examples/maintenance-app/README.md) is an app an AI
 coding agent built from the starter with the toolkit's [skill](skills/datamesh-xr-toolkit/SKILL.md), with the prompt,
-the follow-up prompts and the result.
+the follow-up prompts and the result; [run 2](examples/maintenance-app-run2/README.md) is the same prompt at 0.10.1
+with the current skill.
 
 Every release is also available from [JitPack](https://jitpack.io) as
 `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>` (add `maven("https://jitpack.io")` to your repositories).

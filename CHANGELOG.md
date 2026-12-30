@@ -6,6 +6,12 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
+  maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
+  the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.
+
 ### Changed
 
 - **Sample**: on a device, the flat card (the Manipulation tab's panel card) and the Far pinch screen take the system's

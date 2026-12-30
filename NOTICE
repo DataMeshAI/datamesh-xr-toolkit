@@ -157,5 +157,6 @@ https://polyhaven.com/a/bench_vice_01
       here as a courtesy.
 
   examples/maintenance-app/app/src/main/assets/models/bench_vice.glb
-      An unchanged copy of the sample's bench_vice.glb above (the same
-      Poly Haven model, CC0 1.0 Universal), used by the maintenance example.
+  examples/maintenance-app-run2/app/src/main/assets/models/bench_vice.glb
+      Unchanged copies of the sample's bench_vice.glb above (the same Poly
+      Haven model, CC0 1.0 Universal), used by the maintenance examples.

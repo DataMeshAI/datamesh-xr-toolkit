@@ -57,6 +57,12 @@ jobs:
         run: |
           version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
           ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
+      # Run 2 of the same prompt, at 0.10.1 with the current skill, built and tested the same way.
+      - name: Maintenance example (run 2) build and tests
+        working-directory: examples/maintenance-app-run2
+        run: |
+          version=$(grep '^VERSION_NAME=' ../../gradle.properties | cut -d= -f2)
+          ./gradlew assembleDebug testDebugUnitTest compileReleaseKotlin -PxrToolkitVersion="$version" -PuseMavenLocal=true --stacktrace
       - name: Upload gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4

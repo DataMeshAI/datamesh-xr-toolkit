@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- tutorial:k2-permission begin -->
+    <!-- Voice commands. The app asks for it when the wearer turns listening on. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- tutorial:k2-permission end -->
+    <!-- Android XR, asked for at start on a headset: hand joints for the palm-up menu and the poke, and the head pose
+         (the hand menu and placing the 3D model). Refused, the app runs on the dock and voice. -->
+    <uses-permission android:name="android.permission.HAND_TRACKING" />
+    <uses-permission android:name="android.permission.HEAD_TRACKING" />
+
+    <!-- Lets SpeechRecognizer.isRecognitionAvailable see the device's recognition service (package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -27,3 +27,13 @@ The example's
 [README](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/examples/maintenance-app/README.md) lists the
 starting point, every follow-up prompt and every manual change, and how to build, run and test the app. CI builds the
 example and runs its tests against the toolkit modules of the same commit, as it does for the starter.
+
+## Run 2
+
+[examples/maintenance-app-run2](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/examples/maintenance-app-run2)
+is the same prompt, run again at toolkit 0.10.1 with the current skill. The skill's "On a real device" section came out
+of run 1's testing on glasses, and in run 2 the agent applied it without being asked: device tracking on, the model
+within arm's reach with the eye taken once, the system's cursor for far grabs, and smoothing for real hands. Run 2
+needed one follow-up prompt (grabbing and an emulator layout fix) and no code changes by hand. Its
+[README](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/examples/maintenance-app-run2/README.md) has the
+details and a short history of run 1.
