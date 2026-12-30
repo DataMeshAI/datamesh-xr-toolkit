@@ -161,7 +161,19 @@ controls and a new press still has to be held for `HoldConfig.holdMs`. `XrUiView
 ## Switching views
 
 A generated view can arrive while the wearer still pinches on the old one, right where the new view puts a button.
-The host's `transition` (an `XrUiViewTransition`, on by default) swaps views so that the release fires nothing:
+The host's `transition` (an `XrUiViewTransition`, on by default) swaps views so that the release fires nothing.
+
+**Without an arbiter** (the default) the transition only fades the new view in, and its drawn cards take no pointer
+input until they have faded in. Waiting for the hands (step 1) and releasing the old view's claims (step 2) need the
+app's `InputArbiter`; pass it with one line:
+
+```kotlin
+host.transition = XrUiViewTransition(arbiter = arbiter)
+```
+
+The system pointer on drawn panels claims nothing in the arbiter, so for it the host never waits. It does not need
+to: a Compose press that started on the old view cannot click the new one ([a press held across a new
+view](#a-press-held-across-a-new-view)). Waiting matters for the toolkit's own engines, which claim the hands:
 
 ```kotlin
 val arbiter = remember { InputArbiter() }
