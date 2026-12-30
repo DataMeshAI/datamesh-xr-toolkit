@@ -269,6 +269,10 @@ if (!report.Ok) foreach (Finding f in report.Errors) GD.PrintErr(f); // error V-
 be shown. The layout estimate (`XrUiLayout.SizeDp`) is the Kotlin one. The `ui-validate` cases in `conformance/ui`
 check all of it in `dotnet test`.
 
+C# has no kit sizes yet: Kotlin's `XrUiKitSizes` (`XrUiValidator(..., kitSizes)`, a kit's own estimate of its nodes)
+is not ported, so an installed kit's nodes always get the nominal 320 by 160 dp here. Without an installed kit the two
+give the same findings and hash, and no conformance case depends on kit sizes.
+
 Kotlin's `XrUi` builder is not ported: write the JSON. To show a description, see [Showing a view](#showing-a-view).
 
 ### Slot poses
