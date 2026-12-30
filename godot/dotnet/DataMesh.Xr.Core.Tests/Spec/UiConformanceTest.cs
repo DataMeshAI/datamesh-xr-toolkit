@@ -91,7 +91,10 @@ public class UiConformanceTest
         Assert.Single(r.Mismatches);
     }
 
-    /// <summary>The canonical text is the Kotlin parser's byte for byte, numbers that are not whole included.</summary>
+    /// <summary>
+    /// The canonical text is the Kotlin parser's byte for byte on these fixtures: key order and escaping are specified
+    /// to the byte. (The spec lets the digits of a number that is not whole differ; this port writes them as Java does.)
+    /// </summary>
     [Fact]
     public void CanonicalFormsMatchKotlinExactly()
     {

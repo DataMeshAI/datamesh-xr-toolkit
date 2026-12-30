@@ -243,7 +243,7 @@ IReadOnlyList<string> actions = view.ActionIds(), data = view.DataIds();
 
 It never throws for bad input: every issue has the code, the path, the line and column and the English message the
 Kotlin parser gives, sorted the same way, so an app or an AI gets the same report on both. `ToJson()` writes the
-canonical form, the Kotlin text to the byte. The parse cases in `conformance/ui` (subject `ui-parse`) check this in
+same canonical form (numbers that are not whole are compared by value, as the spec says). The parse cases in `conformance/ui` (subject `ui-parse`) check this in
 `dotnet test`; the parser is pure C#, not per frame.
 
 The plugin parses descriptions only. It does not yet check them against registered actions, data or device limits

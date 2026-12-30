@@ -75,7 +75,8 @@ guard covers every subject.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
-`poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2.
+`poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
+`ui-parse` since 0.6.
 
 ## Shared definitions
 
