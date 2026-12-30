@@ -268,13 +268,29 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
      * entities [XrUiProbeConfig.entityPose] finds, in the row otherwise), at [XrUiProbeConfig.distanceM] when set; `hand` controls in the hand menu. [actions] says which controls are enabled and
      * which need a hold; a card without a slot goes to [defaultSlot].
      */
-    public fun place(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot = limits.defaultSlot): List<XrUiPlacedTarget> =
-        Placer(doc, actions, defaultSlot).also { it.place() }.out
+    @JvmOverloads
+    public fun place(
+        doc: XrUiDoc,
+        actions: XrActionRegistry,
+        defaultSlot: XrUiSlot = limits.defaultSlot,
+        kits: List<XrUiKitRenderer> = emptyList(),
+    ): List<XrUiPlacedTarget> = Placer(doc, actions, defaultSlot, XrUiKitSet.from(kits)).also { it.place() }.out
 
-    /** Probes [doc] with [actions] (see [XrUiProbe]); a card without a slot goes to [defaultSlot]. */
-    public fun probe(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot = limits.defaultSlot): XrUiProbeReport {
+    /**
+     * Probes [doc] with [actions] (see [XrUiProbe]); a card without a slot goes to [defaultSlot]. With [kits], the kit
+     * nodes they draw are sized by the kit's estimate; their own controls are not probed.
+     */
+    @JvmOverloads
+    public fun probe(
+        doc: XrUiDoc,
+        actions: XrActionRegistry,
+        defaultSlot: XrUiSlot = limits.defaultSlot,
+        kits: List<XrUiKitRenderer> = emptyList(),
+    ): XrUiProbeReport = probe(doc, actions, defaultSlot, XrUiKitSet.from(kits))
+
+    internal fun probe(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot, kitSet: XrUiKitSet): XrUiProbeReport {
         val start = System.nanoTime()
-        val placer = Placer(doc, actions, defaultSlot).also { it.place() }
+        val placer = Placer(doc, actions, defaultSlot, kitSet).also { it.place() }
         val issues = ArrayList<XrUiIssue>()
         val notes = ArrayList<String>()
         fieldOfView(placer.placed, placer.centre, issues, notes)
@@ -539,8 +555,14 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
     }
 
     /** How controls are placed. */
-    private inner class Placer(private val doc: XrUiDoc, private val actions: XrActionRegistry, private val defaultSlot: XrUiSlot) {
+    private inner class Placer(
+        private val doc: XrUiDoc,
+        private val actions: XrActionRegistry,
+        private val defaultSlot: XrUiSlot,
+        private val kitSet: XrUiKitSet,
+    ) {
         private val fontScale = limits.fontScale
+        private val kits = kitSet.of(doc)
         val out = ArrayList<XrUiPlacedTarget>()
         val placed = ArrayList<PlacedCard>()
         private var menuCount = 0
@@ -553,7 +575,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         var centre: Pose3 = config.head
 
         private inner class Card(val path: String, val slot: XrUiSlot, val node: XrUiNode, val children: List<XrUiNode>, val childPath: (Int) -> String) {
-            val size = XrUiLayout.sizeDp(node, fontScale)
+            val size = kits.sizeDp(node, fontScale)
             val width = if (node is XrUiCard) size.width else max(CARD_MIN, size.width + 2 * PAD)
             val height = if (node is XrUiCard) size.height else size.height + 2 * PAD
         }
@@ -570,7 +592,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                 reference = config.reference,
             )
             val placement = XrUiPlacement.place(doc, limits, config.head, config.entityPose, placementConfig, defaultSlot,
-                exactRowDistance = config.distanceM != null)
+                exactRowDistance = config.distanceM != null, kitSet = kitSet)
             if (placement.reference == XrUiPlacementReference.ANCHORED_ENTITY) centre = placement.head
             for ((i, c) in cards.withIndex()) {
                 val p = placement.cards.getOrNull(i)
@@ -586,6 +608,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
             val list = ArrayList<Card>()
             root.children.forEachIndexed { i, child ->
                 val path = "root.children[$i]"
+                if (kits.drawn(child)) return@forEachIndexed // 3D content of an installed kit: not a card
                 val shown = if (child is XrUiKitNode) child.fallback else child
                 when {
                     shown == null -> Unit
@@ -619,7 +642,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
             when (n) {
                 is XrUiButton, is XrUiToggle -> {
                     // A button's target is its face, inside its glow ring; a switch's is its whole row.
-                    val h = XrUiLayout.sizeDp(n, fontScale).height
+                    val h = kits.sizeDp(n, fontScale).height
                     val ring = if (n is XrUiButton) RING else 0.0
                     target(n, path, RectDp((x + ring).toFloat(), (y + ring).toFloat(), (x + w - ring).toFloat(), (y + h - ring).toFloat()), ctx, scrolled)
                     return h
@@ -632,8 +655,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     var h = 0.0
                     for ((i, s) in shown.withIndex()) {
                         if (i > 0) gaps += gap(shown[i - 1], s)
-                        if (s is XrUiButton || s is XrUiToggle) controls++ else fixed += XrUiLayout.sizeDp(s, fontScale).width
-                        h = max(h, XrUiLayout.sizeDp(s, fontScale).height)
+                        if (s is XrUiButton || s is XrUiToggle) controls++ else fixed += kits.sizeDp(s, fontScale).width
+                        h = max(h, kits.sizeDp(s, fontScale).height)
                     }
                     val share = if (controls > 0) max(0.0, (w - fixed - gaps) / controls) else 0.0
                     var cx = x
@@ -641,8 +664,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     for ((i, child) in n.children.withIndex()) {
                         val s = shown(child) ?: continue
                         if (k > 0) cx += gap(shown[k - 1], s)
-                        val sw = if (s is XrUiButton || s is XrUiToggle) share else XrUiLayout.sizeDp(s, fontScale).width
-                        val sh = XrUiLayout.sizeDp(s, fontScale).height
+                        val sw = if (s is XrUiButton || s is XrUiToggle) share else kits.sizeDp(s, fontScale).width
+                        val sh = kits.sizeDp(s, fontScale).height
                         node(s, childPath(path, i, s, child), cx, y + (h - sh) / 2, sw, ctx, scrolled)
                         cx += sw
                         k++
@@ -655,7 +678,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     for ((i, child) in n.children.withIndex()) {
                         val s = shown(child) ?: continue
                         if (!first) cy += LIST_GAP
-                        val h = XrUiLayout.sizeDp(s, fontScale).height
+                        val h = kits.sizeDp(s, fontScale).height
                         node(s, childPath(path, i, s, child), x, cy, w, ctx, scrolled || cy + h > y + LIST_MAX)
                         cy += h
                         first = false
@@ -673,7 +696,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     }
                     return cy - y
                 }
-                else -> return XrUiLayout.sizeDp(n, fontScale).height
+                else -> return kits.sizeDp(n, fontScale).height
             }
         }
 
@@ -698,7 +721,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                 if (menu) null else ctx.panel, if (menu || ctx.panel == null) null else ctx.mapping.toLocal(r), index, scrolled)
         }
 
-        private fun shown(n: XrUiNode): XrUiNode? = if (n is XrUiKitNode) n.fallback else n
+        private fun shown(n: XrUiNode): XrUiNode? = kits.shown(n)
 
         private fun gap(a: XrUiNode, b: XrUiNode) = if (holdsTarget(a) && holdsTarget(b)) TARGET_GAP else GAP
 

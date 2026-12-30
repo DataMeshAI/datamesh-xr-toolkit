@@ -73,6 +73,8 @@ public class ValidationReport internal constructor(public val findings: List<Fin
  * is installed at the same major version and at least its declared minor version shows as itself; otherwise its
  * fallback shows.
  * @property lightFills whether the renderer's theme draws light fills (on an optical see-through display, `V-SEE-001`).
+ * @property kitSizes the layout estimate of the installed kits' nodes ([XrUiKitSizes]), or null for the nominal
+ * 320 x 160 dp of each.
  */
 public class XrUiValidator @JvmOverloads constructor(
     public val limits: LayoutLimits,
@@ -81,6 +83,7 @@ public class XrUiValidator @JvmOverloads constructor(
     public val audit: Boolean = false,
     public val kits: Collection<String> = emptyList(),
     public val lightFills: Boolean = false,
+    public val kitSizes: XrUiKitSizes? = null,
 ) {
     private val installed: Map<String, XrUiVersion> = kits.associate { k ->
         val m = KIT.matchEntire(k) ?: throw IllegalArgumentException("kits: \"$k\" is not <kit>/<major>.<minor>")
@@ -112,7 +115,7 @@ public class XrUiValidator @JvmOverloads constructor(
             val v = installed[k.name]
             v != null && v.major == k.version.major && v.minor >= k.version.minor
         }.map { it.name }.toSet()
-        private val est = Estimator(limits.fontScale, installedNames)
+        private val est = Estimator(limits.fontScale, installedNames, kitSizes)
 
         private fun installedKit(n: XrUiKitNode): Boolean = n.kit != null && n.kit in installedNames
 
@@ -127,6 +130,10 @@ public class XrUiValidator @JvmOverloads constructor(
         fun report(): ValidationReport {
             references()
             rules()
+            // The sizes a kit gave its nodes are an input of the verdict too (none without kitSizes: the hash is as before).
+            if (kitSizes != null) walkShown(doc.root, "root", null, 0) { n, path, _, _ ->
+                if (n is XrUiKitNode) kitSizes.sizeDp(n, limits.fontScale)?.let { used["kit-size:$path"] = "${it.width}x${it.height}" }
+            }
             val text = "doc\n" + doc.toJson() + "\n" + config() + "\n" + used.entries.joinToString("\n") { "${it.key}=${it.value}" }
             return ValidationReport(sorted(out), sha256(text))
         }

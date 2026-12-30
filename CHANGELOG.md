@@ -258,6 +258,23 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     eye, facing the eye and never covering it, with a `SolverChain` step. `LayoutLimits.besideAnchorConfig()` fills its
     distances and yaw limit from the layout limits.
   - Conformance subject `anchor-arrow` (5 script cases). The Godot plugin passes them too.
+- **Kit renderers** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it): a host can
+  install kits, which draw their nodes in place of the fallbacks ([kits](docs/render.md#kits)). Without kits every view
+  is drawn, checked and placed as before.
+  - `XrUiKitRenderer` (toolkit-render): a kit's name and version, its nodes' sizes, the node types it has, which are 3D
+    content, a check before the view is shown, and an `XrUiKitBinding` per node of each view (its drawing, voice
+    commands and dictated speech). `XrUiHost(..., kits)` and `rememberXrUiHost(..., kits = ...)` take them; a kit
+    node is drawn by its kit when the description declares it at the renderer's major version and at most its minor.
+    A node of the kit it does not have, or in the wrong place, refuses the view (`render.unsupported`).
+  - 3D content (a kit node in a root `column`) is no card: `host.sceneContent` lists it for the kit's scene code.
+  - `XrUiKitSizes` (toolkit-spec): a kit's own layout estimate of its nodes, in place of the nominal 320 by 160 dp,
+    taken by `XrUiValidator(..., kitSizes)` and `XrUiLayout.sizeDp`. The pre-display check passes the installed kits
+    and their sizes to the validator, and the probe and the slot poses size cards by them
+    (`XrUiPlacement.place(..., kits)`, `XrUiProbe.probe(..., kits)`). Controls inside a kit node are not probed.
+  - Fields: `host.fields` holds the confirmed values of input fields, set by kit nodes (`setField`) and passed to every
+    action in `XrActionCall.fields`; they stay across views until `clearField` or `clearFields`. A kit node's voice
+    commands come ahead of the view's, and speech that matched no command goes to its nodes when no button waits for a
+    voice confirmation.
 - **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
   identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
   record, note) shown by `toolkit-render` once the default pre-display check has passed them for `IndustrialGlasses`

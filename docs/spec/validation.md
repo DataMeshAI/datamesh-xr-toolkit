@@ -140,8 +140,9 @@ val validator = XrUiValidator(
     actions = mapOf("view.sensor" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD),   // the app's registry
     data = { id -> dataSource.has(id) },
     audit = true,                       // an audit sink is configured
-    kits = listOf("industrial/1.0"),    // installed kits; empty in 0.11
+    kits = listOf("industrial/1.0"),    // installed kits
     lightFills = false,                 // whether the renderer's theme draws light fills
+    kitSizes = myKit.sizes,             // the installed kits' own estimate of their nodes; null for the nominal size
 )
 val report = validator.validate(jsonBytes)   // or a String, or a parsed XrUiDoc
 if (!report.ok) for (f in report.errors) log(f.toString())   // rule, path and a message an AI can act on
@@ -236,6 +237,11 @@ semibold face), a `value`'s label is caption text and its value title text.
 | `card` | The larger of 120 and its children as a column, plus 24 on each side | Its children as a column, plus 24 above and below |
 | Kit node | Its fallback; a nominal 320 when its kit is installed | Its fallback; 160 when installed |
 
+- **Kit nodes.** A kit gives the estimate of its own nodes with `XrUiKitSizes` (`kitSizes`; `XrUiLayout.sizeDp` takes
+  it too): a node of an installed kit is the size the kit gives it, or the nominal 320 by 160 when the kit gives none.
+  The kit's renderer draws each node no larger than that. The sizes a kit gave are an input of the `hash`; without
+  `kitSizes` the hash is as before. The validator does not look inside a kit node: its own text and targets are the
+  kit's to keep within the profile's limits.
 - **Text width** is 0.6 em per code point, and 1 em for wide ones (U+1100 to U+115F, U+2E80 to U+A4CF, U+AC00 to
   U+D7A3, U+F900 to U+FAFF, U+FE30 to U+FE4F, U+FF00 to U+FF60, U+FFE0 to U+FFE6, U+1F300 to U+1FAFF, U+20000 to
   U+3FFFD). A `{data:<id>}` placeholder counts as eight code points.

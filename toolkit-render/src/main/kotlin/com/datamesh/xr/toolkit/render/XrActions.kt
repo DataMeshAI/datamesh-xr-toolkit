@@ -50,9 +50,9 @@ public class XrAction(
  * @property on the new state, for an action invoked by a switch (`toggle`); null otherwise.
  * @property confirmedBy how the wearer confirmed it: [XrUiConfirm.NONE] for a tap or a voice phrase,
  *   [XrUiConfirm.HOLD] for hold to confirm or a two-step confirmation by TalkBack or voice ([confirmedWith] says which).
- * @property fields the values of the view's input fields, by field name. Empty for now: input fields are kit nodes,
- *   and without the kit they fall back to hints, so an action must handle missing fields (for example refuse an empty
- *   record).
+ * @property fields the confirmed values of the host's input fields, by field name ([XrUiHost.fields]): kit nodes
+ *   such as a voice field set them once the wearer confirmed a value. Without the kit they fall back to hints and set
+ *   nothing, so an action must handle missing fields (for example refuse an empty record).
  * @property confirmedWith the input that gave the confirmation (a pointer hold, a key hold, TalkBack or voice), or null
  *   for an action run without one.
  */
@@ -123,10 +123,17 @@ public class XrActionRegistry {
      * Runs [id] if it is registered and [confirmedBy] is at least its registered consequence; returns whether it ran.
      * Every path that runs an action goes through here, so a confirmation can never be skipped.
      */
-    internal fun invoke(id: String, viewId: String?, on: Boolean?, confirmedBy: XrUiConfirm, with: XrConfirmInput? = null): Boolean {
+    internal fun invoke(
+        id: String,
+        viewId: String?,
+        on: Boolean?,
+        confirmedBy: XrUiConfirm,
+        with: XrConfirmInput? = null,
+        fields: Map<String, String> = emptyMap(),
+    ): Boolean {
         val action = get(id) ?: return false
         if (!confirmedBy.satisfies(action.consequence)) return false
-        action.onInvoke(XrActionCall(id, viewId, on, confirmedBy, emptyMap(), with))
+        action.onInvoke(XrActionCall(id, viewId, on, confirmedBy, fields, with))
         return true
     }
 }

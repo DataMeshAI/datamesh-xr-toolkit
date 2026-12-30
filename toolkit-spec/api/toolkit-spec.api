@@ -519,13 +519,18 @@ public final class com/datamesh/xr/toolkit/spec/XrUiKitNode : com/datamesh/xr/to
 	public fun getType ()Ljava/lang/String;
 }
 
+public abstract interface class com/datamesh/xr/toolkit/spec/XrUiKitSizes {
+	public abstract fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;D)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+}
+
 public final class com/datamesh/xr/toolkit/spec/XrUiLayout {
 	public static final field DEG_PER_DP D
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiLayout;
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;D)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
-	public static synthetic fun sizeDp$default (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static synthetic fun sizeDp$default (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 }
 
 public final class com/datamesh/xr/toolkit/spec/XrUiLevel : java/lang/Enum {
@@ -666,10 +671,12 @@ public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Z)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;Z)V
-	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getActions ()Ljava/util/Map;
 	public final fun getAudit ()Z
 	public final fun getData ()Lkotlin/jvm/functions/Function1;
+	public final fun getKitSizes ()Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;
 	public final fun getKits ()Ljava/util/Collection;
 	public final fun getLightFills ()Z
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;

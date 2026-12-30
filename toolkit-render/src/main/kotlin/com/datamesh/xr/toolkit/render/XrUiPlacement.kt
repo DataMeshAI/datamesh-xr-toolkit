@@ -193,6 +193,8 @@ public class XrUiPlacement internal constructor(
          * @param head the head pose in ActivitySpace, taken once ([XrUiHeadLatch]); never derived from the main panel.
          * @param entityPose where an anchor's entity is (an [com.datamesh.xr.toolkit.entity.EntityLocator]'s latest
          *   fix), or null when it is not known.
+         * @param kits the installed kit renderers: their nodes are sized by the kit's estimate, and the 3D content they
+         *   draw in a root column is not a card.
          */
         @JvmStatic
         @JvmOverloads
@@ -202,7 +204,8 @@ public class XrUiPlacement internal constructor(
             head: Pose3,
             entityPose: (XrUiAnchor) -> EntityFix? = { null },
             config: XrUiPlacementConfig = XrUiPlacementConfig.DEFAULT,
-        ): XrUiPlacement = place(doc, limits, head, entityPose, config, limits.defaultSlot)
+            kits: List<XrUiKitRenderer> = emptyList(),
+        ): XrUiPlacement = place(doc, limits, head, entityPose, config, limits.defaultSlot, kitSet = XrUiKitSet.from(kits))
 
         /**
          * [place] with the host's [defaultSlot]. [exactRowDistance]: the row is at [XrUiPlacementConfig.distanceM] even
@@ -216,11 +219,13 @@ public class XrUiPlacement internal constructor(
             config: XrUiPlacementConfig,
             defaultSlot: XrUiSlot,
             exactRowDistance: Boolean = false,
+            kitSet: XrUiKitSet = XrUiKitSet.NONE,
         ): XrUiPlacement {
-            val cards = XrUiPipeline.layout(doc, defaultSlot, ArrayList<XrUiIssue>())
+            val kits = kitSet.of(doc)
+            val cards = XrUiPipeline.layout(doc, defaultSlot, ArrayList<XrUiIssue>(), kits)
             val inputs = cards.mapIndexed { i, c ->
                 val node = XrUi.card(*c.children.toTypedArray(), slot = c.slot, anchor = c.anchorId)
-                SlotPlacer.Input(i, c.slot, c.anchorId, XrUiLayout.sizeDp(node, limits.fontScale))
+                SlotPlacer.Input(i, c.slot, c.anchorId, kits.sizeDp(node, limits.fontScale))
             }
             val anchors = doc.anchors.associateBy { it.id }
             val referenceFix = if (config.reference == XrUiPlacementReference.ANCHORED_ENTITY) {
@@ -248,7 +253,7 @@ public fun XrUiHost.placement(
 ): XrUiPlacement? {
     val doc = doc ?: return null
     val limits = limits ?: return null
-    return XrUiPlacement.place(doc, limits, head, entityPose, config, defaultSlot)
+    return XrUiPlacement.place(doc, limits, head, entityPose, config, defaultSlot, kitSet = kitSet)
 }
 
 /**

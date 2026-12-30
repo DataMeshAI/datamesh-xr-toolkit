@@ -97,8 +97,8 @@ import com.datamesh.xr.toolkit.ui.feedback.XrSayItHint
 /*
  * The renderer: a fixed table from node type to toolkit-ui component (card: XrSlate, button: DockButton, toggle:
  * XrSwitch, hint: XrSayItHint, text: the theme's text styles). Nothing is loaded or looked up by name, and text is
- * always plain. A node the table does not have (a kit node) shows its fallback; the host has refused any description
- * with such a node that has none.
+ * always plain. A kit node is drawn by its kit's binding when an installed kit draws it ([XrUiKitRenderer]); otherwise
+ * it shows its fallback, and the host has refused any description with such a node that has none.
  */
 
 /**
@@ -163,15 +163,18 @@ private fun Node(host: XrUiHost, node: XrUiNode, modifier: Modifier) {
             for (child in node.children) {
                 // Controls share the row's width evenly; other nodes take what they need. Neighbours that both hold
                 // a control are 12 dp apart (the layout estimate's target gap, which V-TGT-002 checks), others 8 dp.
-                val shown = (if (child is XrUiKitNode) child.fallback else child) ?: continue
+                val shown = (if (child is XrUiKitNode && host.current?.bindings?.get(child) == null) child.fallback else child) ?: continue
                 val control = shown is XrUiButton || shown is XrUiToggle
-                if (prev != null) Spacer(Modifier.width(if (holdsTarget(shown) && holdsTarget(prev)) 12.dp else 8.dp))
+                if (prev != null) Spacer(Modifier.width(if (holdsTarget(host, shown) && holdsTarget(host, prev)) 12.dp else 8.dp))
                 Node(host, child, if (control) Modifier.weight(1f) else Modifier)
                 prev = shown
             }
         }
         is XrUiColumn -> Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { for (child in node.children) Node(host, child, Modifier) }
-        is XrUiKitNode -> node.fallback?.let { Node(host, it, modifier) }
+        is XrUiKitNode -> {
+            val binding = host.current?.bindings?.get(node)
+            if (binding != null) binding.Content(modifier) else node.fallback?.let { Node(host, it, modifier) }
+        }
         // Cards do not nest (the parser refuses it); draw the content if one ever does.
         is XrUiCard -> Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { for (child in node.children) Node(host, child, Modifier) }
     }
@@ -405,9 +408,12 @@ internal object XrUiPlaceholders {
     fun fill(text: String, value: (String) -> String?): String = placeholder.replace(text) { m -> value(m.groupValues[1]) ?: MISSING }
 }
 
-/** Whether [n] is a control or holds one (the layout estimate's rule for the gap between two neighbours). */
-private fun holdsTarget(n: XrUiNode): Boolean = when (n) {
+/**
+ * Whether [n] is a control or holds one (the layout estimate's rule for the gap between two neighbours). A kit node a
+ * kit draws counts as none, as in the estimate.
+ */
+private fun holdsTarget(host: XrUiHost, n: XrUiNode): Boolean = when (n) {
     is XrUiButton, is XrUiToggle -> true
-    is XrUiKitNode -> n.fallback?.let(::holdsTarget) == true
-    else -> n.children.any(::holdsTarget)
+    is XrUiKitNode -> host.current?.bindings?.get(n) == null && n.fallback?.let { holdsTarget(host, it) } == true
+    else -> n.children.any { holdsTarget(host, it) }
 }

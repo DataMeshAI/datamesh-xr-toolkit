@@ -34,18 +34,41 @@ public object XrUiLayout {
 
     /**
      * The estimated size of [node], with text scaled by [fontScale]. A kit node is the size of its fallback, or, when
-     * [installedKits] holds its kit, a nominal 320 x 160 dp; a kit node shown as neither has no size.
+     * [installedKits] holds its kit, the size [kitSizes] gives it, by default a nominal 320 x 160 dp; a kit node shown
+     * as neither has no size.
      */
     @JvmStatic
     @JvmOverloads
-    public fun sizeDp(node: XrUiNode, fontScale: Double = 1.0, installedKits: Set<String> = emptySet()): XrUiSizeDp {
+    public fun sizeDp(
+        node: XrUiNode,
+        fontScale: Double = 1.0,
+        installedKits: Set<String> = emptySet(),
+        kitSizes: XrUiKitSizes? = null,
+    ): XrUiSizeDp {
         require(fontScale > 0.0) { "fontScale must be positive" }
-        return Estimator(fontScale, installedKits).size(node)
+        return Estimator(fontScale, installedKits, kitSizes).size(node)
     }
 }
 
-/** The formulas of the layout estimate. [installedKits] holds kit names. */
-internal class Estimator(private val fontScale: Double, private val installedKits: Set<String>) {
+/**
+ * The layout estimate of an installed kit's nodes: a kit whose nodes are smaller (or larger) than the nominal
+ * 320 x 160 dp gives their sizes here, so the validator, the slot poses and the probe size its views as it draws them.
+ * The kit's renderer must draw each node no larger than the size it gives.
+ */
+public fun interface XrUiKitSizes {
+    /**
+     * The size of kit node [node] with text scaled by [fontScale], dp, or null for the nominal 320 x 160 dp. Called only
+     * for nodes of installed kits; it must be a pure function of its arguments and safe on any thread.
+     */
+    public fun sizeDp(node: XrUiKitNode, fontScale: Double): XrUiSizeDp?
+}
+
+/** The formulas of the layout estimate. [installedKits] holds kit names; [kitSizes] sizes their nodes. */
+internal class Estimator(
+    private val fontScale: Double,
+    private val installedKits: Set<String>,
+    private val kitSizes: XrUiKitSizes? = null,
+) {
     private fun em(sp: Double) = sp * fontScale
 
     /** The node that shows for [node]: itself, or its fallback when it is a kit node whose kit is not installed. */
@@ -116,7 +139,7 @@ internal class Estimator(private val fontScale: Double, private val installedKit
         is XrUiKitNode -> {
             val s = shown(node)
             when {
-                s === node -> XrUiSizeDp(XrUiMetrics.KIT_WIDTH, XrUiMetrics.KIT_HEIGHT)
+                s === node -> kitSizes?.sizeDp(node, fontScale) ?: XrUiSizeDp(XrUiMetrics.KIT_WIDTH, XrUiMetrics.KIT_HEIGHT)
                 s != null -> size(s)
                 else -> XrUiSizeDp(0.0, 0.0)
             }

@@ -134,10 +134,12 @@ public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
 
 public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public static final field $stable I
-	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;)V
-	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lkotlinx/coroutines/CoroutineScope;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Lkotlinx/coroutines/CoroutineDispatcher;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun cancelConfirmation ()V
 	public final fun clear ()V
+	public final fun clearField (Ljava/lang/String;)V
+	public final fun clearFields ()V
 	public final fun getAccessibilityConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;
 	public final fun getActions ()Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
 	public final fun getAwaitingConfirmation ()Ljava/lang/String;
@@ -145,13 +147,18 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getData ()Lcom/datamesh/xr/toolkit/render/XrUiData;
 	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
 	public final fun getDoc ()Lcom/datamesh/xr/toolkit/spec/XrUiDoc;
+	public final fun getFields ()Ljava/util/Map;
 	public final fun getHeard ()Ljava/lang/String;
+	public final fun getKitBindings ()Ljava/util/List;
+	public final fun getKits ()Ljava/util/List;
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun getSceneContent ()Ljava/util/List;
 	public final fun getSlots ()Ljava/util/Set;
 	public final fun getVoiceCommands ()Ljava/util/List;
 	public final fun getVoiceConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;
 	public final fun onUnmatchedSpeech (Ljava/lang/String;)Z
 	public final fun setAccessibilityConfirm (Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;)V
+	public final fun setField (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun setHeard (Ljava/lang/String;)V
 	public final fun setVoiceConfirm (Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;)V
 	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lkotlinx/coroutines/Job;
@@ -165,8 +172,8 @@ public final class com/datamesh/xr/toolkit/render/XrUiHostContentKt {
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHostKt {
-	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
-	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
+	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Ljava/util/List;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
+	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Ljava/util/List;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiInput : java/lang/Enum {
@@ -177,6 +184,28 @@ public final class com/datamesh/xr/toolkit/render/XrUiInput : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiInput;
 	public static fun values ()[Lcom/datamesh/xr/toolkit/render/XrUiInput;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/render/XrUiKitBinding {
+	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getNode ()Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;
+	public abstract fun getVoiceCommands ()Ljava/util/List;
+	public abstract fun onSpeech (Ljava/lang/String;)Z
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiKitBinding$DefaultImpls {
+	public static fun getVoiceCommands (Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;)Ljava/util/List;
+	public static fun onSpeech (Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;Ljava/lang/String;)Z
+}
+
+public abstract interface class com/datamesh/xr/toolkit/render/XrUiKitRenderer {
+	public abstract fun bind (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Lcom/datamesh/xr/toolkit/render/XrUiKitBinding;
+	public abstract fun check (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Ljava/util/List;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getSizes ()Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;
+	public abstract fun getVersion ()Lcom/datamesh/xr/toolkit/spec/XrUiVersion;
+	public abstract fun handles (Ljava/lang/String;)Z
+	public abstract fun inScene (Lcom/datamesh/xr/toolkit/spec/XrUiKitNode;)Z
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiPlacedTarget {
@@ -211,6 +240,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;Ljava/util/List;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -218,7 +248,8 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement$Companion {
 	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
-	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;Ljava/util/List;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;Ljava/util/List;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiPlacementConfig {
@@ -289,10 +320,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbe {
 	public static final field $stable I
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;)Ljava/util/List;
 	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Ljava/util/List;
-	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Ljava/util/List;
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public final fun probe (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
 	public final fun probe (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
-	public static synthetic fun probe$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
+	public final fun probe (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/util/List;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
+	public static synthetic fun probe$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;Ljava/util/List;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {

@@ -57,6 +57,8 @@ the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc
 | `XrUiPlacement.place(doc, limits, head, entityPose, config)`, `host.placement(head, entityPose, config)` | Each card's pose from its slot and the layout limits ([slot poses](#slot-poses)) |
 | `XrUiSpatialPanels(host, session, head, entityPose, config)` | Shows the current view in Full Space, one panel per card at its slot's pose |
 | `XrUiHeadLatch` | Takes the head pose once, for placing |
+| `XrUiKitRenderer`, `XrUiKitBinding` | A [kit's renderer](#kits): draws its nodes in place of their fallbacks |
+| `host.fields`, `setField`, `clearField`, `clearFields` | The confirmed values of input fields, which every action receives |
 
 ## Actions
 
@@ -83,8 +85,9 @@ A description names an action only by ID. The app registers each one, with the c
 - A switch (`toggle`) runs its action with the new state (`XrActionCall.on`). A switch whose action needs a
   confirmation is drawn disabled. Its state comes from its bound value (`XrUiDatum.on`); without a binding the host
   keeps it.
-- `XrActionCall.fields` is empty for now: input fields are kit nodes, and without the kit they fall back to hints. An
-  action must handle missing fields, for example refuse an empty record.
+- `XrActionCall.fields` holds the host's [fields](#fields): the confirmed values of input fields, which are kit nodes.
+  Without the kit they fall back to hints and set nothing, so an action must handle missing fields, for example refuse
+  an empty record.
 - `XrActionRegistry.toCommand(id, label, icon, style)` makes an `XrCommand` of a `NONE` action for code that shows
   commands itself. `XrCommand` is unchanged.
 
@@ -172,10 +175,12 @@ the simple implementation; implement `XrUiData` over your own sources otherwise.
 A description is shown only if it passes, in order:
 
 1. **The parser** (`XrUiDoc.parse`): limits, the closed node set, IDs, placeholders ([issues](spec/ui.md#issues)).
-2. **The renderer's own check**: every node it cannot draw has a fallback. No kit renderer is installed yet, so every
-   kit node needs one (`render.unsupported` otherwise, at the node's `type`). The renderer does not take the validator
-   as a sandbox: it draws only from its fixed table, runs only registered actions and reads only `XrUiData`, whatever
-   the checks said.
+2. **The renderer's own check**: every node it cannot draw has a fallback. A kit node that no
+   [installed kit](#kits) draws needs one (`render.unsupported` otherwise, at the node's `type`); one that a kit draws
+   must be a node that kit has, in the place its kind goes (3D content in a root `column`, other nodes in a card), and
+   pass the kit's own check. The renderer does not take the validator as a sandbox: it draws only from its fixed table
+   and the installed kits, runs only registered actions and reads only `XrUiData` (and what a kit's own data source
+   gives), whatever the checks said.
 3. **The pre-display check** (`check`): an `XrUiCheck` returns issues for a description; any error refuses it, and so
    does a check that throws (`render.check`). It runs off the main thread, so it may read only thread-safe state;
    `host.actions`, `host.data` and `host.limits` are. A host with layout limits uses
@@ -303,10 +308,48 @@ plain: never Markdown or HTML.
 | `list` | A scrolling column, at most 280 dp tall, of its items. Not `XrList`, which is a panel of its own and needs a fixed height: a list sits inside a card |
 | `hint` | `XrSayItHint` |
 | `divider` | The theme's hairline |
-| A kit node | Its `fallback` |
+| A kit node | Its [kit's](#kits) drawing when the kit is installed, otherwise its `fallback` |
 
 The components follow the current theme (`XrThemeProvider`). The renderer's screenshots use the two see-through
 presets, Additive and Passthrough.
+
+## Kits
+
+A kit node (`<kit>.<node>`) is drawn by its kit when the host has the kit's renderer and the description declares the
+kit at the renderer's major version and at most its minor version, the validator's rule for an installed kit.
+Otherwise its `fallback` shows, so **a host without kits draws every view as before**.
+
+```kotlin
+val kits = remember { listOf(myKit) }   // XrUiKitRenderer instances, one per kit
+val host = rememberXrUiHost(limits, actions, data, kits = kits)
+```
+
+An `XrUiKitRenderer` has the kit's `name` and `version`, its nodes' sizes for the layout estimate (`sizes`, an
+`XrUiKitSizes`), which node types it has (`handles`), which of them are 3D content (`inScene`), a `check` that runs
+off the main thread before the view is shown (an error refuses the view, like any other check) and `bind`, which
+makes an `XrUiKitBinding` for each node of each shown view:
+
+- **In a card**, the binding's `Content` is drawn where the node is. It counts as no control for the gaps of its row,
+  as in the layout estimate.
+- **In a root column**, a node the kit draws is 3D content, not a card: `host.sceneContent` lists those bindings and
+  the kit's own scene code draws them. Without the kit, its fallback is a card as before.
+- **Sizes.** The pre-display check gives the validator the installed kits and their sizes, and the probe and the
+  [slot poses](#slot-poses) size cards by them (`XrUiPlacement.place(..., kits)`, `XrUiProbe.probe(..., kits)`). A
+  kit draws each node no larger than its size. Controls inside a kit node are **not probed**: the kit keeps them to
+  the toolkit's sizes (58 dp faces, 12 dp apart).
+- **Voice.** A binding's `voiceCommands` come first in `host.voiceCommands`, ahead of the view's own, so a field's
+  confirm word wins over a button of the same label while the field waits for its confirmation. Speech that matched
+  no command goes to `host.onUnmatchedSpeech`: a button waiting for its [voice confirmation](#confirming-without-a-pointer)
+  takes it first (any other text only cancels it and is not dictated); otherwise the view's bindings are offered it in
+  document order (`onSpeech`), and the first that takes it keeps it.
+
+### Fields
+
+`host.fields` holds the confirmed values of input fields by field name. A kit node sets one (`setField`) only once
+the wearer has confirmed a value; a value heard and not confirmed is never there, and is gone when the view changes.
+Every action the host runs gets a copy in `XrActionCall.fields`. Fields stay across views, so a note taken in one view
+goes with the record submitted from the next, until the app clears them (`clearField`, `clearFields`): clear them once
+the record they belong to is submitted.
 
 ## Slots
 
@@ -420,7 +463,6 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
 - **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
   view changes.
-- **Kit renderers**: every kit node shows its fallback.
 - A confirmation dialog for `CONFIRM`, and an entry in the focus list for an action that needs a confirmation (it is
   held on the drawn button instead).
 
@@ -446,4 +488,7 @@ every switch 48 dp tall, 12 dp
 between controls in a row. `XrUiProbeTest` and `XrUiPreDisplayCheckTest` cover the probe and the default check on the
 five built-in device profiles (exactly once, a neighbour triggered, out of reach, too small, out of the field of view,
 in the keep-out); `SimSweepTest` runs the full check with simulated hands; `ProbeBudgetTest` measures a probe's
-allocations.
+allocations. `XrUiKitHostTest` (plain JVM, with a test kit) checks that a host without kits shows every pump view,
+its commands, checks and poses as before; that an installed kit draws its nodes, its 3D content is no card, its sizes
+are what the checks and poses use, a newer declared minor shows the fallbacks, its check refuses a view, and that
+fields and speech go where this page says. `XrUiKitContentTest` (Robolectric) draws a kit's node in its card.

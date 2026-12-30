@@ -40,7 +40,9 @@ public class XrUiPreDisplayReport internal constructor(
  * becomes an [XrUiIssue] with the rule ID as its code; the probe's issues keep their `probe.*` codes.
  *
  * A host made with layout limits uses one by default; pass your own to set [audit], the probe's settings or
- * [onReport], or [XrUiCheck.None] to turn the checks off. The validator reads the host's registry and data source.
+ * [onReport], or [XrUiCheck.None] to turn the checks off. The validator reads the host's registry, data source and
+ * installed kits (with their nodes' sizes); the probe places the cards at those sizes. Controls inside a kit's nodes
+ * are not probed.
  *
  * @param audit whether the app records consequential actions (an audit store): without one, `IndustrialGlasses`
  *   refuses any view with a consequential action (`V-ACT-003`).
@@ -67,9 +69,10 @@ public class XrUiPreDisplayCheck(
         for (id in host.actions.ids) actions[id] = host.actions.consequenceOf(id)!!
         val data = host.data
         val t0 = System.nanoTime()
-        val validation = XrUiValidator(limits, actions, { data.has(it) }, audit, emptyList(), lightFills).validate(doc)
+        val kits = host.kitSet
+        val validation = XrUiValidator(limits, actions, { data.has(it) }, audit, kits.ids, lightFills, kits.sizes).validate(doc)
         val t1 = System.nanoTime()
-        val probeReport = if (validation.ok) XrUiProbe(limits, probe).probe(doc, host.actions, host.defaultSlot) else null
+        val probeReport = if (validation.ok) XrUiProbe(limits, probe).probe(doc, host.actions, host.defaultSlot, kits) else null
         val t2 = System.nanoTime()
         val report = XrUiPreDisplayReport(doc.id, validation, probeReport, t1 - t0, if (probeReport != null) t2 - t1 else 0L)
         last = report

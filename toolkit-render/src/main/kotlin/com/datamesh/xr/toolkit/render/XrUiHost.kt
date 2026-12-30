@@ -94,7 +94,12 @@ public class XrUiRejection internal constructor(public val viewId: String?, publ
  *   ([accessibilityConfirm]), or the button's phrase then a confirm word ([voiceConfirm]). It is left out of
  *   [commands], and is in [voiceCommands] only to arm it. A switch whose action needs a confirmation is drawn disabled.
  * - **Data** come only from [data]: a missing value is drawn as a dash.
- * - **Kits.** No kit renderer is installed yet: every kit node shows its fallback.
+ * - **Kits.** A kit node is drawn by its kit's renderer in [kits] when the description declares that kit at the
+ *   renderer's major version and at most its minor version; otherwise its fallback shows (without [kits], every kit
+ *   node's fallback). The kit checks its nodes before the view is shown, and the pre-display check sizes them by the
+ *   kit's estimate.
+ * - **Fields.** Kit nodes that take input set [fields] once the wearer confirmed a value; every action the host runs
+ *   receives them ([XrActionCall.fields]). They stay across views until the app clears them.
  *
  * @param actions the registered actions.
  * @param data where the views' values come from.
@@ -107,6 +112,7 @@ public class XrUiRejection internal constructor(public val viewId: String?, publ
  * @param defaultSlot where a card without a slot goes: the rule profile's default slot when [limits] are given,
  *   otherwise `below` (the default of industrial glasses).
  * @param worker where descriptions are parsed and checked.
+ * @param kits the kit renderers installed in this host ([XrUiKitRenderer]), each kit once; none by default.
  * @property actions the registered actions.
  * @property data where the views' values come from.
  * @property limits the effective layout limits, or null.
@@ -121,14 +127,53 @@ public class XrUiHost(
     private val onRejected: (XrUiRejection) -> Unit = {},
     public val defaultSlot: XrUiSlot = limits?.defaultSlot ?: XrUiSlot.BELOW,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    kits: List<XrUiKitRenderer> = emptyList(),
 ) {
+    internal val kitSet: XrUiKitSet = XrUiKitSet.from(kits)
+
+    /** The kit renderers installed in this host. */
+    public val kits: List<XrUiKitRenderer> get() = kitSet.renderers
+
     internal val check: XrUiCheck? = check ?: limits?.let { XrUiPreDisplayCheck() }
+    private val fieldValues = mutableStateMapOf<String, String>()
     private val submitted = AtomicLong()
     private var view by mutableStateOf<RenderView?>(null)
     private val localToggles = mutableStateMapOf<String, Boolean>()
 
     /** The description shown now, or null before the first one is shown and after [clear]. */
     public val doc: XrUiDoc? get() = view?.doc
+
+    /**
+     * The confirmed values of the input fields, by field name (a copy): set by kit nodes once the wearer confirmed a
+     * value, and passed to every action the host runs ([XrActionCall.fields]). They stay across views (a note taken in
+     * one view goes with the record submitted from the next) until [clearField] or [clearFields]; clear them after the
+     * record they belong to is submitted. A value heard but not confirmed is never here.
+     */
+    public val fields: Map<String, String> get() = HashMap(fieldValues)
+
+    /** Sets field [name] to the confirmed [value]. For kit nodes, on the main thread. */
+    public fun setField(name: String, value: String) {
+        fieldValues[name] = value
+    }
+
+    /** Clears field [name]. */
+    public fun clearField(name: String) {
+        fieldValues.remove(name)
+    }
+
+    /** Clears every field, for example once the record they belong to is submitted. */
+    public fun clearFields() {
+        fieldValues.clear()
+    }
+
+    /**
+     * The kit bindings of the current view's 3D content (kit nodes in a root `column` that a kit draws in the scene,
+     * not in a card), in document order; empty when nothing is shown. A kit's scene code draws them.
+     */
+    public val sceneContent: List<XrUiKitBinding> get() = view?.scene ?: emptyList()
+
+    /** The kit bindings of every node of the current view that a kit draws, in document order. */
+    public val kitBindings: List<XrUiKitBinding> get() = view?.bindings?.list ?: emptyList()
 
     /** The slots the current view puts cards in, in the order of [XrUiSlot]; empty when nothing is shown. */
     public val slots: Set<XrUiSlot> get() = view?.cards?.mapTo(sortedSetOf()) { it.slot } ?: emptySet()
@@ -179,11 +224,16 @@ public class XrUiHost(
      * true. Any other text cancels the armed button. Pass the most likely text only.
      */
     public fun onUnmatchedSpeech(text: String): Boolean {
-        val p = pendingConfirm ?: return false
-        if (p.input != XrConfirmInput.VOICE) return false
-        if (voiceConfirm?.matches(text) == true) return confirmPending(XrConfirmInput.VOICE, p.token)
-        cancelConfirmation()
-        return false
+        val p = pendingConfirm
+        if (p != null && p.input == XrConfirmInput.VOICE) {
+            if (voiceConfirm?.matches(text) == true) return confirmPending(XrConfirmInput.VOICE, p.token)
+            // Any other text only cancels: it is not dictated into a field.
+            cancelConfirmation()
+            return false
+        }
+        // No button waits for its voice confirmation: the view's kit nodes may take it (a dictated value).
+        val v = view ?: return false
+        return v.bindings.list.any { it.onSpeech(text) }
     }
 
     /** Parses [json] and shows it if it passes every check. Returns the job that parses, checks and shows it. */
@@ -210,7 +260,8 @@ public class XrUiHost(
 
     /**
      * [commands] plus the description's extra voice phrases (`voice`), for `VoiceCommands.run(commands = {
-     * host.voiceCommands })`: labels are voice phrases. No phrase runs an action that needs a confirmation. With
+     * host.voiceCommands })`: labels are voice phrases. Kit nodes' own commands come first (a field's confirm word while
+     * it waits for its confirmation), so they win over a button of the same label until the field is confirmed. No phrase runs an action that needs a confirmation. With
      * [voiceConfirm] set, such a button's label (and its action's `voice` phrases) is in it too, but only arms the
      * button: it runs on a confirm word said on its own next ([onUnmatchedSpeech]). Any other command in it disarms
      * an armed button.
@@ -238,13 +289,13 @@ public class XrUiHost(
     /** A tap on [button]: runs its action only when it needs no confirmation. Disarms any armed button. */
     internal fun tap(button: XrUiButton): Boolean {
         cancelConfirmation()
-        return confirmationOf(button) == XrUiConfirm.NONE && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.NONE)
+        return confirmationOf(button) == XrUiConfirm.NONE && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.NONE, fields = fields)
     }
 
     /** A completed hold on [button], with a pointer or the confirm key ([input]). */
     internal fun held(button: XrUiButton, input: XrConfirmInput = XrConfirmInput.POINTER_HOLD): Boolean {
         cancelConfirmation()
-        return confirmationOf(button) != null && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.HOLD, input)
+        return confirmationOf(button) != null && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.HOLD, input, fields)
     }
 
     /** The button armed by TalkBack or voice, or null. */
@@ -286,7 +337,7 @@ public class XrUiHost(
         if (clockMs() - p.armedAtMs >= p.timeoutMs) return false
         val c = confirmationOf(p.button)
         if (c == null || c == XrUiConfirm.NONE) return false
-        return actions.invoke(p.button.actionId, v.doc.id, null, XrUiConfirm.HOLD, input)
+        return actions.invoke(p.button.actionId, v.doc.id, null, XrUiConfirm.HOLD, input, fields)
     }
 
     /** Whether [toggle] can be used: its action is registered and needs no confirmation. */
@@ -301,7 +352,7 @@ public class XrUiHost(
         cancelConfirmation()
         if (!usable(toggle)) return false
         if (toggle.dataId == null) localToggles[toggle.actionId] = on
-        return actions.invoke(toggle.actionId, view?.doc?.id, on, XrUiConfirm.NONE)
+        return actions.invoke(toggle.actionId, view?.doc?.id, on, XrUiConfirm.NONE, fields = fields)
     }
 
     private fun buildCommands(withAliases: Boolean): List<XrCommand> {
@@ -313,6 +364,7 @@ public class XrUiHost(
         val armable = HashMap<String, XrUiButton>()
         val byVoice = withAliases && voiceConfirm != null
         fun add(label: String, command: () -> XrCommand) { if (labels.add(label)) out += command() }
+        if (withAliases) for (b in v.bindings.list) for (c in b.voiceCommands) add(c.label) { c }
         fun visit(node: XrUiNode) {
             when (node) {
                 is XrUiButton -> when (confirmationOf(node)) {
@@ -327,7 +379,7 @@ public class XrUiHost(
                     toggles.putIfAbsent(node.actionId, node)
                     add(node.label) { XrCommand(node.label, null, CommandStyle.TONAL) { setToggle(node, !isOn(node)) } }
                 }
-                is XrUiKitNode -> node.fallback?.let(::visit)
+                is XrUiKitNode -> if (v.bindings[node] == null) node.fallback?.let(::visit)
                 else -> node.children.forEach(::visit)
             }
         }
@@ -339,7 +391,7 @@ public class XrUiHost(
                 actions.consequenceOf(alias.actionId) == XrUiConfirm.NONE -> add(alias.phrase) {
                     XrCommand(alias.phrase, null, CommandStyle.TONAL) {
                         cancelConfirmation()
-                        actions.invoke(alias.actionId, v.doc.id, null, XrUiConfirm.NONE)
+                        actions.invoke(alias.actionId, v.doc.id, null, XrUiConfirm.NONE, fields = fields)
                     }
                 }
                 else -> armable[alias.actionId]?.let { button ->
@@ -354,7 +406,7 @@ public class XrUiHost(
 /**
  * An [XrUiHost] that lives as long as the composition, swapping views in on the main thread. [check] and [onRejected]
  * may change between compositions; the latest ones are used. Pass the same [actions] and [data] each time (remember
- * them): a new instance makes a new host, which starts with no view.
+ * them, and [kits] as a remembered list): a new instance makes a new host, which starts with no view.
  *
  * ```kotlin
  * val host = rememberXrUiHost(actions, data, onRejected = { log(it.toString()) })
@@ -368,12 +420,14 @@ public fun rememberXrUiHost(
     data: XrUiData,
     check: XrUiCheck? = null,
     onRejected: (XrUiRejection) -> Unit = {},
+    kits: List<XrUiKitRenderer> = emptyList(),
 ): XrUiHost {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onRejected)
     val latestCheck by rememberUpdatedState(check)
-    return remember(actions, data, scope) {
-        XrUiHost(actions, data, scope, check = { doc, host -> latestCheck?.check(doc, host) ?: emptyList() }, onRejected = { latest(it) })
+    return remember(actions, data, scope, kits) {
+        XrUiHost(actions, data, scope, check = { doc, host -> latestCheck?.check(doc, host) ?: emptyList() }, onRejected = { latest(it) },
+            kits = kits)
     }
 }
 
@@ -391,22 +445,32 @@ public fun rememberXrUiHost(
     data: XrUiData,
     check: XrUiCheck? = null,
     onRejected: (XrUiRejection) -> Unit = {},
+    kits: List<XrUiKitRenderer> = emptyList(),
 ): XrUiHost {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onRejected)
     val latestCheck by rememberUpdatedState(check)
-    return remember(limits, actions, data, scope) {
+    return remember(limits, actions, data, scope, kits) {
         val default = XrUiPreDisplayCheck()
         XrUiHost(actions, data, scope, limits = limits, check = { doc, host -> (latestCheck ?: default).check(doc, host) },
-            onRejected = { latest(it) })
+            onRejected = { latest(it) }, kits = kits)
     }
 }
 
-/** A view ready to draw: the description and its cards, each in its slot. */
-internal class RenderView(val doc: XrUiDoc, val cards: List<RenderCard>) {
+/**
+ * A view ready to draw: the description, its cards, each in its slot, the bindings of the kit nodes a kit draws and,
+ * of those, the 3D content of a root column ([scene]).
+ */
+internal class RenderView(
+    val doc: XrUiDoc,
+    val cards: List<RenderCard>,
+    val bindings: XrUiKitBindings = XrUiKitBindings.NONE,
+    val scene: List<XrUiKitBinding> = emptyList(),
+) {
     /** True when [node] (by identity) is drawn in this view, a kit node's fallback included. */
     fun has(node: XrUiNode): Boolean {
-        fun visit(n: XrUiNode): Boolean = n === node || (if (n is XrUiKitNode) n.fallback?.let(::visit) == true else n.children.any(::visit))
+        fun visit(n: XrUiNode): Boolean = n === node ||
+            (if (n is XrUiKitNode) bindings[n] == null && n.fallback?.let(::visit) == true else n.children.any(::visit))
         return cards.any { card -> card.children.any(::visit) }
     }
 }
@@ -430,8 +494,19 @@ internal object XrUiPipeline {
     fun prepare(parsed: Parsed, host: XrUiHost): Any {
         val doc = parsed.doc ?: return XrUiRejection(null, parsed.issues)
         val issues = ArrayList<XrUiIssue>()
-        val cards = layout(doc, host.defaultSlot, issues)
+        val kits = host.kitSet.of(doc)
+        val drawnByKit = ArrayList<Pair<XrUiKitNode, String>>()
+        val cards = layout(doc, host.defaultSlot, issues, kits, drawnByKit)
         if (issues.isEmpty()) {
+            for ((node, path) in drawnByKit) {
+                try {
+                    issues += kits.rendererOf(node)!!.check(node, path, doc, host)
+                } catch (e: Exception) {
+                    issues += XrUiIssue(XrUiSeverity.ERROR, "render.check", path, "the kit's check of \"${node.type}\" failed: $e", 0, 0)
+                }
+            }
+        }
+        if (issues.none { it.severity == XrUiSeverity.ERROR }) {
             val check = host.check
             if (check != null) {
                 try {
@@ -445,26 +520,42 @@ internal object XrUiPipeline {
             val all = (issues + parsed.issues).sortedWith(compareBy<XrUiIssue> { it.severity.ordinal }.thenBy { it.path }.thenBy { it.code })
             return XrUiRejection(doc.id, all)
         }
-        return RenderView(doc, cards)
+        if (drawnByKit.isEmpty()) return RenderView(doc, cards)
+        val bindings = drawnByKit.map { (node, _) -> kits.rendererOf(node)!!.bind(node, doc, host) }
+        val scene = bindings.filter { b -> (doc.root as? XrUiColumn)?.children?.any { it === b.node } == true }
+        return RenderView(doc, cards, XrUiKitBindings(bindings), scene)
     }
 
-    /** The view's cards in document order, reporting every node the renderer cannot draw. */
-    fun layout(doc: XrUiDoc, defaultSlot: XrUiSlot, issues: MutableList<XrUiIssue>): List<RenderCard> {
+    /**
+     * The view's cards in document order, reporting every node the renderer cannot draw. Kit nodes that an installed
+     * kit draws go to [drawnByKit] with their paths; those in a root column are 3D content, not cards.
+     */
+    fun layout(
+        doc: XrUiDoc,
+        defaultSlot: XrUiSlot,
+        issues: MutableList<XrUiIssue>,
+        kits: XrUiDocKits = XrUiDocKits.NONE,
+        drawnByKit: MutableList<Pair<XrUiKitNode, String>> = ArrayList(),
+    ): List<RenderCard> {
         val cards = ArrayList<RenderCard>()
         fun card(node: XrUiCard, path: String) {
-            node.children.forEachIndexed { i, c -> drawable(c, "$path.children[$i]", issues) }
+            node.children.forEachIndexed { i, c -> drawable(c, "$path.children[$i]", issues, kits, drawnByKit, inScene = false) }
             cards += RenderCard(node.slot ?: defaultSlot, node.anchorId, node.children)
         }
         when (val root = doc.root) {
             is XrUiCard -> card(root, "root")
             is XrUiColumn -> root.children.forEachIndexed { i, child ->
                 val path = "root.children[$i]"
+                if (child is XrUiKitNode && kits.drawn(child)) {
+                    kitNode(child, path, issues, kits, drawnByKit, inScene = true)
+                    return@forEachIndexed
+                }
                 val shown = if (child is XrUiKitNode) child.fallback.also { if (it == null) unsupported(child, path, issues) } else child
                 when (shown) {
                     null -> Unit
                     is XrUiCard -> card(shown, if (shown === child) path else "$path.fallback")
                     else -> {
-                        drawable(shown, "$path.fallback", issues)
+                        drawable(shown, "$path.fallback", issues, kits, drawnByKit, inScene = false)
                         cards += RenderCard(defaultSlot, null, listOf(shown))
                     }
                 }
@@ -474,13 +565,41 @@ internal object XrUiPipeline {
         return cards
     }
 
-    /** Reports every kit node under [node] (itself included) that has no fallback. */
-    private fun drawable(node: XrUiNode, path: String, issues: MutableList<XrUiIssue>) {
+    /** Reports every kit node under [node] (itself included) that has no fallback and that no installed kit draws. */
+    private fun drawable(
+        node: XrUiNode,
+        path: String,
+        issues: MutableList<XrUiIssue>,
+        kits: XrUiDocKits,
+        drawnByKit: MutableList<Pair<XrUiKitNode, String>>,
+        inScene: Boolean,
+    ) {
         if (node is XrUiKitNode) {
+            if (kits.drawn(node)) return kitNode(node, path, issues, kits, drawnByKit, inScene)
             val fallback = node.fallback ?: return unsupported(node, path, issues)
-            return drawable(fallback, "$path.fallback", issues)
+            return drawable(fallback, "$path.fallback", issues, kits, drawnByKit, inScene)
         }
-        node.children.forEachIndexed { i, c -> drawable(c, "$path.children[$i]", issues) }
+        node.children.forEachIndexed { i, c -> drawable(c, "$path.children[$i]", issues, kits, drawnByKit, inScene) }
+    }
+
+    /** A kit node an installed kit draws: of a type the kit has, in the place its kind goes ([inScene]). */
+    private fun kitNode(
+        node: XrUiKitNode,
+        path: String,
+        issues: MutableList<XrUiIssue>,
+        kits: XrUiDocKits,
+        drawnByKit: MutableList<Pair<XrUiKitNode, String>>,
+        inScene: Boolean,
+    ) {
+        val kit = kits.rendererOf(node)!!
+        when {
+            !kit.handles(node.type) -> issues += XrUiIssue(XrUiSeverity.ERROR, "render.unsupported", "$path.type",
+                "the kit \"${kit.name}/${kit.version}\" has no node \"${node.type}\"", 0, 0)
+            kit.inScene(node) != inScene -> issues += XrUiIssue(XrUiSeverity.ERROR, "render.unsupported", "$path.type",
+                if (inScene) "\"${node.type}\" goes in a card, not in the root column" else "\"${node.type}\" is 3D content: put it in the root column, not in a card",
+                0, 0)
+            else -> drawnByKit += node to path
+        }
     }
 
     private fun unsupported(node: XrUiKitNode, path: String, issues: MutableList<XrUiIssue>) {
