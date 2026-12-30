@@ -17,9 +17,11 @@ Two layers, both C#:
   hand ray and far pointer (`HandRay`, `FarPointer`), the solvers a hand menu and a near menu need
   (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
   command matching (`CommandMatcher`); since 0.3 also input modality tracking (`InputModalityTracker`) and hand
-  arbitration (`InputArbiter`). Time is always the caller's millisecond timestamp.
+  arbitration (`InputArbiter`); since 0.6 also the [UI description](spec/ui.md) parser (`Core/Spec`, see
+  [UI descriptions](#ui-descriptions)). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
-  [conformance/](../conformance/README.md) against the Kotlin results (all subjects; none skipped).
+  [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
+  subject the plugin does not implement yet is reported as skipped.
 - **Nodes** (`Nodes/`): `XrHandSource` (OpenXR hand trackers to `HandsFrame`), `XrButton3D` / `XrButtonGroup`,
   `XrPinchStick`, `XrStyle` (theme by blend mode), `XrPanel`, `XrLabel` / `XrText`, `XrMessageBar`, `XrSynth`,
   `XrHandSim`; since 0.2 also `XrHandMenu` (palm-up hand menu of `XrCommand`s, with per-device system-gesture
@@ -218,6 +220,35 @@ if (arbiter.Claim(HandSide.Right, myObject, priority: 5, distanceM: hitM, engage
 pressed button makes a pinch stick let go). `InputArbiter` is the app-level owner, with a priority and a distance,
 across engines (the add-on's nodes and your own).
 
+## UI descriptions
+
+`DataMesh.Xr.Spec` reads the [UI description format](spec/ui.md) `datamesh-xr-ui/1.0`, the same JSON the Kotlin
+`toolkit-spec` module reads, with the same checks: strict JSON and UTF-8, the size, depth, node and text limits, the
+closed node set and where each node may go, IDs, placeholders, kits, anchors and versions. The type names are the
+Kotlin ones, with C# casing (`XrUiDoc.Parse`, `XrUiParseResult.Issues`, `XrUiSlot.BesideAnchor`); the enums' JSON
+values come from `ToJson()`.
+
+```csharp
+using DataMesh.Xr.Spec;
+
+XrUiParseResult result = XrUiDoc.Parse(json); // a string, or UTF-8 bytes
+if (!result.Ok)
+{
+    foreach (XrUiIssue issue in result.Errors) GD.PrintErr(issue); // error limit.text at root.children[0].text (3:20): ...
+    return;
+}
+XrUiDoc view = result.Doc!;
+IReadOnlyList<string> actions = view.ActionIds(), data = view.DataIds();
+```
+
+It never throws for bad input: every issue has the code, the path, the line and column and the English message the
+Kotlin parser gives, sorted the same way, so an app or an AI gets the same report on both. `ToJson()` writes the
+canonical form, the Kotlin text to the byte. The parse cases in `conformance/ui` (subject `ui-parse`) check this in
+`dotnet test`; the parser is pure C#, not per frame.
+
+The plugin parses descriptions only. It does not yet check them against registered actions, data or device limits
+(the validator), and it does not render them. Kotlin's `XrUi` builder is not ported: write the JSON.
+
 ## Tests
 
 `godot/tests/run.sh <godot binary>` builds the project, imports it and runs every `godot/tests/test_*.tscn` headless.
@@ -239,6 +270,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
 | `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
+| `test_spec` | In the engine's .NET runtime, the pump example's three UI descriptions parse without issues to the fixtures' canonical forms; a card inside a card is refused with its line and column |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
@@ -251,6 +283,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 |---|---|
 | Core logic and conformance cases (Kotlin results) | Verified: `dotnet test`, CI |
 | Nodes on simulated hands, headless (Linux CI, macOS) | Verified: `run.sh`, CI |
+| UI description parsing (Kotlin issues, positions and canonical forms) | Verified: `dotnet test`, `test_spec`, CI |
 | Desktop rendering of the demo (buttons, hold fill, stick, RTL and CJK labels) | Checked by eye on macOS (Movie Maker frames) |
 | Desktop rendering of the hand menu, far ray and manipulation (cube, handles, app bar) | Checked by eye on macOS (`screenshots.sh`) |
 | Object manipulation on a device (near, far, two hands, handles, app bar) | Pending: thresholds are the shared starting points |

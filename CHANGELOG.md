@@ -25,7 +25,7 @@ Before 1.0, minor versions may contain breaking API changes.
     `toolkit-core` depends on it (`api`), so apps get it with core.
   - A [JSON Schema](docs/spec/ui.schema.json) (draft 2020-12). CI validates the spec's examples and the parse fixtures
     against it (`scripts/check-ui-schema.py`).
-  - 52 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
+  - 55 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
     of a pump example with synthetic data.
 - **Spec**: [rule profiles, device profiles and layout limits](docs/spec/validation.md), the inputs of the validator.
   - `RuleProfile`: the policy a view is checked against, as data. Two built-in ones, `RuleProfiles.IndustrialGlasses`
@@ -38,6 +38,11 @@ Before 1.0, minor versions may contain breaking API changes.
   - `LayoutLimits.of(rule, device)` intersects them: upper limits take the smaller value, lower limits the larger,
     ranges intersect, switches need both sides. An empty intersection is `LimitsResult.Incompatible`; `ImmersiveVR` on
     an optical see-through device is a downgrade (full-view panels and opaque backgrounds off, with a note).
+- **Godot plugin**: `DataMesh.Xr.Spec` in the core, the C# port of `toolkit-spec`'s parser. `XrUiDoc.Parse(text or
+  bytes)` makes the same checks as Kotlin and reports the same issues (codes, paths, lines, columns and messages);
+  `ToJson()` writes the same canonical form, and `ActionIds()` and `DataIds()` list what a view uses. It passes every
+  `ui-parse` case. The runner also lists `conformance/ui` and skips a subject it does not implement. No validator or
+  renderer yet. See [Godot: UI descriptions](docs/godot.md#ui-descriptions).
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.
@@ -79,6 +84,8 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Fixed
 
+- **Spec**: a `\u` escape takes ASCII hex digits only. Other scripts' digits and fullwidth letters were read as hex
+  digits (`"\u٠٠٤١"` as `A`); they are now `json.syntax`. New fixtures cover both, and valid ASCII escapes.
 - **Sample**: in Device mode the main window no longer grows, shrinks and turns when you switch tabs.
   - Before, each tab with side panels narrowed the main panel and turned it about the eye by an angle that depended on
     the tab (6 to 11 degrees on the emulator), and each tab without them (Gallery and the others) put it back.

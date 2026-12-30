@@ -52,9 +52,17 @@ internal static class ConformanceRunner
         return null;
     }
 
-    /// <summary>The expected files in <paramref name="dir"/>, sorted by name.</summary>
-    public static string[] Cases(string dir) =>
-        Directory.GetFiles(dir, "*.expected.jsonl").Select(Path.GetFileName).OfType<string>().OrderBy(n => n, StringComparer.Ordinal).ToArray();
+    /// <summary>
+    /// The expected files in <paramref name="dir"/>, sorted by name, then those of its ui/ directory (the UI description
+    /// cases) as <c>ui/&lt;name&gt;</c>.
+    /// </summary>
+    public static string[] Cases(string dir)
+    {
+        static string[] In(string d) => Directory.Exists(d)
+            ? Directory.GetFiles(d, "*.expected.jsonl").Select(Path.GetFileName).OfType<string>().OrderBy(n => n, StringComparer.Ordinal).ToArray()
+            : Array.Empty<string>();
+        return In(dir).Concat(In(Path.Combine(dir, "ui")).Select(n => "ui/" + n)).ToArray();
+    }
 
     /// <summary>Replays the case in <paramref name="expectedPath"/>.</summary>
     public static CaseResult Run(string expectedPath)
@@ -72,7 +80,8 @@ internal static class ConformanceRunner
         string subjectName = scenario.GetProperty("subject").GetString()!;
         double tolerance = scenario.TryGetProperty("tolerance", out JsonElement tol) ? tol.GetDouble() : 0.001;
 
-        // The subject decides what to read: an unknown one is skipped before any recording is opened.
+        // The subject decides what to read: an unknown one is skipped before any recording or input is opened.
+        if (subjectName == UiParseSubject.Name) return UiParseSubject.Run(name, dir, scenario, lines);
         if (ScriptSubject.Create(subjectName, scenario) is { } script) return RunScript(name, subjectName, scenario, script, lines);
         Subject? subject = Subject.Create(subjectName, scenario);
         if (subject == null) return new CaseResult(name, subjectName, true, 0, 0, Array.Empty<string>());

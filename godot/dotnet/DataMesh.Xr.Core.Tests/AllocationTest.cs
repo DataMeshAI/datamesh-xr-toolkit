@@ -26,7 +26,10 @@ namespace DataMesh.Xr.Tests;
 /// <c>GC.GetAllocatedBytesForCurrentThread()</c>. Recognizers that return a primitive must allocate nothing; paths that
 /// return a new object by API (a result record, a list of visuals) have a ceiling of the measured value plus 10 %. Raise
 /// a ceiling only with a reason; lower it when a change makes the path cheaper.
+/// It runs alone, after the other tests: a garbage collection that another test's allocations start in the middle of
+/// a measurement can add a few bytes to the thread's count.
 /// </summary>
+[Collection(AllocationCollection.Name)]
 public class AllocationTest
 {
     private const int Passes = 20;
@@ -168,4 +171,12 @@ public class AllocationTest
         public const double ObjectManipulatorBounds = 625;
         public const double ObjectManipulatorSmoothed = 623;
     }
+}
+
+/// <summary>The collection of <see cref="AllocationTest"/>: never run in parallel with other tests.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class AllocationCollection
+{
+    /// <summary>The collection's name.</summary>
+    public const string Name = "Allocation";
 }
