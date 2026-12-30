@@ -201,7 +201,7 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   neither fits it goes in the `below` row as a `below` card (`XrUiCardPose.inRowInstead`, `XrUiPlacement.notes`).
   `BesideAnchor` gains `fits`, `BesideAnchorConfig.maxPitchFromGazeDeg` (90 by default: no change) and
   `update(head, fix, cardWidthM, cardHeightM)`. A conformance subject, `beside-anchor`, fixes the rule for the Godot
-  plugin's port (the plugin reports it as skipped until then).
+  plugin's port; the Godot plugin passes it too.
 - **Spec**: `pump-details` is a compact `below` card (36 by 7.5 degrees on the Aura): beside Pump B it covered the
   pumps beside it. The sample's stand-in pump is on the floor 5 m ahead, as in the pump example, and its pre-display
   probe is given it.

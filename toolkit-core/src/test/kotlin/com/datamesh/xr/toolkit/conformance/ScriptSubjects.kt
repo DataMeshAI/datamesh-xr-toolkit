@@ -36,13 +36,10 @@ internal object ScriptSubjects {
      * Script subjects with continuous outputs, scripted with margins of at least a degree instead of the margin guard.
      * The Godot plugin implements them too.
      */
-    val scriptedWithMargins = setOf("anchor-arrow")
-
-    /** Script subjects only this runner implements so far (the Godot plugin reports them as skipped). */
-    val kotlinOnly = setOf("beside-anchor")
+    val scriptedWithMargins = setOf("anchor-arrow", "beside-anchor")
 
     /** Every script subject. */
-    val all = names + scriptedWithMargins + kotlinOnly
+    val all = names + scriptedWithMargins
 
     fun run(s: ConformanceRunner.Scenario): ConformanceRunner.Run {
         val steps = requireNotNull(s.script) { "subject ${s.subject} needs a \"script\"" }

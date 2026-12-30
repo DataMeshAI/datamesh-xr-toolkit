@@ -137,8 +137,7 @@ Kotlin poses are in ActivitySpace, in metres, with +Y up and -Z forward. The con
 [`anchor-arrow`](../conformance/README.md#anchor-arrow) fixes
 the arrow's and the highlight's decisions for a scripted head and fix, and
 [`beside-anchor`](../conformance/README.md#beside-anchor) the card's pose, side and fallback to the row, so a port
-gives the same results. The Godot plugin's runner passes the `anchor-arrow` cases; it does not implement `beside-anchor` yet and reports
-those cases as skipped.
+gives the same results. The Godot plugin's runner passes the cases of both subjects.
 
 ## Godot
 
