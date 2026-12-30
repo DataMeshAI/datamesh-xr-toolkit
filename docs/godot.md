@@ -267,6 +267,35 @@ check all of it in `dotnet test`.
 
 The plugin does not render descriptions yet, and Kotlin's `XrUi` builder is not ported: write the JSON.
 
+### Device profiles
+
+The five built-in [device profiles](spec/device-profiles.md) are in `BuiltInDeviceProfiles`, with the same values and
+sources as Kotlin. Every value says where it comes from (`Sourced<T>.Source`), and `UnverifiedValues()` lists the
+ones that are press figures or our own starting points. `XrDeviceProfiles.Current` (in `Nodes/`) picks the profile
+for the headset the app runs on:
+
+1. `XrDeviceProfiles.Override`, when set.
+2. The existing `XrDevice.Family`: Meta Quest is `MetaQuest3`. Android XR is the model table's profile (matched on
+   the runtime, system and model names) or `GenericAndroidXr`. Pico and anything else is `GenericOpenXr` (there is no
+   Pico profile yet).
+3. The OpenXR blend mode replaces the display kind: `Additive` is optical see-through, `AlphaBlend` video
+   passthrough, `Opaque` VR.
+4. The field of view from `XRInterface.GetCameraProjections` for the head camera (both eyes) fills `FovHDeg` and
+   `FovVDeg`.
+
+Values read at run time have the source `MeasuredRuntime`. `XrDeviceProfiles.Detected` also gives how the profile
+was chosen and the evidence, for a diagnostics readout. `XrDeviceFamily` gets no new values: tell profiles apart by
+`Id`. `XrHandMenuProfile.For(family)` and `XrDevice.IsHeadsetGamepad` behave as before and read the profiles' system
+gestures and gamepad flag; `XrHandMenuProfile.For(profile)` is new.
+
+```csharp
+LayoutLimits limits = LayoutLimits.Of(RuleProfiles.IndustrialGlasses, XrDeviceProfiles.Current).OrThrow();
+GD.Print(XrDeviceProfiles.Detected.Summary); // for example "meta-quest-3 (Family)"
+```
+
+Detection, the blend modes and the projection's field of view are expected to work and untested on a device: until
+they are checked there, log `XrDeviceProfiles.Detected.Evidence` on your headset and set `Override` when it is wrong.
+
 ## Tests
 
 `godot/tests/run.sh <godot binary>` builds the project, imports it and runs every `godot/tests/test_*.tscn` headless.
@@ -289,6 +318,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
 | `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
 | `test_spec` | In the engine's .NET runtime, the pump example's three UI descriptions parse without issues to the fixtures' canonical forms; a card inside a card is refused with its line and column |
+| `test_device_profiles` | Headless detection falls back to `generic-openxr`; an override wins; each family maps to its built-in profile (XREAL names to `xreal-aura`); the blend mode and a plausible field of view become runtime values; the field of view of symmetric, asymmetric two-eye and orthographic projections; limits and the hand menu profile from a detected profile |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
@@ -308,6 +338,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Screen reader with a Godot app on Android | Pending: not checked (see [Accessibility](#accessibility)) |
 | Hand menu, far ray and system gestures on a device | Pending: the per-device profiles are starting points |
 | Device-family detection (OpenXR runtime and system names) | Pending: the names each runtime reports are not checked yet |
+| Device profiles: blend mode and field of view from the projection on a device | Pending: headless only (`test_device_profiles`) |
 | Android XR export and hands on a device | Pending: no device run yet |
 | Meta Quest export and hands on a device | Pending |
 | Pico export and hands on a device | Pending |

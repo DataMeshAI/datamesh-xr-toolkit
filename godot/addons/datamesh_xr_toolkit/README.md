@@ -28,7 +28,7 @@ The folder has two parts:
 
 | Folder | Content |
 |---|---|
-| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets. Namespaces `DataMesh.Xr.*` |
+| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets; UI descriptions, their validator and the rule and device profiles (`DataMesh.Xr.Spec`). Namespaces `DataMesh.Xr.*` |
 | `Nodes/` | The Godot nodes and helpers below. Namespace `DataMesh.Xr.Nodes` |
 
 Inside `DataMesh.Xr.*` namespaces, `Input` means the core's `DataMesh.Xr.Input`: write `Godot.Input` for Godot's.
@@ -282,6 +282,14 @@ passed. While the text box has the focus, `XrHandSim` ignores the keyboard.
 `XrStyle.Theme` is the core's `XrThemes.Additive` on additive (optical see-through) displays and
 `XrThemes.Passthrough` on alpha-blend (video see-through) and opaque ones, read from the primary XR interface's
 environment blend mode; Additive when there is no XR session. Set `XrStyle.Override` to any `XrTheme` to choose.
+
+### Device profiles: XrDeviceProfiles
+
+`XrDeviceProfiles.Current` is the built-in device profile for the headset (`DataMesh.Xr.Spec.BuiltInDeviceProfiles`):
+`Override` when set, else the profile for `XrDevice.Family`, with the display kind from the OpenXR blend mode and the
+field of view from the head camera's projections read at run time. Pass it to `LayoutLimits.Of` for the UI
+validator. `XrDeviceProfiles.Detected` gives how it was chosen and the evidence; log it on your device. See
+[Godot: device profiles](../../../docs/godot.md#device-profiles).
 
 ### XrPanel, XrLabel, XrText
 

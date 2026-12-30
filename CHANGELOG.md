@@ -82,6 +82,12 @@ Before 1.0, minor versions may contain breaking API changes.
   - The validator too: `RuleProfiles`, `RuleProfile.FromJson`, `DeviceProfile.Builder`, `LayoutLimits.Of`,
     `XrUiLayout` and `XrUiValidator`, with the same findings, order and report hash as Kotlin. It passes every
     `ui-validate` case. Its layout estimate follows the Kotlin one, sizes of the toolkit-ui components included.
+  - The built-in device profiles and the model table (`BuiltInDeviceProfiles`, `DeviceModelTable`, `InputSpec`,
+    `XrStack`, `SupportTier`, `DeviceProfile.ToBuilder`), the same values and sources as Kotlin. `XrDeviceProfiles`
+    picks the profile on the headset: `Override`, then `XrDevice.Family`, then the OpenXR blend mode and the field of
+    view from the head camera's projections as runtime values (expected to work, untested on a device).
+    `XrHandMenuProfile.For(profile)` is new; `XrHandMenuProfile.For(family)` and `XrDevice.IsHeadsetGamepad` behave as
+    before.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and

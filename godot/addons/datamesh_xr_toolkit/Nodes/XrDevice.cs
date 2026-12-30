@@ -4,6 +4,7 @@
 #nullable enable
 using System;
 using DataMesh.Xr.Input;
+using DataMesh.Xr.Spec;
 using Godot;
 
 namespace DataMesh.Xr.Nodes;
@@ -103,7 +104,8 @@ public static class XrDevice
     /// devices; skip them too when you decide whether a controller is connected.
     /// </summary>
     public static bool IsHeadsetGamepad(string? joypadName) =>
-        joypadName != null && joypadName.Contains("xreal", StringComparison.OrdinalIgnoreCase);
+        joypadName != null && BuiltInDeviceProfiles.XrealAura.Input.HeadsetRegistersAsGamepad?.Value == true &&
+        joypadName.Contains("xreal", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -133,5 +135,19 @@ public sealed record XrHandMenuProfile(HandSide? OnlySide, float PinchSuppressM,
     /// The starting point for <paramref name="family"/>: <see cref="SystemGesture"/> for Android XR, Meta Quest and
     /// Pico, <see cref="Default"/> otherwise (editor, desktop, tests).
     /// </summary>
-    public static XrHandMenuProfile For(XrDeviceFamily family) => family == XrDeviceFamily.Unknown ? Default : SystemGesture;
+    public static XrHandMenuProfile For(XrDeviceFamily family) => family switch
+    {
+        XrDeviceFamily.AndroidXr => For(BuiltInDeviceProfiles.GenericAndroidXr),
+        XrDeviceFamily.MetaQuest => For(BuiltInDeviceProfiles.MetaQuest3),
+        // No Pico profile yet (it maps to GenericOpenXr, which states no gestures); Pico has a similar system gesture.
+        XrDeviceFamily.Pico => SystemGesture,
+        _ => Default,
+    };
+
+    /// <summary>
+    /// The starting point for a device <paramref name="profile"/>: <see cref="SystemGesture"/> when it lists a system
+    /// gesture (<see cref="InputSpec.SystemGestures"/>), <see cref="Default"/> otherwise.
+    /// </summary>
+    public static XrHandMenuProfile For(DeviceProfile profile) =>
+        profile.Input.SystemGestures is { Value.Count: > 0 } ? SystemGesture : Default;
 }
