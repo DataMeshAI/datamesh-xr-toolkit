@@ -139,6 +139,22 @@ the arrow's and the highlight's decisions for a scripted head and fix, and
 [`beside-anchor`](../conformance/README.md#beside-anchor) the card's pose, side and fallback to the row, so a port
 gives the same results. The Godot plugin does not implement them yet; its runner reports those cases as skipped.
 
+## Godot
+
+The Godot plugin's C# core has the same types, with C# casing, in `DataMesh.Xr.Entity` (`FixConfidence`, `EntityFix`,
+`IEntityLocator`, `FixedPoseLocator`) and `DataMesh.Xr.Solvers` (`BesideAnchor`, `BesideAnchorConfig`). Poses are in
+the `XROrigin3D`'s local space, in metres, with +Y up and -Z forward. `IEntityLocator.Locate(entity)` returns the
+current fix (read it every frame) and `FixChanged` fires when a fix changes, in place of Kotlin's `Flow`.
+`ManualLocator` is not ported: the core has no tap to place or world anchors, so write a locator from a Godot ray
+cast if you need one. The same rule holds as on Kotlin: an overlay only shows roughly where the entity is.
+
+```csharp
+var locator = new FixedPoseLocator();
+locator.Set("entity:unit-3", new EntityFix(new Pose3(new Vec3(0f, 1f, -2.5f)), new Vec3(0.6f, 0.9f, 0.6f), FixConfidence.Locked, nowMs));
+var beside = new BesideAnchor(new BesideAnchorConfig());
+Pose3? card = beside.Update(head, locator.Locate("entity:unit-3"), cardWidthM: 0.4f);   // null while lost
+```
+
 ## Tests
 
 `FixedPoseLocatorTest` (core), `EntityAnchoringTest` and `ManualLocatorTest` (solvers) run on a plain JVM with a fixed

@@ -92,6 +92,11 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     view from the head camera's projections as runtime values (expected to work, untested on a device).
     `XrHandMenuProfile.For(profile)` is new; `XrHandMenuProfile.For(family)` and `XrDevice.IsHeadsetGamepad` behave as
     before.
+  - Anchoring to an entity ([anchor to an entity](docs/entity-anchoring.md#godot)): `DataMesh.Xr.Entity` with
+    `FixConfidence`, `EntityFix`, `IEntityLocator` (the current fix from `Locate`, and a `FixChanged` event instead of
+    Kotlin's `Flow`) and `FixedPoseLocator`, in the XROrigin3D's local space; and `BesideAnchor` and
+    `BesideAnchorConfig` with the same placement, side memory and `SolverChain` step as Kotlin. `ManualLocator` is not
+    ported: the core has no tap to place or world anchors. Overlays only show roughly where an entity is.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
