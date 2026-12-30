@@ -7,6 +7,13 @@ The workflow needs four repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_
 from central.sonatype.com for the verified `com.datamesh` namespace), and `SIGNING_KEY` and `SIGNING_PASSWORD`
 (the ASCII-armoured private signing key and its passphrase; the public key is on keyserver.ubuntu.com).
 
+CI also needs the `PRODUCT_TERMS` secret: the term list `scripts/check-terms.py` checks against (one term per line,
+case-insensitive, `re:` for a regular expression; see [Contributing](../CONTRIBUTING.md#product-specific-terms)). It is
+kept only in the secret and the maintainers' own copy, never in the repository. On `main` and pull requests from this
+repository the check fails when the secret is empty. Pull requests from forks skip it, so run it locally before
+merging one. To change the list, update the maintainers' copy and set the secret from it:
+`gh secret set PRODUCT_TERMS < <list file>`.
+
 1. Update `VERSION_NAME` in `gradle.properties` and the `CHANGELOG.md` section. Set `xrToolkitVersion` in
    `templates/starter/gradle.properties` to the same version, so the starter template pins the release (CI builds the
    template against the local build whatever it pins; apps copied from the tag use the pinned version from Maven

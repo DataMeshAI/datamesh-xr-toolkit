@@ -14,6 +14,10 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Changed
 
+- **Build**: CI checks every committed text file and the new commits' messages for product-, deployment- or
+  organisation-specific terms (`scripts/check-terms.py`). The term list is not in the repository: CI reads it from a
+  secret, and a hit is reported by file, line and the term's number only. Pull requests from forks skip the check.
+  See [Contributing](CONTRIBUTING.md#product-specific-terms).
 - **Docs**: device support tiers, the same in the README, the Godot docs and the add-on README. The Kotlin libraries
   are **tested** on an XREAL Aura; other Android XR devices, and the Godot plugin on Android XR, Meta Quest and Pico,
   are **expected to work (untested)**; display glasses are not supported by the spatial core. The README no longer

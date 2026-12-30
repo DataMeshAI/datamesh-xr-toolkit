@@ -71,6 +71,17 @@ assistants use the skill in [skills/datamesh-xr-toolkit](skills/datamesh-xr-tool
 public API or changing the skill: it checks that every API name, import and module the skill mentions exists and that
 its toolkit version equals `VERSION_NAME`.
 
+### Product-specific terms
+
+The toolkit is a general-purpose library, so names that belong to one product, deployment or organisation stay out
+of it. CI runs `scripts/check-terms.py` on every push to `main` and every pull request from this repository: it fails
+when a committed text file or a new commit message contains a term from a list the maintainers keep outside the
+repository (the `PRODUCT_TERMS` secret). It prints the file, the line and the term's number in the list, never the
+term. Pull requests from forks have no access to the secret, so the check is skipped there and a maintainer runs it
+before merging. Maintainers run it locally with `PRODUCT_TERMS_FILE=<path to the list> python3 scripts/check-terms.py`;
+without a list it prints a notice and passes. `python3 scripts/check-terms.py --self-test` checks the script itself
+with made-up terms.
+
 ## Developer Certificate of Origin (DCO)
 
 Every commit must be signed off. Signing off certifies that you wrote the change, or otherwise have the right to submit

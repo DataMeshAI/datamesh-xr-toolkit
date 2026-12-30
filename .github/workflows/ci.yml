@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the term check below reads the messages of the pushed or proposed commits
       # Relative links and anchors in the Markdown files (no network): fails in seconds, before the build.
       - name: Check Markdown links
         run: python3 scripts/check-links.py
@@ -32,6 +34,21 @@ jobs:
       # and the check's own test that a stale version is caught (no network).
       - name: Check README versions
         run: python3 scripts/check-readme.py && python3 scripts/check-readme.py --self-test
+      # No product-, deployment- or organisation-specific terms in the files or in the new commits' messages. The term
+      # list is kept outside the repository, in the PRODUCT_TERMS secret; the output names a term by its index only.
+      # Pull requests from forks get no secrets, so there only the check's own test runs.
+      - name: Check for product-specific terms
+        env:
+          PRODUCT_TERMS: ${{ secrets.PRODUCT_TERMS }}
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          COMMITS: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          python3 scripts/check-terms.py --self-test
+          if [ "$FROM_FORK" = "true" ]; then
+            echo "::notice::Pull request from a fork: no term list available, the product-term check is skipped"
+            exit 0
+          fi
+          python3 scripts/check-terms.py --require --commits "$COMMITS"
       # JDK 17 (the minimum for Gradle 9 and the Android Gradle Plugin 9), the same JDK JitPack builds releases with.
       - uses: actions/setup-java@v4
         with:
