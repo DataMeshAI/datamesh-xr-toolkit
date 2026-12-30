@@ -257,7 +257,8 @@ reported as `system-input target: not probed` (`XrUiProbedTarget.detail`). They 
 XREAL Aura, where the [one-pointer advice](far-interaction.md) leaves the system's pointer on the panels, that means
 every button of a card is checked only statically before it is shown; only the hand menu and controls an app gives to
 `POKE` or `FAR` are probed. In the [Godot plugin](godot.md) the plugin handles its own buttons, so all of them can be
-probed. The XREAL Aura's profile gives only a diagonal field of view, so there `probe.fov` uses the view budget.
+probed. The XREAL Aura's profile has a field of view of 61.4 by 40.7 degrees, derived from the press diagonal and
+aspect (assumed, not measured), so there `probe.fov` checks the cards against it.
 
 **What it proves.** That the toolkit's engines reach every control with ideal hand data. It does not prove that real
 hands find a control comfortable: try that on the device (the device lab's hand-feel checks).
