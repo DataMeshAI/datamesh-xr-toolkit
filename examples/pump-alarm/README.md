@@ -17,8 +17,9 @@ below the line of sight says so, with Details and Fill in record.
 
 The industrial kit (the trend chart, the cutaway, the spoken and confirmed input fields) is not in the toolkit yet,
 so those nodes show their fallbacks: a line of text or a "say" hint. A record therefore has no fields yet, and Submit
-refuses an empty record. Until the renderer places each slot itself, every card is drawn in one panel below the line
-of sight, the `beside-anchor` cards too.
+refuses an empty record. In Full Space each card is in a panel of its own at its slot's pose (`XrUiSpatialPanels`),
+the row centred on the line of sight to the view's anchored entity, pump B, so it sits below the pump rather than over
+it.
 
 Nothing in it comes from a real plant: the data is generated, the pump model is generic and the names are "Pump A",
 "Pump B" and "Pump C". The sensor's spot and the outlines only show roughly where things are.
@@ -45,10 +46,15 @@ Nothing in it comes from a real plant: the data is generated, the pump model is 
 - **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
   on low concrete pads on the floor 5 m ahead, with a label above each. They are placed once, in Full Space, from the first head
-  pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on), and
-  the card goes to the band below the line of sight.
-- **No empty main panel.** The cards are drawn in the main panel, which is sized to them once per process and moved
-  below the pumps ([gotcha](../../docs/android-xr-gotchas.md#dont-leave-an-empty-main-panel)).
+  pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
+  renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)).
+- **The theme follows the display.** Additive on optical see-through glasses, Passthrough (nearly opaque dark plates)
+  on video see-through headsets and the emulator; the cards' panels take it too.
+- **No empty main panel.** Until the cards have panels of their own, the main panel shows them, sized once per
+  process. Then it is hidden ([gotcha](../../docs/android-xr-gotchas.md#dont-leave-an-empty-main-panel); the app is
+  closed from the system's UI), and the status strip (Listen and the detected device) is a small panel of its own
+  beside the cards, at their distance, its text a little smaller than theirs. Off Android XR the cards are drawn in
+  the main panel.
 
 ## Build and run
 
@@ -73,6 +79,8 @@ panel instead:
 adb shell am start -n com.example.pumpalarm/.MainActivity --ez eye_from_panel true
 ```
 
+`--es view pump-details` (or `pump-sensor`, `pump-record`, `pump-note`) starts on another view.
+
 ## Tests
 
 `./gradlew testDebugUnitTest` (on the JVM, no device):
@@ -83,7 +91,7 @@ adb shell am start -n com.example.pumpalarm/.MainActivity --ez eye_from_panel tr
 | `FullCheckTest` | The default pre-display check passes every view on the Aura's profile; the full check (CI only): simulated hands press every button of every view once, as poke buttons |
 | `PumpDataTest` | Pump B is in alarm and rising at every minute of eight hours; A and C run steadily; the data is a pure function of the time |
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
-| `PumpLayoutTest` | The row on its pads and the card below the gaze toward pump B, from a head pose; the row within the Aura's view budget; pump B's outline |
+| `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline |
 | `PumpModelTest` | The pump and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB |
 | `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data, the buttons move between them, and a tap does not submit. Writes `pump-alarm*.png` to `app/build/screenshots` |
 

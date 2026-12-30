@@ -10,7 +10,13 @@ import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
+import com.datamesh.xr.toolkit.render.XrUiPlacement
+import com.datamesh.xr.toolkit.render.XrUiPlacementReference
+import com.datamesh.xr.toolkit.spec.LayoutLimits
+import com.datamesh.xr.toolkit.spec.RuleProfiles
+import com.datamesh.xr.toolkit.spec.XrUiDoc
 import com.datamesh.xr.toolkit.spec.XrUiHighlight
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -68,26 +74,54 @@ class PumpLayoutTest {
         }
     }
 
-    @Test fun theRowFitsTheAurasViewBudgetAboveTheCard() {
+    @Test fun theRowFitsTheAurasViewBudget() {
         val budget = BuiltInDeviceProfiles.XrealAura.comfort.viewBudgetHDeg!!.value
         val all = PumpLayout.poses(eye).flatMap { corners(it) }.map { angles(it) }
         val width = all.maxOf { it.first } - all.minOf { it.first }
         assertTrue("row spans $width degrees", width < budget)
-        // Looking at pump B, the card is 18 degrees below the gaze: inside the band under the keep-out, and its top
-        // (a card about 0.4 m tall at 1.8 m: about 6.5 degrees either side) clears the pumps' lowest corner.
-        val gaze = PumpLayout.gazePitchDeg(eye)
-        val card = angles(PumpLayout.cardPose(eye).position).second
-        assertEquals(gaze - PumpLayout.CardBelowGazeDeg, card, 1e-3)
-        assertTrue(PumpLayout.CardBelowGazeDeg > 10 && PumpLayout.CardBelowGazeDeg < 19.35)
-        assertTrue("lowest corner ${all.minOf { it.second }}, card top ${card + 6.5}", all.minOf { it.second } > card + 6.5)
     }
 
-    @Test fun theCardFacesTheEyeAtItsDistance() {
-        val card = PumpLayout.cardPose(eye)
-        assertEquals(PumpLayout.CardDistanceM, (card.position - eye.position).length, 1e-4f)
-        assertEquals(0.0, angles(card.position).first, 1e-3)
-        val back = (eye.position - card.position).normalized()
-        assertTrue(card.rotation.rotate(Vec3(0f, 0f, 1f)).dot(back) > 0.999f)
+    @Test fun everyViewsCardsGoBelowPumpBAndInTheBudget() {
+        // The renderer's slot poses, from the same eye and the pumps' fixes: the row is centred on the line of sight
+        // to pump B, below it, clear of the keep-out and within the Aura's view budget.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        val poses = PumpLayout.poses(eye)
+        val fixes = Pump.entries.mapIndexed { i, p -> p.id to PumpLayout.fix(poses[i], 0L) }.toMap() +
+            (PumpLayout.SensorEntity to PumpLayout.sensorFix(poses[1], 0L))
+        for (view in PumpViews.all) {
+            val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
+            val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] })
+            assertTrue("$view in budget", placement.inBudget)
+            assertTrue("$view clear of the keep-out", placement.clearOfKeepOut)
+            if (doc.anchors.isNotEmpty()) assertEquals(view, XrUiPlacementReference.ANCHORED_ENTITY, placement.reference)
+        }
+        // The overview's row is below pump B: every card's top under pump B's lowest corner, seen from the eye.
+        val doc = XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow()
+        val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] })
+        val head = placement.head
+        fun pitchDeg(p: Vec3): Double {
+            val l = head.rotation.inverse().rotate(p - head.position)
+            return Math.toDegrees(atan2(l.y, hypot(l.x, l.z)).toDouble())
+        }
+        val pumpBottom = corners(poses[1]).minOf { pitchDeg(it) }
+        for (card in placement.cards) assertTrue("card top ${card.topDeg} vs pump $pumpBottom", card.topDeg < pumpBottom)
+        // The status strip goes beside the rightmost card, level with it, at its distance: never behind the pumps.
+        val card = placement.cards.maxByOrNull { it.rightDeg }!!
+        val mpd = PumpLayout.statusMetresPerDp(placement)!!
+        assertEquals(card.metresPerDp * PumpLayout.StatusTextScale, mpd, 1e-6f)
+        val strip = PumpLayout.statusPose(placement, mpd * StripWidthDp)!!
+        fun yawDeg(p: Vec3): Double {
+            val l = head.rotation.inverse().rotate(p - head.position)
+            return Math.toDegrees(atan2(l.x, -l.z).toDouble())
+        }
+        assertTrue(yawDeg(strip.position) > card.rightDeg)
+        assertEquals((card.topDeg + card.bottomDeg) / 2, pitchDeg(strip.position), 1.5)   // level with it, seen a little from the side
+        val stripDistance = (strip.position - head.position).length
+        assertTrue("strip at $stripDistance m, card at ${card.distanceM} m", stripDistance < card.distanceM * 1.2f)
+        assertTrue(stripDistance < (poses[2].position - head.position).length)
+        // It faces the eye with no roll: its +X is level and its +Z points back at the eye.
+        assertEquals(0f, strip.rotation.rotate(Vec3(1f, 0f, 0f)).y, 1e-5f)
+        assertTrue(strip.rotation.rotate(Vec3(0f, 0f, 1f)).dot((head.position - strip.position).normalized()) > 0.9999f)
     }
 
     @Test fun pumpBIsOutlinedFromItsFix() {

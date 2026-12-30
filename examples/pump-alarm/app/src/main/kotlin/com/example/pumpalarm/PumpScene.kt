@@ -47,6 +47,7 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.XrUiData
+import com.datamesh.xr.toolkit.render.XrUiPlacement
 import com.datamesh.xr.toolkit.solvers.EntityHighlight
 import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
@@ -104,12 +105,11 @@ object PumpLayout {
     val Extent: Vec3 = Vec3(1.3f, 0.86f, 0.75f)
     val BoxCentre: Vec3 = Vec3(0f, 0.25f, 0f)
 
-    /**
-     * The card (the main panel, for now) this far from the eye and this many degrees below the gaze toward pump B: in
-     * the industrial-glasses band (10 to 30 degrees below the centre of view; on the Aura's profile, 10 to about 19).
-     */
-    const val CardDistanceM = 1.8f
-    const val CardBelowGazeDeg = 18f
+    /** The status strip this far beside the rightmost card. */
+    const val StatusGapDp = 32f
+
+    /** The status strip's text, as a fraction of the cards' text, seen from the eye. */
+    const val StatusTextScale = 0.8f
 
     /** The label above each pump, this far above its base. */
     const val LabelAboveM = 0.85f
@@ -152,22 +152,23 @@ object PumpLayout {
     fun fix(pose: Pose3, timeMs: Long): EntityFix =
         EntityFix(Pose3(pose.position + pose.rotation.rotate(BoxCentre * Scale), pose.rotation), Extent * Scale, FixConfidence.LOCKED, timeMs)
 
-    /** The pitch of the gaze from [eye] to pump B's centre, degrees (negative: down). */
-    fun gazePitchDeg(eye: Pose3): Double {
-        val d = fix(poses(eye)[1], 0L).pose!!.position - eye.position
-        return Math.toDegrees(atan2(d.y, kotlin.math.hypot(d.x, d.z)).toDouble())
+    /**
+     * Where the status strip (Listen and the detected device, a panel of its own) goes for a [placement] of the current
+     * view: beside the rightmost card in view, level with it and at its distance, so nothing is drawn behind the pumps
+     * or far from the view; facing the eye as the cards do, with no roll. Null when no card has a pose.
+     */
+    fun statusPose(placement: XrUiPlacement, stripWidthM: Float): Pose3? {
+        val card = placement.cards.filter { it.inView && it.pose != null }.maxByOrNull { it.rightDeg } ?: return null
+        val pose = card.pose!!
+        val right = pose.rotation.rotate(Vec3(1f, 0f, 0f))
+        val at = pose.position + right * (card.widthM / 2 + StatusGapDp * card.metresPerDp + stripWidthM / 2)
+        // Facing the eye (+Z towards it), its +X level: no roll.
+        return Pose3(at, Quat.lookRotation(at - placement.head.position))
     }
 
-    /**
-     * The card's pose for an [eye]: [CardDistanceM] away on the eye's heading, [CardBelowGazeDeg] below the gaze toward
-     * pump B, facing the eye. The card is in the main panel until the renderer places slots itself.
-     */
-    fun cardPose(eye: Pose3): Pose3 {
-        val ahead = ahead(eye)
-        val pitch = Math.toRadians(gazePitchDeg(eye) - CardBelowGazeDeg)
-        val dir = ahead * cos(pitch).toFloat() + Vec3(0f, sin(pitch).toFloat(), 0f)
-        return Pose3(eye.position + dir * CardDistanceM, Quat.lookRotation(dir))
-    }
+    /** The strip's metres per dp: [StatusTextScale] of the card's, so its text looks that fraction of the cards'. */
+    fun statusMetresPerDp(placement: XrUiPlacement): Float? =
+        placement.cards.filter { it.inView && it.pose != null }.maxByOrNull { it.rightDeg }?.let { it.metresPerDp * StatusTextScale }
 
     /** The label's pose for a pump at [pump]: above it, facing the wearer. */
     fun labelPose(pump: Pose3, eye: Pose3): Pose3 =
@@ -190,10 +191,10 @@ object PumpLayout {
 enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
 
 /**
- * Shows the three pumps as SceneCore glTF entities, each with a small label, in [session]'s ActivitySpace, and moves
- * the main panel (the card) below them ([PumpLayout.cardPose]). Placed once, in Full Space, from the first head pose
- * [hands] report (docs/android-xr-gotchas.md, "Place from the head pose, not the main panel"); with [eyeFromPanel]
- * (the emulator), from an eye in front of the main panel instead.
+ * Shows the three pumps as SceneCore glTF entities, each with a small label, in [session]'s ActivitySpace. Placed
+ * once, in Full Space, from the first head pose [hands] report (docs/android-xr-gotchas.md, "Place from the head
+ * pose, not the main panel"); with [eyeFromPanel] (the emulator), from an eye in front of the main panel instead.
+ * [onEye] gets that eye, once: the renderer places the view's cards from it too.
  *
  * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
  * entity ID: pump B in the overview) is outlined ([XrEntityHighlight]). The outline only shows roughly where the pump
@@ -207,6 +208,7 @@ fun PumpScene(
     locator: FixedPoseLocator,
     highlights: Map<String, HighlightStyle>,
     eyeFromPanel: Boolean,
+    onEye: (Pose3) -> Unit = {},
 ): SceneStatus {
     if (session == null) return SceneStatus.NO_XR
     val currentHighlights = rememberUpdatedState(highlights)
@@ -231,9 +233,6 @@ fun PumpScene(
             status = SceneStatus.FAILED
             return@LaunchedEffect
         }
-        // Once, from the same eye: the main panel (the card) goes to the band below the line of sight.
-        runCatching { session.scene.mainPanelEntity.setPose(PumpLayout.cardPose(eye).toRuntime()) }
-            .onFailure { Log.w(PumpDevice.LogTag, "main panel not moved", it) }
         status = SceneStatus.LOADING
         val model = loadModel(session, PumpLayout.Asset)
         val pad = loadModel(session, PumpLayout.PadAsset)
@@ -284,6 +283,7 @@ fun PumpScene(
                     entities += outline
                 }
             }
+            onEye(eye)   // after the fixes are in the locator, so the first placement of the cards finds pump B
             Log.i(PumpDevice.LogTag, "pumps placed from eye ${eye.position}, first at ${poses[0].position}")
             status = SceneStatus.SHOWN
             kotlinx.coroutines.awaitCancellation()
@@ -338,7 +338,7 @@ private suspend fun loadModel(session: Session, asset: String): GltfModel? {
 }
 
 /** A SceneCore panel in ActivitySpace, [size] (width, height) metres, showing [content], hidden until enabled. */
-private fun composePanel(
+internal fun composePanel(
     session: Session,
     activity: ComponentActivity,
     parent: androidx.compose.runtime.CompositionContext,

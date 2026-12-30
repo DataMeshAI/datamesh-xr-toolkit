@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
  * pumps wait for a head pose.
  *
  * `--ez eye_from_panel true` places the pumps from the main panel instead of the head: for the emulator only.
+ * `--es view <name>` starts on another view (`pump-details`, `pump-sensor`, `pump-record`, `pump-note`).
  */
 class MainActivity : ComponentActivity() {
     private val device by lazy { PumpDevice(this) }
@@ -29,7 +30,9 @@ class MainActivity : ComponentActivity() {
             if (missing.isEmpty()) device.open() else askPermissions.launch(missing.toTypedArray())
         }
         val eyeFromPanel = intent.getBooleanExtra("eye_from_panel", false)
-        setContent { PumpAlarmApp(if (device.xrCapable) device else null, eyeFromPanel) }
+        // `--es view pump-details` starts on another view of the example, for screenshots.
+        val start = intent.getStringExtra("view")?.let { "views/$it.json" }?.takeIf { it in PumpViews.all } ?: PumpViews.Overview
+        setContent { PumpAlarmApp(if (device.xrCapable) device else null, eyeFromPanel, startView = start) }
     }
 
     override fun onResume() {

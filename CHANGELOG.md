@@ -265,7 +265,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   held to confirm and refuses an empty record) and keeps an audit log, the buttons are voice phrases, and kit nodes
   use their fallbacks. On Android XR the pumps (a generic model with CC0 PBR textures, under 2 MB, with the scripts
   that build it) stand at full size on low concrete pads, placed once from the head pose; pump B is outlined in the
-  alarm colour from the view's anchor, and the card goes below the line of sight. Its tests check every view under
+  alarm colour from the view's anchor, and the renderer puts the cards in their own panels at their slots' poses,
+  below the line of sight to pump B. Its tests check every view under
   both rule profiles and all five device profiles, the full check with simulated hands, the data, the layout and the
   models, and draw the app with Robolectric. CI builds and tests it. Tested on the emulator; expected to work on
   Android XR devices, not yet tested on one.
