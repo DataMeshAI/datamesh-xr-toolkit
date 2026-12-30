@@ -58,7 +58,7 @@ class PumpAppTest {
     @Test fun theButtonsMoveBetweenTheViews() {
         showApp()
         go("Details", "Outlet temperature")
-        rule.onNodeWithText("Rising for the last 30 minutes").assertExists()   // the trend's fallback
+        rule.onNodeWithText("Rising for 30 min").assertExists()   // the trend's fallback
         shoot("pump-alarm-details.png")
         go("Sensor location", "Temperature sensor")
         rule.onNodeWithText("Position is indicative").assertExists()

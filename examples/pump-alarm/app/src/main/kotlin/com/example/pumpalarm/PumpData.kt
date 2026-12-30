@@ -25,7 +25,7 @@ enum class Pump(val id: String, val label: String) {
 /**
  * Synthetic data for the example: the outlet temperature of three identical pumps. Pumps A and C run steadily at
  * about 62 °C; pump B has been rising for the last 30 minutes and is above the alarm level the whole time, so the
- * overview's fixed text ("Pump B temperature high", "Rising for the last 30 minutes") is always true.
+ * overview's fixed text ("Pump B temperature high", "Rising for 30 min") is always true.
  *
  * Everything is a pure function of a caller-supplied time in milliseconds ([sample]); nothing reads a clock, so tests
  * step time themselves. No value comes from, or stands for, a real machine.
