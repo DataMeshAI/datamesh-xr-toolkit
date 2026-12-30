@@ -3,7 +3,6 @@
 
 package com.example.maintenance
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
@@ -17,12 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import androidx.xr.runtime.DeviceTrackingMode
 import androidx.xr.runtime.Session
-import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
+import com.datamesh.xr.toolkit.input.ArCoreHandSource
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
@@ -94,8 +92,8 @@ fun rememberAppXr(): AppXr {
         }
         Log.i(XrLogTag, "session created")
         // Manual fix (not from the agent): the head pose, which the palm-up check needs, comes from device tracking,
-        // and Jetpack XR leaves it off. The toolkit's sample turns it on the same way.
-        if (!enableDeviceTracking(session)) Log.w(XrLogTag, "device tracking not on: no head pose for the hand menu")
+        // and Jetpack XR leaves it off. Since toolkit 0.9 the toolkit turns it on.
+        if (!ArCoreHandSource.enableDeviceTracking(session)) Log.w(XrLogTag, "device tracking not on: no head pose for the hand menu")
         val scene = session.scene
         fun requestFullSpace() = runCatching { scene.requestFullSpace() }.onFailure { Log.w(XrLogTag, "Full Space refused", it) }
         val listener = Consumer<Set<SpatialCapability>> { caps ->
@@ -139,11 +137,3 @@ internal tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
-
-/** Device tracking on, other settings kept. `Config.copy` is restricted API in xr-runtime 1.0.0, as in the toolkit. */
-@SuppressLint("RestrictedApi")
-private fun enableDeviceTracking(s: Session): Boolean = runCatching {
-    val config = s.config
-    config.deviceTracking != DeviceTrackingMode.DISABLED ||
-        s.configure(config.copy(deviceTracking = DeviceTrackingMode.LAST_KNOWN)) is SessionConfigureSuccess
-}.onFailure { Log.w(XrLogTag, "device tracking configure failed", it) }.getOrDefault(false)

@@ -7,10 +7,12 @@ import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationConstraints
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationPhase
+import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationSmoothing
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationState
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulator
 import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
 
 /**
  * Grab, move and two-hand scale for the assembly: the toolkit's [ObjectManipulator] on a box of [halfExtents] (the
@@ -21,12 +23,25 @@ import com.datamesh.xr.toolkit.solvers.manipulation.ObjectManipulatorConfig
  * lying on its side helps no one. No SceneCore here, so tests drive it with simulated hands; the app applies
  * [ManipulationState.transform] to the model entity.
  */
-class AssemblyManipulation(halfExtents: Vec3, start: ManipulationTransform) {
+class AssemblyManipulation(halfExtents: Vec3, start: ManipulationTransform, realHands: Boolean = false) {
     /** Where the model starts, and goes back to on [reset]. */
     var start: ManipulationTransform = start
         private set
 
     private val manipulator = ObjectManipulator(start, halfExtents, ObjectManipulatorConfig(constraints = constraints(start.scale)))
+        .also {
+            // Upgraded to toolkit 0.10.1 by hand (not from the agent): real hand tracking jitters, so real hands get
+            // the toolkit's smoothing and a little padding on the ray. Simulated hands stay exact for the tests.
+            if (realHands) { it.smoothing = ManipulationSmoothing(); it.rayPaddingDeg = 1.5f }
+        }
+
+    /**
+     * The system's pointer on the model (its `InteractableComponent`), which grabs it from afar instead of the
+     * toolkit's own ray, so the wearer sees one cursor. Null with simulated hands.
+     */
+    var systemRay: SystemRayInput?
+        get() = manipulator.systemRay
+        set(value) { manipulator.systemRay = value }
 
     /** The latest state, or null before the first [update]. */
     var state: ManipulationState? = null

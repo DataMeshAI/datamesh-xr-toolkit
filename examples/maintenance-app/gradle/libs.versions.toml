@@ -7,7 +7,7 @@ composeBom = "2026.12.00"
 activityCompose = "1.9.3"
 junit = "4.13.2"
 robolectric = "4.14.1"
-# Jetpack XR SceneCore: the version toolkit 0.8.0 requires. Loads and draws the glTF model.
+# Jetpack XR SceneCore: the version toolkit 0.10.1 requires. Loads and draws the glTF model.
 xrScenecore = "1.0.1"
 
 [libraries]

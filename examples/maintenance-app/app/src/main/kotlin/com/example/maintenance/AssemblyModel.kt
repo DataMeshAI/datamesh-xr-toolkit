@@ -23,6 +23,8 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.manipulation.ManipulationTransform
 import com.datamesh.xr.toolkit.solvers.manipulation.ModelBounds
+import com.datamesh.xr.toolkit.solvers.manipulation.SystemRayInput
+import com.datamesh.xr.toolkit.solvers.manipulation.interactableComponent
 import com.datamesh.xr.toolkit.solvers.manipulation.applyManipulation
 import com.datamesh.xr.toolkit.solvers.manipulation.modelBounds
 import java.nio.file.Paths
@@ -74,7 +76,14 @@ fun rememberAssemblyModel(xr: AppXr, hands: HandSource, withinReach: Boolean = f
             var head: Vec3? = null
             fun start() = ManipulationTransform(
                 modelPose(xr, bounds.halfExtents * scale).let { if (withinReach) withinReach(it, head) else it }, scale)
-            val vice = AssemblyManipulation(bounds.halfExtents, start())
+            val vice = AssemblyManipulation(bounds.halfExtents, start(), realHands = withinReach)
+            if (withinReach) {
+                // Upgraded to toolkit 0.10.1 by hand (not from the agent): the system's cursor stops at the vice and
+                // grabs it from afar, so there is one pointer, not the system's and the toolkit's.
+                val ray = SystemRayInput()
+                e.addComponent(ray.interactableComponent(session))
+                vice.systemRay = ray
+            }
             Log.i(XrLogTag, "model placed at ${vice.transform.pose.position}")
             var shown: ManipulationTransform? = null
             fun show() {

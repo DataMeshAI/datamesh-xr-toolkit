@@ -4,8 +4,8 @@
 native Android XR maintenance app that an AI coding agent generated with the toolkit's
 [agent skill](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/skills/datamesh-xr-toolkit/SKILL.md),
 starting from the [starter template](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/templates/starter)
-at toolkit 0.8.0. It is kept as generated, apart from two hand fixes its README lists, so that anyone can reproduce it,
-read the code and run it.
+at toolkit 0.8.0, and since upgraded to 0.10.1. It is kept as generated, apart from the hand fixes and the upgrade its
+README lists, so that anyone can reproduce it, read the code and run it.
 
 The prompt:
 
