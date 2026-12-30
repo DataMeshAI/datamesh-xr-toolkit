@@ -169,15 +169,31 @@ class XrUiProbeTest {
         val fovV = BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value
         val lowest = Math.toDegrees(kotlin.math.asin(((panel.position - head.position).normalized().y).toDouble()))
         assertTrue("$lowest", -lowest > fovV / 2 - placement.cards.single().let { (it.topDeg - it.bottomDeg) / 2 })
-        // The sample's stand-in pump (1.6 m ahead, 0.5 m below the eye): the views whose cards are all in the row pass
-        // about it on every device. (Placed beside the entity, the pump-details and pump-sensor cards reach past the
-        // Aura's horizontal field of view under either reference: BesideAnchor aims for half the view budget across
-        // the gaze and keeps its side when neither side fits.)
-        val standIn = EntityFix(Pose3(head.position + Vec3(0f, -0.5f, -1.6f)), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE, 0L)
-        for (device in BuiltInDeviceProfiles.all) for (rule in RuleProfiles.all) for (view in listOf("pump-overview", "pump-record", "pump-note")) {
-            val s = XrUiProbe(limits(device, rule), XrUiProbeConfig(entityPose = { standIn })).probe(doc(view), actions)
+        // The floor-level pump (the sample's stand-in and the pump example's): every pump view passes the validator and
+        // the probe about it on every device. A beside-anchor card that fits on neither side of its entity within the
+        // field of view is put in the row instead: the sensor card beside a near pump on the Aura.
+        for (device in BuiltInDeviceProfiles.all) for (rule in RuleProfiles.all) for (view in Pump.views) {
+            val s = XrUiProbe(limits(device, rule), XrUiProbeConfig(entityPose = { pumpB })).probe(doc(view), actions)
             assertTrue("$view on ${device.id} under ${rule.name}: $s", s.ok && s.issues.isEmpty())
         }
+        for (view in Pump.views) {
+            val placed = XrUiPlacement.place(doc(view), limits, head, { pumpB })
+            assertTrue("$view: $placed", placed.notes.isEmpty() && placed.cards.none { it.inRowInstead })
+        }
+        val near = EntityFix(Pose3(head.position + Vec3(0f, -0.5f, -1.6f)), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE, 0L)
+        val sensor = XrUiPlacement.place(doc("pump-sensor"), limits, head, { near })
+        assertTrue("$sensor", sensor.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }.inRowInstead)
+        // A view that fits nowhere in the field of view is refused, never shown past it: on the heading, a beside-anchor
+        // card 26 by 12.7 degrees fits neither level with the near pump 17 degrees below nor in the 9.35 degree band.
+        val tall = XrUiDoc.parse("""{"schema": "datamesh-xr-ui/1.0", "id": "tall", "anchors": [{"id": "a1", "entity": "entity:pump-b"}],
+            "root": {"type": "card", "slot": "beside-anchor", "anchor": "a1", "children": [
+              {"type": "value", "label": "Outlet temperature", "bind": "data:pump-b.temp", "unit": "°C"},
+              {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"},
+              {"type": "row", "children": [{"type": "button", "label": "Sensor location", "action": "view.sensor"},
+                {"type": "button", "label": "Back", "action": "view.overview"}]}]}}""").orThrow()
+        val heading = XrUiProbe(limits, XrUiProbeConfig(entityPose = { near }, reference = XrUiPlacementReference.HEADING))
+            .probe(tall, actions)
+        assertTrue("$heading", !heading.ok && heading.issues.all { it.code == "probe.fov" })
         // HEADING keeps the level row, as without an entity.
         val level = XrUiProbe(limits, XrUiProbeConfig(entityPose = { pumpB }, reference = XrUiPlacementReference.HEADING)).place(d, actions)
         assertEquals(XrUiProbe(limits).place(d, actions).map { it.panel }, level.map { it.panel })

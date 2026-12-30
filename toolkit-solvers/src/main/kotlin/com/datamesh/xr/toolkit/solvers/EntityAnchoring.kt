@@ -7,6 +7,7 @@ import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.spec.LayoutLimits
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -173,9 +174,12 @@ public class EntityIndicator(config: DirectionalIndicatorConfig = DirectionalInd
  * @property maxDistanceM the card is never farther from the eye than this, metres. Between the two it sits at the
  *   entity's distance.
  * @property maxYawFromGazeDeg the card's outer edge should stay within this angle of the gaze, left or right, degrees:
- *   when it would not on its side and would on the other side, the card moves to the other side.
+ *   when it would not on its side and would on the other side, the card moves to the other side; when it would on
+ *   neither, [BesideAnchor.fits] is false. [halfLimitDeg] gives it from a field of view.
  * @property preferRight whether the card starts on the entity's right (as seen from the eye).
  * @property defaultExtentM the entity's size when its fix has no extent, metres.
+ * @property maxPitchFromGazeDeg the card's top and bottom edges should stay within this angle of the gaze, up or down,
+ *   degrees; [BesideAnchor.fits] is false when they would not. The default (90) checks nothing.
  */
 public class BesideAnchorConfig(
     public val gapDeg: Float = 2f,
@@ -184,15 +188,29 @@ public class BesideAnchorConfig(
     public val maxYawFromGazeDeg: Float = 27.5f,
     public val preferRight: Boolean = true,
     public val defaultExtentM: Float = 0.3f,
+    public val maxPitchFromGazeDeg: Float = 90f,
 ) {
     init {
         require(minDistanceM > 0f && maxDistanceM >= minDistanceM) { "need 0 < minDistanceM <= maxDistanceM" }
-        require(gapDeg >= 0f && maxYawFromGazeDeg > 0f && defaultExtentM >= 0f) { "negative thresholds" }
+        require(gapDeg >= 0f && maxYawFromGazeDeg > 0f && maxPitchFromGazeDeg > 0f && defaultExtentM >= 0f) { "negative thresholds" }
     }
 
     override fun toString(): String =
         "BesideAnchorConfig(gapDeg=$gapDeg, minDistanceM=$minDistanceM, maxDistanceM=$maxDistanceM, " +
-            "maxYawFromGazeDeg=$maxYawFromGazeDeg, preferRight=$preferRight, defaultExtentM=$defaultExtentM)"
+            "maxYawFromGazeDeg=$maxYawFromGazeDeg, preferRight=$preferRight, defaultExtentM=$defaultExtentM, " +
+            "maxPitchFromGazeDeg=$maxPitchFromGazeDeg)"
+
+    /** Helpers. */
+    public companion object {
+        /**
+         * How far from the gaze a card may reach on one axis, degrees: half the device's field of view on that axis
+         * less [com.datamesh.xr.toolkit.spec.LayoutLimits.FOV_EDGE_MARGIN_DEG] (1 degree) when it is known
+         * ([fovDeg] not null), half the view budget ([viewBudgetDeg]) otherwise.
+         */
+        @JvmStatic
+        public fun halfLimitDeg(fovDeg: Double?, viewBudgetDeg: Double): Float =
+            (if (fovDeg != null) fovDeg / 2 - LayoutLimits.FOV_EDGE_MARGIN_DEG else viewBudgetDeg / 2).toFloat()
+    }
 }
 
 /**
@@ -201,7 +219,9 @@ public class BesideAnchorConfig(
  * angular gap holds at any card distance, so a card nearer than the entity does not cover it either.
  *
  * The card keeps its side until that side would put it beyond [BesideAnchorConfig.maxYawFromGazeDeg] while the other
- * side would not, so it does not swap sides (and sweep across the entity) as the head moves.
+ * side would not, so it does not swap sides (and sweep across the entity) as the head moves. When neither side keeps
+ * it within [BesideAnchorConfig.maxYawFromGazeDeg] across and [BesideAnchorConfig.maxPitchFromGazeDeg] up and down,
+ * it stays on its side and [fits] is false: put the card somewhere else (the renderer puts it in the `below` row).
  *
  * Use it on its own, or as the first step of a [SolverChain] ([step]), which smooths the result.
  *
@@ -214,11 +234,25 @@ public class BesideAnchor(public var config: BesideAnchorConfig = BesideAnchorCo
     public val onRight: Boolean get() = right ?: config.preferRight
 
     /**
+     * Whether the card of the last [update] is within the config's angles of the gaze on its side (true before the
+     * first and when the entity is not found).
+     */
+    public var fits: Boolean = true
+        private set
+
+    /**
      * The card's pose for [cardWidthM] beside [fix] seen from [head], or null when the fix is not found (keep the card
      * where it was, or hide it).
      */
-    public fun update(head: Pose3, fix: EntityFix, cardWidthM: Float): Pose3? {
+    public fun update(head: Pose3, fix: EntityFix, cardWidthM: Float): Pose3? = update(head, fix, cardWidthM, 0f)
+
+    /**
+     * [update] for a card [cardHeightM] tall as well, so [fits] checks its top and bottom edges against
+     * [BesideAnchorConfig.maxPitchFromGazeDeg].
+     */
+    public fun update(head: Pose3, fix: EntityFix, cardWidthM: Float, cardHeightM: Float): Pose3? {
         val pose = fix.pose
+        fits = true
         if (pose == null || !fix.found) return null
         val eye = head.position
         val c = pose.position
@@ -246,6 +280,11 @@ public class BesideAnchor(public var config: BesideAnchorConfig = BesideAnchorCo
         val limit = config.maxYawFromGazeDeg
         if (outer(side) > limit && outer(!side) <= limit) side = !side
         right = side
+        // Up and down: the card is level with the entity, so its edges are its half height from the entity's pitch.
+        val gazePitch = atan2(head.forward.y, hypot(head.forward.x, head.forward.z))
+        val gamma = atan2(cardHeightM / 2f, distance)
+        val outerV = abs(CardPlacement.deg(pitch - gazePitch)) + CardPlacement.deg(gamma)
+        fits = outer(side) <= limit && outerV <= config.maxPitchFromGazeDeg
         val yaw = if (side) heading - step else heading + step
         val dir = Vec3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
         return FollowSolver.facing(eye + dir * distance, eye)

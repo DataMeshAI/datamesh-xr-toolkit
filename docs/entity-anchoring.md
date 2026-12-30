@@ -114,12 +114,16 @@ XrDirectionalArrow(state, Modifier.fillMaxSize(), contentDescription = "Unit 3")
 `BesideAnchor` places a card for the `beside-anchor` slot: level with the entity's centre, just past its left or right
 edge as seen from the eye, facing the eye, so it does not cover the entity. The gap is an angle, so a card nearer than
 the entity does not cover it either. The card keeps its side until that side would take it too far from the gaze while
-the other would not, so it does not sweep across the entity as the head moves.
+the other would not, so it does not sweep across the entity as the head moves. When neither side keeps it within
+`maxYawFromGazeDeg` across and `maxPitchFromGazeDeg` up and down (give the card's height with
+`update(head, fix, cardWidthM, cardHeightM)`), it stays on its side and `fits` is false: put the card elsewhere.
 
 `BesideAnchorConfig(gapDeg = 2, minDistanceM = 0.8, maxDistanceM = 2.5, maxYawFromGazeDeg = 27.5, preferRight = true,
-defaultExtentM = 0.3)`; `limits.besideAnchorConfig()` (toolkit-render) fills the distances from the layout limits'
-panel distances and the yaw limit from half the view budget. The renderer's [slot poses](render.md#slot-poses) place
-`beside-anchor` cards this way, from the fix `entityPose` returns.
+defaultExtentM = 0.3, maxPitchFromGazeDeg = 90)`; `limits.besideAnchorConfig()` (toolkit-render) fills the distances
+from the layout limits' panel distances and both angles with `BesideAnchorConfig.halfLimitDeg`: half the device's
+field of view less 1 degree where the device profile gives it, half the view budget where it does not (29.7 by 19.35
+degrees on the XREAL Aura). The renderer's [slot poses](render.md#slot-poses) place `beside-anchor` cards this way,
+from the fix `entityPose` returns, and put a card that fits on neither side in the `below` row.
 
 ```kotlin
 val beside = BesideAnchor(limits.besideAnchorConfig())
@@ -131,8 +135,9 @@ val pose = chain.update(SolverFrame(head, nowMs))
 
 Kotlin poses are in ActivitySpace, in metres, with +Y up and -Z forward. The conformance subject
 [`anchor-arrow`](../conformance/README.md#anchor-arrow) fixes
-the arrow's and the highlight's decisions for a scripted head and fix, so a port gives the same results. The Godot
-plugin does not implement it yet; its runner reports those cases as skipped.
+the arrow's and the highlight's decisions for a scripted head and fix, and
+[`beside-anchor`](../conformance/README.md#beside-anchor) the card's pose, side and fallback to the row, so a port
+gives the same results. The Godot plugin does not implement them yet; its runner reports those cases as skipped.
 
 ## Tests
 

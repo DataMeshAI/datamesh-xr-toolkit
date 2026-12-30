@@ -403,9 +403,9 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         }
     }
 
-    /** A `below` or `dock` card against the central keep-out. */
+    /** A `below` or `dock` card (or a `beside-anchor` card put in the row) against the central keep-out. */
     private fun keepOut(c: PlacedCard, centre: Pose3, issues: MutableList<XrUiIssue>) {
-        if (c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK) {
+        if (c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK || c.pose.inRowInstead) {
             val keepOut = limits.centralKeepOutDeg
             val r = Angles.nearestToCentreDeg(centre, c.panel, c.rect)
             if (r < keepOut - ANGLE_SLACK) {

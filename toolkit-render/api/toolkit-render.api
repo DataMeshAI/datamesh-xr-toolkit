@@ -76,6 +76,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiCardPose {
 	public final fun getClearOfKeepOut ()Z
 	public final fun getDistanceM ()F
 	public final fun getHeightM ()F
+	public final fun getInRowInstead ()Z
 	public final fun getInView ()Z
 	public final fun getIndex ()I
 	public final fun getLeftDeg ()D
@@ -203,6 +204,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public final fun getClearOfKeepOut ()Z
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun getInBudget ()Z
+	public final fun getNotes ()Ljava/util/List;
 	public final fun getReference ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
 	public final fun getSpanHDeg ()D
 	public final fun getSpanVDeg ()D

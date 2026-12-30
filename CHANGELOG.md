@@ -59,8 +59,9 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   intersection whose band has less room below the keep-out than the smallest view is `Incompatible`. The same in the
   Godot plugin's C# core. On the XREAL Aura the `IndustrialGlasses` band becomes 10 to 19.35 degrees.
 - **Spec**: the pump example's views fit that band. The overview is one compact row (the alarm with the current value,
-  Details and Fill in record); the value, its trend and Sensor location move to a new `pump-details` view beside the
-  pump. The record card
+  Details and Fill in record); the value, its trend and Sensor location move to a new `pump-details` view, a compact
+  card in the `below` band (36 by 7.5 degrees on the Aura), so that it covers neither Pump B nor the pumps beside it.
+  `pump-sensor` stays the `beside-anchor` example. The record card
   holds the gauge reading with Submit, Add note and Back; the observation is a further step, `pump-note`. The earlier
   overview is kept as `pump-overview-tall`, which the validator refuses on the Aura. `ui-validate` devices take
   `fovHDeg` and `fovVDeg`.
@@ -179,6 +180,17 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - `XrUiSpatialPanels(host, session, head, ...)` shows the current view in Full Space, one SceneCore panel per card
     at its pose: square corners, the drawn scale read with `RenderedPanelProbe`, resized only when its size changes.
   - The sample shows the pump views this way in Device mode, with the `uiView` extra.
+- **Render**: `beside-anchor` cards stay inside the field of view. `limits.besideAnchorConfig()` takes its limits from
+  the device's field of view where the device profile gives it (half of it less 1 degree on each axis, 29.7 by 19.35
+  degrees on the XREAL Aura), from half the view budget where it does not (`BesideAnchorConfig.halfLimitDeg`), and the
+  slot poses measure them from the centre of view. The card takes the right side if it fits, then the left; when
+  neither fits it goes in the `below` row as a `below` card (`XrUiCardPose.inRowInstead`, `XrUiPlacement.notes`).
+  `BesideAnchor` gains `fits`, `BesideAnchorConfig.maxPitchFromGazeDeg` (90 by default: no change) and
+  `update(head, fix, cardWidthM, cardHeightM)`. A conformance subject, `beside-anchor`, fixes the rule for the Godot
+  plugin's port (the plugin reports it as skipped until then).
+- **Spec**: `pump-details` is a compact `below` card (36 by 7.5 degrees on the Aura): beside Pump B it covered the
+  pumps beside it. The sample's stand-in pump is on the floor 5 m ahead, as in the pump example, and its pre-display
+  probe is given it.
 - **Skill**: hard rule 4 (no full-screen backgrounds) now names the rule profiles: it stays a hard rule on optical
   see-through glasses, over the room and under `IndustrialGlasses`; only immersive headset apps (`ImmersiveVR`) may use
   full-view panels.

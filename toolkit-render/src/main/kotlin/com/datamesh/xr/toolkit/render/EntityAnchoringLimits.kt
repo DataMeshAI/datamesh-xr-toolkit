@@ -20,8 +20,10 @@ public fun LayoutLimits.directionalIndicatorConfig(base: DirectionalIndicatorCon
 
 /**
  * The thresholds for a card beside an anchored entity (the `beside-anchor` slot) within these layout limits: the card
- * stays within [LayoutLimits.panelDistanceM] of the eye and within half the view budget ([LayoutLimits.viewBudgetHDeg])
- * of the gaze. The other values are the caller's.
+ * stays within [LayoutLimits.panelDistanceM] of the eye, and within the device's field of view about the gaze, across
+ * and up and down: half the field of view less [LayoutLimits.FOV_EDGE_MARGIN_DEG] on each axis the device profile
+ * gives, half the view budget ([LayoutLimits.viewBudgetHDeg], [LayoutLimits.viewBudgetVDeg]) on an axis it does not
+ * ([BesideAnchorConfig.halfLimitDeg]). The other values are the caller's.
  */
 public fun LayoutLimits.besideAnchorConfig(
     gapDeg: Float = 2f,
@@ -31,7 +33,8 @@ public fun LayoutLimits.besideAnchorConfig(
     gapDeg = gapDeg,
     minDistanceM = panelDistanceM.start.toFloat(),
     maxDistanceM = panelDistanceM.endInclusive.toFloat(),
-    maxYawFromGazeDeg = (viewBudgetHDeg / 2).toFloat(),
+    maxYawFromGazeDeg = BesideAnchorConfig.halfLimitDeg(device?.display?.fovHDeg?.value, viewBudgetHDeg),
     preferRight = preferRight,
     defaultExtentM = defaultExtentM,
+    maxPitchFromGazeDeg = BesideAnchorConfig.halfLimitDeg(device?.display?.fovVDeg?.value, viewBudgetVDeg),
 )

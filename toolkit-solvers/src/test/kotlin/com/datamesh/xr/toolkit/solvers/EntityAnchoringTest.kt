@@ -148,6 +148,41 @@ class EntityAnchoringTest {
         assertTrue(beside.onRight)
     }
 
+    @Test fun aCardThatFitsOnNeitherSideSaysSo() {
+        // The pump straight ahead, a card too wide for 12 degrees either side: it keeps the preferred side, not fitting.
+        val beside = BesideAnchor(BesideAnchorConfig(maxYawFromGazeDeg = 12f))
+        assertTrue(beside.fits)
+        assertNotNull(beside.update(head(0f), fix(at = Vec3(0f, 1.6f, -2.5f)), 0.4f))
+        assertTrue(beside.onRight)
+        assertFalse(beside.fits)
+        // A narrow one fits.
+        beside.update(head(0f), fix(at = Vec3(0f, 1.6f, -2.5f), extent = Vec3(0.1f, 0.1f, 0.1f)), 0.05f)
+        assertTrue(beside.fits)
+        // A lost entity: nothing to fit.
+        assertNull(beside.update(head(0f), EntityFix.lost(0), 0.4f))
+        assertTrue(beside.fits)
+    }
+
+    @Test fun theCardsHeightIsCheckedUpAndDown() {
+        // The pump 20 degrees below a level gaze, a card 0.3 m tall at 2 m (about 4.3 degrees half height).
+        val at = Vec3(0f, 1.6f - 2.5f * kotlin.math.tan(CardPlacement.rad(20f)), -2.5f)
+        val beside = BesideAnchor(BesideAnchorConfig(maxPitchFromGazeDeg = 20f, maxDistanceM = 2f))
+        beside.update(head(0f), fix(at = at, extent = Vec3(0.1f, 0.1f, 0.1f)), 0.2f, 0.3f)
+        assertFalse(beside.fits)
+        // Looking at the pump, the card is level with the gaze.
+        beside.update(head(0f, -20f), fix(at = at, extent = Vec3(0.1f, 0.1f, 0.1f)), 0.2f, 0.3f)
+        assertTrue(beside.fits)
+        // Without a height (the three-argument update) only the centre counts: 20 degrees is within 20.5.
+        val loose = BesideAnchor(BesideAnchorConfig(maxPitchFromGazeDeg = 20.5f, maxDistanceM = 2f))
+        loose.update(head(0f), fix(at = at, extent = Vec3(0.1f, 0.1f, 0.1f)), 0.2f)
+        assertTrue(loose.fits)
+    }
+
+    @Test fun theHalfLimitIsTheFieldOfViewsLessAMarginOrTheBudgets() {
+        assertEquals(61.4f / 2 - 1f, BesideAnchorConfig.halfLimitDeg(61.4, 55.0), 1e-4f)
+        assertEquals(27.5f, BesideAnchorConfig.halfLimitDeg(null, 55.0), 1e-4f)
+    }
+
     @Test fun aNearCardKeepsTheGap() {
         val beside = BesideAnchor(BesideAnchorConfig(minDistanceM = 1f, maxDistanceM = 1.2f))
         val p = beside.update(head(0f), fix(at = Vec3(0f, 1.6f, -4f)), 0.4f)!!.position
