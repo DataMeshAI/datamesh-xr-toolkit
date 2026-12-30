@@ -16,7 +16,7 @@ import java.util.Locale
  * so without the flag the numbers would be too low.
  */
 
-/** Bytes allocated and time spent per frame, averaged over the measured passes. */
+/** Bytes allocated per frame in the median measured pass, and time spent per frame averaged over all of them. */
 internal data class Measurement(val bytesPerFrame: Double, val nsPerFrame: Double) {
     override fun toString(): String = String.format(Locale.ROOT, "%.1f B/frame, %.0f ns/frame", bytesPerFrame, nsPerFrame)
 }
@@ -45,6 +45,12 @@ internal object Allocations {
      * Runs [step] over [frames] (in order, one fresh subject from [subject] per pass, made outside the measured window)
      * for at least [warmupFrames] frames, then measures at least [measuredFrames] more. A frame is anything the step
      * needs: a [HandsFrame], or inputs prepared from one before the measurement (so their cost is not counted).
+     *
+     * The bytes are those of the median pass, divided by the frames in a pass. Every pass replays the same frames with
+     * a fresh subject, so the code under test allocates the same bytes in each. A one-off in the measured window lands
+     * in one pass, or a few, and is left out: for example the classes the test thread loads when the JIT installs or
+     * drops compiled code (tens of KB, at a time that depends on the machine's load), which the code does not allocate
+     * per frame.
      */
     fun <S, T> perFrame(
         frames: List<T>,
@@ -58,19 +64,20 @@ internal object Allocations {
         val array = ArrayList(frames)
         val passes = { n: Int -> (n + array.size - 1) / array.size }
         repeat(passes(warmupFrames)) { pass(array, subject(), step) }
-        var bytes = 0L
         var nanos = 0L
         val measured = passes(measuredFrames)
-        repeat(measured) {
+        val bytes = LongArray(measured)
+        for (k in 0 until measured) {
             val s = subject()
             val b0 = threads.currentThreadAllocatedBytes
             val t0 = System.nanoTime()
             pass(array, s, step)
             nanos += System.nanoTime() - t0
-            bytes += threads.currentThreadAllocatedBytes - b0
+            bytes[k] = threads.currentThreadAllocatedBytes - b0
         }
-        val count = measured.toDouble() * array.size
-        return Measurement(bytes / count, nanos / count)
+        bytes.sort()
+        val median = (bytes[(measured - 1) / 2] + bytes[measured / 2]) / 2.0
+        return Measurement(median / array.size, nanos / (measured.toDouble() * array.size))
     }
 
     /** [perFrame] for code that needs no subject per pass (a pure function). */
@@ -81,8 +88,8 @@ internal object Allocations {
     }
 
     /**
-     * Below this average, bytes are one-off allocations (a lazy initialisation, the JIT) spread over the measured
-     * frames, not per-frame objects: the smallest object is 16 bytes. A budget of 0 tolerates them.
+     * Below this average, bytes are allocated once per subject (a lazy initialisation, a cached result) and spread over
+     * the frames of a pass, not per-frame objects: the smallest object is 16 bytes. A budget of 0 tolerates them.
      */
     const val ONE_OFF_BYTES_PER_FRAME: Double = 1.0
 

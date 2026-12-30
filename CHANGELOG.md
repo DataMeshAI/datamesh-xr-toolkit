@@ -241,6 +241,12 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
 
 ### Fixed
 
+- **Tests**: the allocation budget tests no longer fail now and then on a busy machine. On CI, the "no hand" budget of
+  `HandMenuEngine.update` (2 B/frame; it allocates 1.3) once read 3.7. The extra bytes, about 47 KB, match what a
+  local run under load shows: the JIT has the test thread load classes (`Ray3`, `FarHit`) in the middle of the
+  measurement, at a time that depends on the load. The helper now reports the median measured pass instead of the
+  average of all passes, so a one-off like that is left out. Every pass replays the same frames, so the budgets and
+  the baseline figures are unchanged. A new test in `AllocationsTest` checks that a 64 KB one-off is left out.
 - **Spec**: a `\u` escape takes ASCII hex digits only. Other scripts' digits and fullwidth letters were read as hex
   digits (`"\u٠٠٤١"` as `A`); they are now `json.syntax`. New fixtures cover both, and valid ASCII escapes.
 - **Spec**: a syntax error at an emoji or another character outside the Basic Multilingual Plane names the whole

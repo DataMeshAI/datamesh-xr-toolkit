@@ -41,8 +41,14 @@ private var pinching = false
   before measuring, so their cost is not counted. Pass frames of your own type when the step needs more than a
   `HandsFrame`.
 - `perFrame` makes one subject per pass outside the measured window, runs 20,000 frames to warm up and then measures
-  20,000. It reads `ThreadMXBean.getCurrentThreadAllocatedBytes` for the test thread, so the number is exact bytes,
-  averaged per frame.
+  20,000. It reads `ThreadMXBean.getCurrentThreadAllocatedBytes` for the test thread around each measured pass, so
+  the numbers are exact bytes. It reports the median pass, divided by the frames in a pass. Every pass replays the
+  same frames with a fresh subject, so the code allocates the same bytes in each. A one-off lands in one pass and is
+  left out: on a busy machine, the JIT can have the test thread load classes in the measured window (about 46 KB when
+  `HandMenuEngine`'s compiled code loads `Ray3` and `FarHit`). Averaged over all passes of a 20,000-frame window, a
+  one-off of that size adds about 2.3 B/frame, enough to fail a budget of 0 or 2.
+- Bytes allocated once per subject, such as a cached result, are in every pass. Spread over its frames they stay
+  under the 1 B/frame tolerance, so a budget of 0 allows them.
 - Keep the result alive by writing it to a field (`sink = r.update(f)`). The step returns nothing, so the harness
   boxes nothing.
 - The unit-test JVMs of those modules run with `-XX:-DoEscapeAnalysis`. HotSpot's escape analysis removes short-lived

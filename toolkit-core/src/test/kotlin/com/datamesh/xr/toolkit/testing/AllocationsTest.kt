@@ -27,6 +27,14 @@ class AllocationsTest {
         assertTrue("one Vec3 per frame read $m", m.bytesPerFrame in 23.9..32.1)
     }
 
+    @Test fun aOneOffInTheMeasuredWindowIsLeftOut() {
+        // 64 KB once, after the warm-up: what loading a class on the test thread costs, at a time no test controls.
+        var calls = 0
+        val m = Allocations.perFrame(frames) { _ -> if (++calls == 30_000) sink = ByteArray(65_536) }
+        assertTrue("the workload reaches the measured window", calls > 30_000)
+        assertEquals(0.0, m.bytesPerFrame, 0.0)
+    }
+
     @Test fun shortLivedObjectsAreCountedToo() {
         // An object that never leaves the step: escape analysis would remove it; ART allocates it.
         val m = Allocations.perFrame(frames) { f -> if (Vec3(f.timeMs.toFloat(), 0f, 0f).x < 0f) sink = f }
