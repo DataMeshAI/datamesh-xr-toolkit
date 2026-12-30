@@ -4,6 +4,8 @@
 package com.example.pumpalarm
 
 import android.content.res.AssetManager
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialKit
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialSizes
 import com.datamesh.xr.toolkit.render.XrActionRegistry
 import com.datamesh.xr.toolkit.render.XrUiPreDisplayCheck
 import com.datamesh.xr.toolkit.render.XrUiData
@@ -27,8 +29,14 @@ object PumpViews {
     /** The inspection record: the gauge reading, then Submit (held to confirm), Add note or Back. */
     const val Record = "views/pump-record.json"
 
-    /** A note to the record, spoken: Done goes back to the record. */
+    /** A note to the record, spoken: Save note goes back to the record. */
     const val Note = "views/pump-note.json"
+
+    /**
+     * The view "Swap view in 2 s (test)" swaps to from [view] (device check D5): the overview and the details swap
+     * with each other, their buttons in the same row below the line of sight; any other view goes to the overview.
+     */
+    fun swapTarget(view: String): String = if (view == Overview) Details else Overview
 
     /** Every view of the example. */
     val all: List<String> = listOf(Overview, Details, Sensor, Record, Note)
@@ -36,18 +44,23 @@ object PumpViews {
     /** The JSON text of [path] in [assets]. */
     fun load(assets: AssetManager, path: String): String = assets.open(path).use { it.readBytes().decodeToString() }
 
+    /** The kit the app installs, as a description declares it: `industrial/1.0`. */
+    val Kit: String = "${IndustrialKit.NAME}/1.0"
+
     /**
      * The validator for [limits] (rule profile and device profile), answering from [actions] and [data] as the
-     * renderer will, as [check] does. No kit is installed, so the trend node is checked as its fallback; the app keeps
-     * an audit log; the theme draws no light fills (Additive).
+     * renderer will, as [check] does: with the industrial kit installed ([withKit], the app's case), its nodes sized by
+     * the kit's own estimate; without it, as a host without the kit sees the views (each kit node as its fallback).
+     * The app keeps an audit log; the theme draws no light fills (Additive).
      */
-    fun validator(limits: LayoutLimits, actions: XrActionRegistry, data: XrUiData): XrUiValidator = XrUiValidator(
+    fun validator(limits: LayoutLimits, actions: XrActionRegistry, data: XrUiData, withKit: Boolean = true): XrUiValidator = XrUiValidator(
         limits,
         actions = actions.ids.mapNotNull { id -> actions.consequenceOf(id)?.let { id to it } }.toMap(),
         data = { id -> data.has(id) },
         audit = true,
-        kits = emptyList(),
+        kits = if (withKit) listOf(Kit) else emptyList(),
         lightFills = false,
+        kitSizes = if (withKit) IndustrialSizes() else null,
     )
 
     /**

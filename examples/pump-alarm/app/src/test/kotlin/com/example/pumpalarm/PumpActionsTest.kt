@@ -24,6 +24,9 @@ class PumpActionsTest {
     @Test fun anEmptyRecordIsNotSubmitted() {
         assertTrue(PumpActions.submitMessage(emptyMap()).startsWith("Not submitted"))
         assertTrue(PumpActions.submitMessage(mapOf("gaugeReading" to " ")).startsWith("Not submitted"))
-        assertEquals("Record submitted", PumpActions.submitMessage(mapOf("gaugeReading" to "86")))
+        assertEquals("Record submitted: reading", PumpActions.submitMessage(mapOf("gaugeReading" to "86")))
+        assertEquals("Record submitted: reading and note",
+            PumpActions.submitMessage(mapOf("gaugeReading" to "86.4", "observation" to "Bearing noise")))
+        assertEquals("Record submitted: note", PumpActions.submitMessage(mapOf("observation" to "Bearing noise", "gaugeReading" to "")))
     }
 }

@@ -1,28 +1,30 @@
 # Pump alarm (example)
 
 A native Android XR app that shows **generated views**: UI descriptions, checked before they are shown for the device
-it runs on and drawn by the toolkit's renderer (`toolkit-render`). The scene is synthetic: three identical pumps, A,
-B and C, on low concrete pads, and pump B's outlet temperature is high. Pump B is outlined in the alarm colour, and one row
-below the line of sight says so, with Details and Fill in record.
+it runs on and drawn by the toolkit's renderer (`toolkit-render`) with the industrial kit (`toolkit-kit-industrial`).
+The scene is synthetic: three identical pumps, A, B and C, on low concrete pads, and pump B's outlet temperature is
+high. Pump B is outlined in the alarm colour, and one row below the line of sight says so, with Details and Fill in
+record. The whole flow runs: the alarm, then where the temperature sensor is (pump B cut open, the sensor highlighted
+on it), then an inspection record, the reading and a note spoken and confirmed, submitted with a hold.
 
 ![Three pumps on concrete pads, pump B outlined in red, and one row below them: "Pump B temperature high: 86.4 °C", Details, Fill in record](../../docs/images/pump-alarm.png)
 
 | View | Shows | Buttons |
 |---|---|---|
 | Overview (`pump-overview`) | Pump B's alarm and temperature, in one row below the line of sight | Details, Fill in record |
-| Details (`pump-details`) | The temperature and its trend, beside pump B | Sensor location, Back |
-| Sensor (`pump-sensor`) | Where the temperature sensor is (an approximate spot, outlined dashed) | Back |
-| Record (`pump-record`) | The gauge reading | Submit (held to confirm), Add note, Back |
-| Note (`pump-note`) | An observation, spoken | Done |
+| Details (`pump-details`) | The temperature and its trend (`industrial.trend`: the last 30 minutes and the alarm line) | Sensor location, Back |
+| Sensor (`pump-sensor`) | Pump B cut open (`industrial.cutaway`), the temperature sensor highlighted on it, and a compact card: "Temp sensor", "Shown on the pump; indicative" | Back |
+| Record (`pump-record`) | The gauge reading, said and confirmed digit by digit (`industrial.numberConfirm`), tagged as a manual reading | Submit (held to confirm), Add note, Back |
+| Note (`pump-note`) | An observation, dictated, read back and confirmed by "Done" (`industrial.voiceField`) | Save note |
 
-The industrial kit (the trend chart, the cutaway, the spoken and confirmed input fields) is not in the toolkit yet,
-so those nodes show their fallbacks: a line of text or a "say" hint. A record therefore has no fields yet, and Submit
-refuses an empty record. In Full Space each card is in a panel of its own at its slot's pose (`XrUiSpatialPanels`),
-the row centred on the line of sight to the view's anchored entity, pump B, so it sits below the pump rather than over
-it.
+The kit draws its nodes in place of their fallbacks; a host without it (the Godot plugin's renderer, an older app)
+shows the fallbacks, a line of text or a "say" hint, and the views pass the checks either way. In Full Space each card
+is in a panel of its own at its slot's pose (`XrUiSpatialPanels`), the row centred on the line of sight to the view's
+anchored entity, pump B, so it sits below the pump rather than over it.
 
 Nothing in it comes from a real plant: the data is generated, the pump model is generic and the names are "Pump A",
-"Pump B" and "Pump C". The sensor's spot and the outlines only show roughly where things are.
+"Pump B" and "Pump C". The sensor's spot, the cutaway and the outlines only show roughly where things are: the cutaway
+is illustrative and not to scale, and a reading is what the wearer read by hand, never a measurement.
 
 ## What it shows
 
@@ -35,15 +37,30 @@ Nothing in it comes from a real plant: the data is generated, the pump model is 
   Aura's profile off Android XR). A view that fails is not shown at all. On the glasses the cards' buttons are
   pressed with the system's pointer, which the probe reports as not probed.
 - **The app owns actions and data.** `PumpActions` registers the navigation actions without a confirmation and
-  `record.submit` as held to confirm; a description can make a confirmation stronger, never weaker. `PumpAudit` logs
-  every action (industrial glasses allow consequential actions only with an audit store). `FakeDataSource` supplies
-  each pump's temperature and trend as a pure function of the time; the overview's text takes the value through a
+  `record.submit` as held to confirm; a description can make a confirmation stronger, never weaker. Submit refuses a
+  record with no confirmed field; a record submitted clears the fields and goes back to the overview, so the next
+  record starts empty. Hands-free, Submit is confirmed in two steps: say "Submit", then "Confirm". `PumpAudit` logs every action (industrial
+  glasses allow consequential actions only with an audit store). `FakeDataSource` supplies each pump's temperature and
+  its 30 minutes of points as a pure function of the time; the overview's text takes the value through a
   `{data:pump-b.temp}` placeholder.
+- **The industrial kit** ([toolkit-kit-industrial](../../docs/kit-industrial.md)). `IndustrialKit` gets the trend's
+  points (`MutableIndustrialTrendData`), the app's cutaway model (`PumpCutaways`) and the system's text-to-speech for
+  read-backs. The cutaway is a model the app ships (`pump-cutaway.glb`, built by [the same script](model/README.md)):
+  while the sensor view is shown the kit asks for it, and `PumpScene` swaps pump B's whole model for it in place;
+  `IndustrialScene` highlights the sensor on it, dashed and captioned, since its spot is approximate. Where the kit
+  highlights a part (the cutaway's focus), the app does not draw the anchor's own glow there too: one overlay per
+  part. Dictation reaches the fields through `host.onUnmatchedSpeech`.
 - **Anchors and highlights.** The overview and the details anchor to `entity:pump-b` with an outline, the sensor view
-  to the sensor with a glow. The app puts its pumps' poses in a `FixedPoseLocator` and draws each anchored entity's
-  highlight ([anchor to an entity](../../docs/entity-anchoring.md)), sized in angle so it stays visible a few metres
-  away, in the alarm colour for a pump in alarm.
+  to the sensor with a glow. The app puts its pumps' and the sensor's poses in a `FixedPoseLocator` and draws each
+  anchored entity's highlight ([anchor to an entity](../../docs/entity-anchoring.md)), sized in angle so it stays
+  visible a few metres away, in the alarm colour for a pump in alarm, on a panel with room for its caption
+  (`xrHighlightPanel`).
+- **Switching views.** The host's view transition has the app's `InputArbiter`. The cards are pressed with the
+  system's pointer, which claims nothing in the arbiter, so views swap at once and fade in; a press that began on the
+  old view never reaches the new one. "Swap view in 2 s (test)", in the status strip, swaps between the overview and
+  the details two seconds after it is pressed: for device check D5, pinch on a button and hold while the view changes.
 - **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
+  While a field is dictated it captures speech, so a remark with a button's label in it is dictated, not run.
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
   on low concrete pads on the floor 5 m ahead, with a label above each. They are placed once, in Full Space, from the first head
   pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
@@ -81,24 +98,38 @@ adb shell am start -n com.example.pumpalarm/.MainActivity --ez eye_from_panel tr
 
 `--es view pump-details` (or `pump-sensor`, `pump-record`, `pump-note`) starts on another view.
 
+The emulator's microphone hears nothing useful, so a **debug build** also takes speech typed in with adb, through the
+same path as heard speech (a release build has none of this; `PumpKitTest` checks it):
+
+```bash
+adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'Sensor location'"
+adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'eight six point four'"   # then 'Correct', three times
+```
+
+On the emulator the buttons are pressed with its pointer (`adb emu event mouse <x> <y> 0 1`, then `0 0` to let go; a
+hold is the two a second apart).
+
 ## Tests
 
 `./gradlew testDebugUnitTest` (on the JVM, no device):
 
 | Test | What it checks |
 |---|---|
-| `ViewsValidationTest` | Every view under both built-in rule profiles and all five built-in device profiles, each with its expected result; the app's data and actions cover what the views name; the views equal the conformance fixtures |
+| `ViewsValidationTest` | Every view under both built-in rule profiles and all five built-in device profiles, with the industrial kit and without it (the fallbacks), each with its expected result; the app's data and actions cover what the views name; the views equal the conformance fixtures |
 | `FullCheckTest` | The default pre-display check passes every view on the Aura's profile; the full check (CI only): simulated hands press every button of every view once, as poke buttons |
 | `PumpDataTest` | Pump B is in alarm and rising at every minute of eight hours; A and C run steadily; the data is a pure function of the time |
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
+| `PumpKitTest` | The app with the kit on the JVM: every view shown; one highlight on the sensor (the cutaway's focus, dashed), the anchor's glow skipped there; pump B's cutaway shown with the sensor view only; a note dictated and confirmed, a reading confirmed digit by digit, and the record submitted only at the second step; an empty record refused; typed speech in debug builds only |
 | `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline |
-| `PumpModelTest` | The pump and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB |
-| `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data, the buttons move between them, and a tap does not submit. Writes `pump-alarm*.png` to `app/build/screenshots` |
+| `PumpModelTest` | The pump, its cutaway and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB and the cutaway under 3 MB |
+| `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused. Writes `pump-alarm*.png` to `app/build/screenshots` |
 
 ## Devices
 
-Run on the Android XR emulator. On XREAL Aura glasses, Samsung Galaxy XR and other Android XR devices it is expected to
-work, not yet tested ([support tiers](../../docs/spec/device-profiles.md#support-tiers)). What to look at on a device:
-the detected profile (the "Device" line under the card, and the evidence in logcat under `PumpAlarm`), the card below
-the line of sight with the centre of view clear, text that reads without effort at arm's length, and each button hit
-once, without triggering its neighbour.
+Run on the Android XR emulator: the alarm, the sensor view with pump B's cutaway and the sensor highlighted, and a
+record dictated and submitted with a hold. On XREAL Aura glasses, Samsung Galaxy XR and other Android XR devices it is
+expected to work, not yet tested ([support tiers](../../docs/spec/device-profiles.md#support-tiers)). What to look at on
+a device: the detected profile (the "Device" line under the card, and the evidence in logcat under `PumpAlarm`), the
+card below the line of sight with the centre of view clear, text and the trend that read without effort at arm's
+length, each button hit once without triggering its neighbour, nothing fired on the new view when it comes while you
+pinch ("Swap view in 2 s (test)"), and the read-backs and the held Submit of a spoken record.

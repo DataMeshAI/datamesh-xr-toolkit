@@ -28,12 +28,12 @@ class XrUiHostTransitionTest {
 
     @Test fun byDefaultANewViewIsShownAtOnceAndFadesIn() = runTest {
         val host = host()
-        host.submit(Pump.json("pump-record")).join()
+        host.submit(Pump.json("pump-sensor")).join()
         assertFalse("the first view does not fade", host.fadesIn)
         host.submit(Pump.json("pump-note")).join()
         assertEquals("pump-alarm.note", host.doc?.id)
         assertTrue(host.fadesIn)
-        // pump-note shares no card with pump-record.
+        // pump-note shares no card with pump-sensor (whose card is on the sensor's anchor).
         assertArrayEquals(BooleanArray(host.current!!.cards.size), host.keptCards)
         // The same description again: its card keeps its place and does not fade.
         host.submit(Pump.json("pump-note")).join()

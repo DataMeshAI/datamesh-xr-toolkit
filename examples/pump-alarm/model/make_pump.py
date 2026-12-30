@@ -5,10 +5,15 @@ a base plate) in Blender and exports it as a binary glTF with PBR materials. See
 
 Usage:
     blender --background --factory-startup --python make_pump.py -- <texture dir> <out.glb> [render.png hdri.hdr]
+    blender --background --factory-startup --python make_pump.py -- --cutaway <texture dir> <out.glb> [render.png hdri.hdr]
 
 <texture dir> is the output of prepare_textures.py. With a PNG path and an HDRI, it also renders the model under the
 HDRI (Cycles) for a look before it goes into the app. The model is in metres, +Y up in the glTF, the pump shaft along
 +X (motor at -X, suction at +X), discharge up; the origin is the middle of the base plate's underside.
+
+With --cutaway it builds the cutaway version instead: the same pump with the front half of the casing, the suction and
+the discharge cut away, an impeller inside, and the temperature sensor's probe in the discharge in view. The app shows
+it in place of the whole pump for the sensor view (industrial.cutaway, mode variant). It is illustrative, not to scale.
 """
 
 import math
@@ -20,6 +25,8 @@ import bmesh
 from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
+CUTAWAY = "--cutaway" in argv
+argv = [a for a in argv if a != "--cutaway"]
 TEX, OUT = argv[0], argv[1]
 RENDER = argv[2] if len(argv) > 2 else None
 HDRI = argv[3] if len(argv) > 3 else None
@@ -318,7 +325,12 @@ C0, C1 = 0.29, 0.40            # casing from the back cover to the suction face
 cx = (C0 + C1) / 2
 cyl("back_cover", 0.165, 0.022, (C0 + 0.011, 0, AX), "blue", "X", None, 0.004)
 bolt_circle((C0 - 0.002, 0, AX), 0.152, 12, "-X", 0.008, math.radians(15))
-cyl("casing_core", 0.15, C1 - C0 - 0.03, (cx, 0, AX), "blue", "X", None, 0.012)
+if CUTAWAY:
+    # Hollow, so the cut shows walls and the impeller inside: a shell and a front wall round the suction eye.
+    tube("casing_core", 0.15, 0.136, C1 - C0 - 0.03, (cx, 0, AX), "blue", "X", 64, 0.003)
+    tube("casing_front", 0.15, 0.058, 0.012, (C1 - 0.021, 0, AX), "blue", "X", 64, 0.002)
+else:
+    cyl("casing_core", 0.15, C1 - C0 - 0.03, (cx, 0, AX), "blue", "X", None, 0.012)
 # The volute: a tube spiralling once round the shaft with a growing section, its end turning into the discharge.
 bm = bmesh.new()
 steps, ring = 72, 20
@@ -350,16 +362,25 @@ a_end = 2 * math.pi * 0.98 + 0.05
 DY = R1 * math.cos(a_end)
 DZ0 = AX + R1 * math.sin(a_end)
 D_TOP = AX + 0.33
-cyl("discharge", 0.05, D_TOP - DZ0, (cx, DY, (DZ0 + D_TOP) / 2), "blue", "Z", None, 0.003, r2=0.043)
-cyl("discharge_neck", 0.05, 0.03, (cx, DY, D_TOP - 0.03), "blue", "Z", None, 0.004, r2=0.06)
+if CUTAWAY:
+    tube("discharge", 0.047, 0.037, D_TOP - DZ0, (cx, DY, (DZ0 + D_TOP) / 2), "blue", "Z", 48, 0.002)
+    tube("discharge_neck", 0.056, 0.037, 0.03, (cx, DY, D_TOP - 0.03), "blue", "Z", 48, 0.003)
+else:
+    cyl("discharge", 0.05, D_TOP - DZ0, (cx, DY, (DZ0 + D_TOP) / 2), "blue", "Z", None, 0.003, r2=0.043)
+    cyl("discharge_neck", 0.05, 0.03, (cx, DY, D_TOP - 0.03), "blue", "Z", None, 0.004, r2=0.06)
 tube("discharge_flange", 0.085, 0.036, 0.022, (cx, DY, D_TOP), "blue", "Z", 48, 0.003)
-cyl("discharge_bore", 0.037, 0.004, (cx, DY, D_TOP - 0.008), "rubber", "Z", 32, 0)
+if not CUTAWAY:
+    cyl("discharge_bore", 0.037, 0.004, (cx, DY, D_TOP - 0.008), "rubber", "Z", 32, 0)
 bolt_circle((cx, DY, D_TOP + 0.011), 0.068, 8, "+Z", 0.0075, math.radians(22.5))
 # Suction nozzle along the shaft, with a flange.
 S1 = C1 + 0.10
-cyl("suction", 0.06, S1 - C1 + 0.02, ((C1 + S1) / 2 - 0.01, 0, AX), "blue", "X", None, 0.003, r2=0.052)
+if CUTAWAY:
+    tube("suction", 0.056, 0.046, S1 - C1 + 0.02, ((C1 + S1) / 2 - 0.01, 0, AX), "blue", "X", 48, 0.002)
+else:
+    cyl("suction", 0.06, S1 - C1 + 0.02, ((C1 + S1) / 2 - 0.01, 0, AX), "blue", "X", None, 0.003, r2=0.052)
 tube("suction_flange", 0.1, 0.045, 0.024, (S1, 0, AX), "blue", "X", 48, 0.003)
-cyl("suction_bore", 0.046, 0.004, (S1 - 0.01, 0, AX), "rubber", "X", 32, 0)
+if not CUTAWAY:
+    cyl("suction_bore", 0.046, 0.004, (S1 - 0.01, 0, AX), "rubber", "X", 32, 0)
 bolt_circle((S1 + 0.012, 0, AX), 0.08, 8, "+X", 0.0085, math.radians(22.5))
 # Casing foot and drain plug.
 h = AX - 0.15 - BASE_TOP + 0.01
@@ -369,6 +390,102 @@ for sy in (-1, 1):
     bolt((cx, sy * 0.11, BASE_TOP + 0.012), "+Z", 0.008)
 cyl("drain", 0.011, 0.02, (C1 - 0.01, 0.09, AX - 0.12), "steel", "X", 6, 0.0015)
 cyl("gauge_port", 0.009, 0.025, (cx, DY + 0.05, D_TOP - 0.06), "steel", "Y", 6, 0.0012)
+
+# --- Temperature sensor ----------------------------------------------------------------------------------------------
+
+# A generic probe in a thermowell, entering the discharge from the back (+Y here, -Z in the glTF), its tip on the
+# discharge's axis at SENSOR_Z: the spot the app's PumpLayout.SensorAt gives, (0.35, 0.5, -0.17) in the glTF's axes.
+SENSOR_Z = 0.5
+cyl("thermowell", 0.007, 0.075, (cx, DY + 0.0275, SENSOR_Z), "steel", "Y", 16, 0.001)
+cyl("sensor_tip", 0.007, 0.01, (cx, DY - 0.01, SENSOR_Z), "steel", "Y", 16, 0.0025)
+cyl("sensor_boss", 0.014, 0.016, (cx, DY + 0.052, SENSOR_Z), "steel", "Y", 24, 0.0015)
+cyl("sensor_hex", 0.016, 0.012, (cx, DY + 0.066, SENSOR_Z), "steel", "Y", 6, 0.0012, segments=1)
+cyl("sensor_neck", 0.006, 0.03, (cx, DY + 0.087, SENSOR_Z), "steel", "Y", 12, 0.001)
+cyl("sensor_head", 0.026, 0.036, (cx, DY + 0.12, SENSOR_Z), "grey", "Y", 40, 0.004)
+cyl("sensor_cap", 0.027, 0.006, (cx, DY + 0.141, SENSOR_Z), "grey", "Y", 40, 0.002)
+cyl("sensor_gland", 0.007, 0.018, (cx, DY + 0.12, SENSOR_Z + 0.033), "rubber", "Z", 16, 0.0015)
+
+# --- Inside (the cutaway only) ---------------------------------------------------------------------------------------
+
+if CUTAWAY:
+    # The shaft on into the casing, and a closed impeller: back shroud, swept vanes, front shroud round the eye, hub.
+    cyl("shaft_in", 0.02, cx - B1 + 0.01, ((B1 + cx) / 2, 0, AX), "steel", "X", 24, 0.002)
+    IX = cx - 0.002
+    cyl("impeller_back", 0.122, 0.006, (IX - 0.024, 0, AX), "steel", "X", 64, 0.0015)
+    tube("impeller_front", 0.122, 0.052, 0.006, (IX + 0.024, 0, AX), "steel", "X", 64, 0.0015)
+    cyl("impeller_hub", 0.035, 0.05, (IX - 0.004, 0, AX), "steel", "X", 32, 0.003)
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        for k, (rr, sweep) in enumerate(((0.06, 0.15), (0.085, 0.4), (0.108, 0.65))):
+            rot = Matrix.Rotation(a + sweep, 3, "X")
+            p = Matrix.Rotation(a + sweep * 0.8, 3, "X") @ Vector((0, 0, rr))
+            v = box("vane", (0.042, 0.005, 0.03), (IX, p.y, AX + p.z), "steel", 0.001, rot=rot)
+            v.modifiers["bevel"].segments = 1
+
+# --- The cut (the cutaway only) -------------------------------------------------------------------------------------
+
+if CUTAWAY:
+    # Two boxes cut the pump open on the side it shows the wearer (-Y here, +Z in the glTF): the front half of the
+    # casing and the suction (at the shaft), and of the discharge (at its axis, down to the sensor's probe). The back
+    # cover, the base and the drive stay whole; the bolts on the cut-away half go with it. The cut faces are painted
+    # in the safety orange, as section faces are in a cutaway drawing.
+    CUT_BOXES = [
+        ((C0 + 0.022, -1.0, AX - 0.13), (S1 + 0.04, 0.0, AX + 0.21)),
+        ((cx - 0.1, -1.0, AX + 0.12), (cx + 0.1, DY, D_TOP + 0.04)),
+    ]
+    cutters = bpy.data.collections.new("cutters")
+    scene.collection.children.link(cutters)
+    for k, (lo, hi) in enumerate(CUT_BOXES):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=Vector([h - l for l, h in zip(lo, hi)]), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=Vector([(l + h) / 2 for l, h in zip(lo, hi)]), verts=bm.verts)
+        me = bpy.data.meshes.new(f"cutter{k}")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(MAT["orange"])   # the cut faces take it: section faces read as cut at a distance
+        c = bpy.data.objects.new(f"cutter{k}", me)
+        cutters.objects.link(c)
+        c.hide_render = True
+        c.display_type = "WIRE"
+
+    def in_cut(p):
+        return any(all(lo[i] <= p[i] <= hi[i] for i in range(3)) for lo, hi in CUT_BOXES)
+
+    def overlaps_cut(lo_o, hi_o):
+        return any(all(lo_o[i] < hi[i] and hi_o[i] > lo[i] for i in range(3)) for lo, hi in CUT_BOXES)
+
+    INSIDE = ("thermowell", "sensor", "impeller", "vane", "shaft_in")
+    FASTENERS = ("washer", "bolt", "stud")
+    for key, objs in PARTS.items():
+        for o in list(objs):
+            if o.name.startswith(INSIDE):
+                continue
+            corners = [Vector(c) for c in o.bound_box]
+            lo_o = Vector([min(c[i] for c in corners) for i in range(3)])
+            hi_o = Vector([max(c[i] for c in corners) for i in range(3)])
+            if o.name.startswith(FASTENERS):
+                if in_cut((lo_o + hi_o) / 2):
+                    objs.remove(o)
+                    bpy.data.objects.remove(o)
+                continue
+            if not overlaps_cut(lo_o, hi_o):
+                continue
+            at = 0   # first, so the bevel and the weighted normals see the cut faces too
+            if o.name.startswith("volute"):
+                # The volute is a surface: give it a wall first, so the cut shows one.
+                sol = o.modifiers.new("wall", "SOLIDIFY")
+                sol.thickness = 0.006
+                sol.offset = -1
+                o.modifiers.move(len(o.modifiers) - 1, at)
+                at += 1
+            b = o.modifiers.new("cut", "BOOLEAN")
+            b.operation = "DIFFERENCE"
+            b.solver = "EXACT"
+            b.operand_type = "COLLECTION"
+            b.collection = cutters
+            b.material_mode = "TRANSFER"
+            o.modifiers.move(len(o.modifiers) - 1, at)
 
 # --- Join per material, UVs, export ----------------------------------------------------------------------------------
 

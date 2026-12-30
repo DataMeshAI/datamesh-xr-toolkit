@@ -19,8 +19,9 @@ import org.junit.Test
 
 /**
  * The example's views against the validator, with the app's own actions and data, under both built-in rule profiles
- * and every built-in device profile: the result for each view and pair is stated, so a change in a profile, the layout
- * estimate or a view shows up here.
+ * and every built-in device profile, with the industrial kit (the app) and without it (a host that shows the
+ * fallbacks): the result for each view and pair is stated, so a change in a profile, the layout estimate, the kit's
+ * sizes or a view shows up here.
  */
 class ViewsValidationTest {
     private val actions = PumpActions.registry()
@@ -34,18 +35,22 @@ class ViewsValidationTest {
      */
     private val expectedErrors: Map<Triple<String, String, String>, List<String>> = emptyMap()
 
-    @Test fun everyViewUnderEveryProfilePair() {
+    @Test fun everyViewUnderEveryProfilePairWithTheKit() = everyPair(withKit = true)
+
+    @Test fun everyViewUnderEveryProfilePairWithoutTheKit() = everyPair(withKit = false)
+
+    private fun everyPair(withKit: Boolean) {
         val seen = mutableMapOf<Triple<String, String, String>, List<String>>()
         var checked = 0
         for (view in PumpViews.all) for (rule in listOf(RuleProfiles.IndustrialGlasses, RuleProfiles.ImmersiveVR)) {
             for (device in BuiltInDeviceProfiles.all) {
                 checked++
-                val errors = errors(view, rule, device.id)
+                val errors = errors(view, rule, device.id, withKit)
                 if (errors.isNotEmpty()) seen[Triple(view.substringAfterLast('/'), rule.id, device.id)] = errors
             }
         }
         assertEquals(5 * 2 * 5, checked)
-        assertEquals(expectedErrors, seen)
+        assertEquals("with the kit: $withKit", expectedErrors, seen)
     }
 
     @Test fun industrialGlassesOnTheAuraHasNoWarningsEither() {
@@ -56,11 +61,20 @@ class ViewsValidationTest {
         }
     }
 
+    @Test fun withoutTheKitEveryKitNodeIsAWarningOnly() {
+        // A host without the kit shows the fallbacks: the views still pass, with a warning per kit node at most.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        for (view in PumpViews.all) {
+            val report = PumpViews.validator(limits, actions, data, withKit = false).validate(json(view))
+            assertTrue("$view: $report", report.ok)
+        }
+    }
+
     @Test fun withoutTheTrendDataTheDetailsAreRefused() {
         // The trend node falls back to text, but its binding is still checked: the app must supply the series.
         val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
         val partial = MutableXrUiData().apply { set(Pump.B.temp, "86.0") }
-        val report = PumpViews.validator(limits, actions, partial).validate(json(PumpViews.Details))
+        val report = PumpViews.validator(limits, actions, partial, withKit = false).validate(json(PumpViews.Details))
         assertFalse(report.ok)
         assertEquals(listOf("V-DATA-001"), report.errors.map { it.rule })
     }
@@ -85,11 +99,11 @@ class ViewsValidationTest {
         for (view in PumpViews.all) assertEquals(view, File(dir, view.substringAfterLast('/')).readText(), json(view))
     }
 
-    private fun errors(view: String, rule: RuleProfile, deviceId: String): List<String> {
+    private fun errors(view: String, rule: RuleProfile, deviceId: String, withKit: Boolean): List<String> {
         val device = BuiltInDeviceProfiles.byId(deviceId)!!
         return when (val r = LayoutLimits.of(rule, device)) {
             is LimitsResult.Incompatible -> listOf("incompatible")
-            is LimitsResult.Ok -> PumpViews.validator(r.limits, actions, data).validate(json(view)).errors.map { it.rule }
+            is LimitsResult.Ok -> PumpViews.validator(r.limits, actions, data, withKit).validate(json(view)).errors.map { it.rule }
         }
     }
 }

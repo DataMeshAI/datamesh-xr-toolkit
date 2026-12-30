@@ -381,15 +381,19 @@ beside a single entity, see the `gauge-beside` fixture in `conformance/ui`.)
 The app registers `record.submit` as `HOLD`, and the description asks for `hold` too. One field per card: the reading
 here, and the observation as a further step ("Add note", [below](#a-note-as-a-further-step)). Without the kit the
 input field falls back to a hint, and the submit action receives no fields: the app's action must refuse an empty
-record.
+record. The card is anchored to the pump it is about, so it goes in the row below the line of sight to it, not over
+the pumps.
 
 ```json
 {
   "schema": "datamesh-xr-ui/1.0",
   "kits": ["industrial/1.0"],
   "id": "pump-alarm.record",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
   "root": {
-    "type": "card", "slot": "below",
+    "type": "card", "slot": "below", "anchor": "a1",
     "children": [
       {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Pump B gauge reading (read by you)",
        "unit": "°C", "range": [0, 150],
@@ -444,13 +448,16 @@ The record's "Add note": the observation, by voice, then back to the reading.
   "schema": "datamesh-xr-ui/1.0",
   "kits": ["industrial/1.0"],
   "id": "pump-alarm.note",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
   "root": {
-    "type": "card", "slot": "below",
+    "type": "card", "slot": "below", "anchor": "a1",
     "children": [
       {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
        "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
       {"type": "row", "children": [
-        {"type": "button", "label": "Done", "action": "view.record"}
+        {"type": "button", "label": "Save note", "action": "view.record"}
       ]}
     ]
   }

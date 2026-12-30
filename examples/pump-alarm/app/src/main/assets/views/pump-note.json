@@ -2,13 +2,16 @@
   "schema": "datamesh-xr-ui/1.0",
   "kits": ["industrial/1.0"],
   "id": "pump-alarm.note",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
   "root": {
-    "type": "card", "slot": "below",
+    "type": "card", "slot": "below", "anchor": "a1",
     "children": [
       {"type": "industrial.voiceField", "field": "observation", "label": "Observation", "maxChars": 120,
        "fallback": {"type": "hint", "text": "Describe what you see, then say \"Done\""}},
       {"type": "row", "children": [
-        {"type": "button", "label": "Done", "action": "view.record"}
+        {"type": "button", "label": "Save note", "action": "view.record"}
       ]}
     ]
   }

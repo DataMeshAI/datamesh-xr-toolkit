@@ -39,6 +39,7 @@ val xrToolkit = providers.gradleProperty("xrToolkitVersion").get()
 dependencies {
     implementation("com.datamesh.xr:toolkit-render:$xrToolkit")  // UI descriptions; brings spec, ui and below
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // speech to commands
+    implementation("com.datamesh.xr:toolkit-kit-industrial:$xrToolkit")   // the industrial kit: trend, cutaway, fields
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
 

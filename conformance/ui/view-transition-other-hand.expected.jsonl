@@ -9,8 +9,8 @@
 {"i":7,"t":700,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
 {"i":8,"t":800,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
 {"i":9,"t":900,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
-{"i":10,"t":1000,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":0}
-{"i":11,"t":1100,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":0.5}
-{"i":12,"t":1200,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
-{"i":13,"t":1300,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
-{"i":14,"t":1400,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":10,"t":1000,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":["card:below:anchor:a1"],"fade":0}
+{"i":11,"t":1100,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":["card:below:anchor:a1"],"fade":0.5}
+{"i":12,"t":1200,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":["card:below:anchor:a1"],"fade":1}
+{"i":13,"t":1300,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":["card:below:anchor:a1"],"fade":1}
+{"i":14,"t":1400,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":["card:below:anchor:a1"],"fade":1}

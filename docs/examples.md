@@ -47,12 +47,15 @@ hand, to show generated views end to end: [UI descriptions](spec/ui.md), checked
 [validator](spec/validation.md) and the [geometry probe](render.md#pre-display-checks)) for the `IndustrialGlasses`
 rule profile and the device profile detected at start, and drawn by [toolkit-render](render.md). Its data is
 synthetic: three identical pumps, and pump B's outlet temperature is in alarm. One row below the line of sight says
-so; Details, Sensor location and Fill in record lead to the other views of the pump fixtures, and kit nodes show
-their fallbacks until the industrial kit. On Android XR three generic pump models (CC0 PBR textures) stand at full
-size on low concrete pads in front of the wearer, placed once from the head pose, and pump B is
-[outlined](entity-anchoring.md) in the alarm colour.
+so; Details, Sensor location and Fill in record lead to the other views of the pump fixtures, drawn with the
+[industrial kit](kit-industrial.md): the trend, pump B cut open with the temperature sensor highlighted on it, and an
+inspection record whose reading and note are spoken, read back and confirmed, submitted with a hold (an empty record is
+refused). On Android XR three generic pump models (CC0 PBR textures) stand at full size on low concrete pads in front
+of the wearer, placed once from the head pose, and pump B is [outlined](entity-anchoring.md) in the alarm colour. The
+cutaway is a second model the app ships, illustrative and not to scale.
 
-Its tests check every view under both rule profiles and all five built-in device profiles, run the full check with
-simulated hands, and draw the whole app with Robolectric. Its
+Its tests check every view under both rule profiles and all five built-in device profiles, with the kit and without
+it, the kit's decisions (one highlight on the sensor, the cutaway with the sensor view only, the record from
+dictation to the held submit), run the full check with simulated hands, and draw the whole app with Robolectric. Its
 [README](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/examples/pump-alarm/README.md) says how to build
 and run it.

@@ -61,13 +61,14 @@ class XrUiFadeInTest {
     }
 
     @Test fun aTapOnACardStillFadingInRunsNothing() {
-        val host = show("pump-record")
+        // From the sensor view (its card on the sensor's anchor) to the note (on pump B's): no card is kept, so it fades.
+        val host = show("pump-sensor")
         swap(host, "pump-note")
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Save note").performClick()
         rule.mainClock.advanceTimeByFrame()
         assertTrue(calls.isEmpty())
         rule.mainClock.advanceTimeBy(300)
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Save note").performClick()
         rule.mainClock.advanceTimeByFrame()
         assertEquals(listOf("view.record"), calls.map { it.actionId })
     }
@@ -75,7 +76,7 @@ class XrUiFadeInTest {
     @Test fun theFirstViewTakesATapAtOnce() {
         show("pump-note")
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Save note").performClick()
         rule.mainClock.advanceTimeByFrame()
         assertEquals(listOf("view.record"), calls.map { it.actionId })
     }
@@ -83,7 +84,7 @@ class XrUiFadeInTest {
     @Test fun withoutATransitionANewViewTakesATapAtOnce() {
         val host = show("pump-record", XrUiViewTransition.None)
         swap(host, "pump-note")
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Save note").performClick()
         rule.mainClock.advanceTimeByFrame()
         assertEquals(listOf("view.record"), calls.map { it.actionId })
     }

@@ -124,6 +124,39 @@ class PumpLayoutTest {
         assertTrue(strip.rotation.rotate(Vec3(0f, 0f, 1f)).dot((head.position - strip.position).normalized()) > 0.9999f)
     }
 
+    @Test fun noViewsCardCoversAPump() {
+        // Every view, its cards sized as the industrial kit draws them, from the test's eye and from a level eye (as on
+        // the emulator, which looks straight ahead over the pumps): every card's top is under every pump's lowest
+        // corner as seen from the eye, and so is the status strip's. A view without an anchor would put its row below
+        // the gaze, over the pumps from a level eye; the views anchor to pump B so their row goes below it.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        val kits = listOf(com.datamesh.xr.toolkit.kit.industrial.IndustrialKit())
+        val level = Pose3(Vec3(0f, 1.6f, 0f), Quat.IDENTITY)
+        for (from in listOf(eye, level)) {
+            val poses = PumpLayout.poses(from)
+            val fixes = Pump.entries.mapIndexed { i, p -> p.id to PumpLayout.fix(poses[i], 0L) }.toMap() +
+                (PumpLayout.SensorEntity to PumpLayout.sensorFix(poses[1], 0L))
+            for (view in PumpViews.all) {
+                val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
+                assertTrue("$view is anchored", doc.anchors.isNotEmpty())
+                val placement = XrUiPlacement.place(doc, limits, from, { a -> fixes[a.entityId] }, kits = kits)
+                val head = placement.head
+                fun pitchDeg(p: Vec3): Double {
+                    val l = head.rotation.inverse().rotate(p - head.position)
+                    return Math.toDegrees(atan2(l.y, hypot(l.x, l.z)).toDouble())
+                }
+                val pumpsBottom = poses.flatMap { corners(it) }.minOf { pitchDeg(it) }
+                for (card in placement.cards) {
+                    assertTrue("$view from $from: card top ${card.topDeg} over the pumps ($pumpsBottom)", card.topDeg < pumpsBottom)
+                }
+                val mpd = PumpLayout.statusMetresPerDp(placement) ?: continue
+                val strip = PumpLayout.statusPose(placement, mpd * StripWidthDp)!!
+                val stripTop = pitchDeg(strip.position) + Math.toDegrees(atan2(mpd * StripHeightDp / 2.0, (strip.position - head.position).length.toDouble()))
+                assertTrue("$view: the status strip's top $stripTop over the pumps ($pumpsBottom)", stripTop < pumpsBottom)
+            }
+        }
+    }
+
     @Test fun pumpBIsOutlinedFromItsFix() {
         val b = PumpLayout.fix(PumpLayout.poses(eye)[1], 0L)
         assertEquals(FixConfidence.LOCKED, b.confidence)

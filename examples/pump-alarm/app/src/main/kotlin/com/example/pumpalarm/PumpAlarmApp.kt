@@ -16,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,10 +25,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.entity.FixedPoseLocator
+import com.datamesh.xr.toolkit.interaction.InputArbiter
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialKit
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialScene
+import com.datamesh.xr.toolkit.kit.industrial.MutableIndustrialTrendData
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.MutableXrUiData
+import com.datamesh.xr.toolkit.render.XrUiHost
 import com.datamesh.xr.toolkit.render.XrUiSpatialPanels
+import com.datamesh.xr.toolkit.render.XrUiViewTransition
+import com.datamesh.xr.toolkit.render.XrUiVoiceConfirm
 import com.datamesh.xr.toolkit.render.rememberXrUiHost
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.spec.LayoutLimits
@@ -38,19 +46,24 @@ import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.voice.CommandMatcher
 import com.datamesh.xr.toolkit.voice.SpeechState
 import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
+import com.datamesh.xr.toolkit.voice.SystemTextToSpeech
 import com.datamesh.xr.toolkit.voice.VoiceCommands
 import androidx.xr.scenecore.scene
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
 /**
  * The app: three synthetic pumps, pump B in alarm, and five views ([PumpViews]), UI descriptions shown by the
  * toolkit's renderer once the pre-display check has passed them for the industrial-glasses rule profile and the
- * detected device.
+ * detected device. The industrial kit draws the views' kit nodes: the trend, the cutaway of pump B with the sensor
+ * highlighted on it, the spoken note and the reading confirmed digit by digit.
  *
- * - Data: [FakeDataSource], sampled every second into the renderer's data.
- * - Actions: [PumpActions]; a button or its voice phrase runs them, and [PumpAudit] logs each.
+ * - Data: [FakeDataSource], sampled every second into the renderer's data and the kit's trend data.
+ * - Actions: [PumpActions]; a button or its voice phrase runs them, and [PumpAudit] logs each. Submit is held to
+ *   confirm and refuses an empty record; a record submitted clears the fields.
  * - The pumps stand in a row in front of the wearer, placed once from the head pose in Full Space, and the entities
  *   the view anchors to are outlined ([PumpScene]). Each card then goes in a panel of its own at its slot's pose
  *   ([XrUiSpatialPanels]), the row below the line of sight to pump B; the main panel keeps a status strip, sized to
@@ -78,13 +91,14 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
 
-    // Data: synthetic, a pure function of the time.
+    // Data: synthetic, a pure function of the time; the trend's points go to the industrial kit.
     val source = remember { FakeDataSource(clock()) }
-    val data = remember { MutableXrUiData().also { source.update(it, clock()) } }
+    val trends = remember { MutableIndustrialTrendData() }
+    val data = remember { MutableXrUiData().also { source.update(it, clock(), trends) } }
     LaunchedEffect(source, updateMs) {
         if (updateMs == null) return@LaunchedEffect
         while (true) {
-            source.update(data, clock())
+            source.update(data, clock(), trends)
             delay(updateMs)
         }
     }
@@ -92,13 +106,28 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // Actions: the app decides what each does, and which need a confirmation (only Submit).
     val audit = remember { PumpAudit() }
     var view by remember { mutableStateOf(startView) }
+    val shown = remember { arrayOfNulls<XrUiHost>(1) }   // the host, for the submit action (made before it)
     val actions = remember {
         PumpActions.registry(
             onInvoke = { call -> audit.record(call, clock()) },
             navigate = { next -> message = null; view = next },
-            submit = { fields -> message = PumpActions.submitMessage(fields) },
+            submit = { fields ->
+                message = PumpActions.submitMessage(fields)
+                // Submitted: the fields are cleared and the overview comes back, so the next record starts empty and
+                // nothing on screen still looks like an unsent reading.
+                if (PumpActions.submittable(fields)) {
+                    shown[0]?.clearFields()
+                    view = PumpViews.Overview
+                }
+            },
         )
     }
+
+    // The industrial kit: the trend's points, pump B's cutaway model and the read-backs spoken.
+    val tts = remember { SystemTextToSpeech(context) }
+    DisposableEffect(tts) { onDispose { tts.close() } }
+    val cutaways = remember { PumpCutaways() }
+    val kits = remember { listOf(IndustrialKit(trends = trends, cutaways = cutaways, voice = tts)) }
 
     // Limits: the industrial-glasses rule profile against the detected device profile (the Aura's off Android XR, so
     // the flat card is checked as it would be on the glasses).
@@ -114,18 +143,47 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         rememberXrUiHost(limits, actions, data, check = check, onRejected = { r ->
             Log.w(PumpDevice.LogTag, "view refused: $r")
             message = "The view was refused by the pre-display check"
-        })
+        }, kits = kits)
     } else {
-        rememberXrUiHost(actions, data, check = { _, _ -> listOf(refusedEverywhere) })
+        rememberXrUiHost(actions, data, check = { _, _ -> listOf(refusedEverywhere) }, kits = kits)
     }
+    shown[0] = host
+    // Submit is held to confirm. Hands-free, it is confirmed in two steps instead: its label arms it, then "Confirm"
+    // said on its own runs it (docs/render.md, "Confirming without a pointer").
+    remember(host) {
+        host.voiceConfirm = XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" })
+    }
+    // Switching views: the transition waits while a hand holds a control in the app's arbiter, releases the old
+    // view's claims and fades the new view in (docs/render.md, "Switching views"). The cards here are pressed with
+    // the system's pointer, which claims nothing in the arbiter, so for it the swap is at once; a press that began
+    // on the old view still never reaches the new one. Set before the first submit.
+    val arbiter = remember { InputArbiter() }
+    remember(host) { XrUiViewTransition(arbiter = arbiter).also { host.transition = it } }
     // The current view: the overview first, then whichever view an action asks for.
     LaunchedEffect(host, view) { host.submit(PumpViews.load(context.assets, view)) }
 
-    // Voice: the buttons' labels are their voice phrases ("Details", "Sensor location", ...).
-    val speech = remember { SystemSpeechEngine(context) }
-    val voice = remember { VoiceCommands(speech, CommandMatcher()) }
-    DisposableEffect(speech) { onDispose { speech.close() } }
-    LaunchedEffect(voice, host) { voice.run(commands = { host.voiceCommands }) }
+    // Device check D5: "Swap view in 2 s (test)" swaps to another view two seconds after it is pressed, so the
+    // wearer can be pinching on a button when the new view comes. The timer is the app's, not the view's: it runs
+    // on across the swap, and pressing again starts it over.
+    val scope = rememberCoroutineScope()
+    var swap by remember { mutableStateOf<Job?>(null) }
+    val onSwapLater: () -> Unit = {
+        swap?.cancel()
+        message = "Swapping the view in 2 s"
+        swap = scope.launch {
+            delay(SwapDelayMs)
+            message = null
+            view = PumpViews.swapTarget(view)
+        }
+    }
+
+    // Voice: the buttons' labels are their voice phrases ("Details", "Sensor location", ...). Speech that names no
+    // command goes to the host: a held button's confirmation, or a field of the kit being dictated.
+    val system = remember { SystemSpeechEngine(context) }
+    val speech = rememberDebugSpeech(system)   // debug builds: speech typed in with adb, for the emulator
+    val voice = remember(speech) { VoiceCommands(speech, CommandMatcher()) }
+    DisposableEffect(system) { onDispose { system.close() } }
+    LaunchedEffect(voice, host) { voice.run(commands = { host.voiceCommands }, onUnmatched = { host.onUnmatchedSpeech(it.text) }) }
     val speechState by speech.state.collectAsState()
     val heard by voice.heard.collectAsState()
     host.heard = heard
@@ -141,11 +199,14 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         try { kotlinx.coroutines.awaitCancellation() } finally { hands.stop() }
     }
     val session = device?.session
-    // The pumps' poses go into a locator once they are placed; the view's anchors say which pump to outline.
+    // The pumps' poses go into a locator once they are placed; the view's anchors say which pump to outline. An
+    // anchor the kit highlights (the cutaway's focus: the sensor) is drawn by the kit only: one overlay per part.
     val locator = remember { FixedPoseLocator() }
-    val highlights = host.doc?.anchors.orEmpty().associate { it.entityId to highlightStyle(it.highlight) }
+    val highlights = appHighlights(host.doc, host.sceneContent)
     var eye by remember { mutableStateOf<Pose3?>(null) }
-    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, onEye = { eye = it })
+    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways, onEye = { eye = it })
+    // The kit's 3D content: pump B's cutaway in place of the whole pump, and the sensor's highlight on it.
+    IndustrialScene(host, cutaways, session, eye?.position, entityPose = { a -> locator.fix(a.entityId).takeIf { it.found } })
 
     // In Full Space, once the eye is known: each card in a panel of its own at its slot's pose, the row centred on the
     // line of sight to the anchored entity (pump B), and the main panel keeps only the status strip, under the cards.
@@ -181,7 +242,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         }
     }
     if (session != null) {
-        StatusStripPanel(session, placement) { StatusStrip(deviceLine, message, listening, voiceAvailable, onListen) }
+        StatusStripPanel(session, placement) { StatusStrip(deviceLine, message, listening, voiceAvailable, onListen, onSwapLater) }
     }
 
     run {
@@ -192,10 +253,14 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
             listening = listening,
             voiceAvailable = voiceAvailable,
             onListen = onListen,
+            onSwapLater = onSwapLater,
             modifier = Modifier.onSizeChanged { contentPx = it },
         )
     }
 }
+/** How long "Swap view in 2 s (test)" waits. */
+const val SwapDelayMs = 2_000L
+
 /** The solvers' highlight style for a description's anchor highlight. */
 fun highlightStyle(h: XrUiHighlight): HighlightStyle = when (h) {
     XrUiHighlight.OUTLINE -> HighlightStyle.OUTLINE

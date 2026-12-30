@@ -3,6 +3,10 @@
 
 package com.example.pumpalarm
 
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialPoint
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialThreshold
+import com.datamesh.xr.toolkit.kit.industrial.IndustrialTrend
+import com.datamesh.xr.toolkit.kit.industrial.MutableIndustrialTrendData
 import com.datamesh.xr.toolkit.render.MutableXrUiData
 import com.datamesh.xr.toolkit.render.XrUiDatum
 import com.datamesh.xr.toolkit.spec.XrUiLevel
@@ -25,7 +29,7 @@ enum class Pump(val id: String, val label: String) {
 /**
  * Synthetic data for the example: the outlet temperature of three identical pumps. Pumps A and C run steadily at
  * about 62 °C; pump B has been rising for the last 30 minutes and is above the alarm level the whole time, so the
- * overview's fixed text ("Pump B temperature high", "Rising for 30 min") is always true.
+ * views' fixed text ("Pump B temperature high", the trend's fallback "Rising for 30 min") is always true.
  *
  * Everything is a pure function of a caller-supplied time in milliseconds ([sample]); nothing reads a clock, so tests
  * step time themselves. No value comes from, or stands for, a real machine.
@@ -49,34 +53,61 @@ class FakeDataSource(private val startMs: Long = 0L) {
         else -> XrUiLevel.NORMAL
     }
 
-    /** Every value at [nowMs], by data ID: each pump's temperature (one decimal, unit separate) and its trend. */
+    /**
+     * Every value at [nowMs], by data ID: each pump's temperature (one decimal, unit separate) and, under its series
+     * ID, the current value as the industrial kit's trend labels it ("86.4 °C"). The series' points are in [trend].
+     */
     fun sample(nowMs: Long): Map<String, XrUiDatum> {
         val out = LinkedHashMap<String, XrUiDatum>()
         for (pump in Pump.entries) {
             val t = temperature(pump, nowMs)
             out[pump.temp] = XrUiDatum(format(t), level(t))
-            val rise = t - temperature(pump, nowMs - TrendWindowMs)
-            // The trend as text. The industrial kit's trend node would draw the series; without the kit the overview
-            // shows its fallback, and this text is what a screen reader or a log gets.
-            val trend = when {
-                rise > TrendStepC -> "rising, +${format(rise)} °C in 30 min"
-                rise < -TrendStepC -> "falling, ${format(rise)} °C in 30 min"
-                else -> "steady"
-            }
-            out[pump.series] = XrUiDatum(trend, level(t))
+            out[pump.series] = XrUiDatum("${format(t)} °C", level(t))
         }
         return out
     }
 
-    /** Writes [sample] at [nowMs] into [data]. */
-    fun update(data: MutableXrUiData, nowMs: Long) {
+    /** How [pump]'s temperature moved over the last 30 minutes at [nowMs]: "rising", "falling" or "steady". */
+    fun direction(pump: Pump, nowMs: Long): String {
+        val rise = temperature(pump, nowMs) - temperature(pump, nowMs - TrendWindowMs)
+        return when {
+            rise > TrendStepC -> "rising"
+            rise < -TrendStepC -> "falling"
+            else -> "steady"
+        }
+    }
+
+    /**
+     * [pump]'s trend at [nowMs] for the industrial kit's `industrial.trend`: one point a minute over the last 30
+     * minutes, the alarm level as its threshold line, and what TalkBack reads. Only these values are drawn: no fit.
+     */
+    fun trend(pump: Pump, nowMs: Long): IndustrialTrend {
+        val points = (TrendPoints - 1 downTo 0).map { i ->
+            val at = nowMs - i * TrendStepMs
+            IndustrialPoint(at, Math.round(temperature(pump, at) * 10.0) / 10.0)
+        }
+        val now = format(temperature(pump, nowMs))
+        return IndustrialTrend(
+            lines = listOf(points),
+            thresholds = listOf(IndustrialThreshold(AlarmC, "Alarm ${AlarmC.toInt()}")),
+            description = "${pump.label} outlet temperature over 30 min, ${direction(pump, nowMs)}, $now °C now",
+        )
+    }
+
+    /** Writes [sample] at [nowMs] into [data], and each pump's [trend] into [trends] when given. */
+    fun update(data: MutableXrUiData, nowMs: Long, trends: MutableIndustrialTrendData? = null) {
         for ((id, value) in sample(nowMs)) data.set(id, value)
+        if (trends != null) for (pump in Pump.entries) trends.set(pump.series, trend(pump, nowMs))
     }
 
     companion object {
         const val WarningC = 75.0
         const val AlarmC = 85.0
         const val TrendWindowMs = 30L * 60_000L
+
+        /** The trend's points: one a minute, the last 30 minutes and now. */
+        const val TrendPoints = 31
+        const val TrendStepMs = 60_000L
 
         /** A change over [TrendWindowMs] smaller than this is "steady". */
         const val TrendStepC = 0.5

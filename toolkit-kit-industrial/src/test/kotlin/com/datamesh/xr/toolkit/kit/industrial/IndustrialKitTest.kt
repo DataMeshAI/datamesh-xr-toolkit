@@ -193,7 +193,7 @@ class IndustrialKitTest {
         // Said again before confirming: it replaces what was heard.
         host.onUnmatchedSpeech("bearing noise")
         assertEquals("bearing noise", f.heard)
-        // While it listens the field captures speech: the view's own "Done" button is no voice command, and "Done"
+        // While it listens the field captures speech: the view's own "Save note" button is no voice command, and "Done"
         // said on its own confirms the field.
         assertTrue(host.voiceCommands.isEmpty())
         assertTrue(host.onUnmatchedSpeech("Done"))
@@ -320,8 +320,8 @@ class IndustrialKitTest {
         say("bearing noise at the coupling")
         say("Done")
         assertEquals(mapOf("observation" to "bearing noise at the coupling"), host.fields)
-        assertTrue("the field took the first Done", calls.isEmpty())
-        say("Done")
+        assertTrue("the field took the Done", calls.isEmpty())
+        say("Save note")
         assertEquals("view.record", calls.single().actionId)
         host.show("pump-record")
         say("eight six point four")
@@ -348,18 +348,18 @@ class IndustrialKitTest {
         say("pump runs back to normal, the job is done")
         assertTrue(calls.isEmpty())
         assertEquals("pump runs back to normal, the job is done", f.heard)
-        // "Stop" hands speech back to the view: its "Done" button is a voice command again, the field heard nothing.
+        // "Stop" hands speech back to the view: its "Save note" button is a voice command again, the field heard nothing.
         say("Stop")
         assertNull(f.heard)
         assertTrue(f.stopped)
-        assertTrue(host.voiceCommands.any { it.label == "Done" })
+        assertTrue(host.voiceCommands.any { it.label == "Save note" })
         say("Dictate")
         assertFalse(f.stopped)
         say("bearing noise")
         say("done")
         assertEquals("bearing noise", host.fields["observation"])
         assertTrue(calls.isEmpty())
-        say("Done")
+        say("Save note")
         assertEquals("view.record", calls.single().actionId)
         assertEquals(mapOf("observation" to "bearing noise"), calls.single().fields)
     }

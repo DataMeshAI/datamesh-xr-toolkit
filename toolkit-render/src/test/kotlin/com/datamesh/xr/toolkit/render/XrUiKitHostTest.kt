@@ -150,13 +150,15 @@ class XrUiKitHostTest {
         val field = host.kitBindings.single()
         assertTrue(host.onUnmatchedSpeech("valve leaking"))
         assertTrue("heard is not confirmed", host.fields.isEmpty())
-        // The field's confirm word comes first, ahead of the view's "Done" button.
+        // The field's confirm word comes first, ahead of the view's own buttons.
+        assertEquals("Done", host.voiceCommands.first().label)
         val done = host.voiceCommands.first { it.label == "Done" }
         done.onClick()
         assertEquals(mapOf("observation" to "valve leaking"), host.fields)
         assertTrue(calls.isEmpty())
-        // Now "Done" is the button again; the field goes with it, and with the record submitted from the next view.
-        host.voiceCommands.first { it.label == "Done" }.onClick()
+        // The view's "Save note" goes back to the record; the field goes with it, and with the record submitted from the
+        // next view.
+        host.voiceCommands.first { it.label == "Save note" }.onClick()
         assertEquals("view.record", calls.single().actionId)
         assertEquals(mapOf("observation" to "valve leaking"), calls.single().fields)
         host.submit(Pump.json("pump-record")).join()
@@ -193,19 +195,19 @@ class XrUiKitHostTest {
         val host = host(listOf(FakeKit()))
         host.submit(Pump.json("pump-note")).join()
         val field = host.kitBindings.single() as FakeKit.FakeBinding
-        assertTrue(host.voiceCommands.any { it.label == "Done" })
+        assertTrue(host.voiceCommands.any { it.label == "Save note" })
         field.capturing = true
         field.onSpeech("valve leaking")
-        // Only the capturing node's own commands: the view's "Done" button is not one now.
+        // Only the capturing node's own commands: the view's "Save note" button is not one now.
         assertEquals(listOf("Done"), host.voiceCommands.map { it.label })
         field.heard = null
         assertTrue(host.voiceCommands.isEmpty())
         assertTrue(host.onUnmatchedSpeech("runs back to normal"))
         assertEquals("runs back to normal", field.speech.last())
         // The focus list and buttons are not affected.
-        assertTrue(host.commands.any { it.label == "Done" })
+        assertTrue(host.commands.any { it.label == "Save note" })
         field.capturing = false
-        assertTrue(host.voiceCommands.any { it.label == "Done" })
+        assertTrue(host.voiceCommands.any { it.label == "Save note" })
     }
 
     @Test fun aFieldHeardButNotConfirmedIsLostOnANewView() = runTest {

@@ -167,9 +167,11 @@ https://ambientcg.com
 -------------------------------------------------------------------------------
 
   examples/pump-alarm/app/src/main/assets/models/pump.glb
+  examples/pump-alarm/app/src/main/assets/models/pump-cutaway.glb
   examples/pump-alarm/app/src/main/assets/models/pad.glb
-      A generic pump and a concrete pad modelled for the example
-      (examples/pump-alarm/model), textured with maps derived from the
+      A generic pump, its cutaway version and a concrete pad modelled for
+      the example (examples/pump-alarm/model), textured with maps derived
+      from the
       ambientCG material sets "Painted Metal 002"
       (https://ambientcg.com/view?id=PaintedMetal002), "Painted Metal 004"
       (https://ambientcg.com/view?id=PaintedMetal004), "Metal 009"

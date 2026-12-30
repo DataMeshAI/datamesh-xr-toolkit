@@ -392,6 +392,20 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   both rule profiles and all five device profiles, the full check with simulated hands, the data, the layout and the
   models, and draw the app with Robolectric. CI builds and tests it. Tested on the emulator; expected to work on
   Android XR devices, not yet tested on one.
+- **Examples**: the pump-alarm example's full flow (0.12 preview: on `main` ahead of the 0.12 release, and may still
+  change before it), with the [industrial kit](docs/kit-industrial.md): the details' trend is `industrial.trend`
+  (30 minutes of synthetic points and the alarm line); the sensor view shows pump B's cutaway in place of the whole
+  pump (`industrial.cutaway`, `mode: variant`: a second model, `pump-cutaway.glb`, built by `make_pump.py --cutaway`,
+  2.1 MB, the casing and discharge cut open to the sensor's probe) with the sensor highlighted on it, once, and the
+  compact card that says its position is indicative; the record's reading is confirmed digit by digit and its note
+  dictated and confirmed, and Submit is held (or confirmed in two steps by voice) and refuses an empty record; a
+  record submitted clears the fields and goes back to the overview. The record and note views anchor to pump B, so
+  their cards go below it, never over the pumps. Both pump models now have the temperature
+  sensor. The pumps and the sensor are in a `FixedPoseLocator`, the view transition has the app's `InputArbiter`, and
+  "Swap view in 2 s (test)" in the status strip is for the device check of a pinch held across a swap. A debug build
+  takes speech typed in with adb for the emulator. The pump note's button is "Save note" (in the fixture too), no
+  longer a second "Done" beside the voice field's. Tested on the emulator; the device checks (D1 to D10) are still to
+  be run on the XREAL Aura.
 
 ### Changed
 

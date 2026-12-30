@@ -10,20 +10,27 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The pump model (and the pad) stay small (binary assets are kept under 2 MB) and is a binary glTF 2.0 with PBR materials. */
+/**
+ * The pump model, its cutaway and the pad stay small (the whole pump under 2 MB, the cutaway, with its own copy of the
+ * textures, under 3 MB) and are binary glTF 2.0 files with PBR materials.
+ */
 class PumpModelTest {
     private val file = File("src/main/assets/${PumpLayout.Asset}")
 
     private val pad = File("src/main/assets/${PumpLayout.PadAsset}")
 
-    @Test fun underTwoMegabytes() {
+    private val cutaway = File("src/main/assets/${PumpLayout.CutawayAsset}")
+
+    @Test fun theModelsStaySmall() {
         assertTrue("${file.length()} bytes", file.length() in 1L until 2L * 1024 * 1024)
         assertTrue("${pad.length()} bytes", pad.length() in 1L until 256L * 1024)
+        assertTrue("${cutaway.length()} bytes", cutaway.length() in 1L until 3L * 1024 * 1024)
     }
 
     @Test fun aGlb2WithTexturedPbrMaterials() {
         check(file)
         check(pad)
+        check(cutaway)
     }
 
     private fun check(file: File) {

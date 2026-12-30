@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -32,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w600dp-h900dp-hdpi")
+@Config(sdk = [35], qualifiers = "w800dp-h900dp-hdpi")
 class PumpAppTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
@@ -58,7 +59,6 @@ class PumpAppTest {
     @Test fun theButtonsMoveBetweenTheViews() {
         showApp()
         go("Details", "Outlet temperature")
-        rule.onNodeWithText("Rising for 30 min").assertExists()   // the trend's fallback
         shoot("pump-alarm-details.png")
         go("Sensor location", "Temp sensor")
         rule.onNodeWithText("Shown on the pump; indicative").assertExists()
@@ -66,8 +66,8 @@ class PumpAppTest {
         go("Back", "Details")
         go("Fill in record", "Add note")
         shoot("pump-alarm-record.png")
-        go("Add note", "Done")
-        go("Done", "Add note")
+        go("Add note", "Save note")
+        go("Save note", "Add note")
         go("Back", "Details")
     }
 
@@ -77,6 +77,51 @@ class PumpAppTest {
         rule.onNodeWithText("Submit").performClick()   // held to confirm: a tap does nothing
         rule.waitForIdle()
         rule.onAllNodes(hasText("submitted", substring = true)).assertCountEquals(0)
+    }
+
+    @Test fun aHeldSubmitOfAnEmptyRecordIsRefused() {
+        showApp()
+        go("Fill in record", "Submit")
+        // Held past HoldConfig.holdMs: it runs, and the app refuses the record, which has no confirmed field.
+        rule.onNodeWithText("Submit").performTouchInput { down(center); advanceEventTime(900); up() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Not submitted", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shoot("pump-alarm-record-refused.png")
+    }
+
+    @Test fun aSpokenRecordIsSubmittedWithAHold() {
+        showApp()
+        go("Fill in record", "Manual reading")
+        // Speech as the debug build takes it (typed in with adb on the emulator), through the app's voice path.
+        say("eight six point four")
+        repeat(3) { say("Correct") }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("86.4", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Submit").performClick()   // a tap: nothing
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("submitted", substring = true)).assertCountEquals(0)
+        rule.onNodeWithText("Submit").performTouchInput { down(center); advanceEventTime(900); up() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Record submitted: reading", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // Submitted: back on the overview, and the next record starts empty.
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Pump B temperature high", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shoot("pump-alarm-record-submitted.png")
+        go("Fill in record", "Say the number you read")
+        rule.onAllNodes(hasText("86.4 °C", substring = true)).assertCountEquals(0)
+    }
+
+    private fun say(text: String) {
+        rule.activity.sendBroadcast(android.content.Intent("com.example.pumpalarm.SAY").putExtra("text", text).setPackage(rule.activity.packageName))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        rule.waitForIdle()
+    }
+
+    @Test fun theKitDrawsTheTrendAndTheFields() {
+        showApp()
+        go("Details", "Outlet temperature")
+        // The kit's trend, not its fallback.
+        rule.onAllNodes(hasText("Rising for 30 min")).assertCountEquals(0)
+        go("Back", "Details")
+        go("Fill in record", "Manual reading")
+        go("Add note", "Observation")
+        shoot("pump-alarm-note.png")
     }
 
     /** Presses the button labelled [label] and waits for a view that shows [expect]. */

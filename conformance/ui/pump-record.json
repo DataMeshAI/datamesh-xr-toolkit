@@ -2,8 +2,11 @@
   "schema": "datamesh-xr-ui/1.0",
   "kits": ["industrial/1.0"],
   "id": "pump-alarm.record",
+  "anchors": [
+    {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
+  ],
   "root": {
-    "type": "card", "slot": "below",
+    "type": "card", "slot": "below", "anchor": "a1",
     "children": [
       {"type": "industrial.numberConfirm", "field": "gaugeReading", "label": "Pump B gauge reading (read by you)",
        "unit": "°C", "range": [0, 150],

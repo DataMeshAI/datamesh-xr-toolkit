@@ -19,7 +19,8 @@ class PumpDataTest {
             assertTrue("$t: $now", now >= FakeDataSource.AlarmC)
             assertTrue("$t: not rising", now > source.temperature(Pump.B, t - FakeDataSource.TrendWindowMs))
             assertEquals(XrUiLevel.ALARM, source.sample(t).getValue(Pump.B.temp).level)
-            assertTrue(source.sample(t).getValue(Pump.B.series).text.startsWith("rising"))
+            assertEquals("rising", source.direction(Pump.B, t))
+            assertEquals("${source.sample(t).getValue(Pump.B.temp).text} °C", source.sample(t).getValue(Pump.B.series).text)
         }
     }
 
@@ -28,7 +29,7 @@ class PumpDataTest {
             val c = source.temperature(pump, t)
             assertTrue("$pump at $t: $c", c in 60.0..65.0)
             assertEquals(XrUiLevel.NORMAL, source.sample(t).getValue(pump.temp).level)
-            assertEquals("steady", source.sample(t).getValue(pump.series).text)
+            assertEquals("steady", source.direction(pump, t))
         }
     }
 
@@ -44,6 +45,20 @@ class PumpDataTest {
             assertTrue(data.has(pump.temp))
             assertTrue(data.has(pump.series))
             assertTrue(data.observe(pump.temp).value!!.text.matches(Regex("\\d+\\.\\d")))
+        }
+    }
+
+    @Test fun theTrendIsThirtyMinutesOfPointsWithTheAlarmLine() {
+        for (t in hours) {
+            val trend = source.trend(Pump.B, t)
+            val line = trend.lines.single()
+            assertEquals(FakeDataSource.TrendPoints, line.size)
+            assertEquals(t, line.last().timeMs)
+            assertEquals(FakeDataSource.TrendWindowMs, line.last().timeMs - line.first().timeMs)
+            assertTrue("in time order", line.zipWithNext().all { (a, b) -> a.timeMs < b.timeMs })
+            assertTrue("rising", line.zipWithNext().all { (a, b) -> b.value >= a.value })
+            assertEquals(FakeDataSource.AlarmC, trend.thresholds.single().value, 0.0)
+            assertTrue(trend.description, trend.description.orEmpty().contains("rising"))
         }
     }
 

@@ -81,9 +81,9 @@ Read [Public API](CONTRIBUTING.md#public-api) before changing anything public.
   sample's one 3D model (`sample/src/main/assets/models`, CC0, recorded in [NOTICE](NOTICE), kept under 2 MB;
   `SampleModelTest` checks the size) and the same model's copies in the maintenance examples
   (`examples/maintenance-app/app/src/main/assets/models` and `examples/maintenance-app-run2/app/src/main/assets/models`,
-  also in NOTICE), and the pump example's models (`examples/pump-alarm/app/src/main/assets/models`, built by the scripts
-  in `examples/pump-alarm/model` from CC0 textures recorded in NOTICE, kept under 2 MB; `PumpModelTest` checks the
-  size). Make other 3D shapes in code, as the sample's `OutlineGlb` does.
+  also in NOTICE), and the pump example's models (`examples/pump-alarm/app/src/main/assets/models`: the pump, its
+  cutaway and the pad, built by the scripts in `examples/pump-alarm/model` from CC0 textures recorded in NOTICE, the
+  pump kept under 2 MB and the cutaway under 3 MB; `PumpModelTest` checks the sizes). Make other 3D shapes in code, as the sample's `OutlineGlb` does.
 - Add user-visible changes to [CHANGELOG.md](CHANGELOG.md) under "Unreleased", under the module's bold heading, and
   update the module's page in `docs/`.
 

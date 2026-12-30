@@ -208,7 +208,7 @@ class XrUiViewTransitionTest {
             XrUiViewTransition.nodeIds(doc("pump-overview")),
         )
         assertEquals(
-            setOf("action:record.submit", "action:view.note", "action:view.overview", "card:below:action:record.submit"),
+            setOf("action:record.submit", "action:view.note", "action:view.overview", "card:below:anchor:a1"),
             XrUiViewTransition.nodeIds(doc("pump-record")),
         )
     }

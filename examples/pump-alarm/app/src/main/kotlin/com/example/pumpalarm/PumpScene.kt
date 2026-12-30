@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -57,6 +58,7 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
+import com.datamesh.xr.toolkit.ui.xrHighlightPanel
 import java.nio.file.Paths
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.atan2
@@ -76,6 +78,13 @@ import kotlinx.coroutines.flow.first
 object PumpLayout {
     /** The glTF model in the app's assets: a generic centrifugal pump (see model/README.md). */
     const val Asset = "models/pump.glb"
+
+    /**
+     * Pump B's cutaway model, shown in its place for the sensor view (`industrial.cutaway`, [PumpCutaways]): the same
+     * pump, its front half of the casing and the discharge cut away to show the sensor's probe (see model/README.md).
+     * Illustrative, not to scale.
+     */
+    const val CutawayAsset = "models/pump-cutaway.glb"
 
     /**
      * The low concrete pad under each pump, with a soft contact shadow round it (see model/README.md): 1.3 m by
@@ -138,8 +147,11 @@ object PumpLayout {
     /** The temperature sensor's entity on pump B, as the sensor view anchors it. */
     const val SensorEntity = "pump-b/part:temp-sensor"
 
-    /** Where the temperature sensor is on the model (on the discharge, near its flange), in the model's axes. */
-    val SensorAt: Vec3 = Vec3(0.35f, 0.5f, -0.17f)
+    /**
+     * Where the temperature sensor is on the model, in the model's axes: the tip of its probe, on the discharge's axis,
+     * where both models have it (the probe enters the discharge from the back; the cutaway shows it).
+     */
+    val SensorAt: Vec3 = Vec3(0.345f, 0.5f, -0.169f)
 
     /**
      * The sensor's fix on a pump at [pose]: approximate, since the model is generic and the spot illustrative, so its
@@ -198,7 +210,8 @@ enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
  *
  * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
  * entity ID: pump B in the overview) is outlined ([XrEntityHighlight]). The outline only shows roughly where the pump
- * is (docs/entity-anchoring.md).
+ * is (docs/entity-anchoring.md). Pump B's cutaway model is placed with it, hidden, and shown in place of the whole
+ * pump while [cutaways] shows it (the industrial kit asks, for the sensor view).
  */
 @Composable
 fun PumpScene(
@@ -208,6 +221,7 @@ fun PumpScene(
     locator: FixedPoseLocator,
     highlights: Map<String, HighlightStyle>,
     eyeFromPanel: Boolean,
+    cutaways: PumpCutaways? = null,
     onEye: (Pose3) -> Unit = {},
 ): SceneStatus {
     if (session == null) return SceneStatus.NO_XR
@@ -236,6 +250,7 @@ fun PumpScene(
         status = SceneStatus.LOADING
         val model = loadModel(session, PumpLayout.Asset)
         val pad = loadModel(session, PumpLayout.PadAsset)
+        val cutawayModel = if (cutaways != null) loadModel(session, PumpLayout.CutawayAsset) else null
         if (model == null) {
             status = SceneStatus.FAILED
             return@LaunchedEffect
@@ -243,12 +258,23 @@ fun PumpScene(
         val entities = mutableListOf<Entity>()
         try {
             val poses = PumpLayout.poses(eye)
+            val whole = HashMap<String, Entity>()
+            val cut = HashMap<String, Entity>()
             for ((i, pump) in Pump.entries.withIndex()) {
                 if (pad != null) entities += GltfModelEntity.create(session, pad, poses[i].toRuntime(), session.scene.activitySpace)
                 val e = GltfModelEntity.create(session, model, poses[i].toRuntime(), session.scene.activitySpace)
                 e.setScale(PumpLayout.Scale)
                 e.contentDescription = pump.label
                 entities += e
+                whole[pump.id] = e
+                if (cutawayModel != null && cutaways?.has(pump.id) == true) {
+                    val c = GltfModelEntity.create(session, cutawayModel, poses[i].toRuntime(), session.scene.activitySpace)
+                    c.setScale(PumpLayout.Scale)
+                    c.contentDescription = "${pump.label}, cutaway"
+                    c.setEnabled(false)
+                    entities += c
+                    cut[pump.id] = c
+                }
                 val fix = PumpLayout.fix(poses[i], SystemClock.uptimeMillis())
                 locator.set(pump.id, fix)
                 val size = PumpLayout.LabelWidthM to PumpLayout.LabelHeightM
@@ -267,18 +293,20 @@ fun PumpScene(
             for ((entity, label, temp) in outlined) {
                 val fix = locator.fix(entity)
                 val frame = HighlightFrame.of(eye.position, fix) ?: continue
-                composePanel(session, activity, parent, "$label highlight", frame.widthM to frame.heightM) {
+                // The panel has room for a glow's halo and the caption, outside the frame on a small part (the sensor).
+                val panel = xrHighlightPanel(frame, EntityHighlight.of(HighlightStyle.GLOW, fix))
+                composePanel(session, activity, parent, "$label highlight", panel.widthM to panel.heightM) {
                     val style = currentHighlights.value[entity] ?: HighlightStyle.NONE
                     val current by locator.locate(entity).collectAsState(EntityFix.lost(0L))
                     // A pump in alarm is outlined in the alarm colour; the view says why (its status line).
                     val level = temp?.let { data.observe(it).collectAsState().value?.level }
                     XrEntityHighlight(
-                        EntityHighlight.of(style, current), frame, Modifier.fillMaxSize(),
+                        EntityHighlight.of(style, current), panel, Modifier.fillMaxSize(),
                         tone = if (level == XrUiLevel.ALARM) HighlightTone.ALERT else HighlightTone.NORMAL,
                         contentDescription = if (style == HighlightStyle.NONE) null else label,
                     )
                 }?.let { outline ->
-                    outline.setPose(frame.pose.toRuntime())
+                    outline.setPose(panel.pose.toRuntime())
                     outline.setEnabled(true)
                     entities += outline
                 }
@@ -286,6 +314,16 @@ fun PumpScene(
             onEye(eye)   // after the fixes are in the locator, so the first placement of the cards finds pump B
             Log.i(PumpDevice.LogTag, "pumps placed from eye ${eye.position}, first at ${poses[0].position}")
             status = SceneStatus.SHOWN
+            // The cutaway in place of the whole pump while the kit shows it; the whole pump again after.
+            if (cutaways == null) kotlinx.coroutines.awaitCancellation()
+            snapshotFlow { cutaways.showing }.collect { showing ->
+                for ((id, c) in cut) {
+                    val on = id in showing
+                    c.setEnabled(on)
+                    whole[id]?.setEnabled(!on)
+                    Log.i(PumpDevice.LogTag, "$id: ${if (on) "cutaway" else "whole"} model shown")
+                }
+            }
             kotlinx.coroutines.awaitCancellation()
         } catch (e: CancellationException) {
             throw e
@@ -296,6 +334,7 @@ fun PumpScene(
             for (e in entities) runCatching { e.setEnabled(false) }
             runCatching { model.close() }
             runCatching { pad?.close() }
+            runCatching { cutawayModel?.close() }
         }
     }
     return status

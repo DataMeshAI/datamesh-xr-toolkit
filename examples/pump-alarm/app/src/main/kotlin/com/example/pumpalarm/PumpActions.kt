@@ -32,7 +32,7 @@ object PumpActions {
      * The registry. Moving between views changes only what is shown, so it runs without a confirmation
      * ([XrUiConfirm.NONE]); submitting the record is held to confirm ([XrUiConfirm.HOLD]). The app decides that, not
      * the description, which can only make a confirmation stronger. [onInvoke] gets every call (for the audit log);
-     * [navigate] the view to show; [submit] the record's fields.
+     * [navigate] the view to show; [submit] the record's fields (it decides, with [submittable], whether to keep them).
      */
     fun registry(
         onInvoke: (XrActionCall) -> Unit = {},
@@ -45,12 +45,23 @@ object PumpActions {
         return registry
     }
 
+    /** The record's fields: the gauge reading (`industrial.numberConfirm`) and the observation (`industrial.voiceField`). */
+    const val GaugeReading = "gaugeReading"
+    const val Observation = "observation"
+
+    /** Whether a record with [fields] can be submitted: only with at least one confirmed, non-blank field. */
+    fun submittable(fields: Map<String, String>): Boolean = fields.values.any { it.isNotBlank() }
+
     /**
-     * What the app says after a submit with [fields]. The record's fields are kit nodes (a spoken observation, a
-     * confirmed number); without the industrial kit they fall back to hints and arrive empty, and an empty record is
-     * never submitted.
+     * What the app says after a submit with [fields]. The fields are set only once the wearer has confirmed them (the
+     * reading digit by digit, the note by "Done"); without the industrial kit they fall back to hints and arrive empty.
+     * An empty record is never submitted.
      */
-    fun submitMessage(fields: Map<String, String>): String =
-        if (fields.values.all { it.isBlank() }) "Not submitted: the record is empty (its fields need the industrial kit)"
-        else "Record submitted"
+    fun submitMessage(fields: Map<String, String>): String = when {
+        !submittable(fields) -> "Not submitted: the record is empty. Confirm a reading or a note first"
+        else -> "Record submitted: " + listOfNotNull(
+            "reading".takeIf { !fields[GaugeReading].isNullOrBlank() },
+            "note".takeIf { !fields[Observation].isNullOrBlank() },
+        ).joinToString(" and ")
+    }
 }
