@@ -174,6 +174,10 @@ adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 4
 adb logcat -s XrToolkitHands XrToolkitAnchors
 ```
 
+The emulator's head pose is fixed and is not where its camera is. Any workaround for that (an eye estimated in front
+of the main panel) belongs behind an explicit emulator or simulated switch in your app; on a device, place from
+`HandsFrame.head` (SKILL.md "On a real device").
+
 Device mode is the default where the Android XR spatial API exists; entering it asks for the hand-tracking,
 head-tracking and scene-understanding permissions. `--es mode simulated` starts in Simulated mode instead. See
 [README: Testing on a device](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/README.md#testing-on-a-device)

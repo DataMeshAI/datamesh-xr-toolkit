@@ -74,7 +74,7 @@ On an XREAL Aura a main panel fitted narrower than tall crashed instead, in the 
 (`NullPointerException` in `DecorView.onMeasure`).
 
 **Fix.** Declare the size and layout changes on the activity, so a resize reaches the running activity as a
-configuration change instead of a restart (Compose relays it out):
+configuration change instead of a restart (Compose lays it out again):
 
 ```xml
 <activity
@@ -90,10 +90,10 @@ Also size the main panel once per process, not once per activity, and never make
 
 ### Don't leave an empty main panel
 
-**What happens.** In Full Space the app's main panel stays where the system put it, at the size it had in Home Space
-(and drawn larger than it reports, see above). An app that shows its UI in spatial panels of its own and leaves the
-main panel empty puts a large grey rectangle behind everything. On glasses its bottom edge, where the system draws the
-bar that moves the window, is then out of view, so the wearer cannot drag the window either.
+**What happens.** In Full Space the app's main panel stays, and the system draws it larger than it reports (see
+above). An app that shows its UI in spatial panels of its own and leaves the main panel large and empty puts a grey
+rectangle behind everything. On glasses the system's bar that moves the window was then out of view, so the wearer
+could not drag the window either.
 
 **How to recognise it.** A blank rectangle behind your panels; the window's move bar is not visible without looking
 down.
@@ -172,8 +172,8 @@ It sets `DeviceTrackingMode.LAST_KNOWN` and keeps the other settings. The sample
 **What happens.** An app placed its content from an eye estimated in front of the main panel, because it accepted
 the real head pose only while the head looked at the main panel. On an XREAL Aura the main panel's reported pose can
 sit at the ActivitySpace origin, so the estimated eye was far from the wearer's: the content appeared about a metre
-below the head and off to one side. Far grabs then started at a steep angle and the object did not follow the hand,
-because the grab was computed from an eye where nobody was.
+below the head and in the wrong place. Far grabs then started at a steep angle and the object did not follow the
+hand.
 
 **How to recognise it.** Content is much lower than expected, or not where the wearer was looking when it appeared;
 the distance from `HandsFrame.head` to the content is not the distance you placed it at.
@@ -189,9 +189,11 @@ var placed = false
 hands.frames.collect { frame ->
     val head = frame.head ?: return@collect   // null until device tracking gives a pose
     if (!placed) {
+        // Once, from the head: 0.6 m ahead on its heading, 25 cm to the right (off the panels), 15 cm below the eye.
         placed = true
         val ahead = Vec3(head.forward.x, 0f, head.forward.z).normalized()
-        val at = head.position + ahead * 0.6f + Vec3(0f, -0.15f, 0f)
+        val right = Vec3(head.right.x, 0f, head.right.z).normalized()
+        val at = head.position + ahead * 0.6f + right * 0.25f + Vec3(0f, -0.15f, 0f)
         manipulator.transform = ManipulationTransform(Pose3(at, Quat.lookRotation(ahead)))
     }
     entity.applyManipulation(manipulator.update(frame).transform, bounds)

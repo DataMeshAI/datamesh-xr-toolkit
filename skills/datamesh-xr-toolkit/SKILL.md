@@ -116,8 +116,8 @@ Six things that work in the simulator and fail on glasses if you skip them
    (it fights the grab and jumps back).
 4. **Don't leave a large empty main panel.** In Full Space the main panel stays, and the system draws it larger than
    it reports. Either put the UI in the main panel, or size it to its content (landscape, never square or portrait)
-   or hide it; never leave a big empty rectangle behind the spatial panels. Keep its system move bar (under it) in
-   view, or the window cannot be moved. Resizing it changes the window's configuration: declare
+   or hide it; never leave a big empty rectangle behind the spatial panels. Keep its system move bar in view, or
+   the window cannot be moved. Resizing it changes the window's configuration: declare
    `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"` on the activity so it is not
    restarted.
    ([empty main panel](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md#dont-leave-an-empty-main-panel))
@@ -155,10 +155,11 @@ var placed = false
 hands.frames.collect { frame ->
     val head = frame.head ?: return@collect   // null until device tracking gives a pose
     if (!placed) {
-        // Once, from the head: 0.6 m ahead on its heading, 15 cm below the eye, facing the wearer.
+        // Once, from the head: 0.6 m ahead on its heading, 25 cm to the right (off the panels), 15 cm below the eye.
         placed = true
         val ahead = Vec3(head.forward.x, 0f, head.forward.z).normalized()
-        val at = head.position + ahead * 0.6f + Vec3(0f, -0.15f, 0f)
+        val right = Vec3(head.right.x, 0f, head.right.z).normalized()
+        val at = head.position + ahead * 0.6f + right * 0.25f + Vec3(0f, -0.15f, 0f)
         manipulator.transform = ManipulationTransform(Pose3(at, Quat.lookRotation(ahead)))
     }
     entity.applyManipulation(manipulator.update(frame).transform, bounds)   // the grab's result, not a new placement
