@@ -1,3 +1,223 @@
+public final class com/datamesh/xr/toolkit/spec/ComfortSpec {
+	public final fun getFontScale ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getIndicatorHalfFovHDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getIndicatorHalfFovVDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getMinStrokeArcmin ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getMinTargetDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getMinTargetGapDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getMinTextArcmin ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getNearReachM ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getPanelDistanceM ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getViewBudgetHDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getViewBudgetVDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+}
+
+public final class com/datamesh/xr/toolkit/spec/DeviceProfile {
+	public synthetic fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/DisplaySpec;Lcom/datamesh/xr/toolkit/spec/ComfortSpec;Lcom/datamesh/xr/toolkit/spec/PlatformSpec;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getComfort ()Lcom/datamesh/xr/toolkit/spec/ComfortSpec;
+	public final fun getDisplay ()Lcom/datamesh/xr/toolkit/spec/DisplaySpec;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPlatform ()Lcom/datamesh/xr/toolkit/spec/PlatformSpec;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/DeviceProfile$Builder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun additiveBlack (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun build ()Lcom/datamesh/xr/toolkit/spec/DeviceProfile;
+	public final fun displayKind (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun fontScale (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun fovDiagDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun fovHDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun fovVDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun fullSpaceScale (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun getId ()Ljava/lang/String;
+	public final fun indicatorHalfFovHDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun indicatorHalfFovVDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun minStrokeArcmin (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun minTargetDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun minTargetGapDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun minTextArcmin (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun nearReachM (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun panelDistanceM (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun ppd (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun refreshHz (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun resolutionPerEye (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun viewBudgetHDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+	public final fun viewBudgetVDeg (Lcom/datamesh/xr/toolkit/spec/Sourced;)Lcom/datamesh/xr/toolkit/spec/DeviceProfile$Builder;
+}
+
+public final class com/datamesh/xr/toolkit/spec/DisplayKind : java/lang/Enum {
+	public static final field OPAQUE_VR Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+	public static final field OPTICAL_SEE_THROUGH Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+	public static final field VIDEO_PASSTHROUGH Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+}
+
+public final class com/datamesh/xr/toolkit/spec/DisplaySpec {
+	public final fun getAdditiveBlack ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getFovDiagDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getFovHDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getFovVDeg ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getKind ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getPpd ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getRefreshHz ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getResolutionPerEye ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+	public final fun getSeeThrough ()Z
+}
+
+public final class com/datamesh/xr/toolkit/spec/LayoutLimits {
+	public static final field Companion Lcom/datamesh/xr/toolkit/spec/LayoutLimits$Companion;
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/RuleProfile;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;DDIDDDDLkotlin/ranges/ClosedFloatingPointRange;DZZZLcom/datamesh/xr/toolkit/spec/DisplayKind;DDLjava/lang/Double;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun confirmationFor (Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;)Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getAdditiveBlack ()Ljava/lang/Boolean;
+	public final fun getAllowFullscreen ()Z
+	public final fun getAllowOpaque ()Z
+	public final fun getAllowWorld ()Z
+	public final fun getBelowBandDeg ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun getCentralKeepOutDeg ()D
+	public final fun getConsequentialConfirm ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public final fun getDevice ()Lcom/datamesh/xr/toolkit/spec/DeviceProfile;
+	public final fun getDisplayKind ()Lcom/datamesh/xr/toolkit/spec/DisplayKind;
+	public final fun getFontScale ()D
+	public final fun getFullSpaceScale ()D
+	public final fun getIndicatorHalfFovHDeg ()Ljava/lang/Double;
+	public final fun getIndicatorHalfFovVDeg ()Ljava/lang/Double;
+	public final fun getMaxCards ()I
+	public final fun getMinStrokeArcmin ()D
+	public final fun getMinTargetDeg ()D
+	public final fun getMinTargetGapDeg ()D
+	public final fun getMinTextArcmin ()D
+	public final fun getNearReachM ()D
+	public final fun getPanelDistanceM ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun getRule ()Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public final fun getSeeThrough ()Z
+	public final fun getUnverified ()Ljava/util/List;
+	public final fun getViewBudgetHDeg ()D
+	public final fun getViewBudgetVDeg ()D
+	public final fun levelOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public static final fun of (Lcom/datamesh/xr/toolkit/spec/RuleProfile;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;)Lcom/datamesh/xr/toolkit/spec/LimitsResult;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/LayoutLimits$Companion {
+	public final fun of (Lcom/datamesh/xr/toolkit/spec/RuleProfile;Lcom/datamesh/xr/toolkit/spec/DeviceProfile;)Lcom/datamesh/xr/toolkit/spec/LimitsResult;
+}
+
+public abstract class com/datamesh/xr/toolkit/spec/LimitsResult {
+	public final fun orThrow ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+}
+
+public final class com/datamesh/xr/toolkit/spec/LimitsResult$Incompatible : com/datamesh/xr/toolkit/spec/LimitsResult {
+	public final fun getDevice ()Lcom/datamesh/xr/toolkit/spec/DeviceProfile;
+	public final fun getReasons ()Ljava/util/List;
+	public final fun getRule ()Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/LimitsResult$Ok : com/datamesh/xr/toolkit/spec/LimitsResult {
+	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun getNotes ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/PixelSize {
+	public fun <init> (II)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightPx ()I
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/PlatformSpec {
+	public final fun getFullSpaceScale ()Lcom/datamesh/xr/toolkit/spec/Sourced;
+}
+
+public final class com/datamesh/xr/toolkit/spec/RuleLevel : java/lang/Enum {
+	public static final field ERROR Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public static final field OFF Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public static final field WARNING Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJson ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+}
+
+public final class com/datamesh/xr/toolkit/spec/RuleProfile {
+	public static final field Companion Lcom/datamesh/xr/toolkit/spec/RuleProfile$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public static final fun fromJson (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public static final fun fromJson (Ljava/lang/String;Ljava/util/Collection;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public final fun getAllowFullscreen ()Z
+	public final fun getAllowOpaque ()Z
+	public final fun getAllowWorld ()Z
+	public final fun getBelowBandDeg ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun getCentralKeepOutDeg ()D
+	public final fun getConsequentialConfirm ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
+	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public final fun getExtends ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLargePanelFraction ()D
+	public final fun getMaxCards ()I
+	public final fun getMinStrokeArcmin ()D
+	public final fun getMinTargetDeg ()D
+	public final fun getMinTargetGapDeg ()D
+	public final fun getMinTextArcmin ()D
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNearReachM ()D
+	public final fun getPanelDistanceM ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun getVersion ()I
+	public final fun getViewBudgetHDeg ()D
+	public final fun getViewBudgetVDeg ()D
+	public fun hashCode ()I
+	public final fun levelOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleLevel;
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/RuleProfile$Companion {
+	public final fun fromJson (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public final fun fromJson (Ljava/lang/String;Ljava/util/Collection;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public static synthetic fun fromJson$default (Lcom/datamesh/xr/toolkit/spec/RuleProfile$Companion;Ljava/lang/String;Ljava/util/Collection;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+}
+
+public final class com/datamesh/xr/toolkit/spec/RuleProfiles {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/RuleProfiles;
+	public static final field ImmersiveVR Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public static final field IndustrialGlasses Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public static final field all Ljava/util/List;
+	public static final fun byName (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+}
+
+public final class com/datamesh/xr/toolkit/spec/Source : java/lang/Enum {
+	public static final field ASSUMED Lcom/datamesh/xr/toolkit/spec/Source;
+	public static final field MEASURED Lcom/datamesh/xr/toolkit/spec/Source;
+	public static final field MEASURED_RUNTIME Lcom/datamesh/xr/toolkit/spec/Source;
+	public static final field PLATFORM_DOC Lcom/datamesh/xr/toolkit/spec/Source;
+	public static final field PRESS Lcom/datamesh/xr/toolkit/spec/Source;
+	public static final field VENDOR_SPEC Lcom/datamesh/xr/toolkit/spec/Source;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/Source;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/spec/Source;
+}
+
+public final class com/datamesh/xr/toolkit/spec/Sourced {
+	public fun <init> (Ljava/lang/Object;Lcom/datamesh/xr/toolkit/spec/Source;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Object;Lcom/datamesh/xr/toolkit/spec/Source;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getRef ()Ljava/lang/String;
+	public final fun getSource ()Lcom/datamesh/xr/toolkit/spec/Source;
+	public final fun getUnverified ()Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/spec/XrUi {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUi;
 	public static final fun anchor (Ljava/lang/String;Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiHighlight;Lcom/datamesh/xr/toolkit/spec/XrUiOffscreen;)Lcom/datamesh/xr/toolkit/spec/XrUiAnchor;
@@ -215,6 +435,32 @@ public final class com/datamesh/xr/toolkit/spec/XrUiParseResult {
 public final class com/datamesh/xr/toolkit/spec/XrUiRow : com/datamesh/xr/toolkit/spec/XrUiNode {
 	public fun getChildren ()Ljava/util/List;
 	public fun getType ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/spec/XrUiRules {
+	public static final field ACT_001 Ljava/lang/String;
+	public static final field ACT_002 Ljava/lang/String;
+	public static final field ACT_003 Ljava/lang/String;
+	public static final field CLAIM_001 Ljava/lang/String;
+	public static final field DATA_001 Ljava/lang/String;
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiRules;
+	public static final field KIT_001 Ljava/lang/String;
+	public static final field LAYOUT_001 Ljava/lang/String;
+	public static final field LAYOUT_002 Ljava/lang/String;
+	public static final field LAYOUT_003 Ljava/lang/String;
+	public static final field LAYOUT_004 Ljava/lang/String;
+	public static final field SCHEMA_001 Ljava/lang/String;
+	public static final field SCHEMA_002 Ljava/lang/String;
+	public static final field SCHEMA_003 Ljava/lang/String;
+	public static final field SCHEMA_004 Ljava/lang/String;
+	public static final field SEE_001 Ljava/lang/String;
+	public static final field TEXT_001 Ljava/lang/String;
+	public static final field TGT_001 Ljava/lang/String;
+	public static final field TGT_002 Ljava/lang/String;
+	public static final field VOICE_001 Ljava/lang/String;
+	public final fun getAll ()Ljava/util/List;
+	public final fun getConfigurable ()Ljava/util/List;
+	public final fun getFixed ()Ljava/util/List;
 }
 
 public final class com/datamesh/xr/toolkit/spec/XrUiSeverity : java/lang/Enum {

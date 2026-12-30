@@ -119,6 +119,7 @@ nav:
       - Specification: spec/README.md
       - Hand recording format: spec/recording.md
       - UI description format: spec/ui.md
+      - Validation and profiles: spec/validation.md
       - Thresholds: spec/thresholds.md
   - Contributing:
       - Contributing: contributing.md

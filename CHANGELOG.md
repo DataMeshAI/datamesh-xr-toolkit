@@ -27,6 +27,17 @@ Before 1.0, minor versions may contain breaking API changes.
     against it (`scripts/check-ui-schema.py`).
   - 52 parse fixtures in `conformance/ui` (subject `ui-parse`) for the Godot plugin's port, including the three views
     of a pump example with synthetic data.
+- **Spec**: [rule profiles, device profiles and layout limits](docs/spec/validation.md), the inputs of the validator.
+  - `RuleProfile`: the policy a view is checked against, as data. Two built-in ones, `RuleProfiles.IndustrialGlasses`
+    (`IndustrialGlasses@1`: no full-view panels or `world` slot, a 10 degree keep-out at the centre of view, cards
+    `below`, at most 2, consequential actions held to confirm) and `RuleProfiles.ImmersiveVR` (`ImmersiveVR@1`). Custom
+    profiles are JSON (`RuleProfile.fromJson`) that `extends` another and overrides parameters and rule levels; the
+    rule set (`XrUiRules`) is closed.
+  - `DeviceProfile`: what the toolkit knows about a device (display, comfort starting points, platform), every value
+    with its `Source`, built with `DeviceProfile.Builder`.
+  - `LayoutLimits.of(rule, device)` intersects them: upper limits take the smaller value, lower limits the larger,
+    ranges intersect, switches need both sides. An empty intersection is `LimitsResult.Incompatible`; `ImmersiveVR` on
+    an optical see-through device is a downgrade (full-view panels and opaque backgrounds off, with a note).
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.

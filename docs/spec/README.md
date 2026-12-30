@@ -8,6 +8,7 @@ the same results.
 |---|---|
 | [Hand recording format](recording.md) | Fields, units, coordinate frame and joint order of a recording |
 | [UI description format](ui.md) | The JSON format of generated views (`datamesh-xr-ui/1.0`): nodes, slots, data, actions, limits, versions, parse issues; with a [JSON Schema](ui.schema.json) |
+| [Validation](validation.md) | Rule profiles (`IndustrialGlasses@1`, `ImmersiveVR@1`, custom JSON), device profiles and how they intersect into layout limits |
 | [Default thresholds](thresholds.md) | The default of every tunable threshold, with a column for per-device starting values |
 | [Conformance fixtures](../../conformance/README.md) | Recordings with expected results, and the exact algorithms they check |
 
