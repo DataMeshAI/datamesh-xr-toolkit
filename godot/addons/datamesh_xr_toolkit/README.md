@@ -28,7 +28,7 @@ The folder has two parts:
 
 | Folder | Content |
 |---|---|
-| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets; UI descriptions, their validator and the rule and device profiles (`DataMesh.Xr.Spec`). Namespaces `DataMesh.Xr.*` |
+| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets; UI descriptions, their validator and the rule and device profiles (`DataMesh.Xr.Spec`); slot poses, actions, data and the renderer's logic (`DataMesh.Xr.Render`). Namespaces `DataMesh.Xr.*` |
 | `Nodes/` | The Godot nodes and helpers below. Namespace `DataMesh.Xr.Nodes` |
 
 Inside `DataMesh.Xr.*` namespaces, `Input` means the core's `DataMesh.Xr.Input`: write `Godot.Input` for Godot's.
@@ -312,6 +312,22 @@ environment blend mode; Additive when there is no XR session. Set `XrStyle.Overr
 field of view from the head camera's projections read at run time. Pass it to `LayoutLimits.Of` for the UI
 validator. `XrDeviceProfiles.Detected` gives how it was chosen and the evidence; log it on your device. See
 [Godot: device profiles](../../../docs/godot.md#device-profiles).
+
+### XrUiHost
+
+Shows a UI description (`datamesh-xr-ui/1.0` JSON, for example one an AI generated) with the nodes below, after the
+parser, the renderer's own check and the validator have passed it; otherwise the current view stays and `Rejected`
+says why. Buttons run only actions registered in an `XrActionRegistry`; one that needs a confirmation is held to
+confirm. Cards go to their slots' poses from the layout limits and the device profile.
+
+```csharp
+var host = new XrUiHost();
+AddChild(host);
+host.Configure(actions, data, LayoutLimits.Of(RuleProfiles.IndustrialGlasses, XrDeviceProfiles.Current).OrThrow(), audit: true);
+await host.Submit(json);
+```
+
+See [Showing a view](../../../docs/godot.md#showing-a-view).
 
 ### XrPanel, XrLabel, XrText
 

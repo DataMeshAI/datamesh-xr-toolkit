@@ -93,6 +93,15 @@ public partial class XrButton3D : Node3D
     /// <summary>The label node.</summary>
     public XrLabel Label => label ??= CreateLabel();
 
+    /// <summary>
+    /// Ignores presses without looking disabled: set by <see cref="XrUiHost"/> while a new view's controls wait for the
+    /// hands to let go.
+    /// </summary>
+    internal bool Locked { get; set; }
+
+    /// <summary>Whether a finger or pinch holds the button down, even while it is <see cref="Locked"/> or disabled.</summary>
+    internal bool RawDown { get; private set; }
+
     /// <summary>The group driving this button, or null when it drives itself.</summary>
     public XrButtonGroup? Group => group;
 
@@ -129,7 +138,8 @@ public partial class XrButton3D : Node3D
     /// <summary>Called by the group each frame with this button's merged visual and events.</summary>
     internal void Apply(PressVisual visual, bool isDown, bool clicked, HandSide side, long timeMs)
     {
-        bool usable = Enabled && IsVisibleInTree();
+        RawDown = isDown;
+        bool usable = Enabled && !Locked && IsVisibleInTree();
         if (!usable) { visual = PressVisual.Idle; isDown = false; clicked = false; }
         bool fired = false;
         if (Hold)

@@ -31,7 +31,8 @@ Two layers, both C#:
   `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
   also `XrInputModality` (the active input modality) and object manipulation: `XrObjectManipulator`,
   `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); on `main` also
-  `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)).
+  `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
+  the renderer of UI descriptions (see [Showing a view](#showing-a-view)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -268,7 +269,7 @@ if (!report.Ok) foreach (Finding f in report.Errors) GD.PrintErr(f); // error V-
 be shown. The layout estimate (`XrUiLayout.SizeDp`) is the Kotlin one. The `ui-validate` cases in `conformance/ui`
 check all of it in `dotnet test`.
 
-The plugin does not render descriptions yet, and Kotlin's `XrUi` builder is not ported: write the JSON.
+Kotlin's `XrUi` builder is not ported: write the JSON. To show a description, see [Showing a view](#showing-a-view).
 
 ### Slot poses
 
@@ -292,6 +293,69 @@ foreach (XrUiCardPose card in placement.Cards)
 Take the head pose once, when the view is shown, not every frame, so the cards do not follow the head. Poses are in the
 space of the head pose you pass (the XROrigin3D's local space for `XRServer`'s head pose). The `ui-place` cases in
 `conformance/ui`, written by the Kotlin renderer, check every number in `dotnet test`.
+
+### Showing a view
+
+`XrUiHost` (in `Nodes/`) is the plugin's renderer, the counterpart of toolkit-render's [`XrUiHost`](render.md): it
+shows a description with the add-on's own nodes, runs only the actions the app registered and reads only the data the
+app supplies. It covers the core node set; a kit node shows its fallback.
+
+```csharp
+using DataMesh.Xr.Render;
+
+var actions = new XrActionRegistry()
+    .Register(new XrAction("view.sensor", XrUiConfirm.None, _ => ShowSensorView()))
+    .Register(new XrAction("record.submit", XrUiConfirm.Hold, call => SubmitRecord(call)));
+var data = new MutableXrUiData();
+var host = new XrUiHost();
+AddChild(host);
+host.Configure(actions, data, LayoutLimits.Of(RuleProfiles.IndustrialGlasses, XrDeviceProfiles.Current).OrThrow(), audit: true);
+host.OnRejected += r => GD.PrintErr(r);          // why a description was refused
+await host.Submit(viewJson);                     // parsed and checked on the thread pool, shown on the main thread
+data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values change; the view redraws
+```
+
+![Godot: the pump overview drawn by XrUiHost on the XREAL Aura's limits, below the line of sight](images/godot-ui-pump-overview.png)
+
+- **Checks.** A description is shown only if it passes the parser, the renderer's own check (`render.unsupported`
+  for a kit node without a fallback) and the pre-display check: with layout limits, `XrUiPreDisplayCheck` (the
+  validator under the limits, with the registry's actions and the data source's IDs) unless `Configure` is given
+  another `XrUiCheck`. A refused description changes nothing: the current view stays and `Rejected` (a signal) and
+  `OnRejected` (an event with the `XrUiRejection`) say why. When descriptions arrive faster than they are checked,
+  only the last one submitted is shown. Kotlin's second check stage, the geometry probe, is not ported yet.
+- **Placement.** With layout limits, each card goes to its [slot pose](#slot-poses), taken once from the head when
+  the view is shown (`HeadOverride` replaces the tracked head; `EntityPose` gives the anchored entities' fixes). The
+  head, the fixes and the cards are in the host's parent space, so moving the host does not move the cards. A
+  `hand` card, and a `world` card the limits refuse, is not drawn: a hand card's commands are in `host.Commands` for an
+  `XrHandMenu`. Without limits, the cards stand
+  one above the other a metre in front of the node and there is no check unless one is given.
+- **Nodes.** Each card is an `XrPanel` at the layout estimate's size, its controls in one `XrButtonGroup` (so poke,
+  pinch and an `XrFarPointer` reach them) and each node in the box `XrUiBoxes` gives it: `text`, `value` and
+  `status` as `XrLabel`s wrapped to their width; a status level as a circle, a triangle (warning) or a diamond
+  (alarm) besides its colour; `button` as `XrButton3D`; `toggle` as an `XrButton3D` with a switch track; `hint` as a
+  pill of one line (a longer text is cut with an ellipsis, as in Kotlin); `divider` as a hairline; `icon` as a ring
+  (the add-on has no icon glyphs). Text is never shrunk below its size, and is shown as it is (never looked up as a
+  translation key). Placeholders show the value or a dash, never stale data.
+- **A new view waits for the hands.** Its controls ignore presses for `ArmDelayMs` (250 ms), and after that until no
+  finger or pinch holds one of them down (`Arming` says when it is waiting), so a pinch that was held when the view
+  changed never presses, or holds, the new view's button under it.
+- **Actions.** An unregistered action is drawn disabled and never runs. An action whose confirmation (the stronger of
+  its registered consequence and the description's `confirm`, at least the rule profile's) is not `None` is an
+  `XrButton3D` with `Hold`: it runs only after the hold completes, with `XrActionCall.ConfirmedBy` `Hold`. Every path
+  goes through `XrActionRegistry`, which refuses a weaker confirmation, and such an action is never in
+  `host.Commands`.
+- **Voice.** Set `host.Voice` to an `XrVoiceCommands` node: the host gives it `VoiceCommands` (the buttons and
+  switches that need no confirmation, and the description's `voice` phrases). With `host.VoiceConfirm` set, a
+  button's phrase arms a button that needs a confirmation, its prompt shows in an `XrMessageBar` under its card, and a
+  confirm word said on its own runs it (`ConfirmedWith` `Voice`); anything else, the timeout and a new view cancel.
+- **Not ported yet**: the confirm key held on a focused button (the add-on has no D-pad focus), the screen reader's
+  two steps, the geometry probe, the other view-change rules (deferring a view while a hand interacts, keeping nodes
+  with the same ID in place, releasing arbiter claims, fading), kit renderers, and scrolling in a long `list` (it shows
+  the items that fit). On Meta Quest, Pico and Android XR the renderer is expected to work and is
+  untested on a device.
+
+`XrUiHostState` holds the same logic without the engine (the checks, which actions run on what, commands and voice
+confirmation), so `dotnet test` covers it.
 
 ### Device profiles
 
@@ -346,7 +410,12 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_spec` | In the engine's .NET runtime, the pump example's three UI descriptions parse without issues to the fixtures' canonical forms; a card inside a card is refused with its line and column |
 | `test_device_profiles` | Headless detection falls back to `generic-openxr`; an override wins; each family maps to its built-in profile (XREAL names to `xreal-aura`); the blend mode and a plausible field of view become runtime values; the field of view of symmetric, asymmetric two-eye and orthographic projections; limits and the hand menu profile from a detected profile |
 | `test_entity_anchoring` | The highlight sits at the entity's near side facing the eye, sized to its box; its line is 0.2 degrees as seen at 2.2 and 6 m; an approximate fix is dashed with a 0.5 degree caption; a glow doubles the line and keeps the stroke's dashes; the alert tone is the theme's failure colour; a lost fix, no fix and the `None` style draw nothing; a locator feeds it. The arrow hides in view, shows on the right edge pointing right when the head turns away, head-locked; a lost fix hides it, an approximate one keeps it, an entity behind on the left points left. A moved `XRServer.WorldOrigin` moves the highlight with the head |
+| `test_ui_host` | The pump views on the XREAL Aura's limits: the card at its slot pose, clear of the keep-out and drawn at the layout estimate's size, no text shrunk; a new view's controls wait for the arm delay, and a pinch held across a view change runs nothing; a poke runs a registered action once; a new value redraws its placeholder; a refused description keeps the view; only the last description submitted is shown; a held action: a short hold runs nothing, a full one runs it once, confirmed, and no command runs it; voice arms, prompts and a confirm word runs it; without limits the cards stand one above the other and an unregistered action is disabled; every core node (values with their unit or a dash, markers, switches bound to data, a held action); a moved and turned host puts the cards at their poses in its parent's space |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
+
+`tests/ui_shots.tscn` renders the pump views with `XrUiHost` (it needs a display:
+`godot --path godot --resolution 1280x720 res://tests/ui_shots.tscn -- --out=<dir>`), to compare them with
+toolkit-render's `PumpShotTest`.
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
 the official Godot 4.8-stable .NET Linux build, checks it against the release's `SHA512-SUMS.txt`, caches it and runs
@@ -364,6 +433,8 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Entity anchoring: the arrow's and the highlight's decisions (Kotlin results, `anchor-arrow`) | Verified: `dotnet test`, CI |
 | Entity highlight and arrow nodes | Headless (`test_entity_anchoring`); the outline, dashes, glow and arrow checked by eye on macOS |
 | Entity highlight and arrow on a device | Pending: the angles and half angles are starting points |
+| Rendering UI descriptions (`XrUiHost`) on the desktop | Checked by eye on macOS (`tests/ui_shots.tscn`): the same nodes and order as toolkit-render's pump shots, at the layout estimate's size (those shots use a narrower card, so text wraps differently) |
+| `XrUiHost` on a device (Quest 3, Pico, Galaxy XR) | Pending: expected to work, untested |
 | Object manipulation on a device (near, far, two hands, handles, app bar) | Pending: thresholds are the shared starting points |
 | Screen reader with a Godot app on Android | Pending: not checked (see [Accessibility](#accessibility)) |
 | Hand menu, far ray and system gestures on a device | Pending: the per-device profiles are starting points |

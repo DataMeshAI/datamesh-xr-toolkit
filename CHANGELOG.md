@@ -112,6 +112,25 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     fits on neither side of its entity within the field of view goes in the row (`XrUiCardPose.InRowInstead`,
     `XrUiPlacement.Notes`), as in Kotlin. New conformance subject
     `ui-place`: 29 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
+  - On `main`, not in 0.6.0: slot poses ([Godot: slot poses](docs/godot.md#slot-poses)):
+    `DataMesh.Xr.Render.XrUiPlacement`, the port of
+    toolkit-render's `XrUiPlacement`, with `XrUiPlacementConfig`, `XrUiPlacementReference` and `XrUiCardPose`, and
+    `XrUiCards.Of`, a view's cards with the renderer's own check (`render.unsupported`). New conformance subject
+    `ui-place`: 28 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
+  - On `main`, not in 0.6.0: the renderer ([Godot: showing a view](docs/godot.md#showing-a-view)):
+    `XrUiHost`, a node that shows a UI
+    description with `XrPanel`, `XrButton3D`, `XrLabel` and `XrMessageBar`, the core node set only (a kit node shows
+    its fallback). `Submit(json)` parses and checks on the thread pool and swaps the view on the main thread; a refused
+    description keeps the current view and is reported (`Rejected`, `OnRejected`); the last one submitted wins. With
+    layout limits, cards go to their slot poses and `XrUiPreDisplayCheck` (the validator) must pass. In the core:
+    `XrAction`, `XrActionRegistry` (actions by ID only; a weaker confirmation is refused), `XrActionCall`,
+    `XrConfirmInput`, `XrUiDatum`, `IXrUiData`, `MutableXrUiData`, `XrUiPlaceholders`, `XrUiCheck`,
+    `XrUiPreDisplayCheck`, `XrUiRejection`, `XrUiVoiceConfirm`, `XrUiHostState` (the host's logic without the
+    engine) and `XrUiBoxes` (each node's box at the layout estimate's size). A button that needs a confirmation is
+    held to confirm, or armed by its phrase and run by a confirm word with `XrVoiceCommands`. A new view's controls
+    ignore presses for `ArmDelayMs` (250 ms) and until the hands let go, so a pinch held across a view change never
+    presses the new view. Not ported yet: the confirm key, the screen reader's two steps, the geometry probe and the
+    other view-change rules. Expected to work on Meta Quest, Pico and Android XR, untested on a device.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
