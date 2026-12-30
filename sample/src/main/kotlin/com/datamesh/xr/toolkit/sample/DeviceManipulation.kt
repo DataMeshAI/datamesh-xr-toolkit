@@ -171,7 +171,6 @@ private fun CardManipulation(device: DeviceXr, modifier: Modifier, extra: @Compo
         }
     }
 
-    SideColumn(device, device.mainPanel()?.let { listOf(cardSlot(it, device.frame.head?.position), HudSize) } ?: emptyList())
     DevicePage(device, modifier, stringResource(R.string.device_manip_intro), lines, hudPose) {
         OutlinedButton(onClick = { placed = false; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
         extra()

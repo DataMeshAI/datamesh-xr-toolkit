@@ -325,7 +325,6 @@ internal fun DeviceFarPinch(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
-    SideColumn(device, listOf(farW to farH, HudSize))
     DevicePage(device, modifier, stringResource(R.string.device_far_intro), lines, hudPose) {
         OutlinedButton(onClick = { panelPose = null; fromHead = false }) { Text(stringResource(R.string.device_recentre)) }
         OutlinedButton(onClick = { toolkitRay = !toolkitRay }) {
@@ -412,7 +411,6 @@ internal fun DeviceHandMenu(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
-    SideColumn(device, listOf(HudSize))
     DevicePage(device, modifier, stringResource(R.string.device_hand_intro), lines, hudPose) {}
     WorldPanel(device, menu.pose?.takeIf { menu.shown }, HandMenuLayout.width(n), HandMenuLayout.height(n), MenuMetresPerDp,
         "hand-menu", toolkitInput = true) {
@@ -551,8 +549,6 @@ internal fun DevicePlacement(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
-    val slot = nearSlotSize(commands.size)
-    SideColumn(device, listOfNotNull(slot, HudSize, if (surfacePanel) SurfacePanelSize else null))
     DevicePage(device, modifier, stringResource(R.string.device_placement_intro), lines, hudPose) {
         OutlinedButton(onClick = { pinned = !pinned; near.setPinned(pinned); if (!pinned) inSlot = false }) {
             Text(stringResource(if (pinned) R.string.device_unpin else R.string.device_pin))

@@ -209,9 +209,6 @@ internal fun ModelManipulation(device: DeviceXr, modifier: Modifier, extra: @Com
         }
     }
 
-    // Laid out from the model's known size, so the column is there from the start, as for the other pages.
-    val slot = device.mainPanel()?.let { m -> modelSlot(m, (bounds ?: SampleModel.Bounds).halfExtents) }
-    SideColumn(device, if (slot != null) listOf(slot, HudSize) else emptyList())
     DevicePage(device, modifier, stringResource(R.string.device_manip_model_intro), lines, hudPose) {
         OutlinedButton(onClick = { start = null; grabbed = false; manipulator.release() }) { Text(stringResource(R.string.device_recentre)) }
         OutlinedButton(onClick = { yawOnly = !yawOnly }) { Text(stringResource(if (yawOnly) R.string.device_c_yaw_on else R.string.device_c_yaw_off)) }

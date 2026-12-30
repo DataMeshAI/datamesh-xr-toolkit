@@ -81,74 +81,115 @@ class SidePanelsTest {
     /** An XREAL Aura's main panel as drawn: about 1.5 m x 0.93 m, 1.75 m ahead of an eye 1.4 m up. */
     private val aura = RenderedPanel(Pose3(Vec3(0f, 1.4f, -1.75f)), 1.49f, 0.93f)
 
-    /** Each Device tab's column right of the main panel (top first), as the pages declare it with SideColumn. */
-    private fun columns(main: RenderedPanel, eye: Vec3): Map<String, List<Pair<Float, Float>>> = mapOf(
-        "hand menu" to listOf(HudSize),
-        "placement" to listOf(nearSlotSize(6), HudSize),
-        "placement with the surface panel" to listOf(nearSlotSize(6), HudSize, SurfacePanelSize),
-        "far pinch" to listOf(FarPanel.WidthDp * FarPanel.MetresPerDp to FarPanel.HeightDp * FarPanel.MetresPerDp, HudSize),
-        "manipulation" to listOf(modelSlot(main, SampleModel.Bounds.halfExtents), HudSize),
-        "manipulation with the card" to listOf(cardSlot(main, eye), HudSize),
-        "solvers" to listOf(DwellSize),
-    )
-
     private fun deg(r: Float) = Math.toDegrees(r.toDouble()).toFloat()
 
-    @Test fun everyTabsPanelsFitTheView() {
-        val mains = listOf(aura, aura.copy(pose = Pose3(Vec3(0.3f, 1.3f, -1.6f), Quat.axisAngle(Vec3.UP, rad(-10f)))),
-            RenderedPanel(Pose3(Vec3(0f, 1.4f, -1.5f)), 1.28f, 0.8f))
-        for (start in mains) {
-            val eye = SidePanels.eye(start, Vec3(start.pose.position.x, start.pose.position.y, start.pose.position.z + 1.75f))
-            for ((tab, sizes) in columns(start, eye)) {
-                val fitted = SidePanels.fit(start, eye, sizes)
-                val poses = SidePanels.column(fitted, sizes)
+    /** The Full Space scales the main panel is drawn at: the Aura's and the emulator's. */
+    private val auraScale = 1.785f
+    private val emulatorScale = 1.7467f
+
+    /**
+     * Main panels as SceneCore reports them before the layout, with their Full Space scale: the Aura's after
+     * DeviceXr makes it 0.85 m x 0.53 m (straight ahead, and left turned and off to one side), and the emulator's.
+     */
+    private val homes = listOf(
+        Triple(Pose3(Vec3(0f, 1.4f, -1.75f)), 0.85f to 0.53f, auraScale),
+        Triple(Pose3(Vec3(0.3f, 1.3f, -1.6f), Quat.axisAngle(Vec3.UP, rad(-10f))), 0.85f to 0.53f, auraScale),
+        Triple(Pose3(Vec3(0f, 0f, 0f)), 1.28f to 0.8f, emulatorScale),
+    )
+
+    /** As DeviceXr lays it out: the panel as drawn, the layout, and the main panel as drawn once the size is set. */
+    private fun layOut(home: Triple<Pose3, Pair<Float, Float>, Float>, head: Vec3?): Triple<RenderedPanel, RenderedPanel, Vec3> {
+        val (pose, size, k) = home
+        val start = RenderedPanel.of(pose, k, size.first, size.second)
+        val eye = SidePanels.eye(start, head)
+        val laid = SidePanels.sessionLayout(start, eye, minWidthM = DeviceXr.landscapeWidth(0f, size.second) * k) {
+            deviceTabColumns(it, eye).values.toList()
+        }
+        // The size DeviceXr sets, and so the width as drawn: never narrower than landscape.
+        val set = DeviceXr.landscapeWidth(laid.widthM / k, size.second)
+        return Triple(start, laid.copy(widthM = set * k), eye)
+    }
+
+    private fun headIn(start: RenderedPanel) = SidePanels.upright(start.pose).transformPoint(Vec3(0f, 0f, 1.75f))
+
+    @Test fun everyTabShowsTheSameMainPanelAndItsColumnFitsTheView() {
+        // With no head pose (or one not in front of the panel), and with a head 1.75 m in front of it.
+        for (home in homes) for (withHead in listOf(false, true)) {
+            val head = if (withHead) headIn(RenderedPanel.of(home.first, home.third, home.second.first, home.second.second)) else null
+            val (start, main, eye) = layOut(home, head)
+            // One layout per session: every tab gets this main panel, whatever its column.
+            val tabs = deviceTabColumns(main, eye)
+            for ((tab, sizes) in tabs + ("gallery (no column)" to emptyList())) {
+                val poses = SidePanels.column(main, sizes)
                 // The heading is measured from where the main panel's centre was: the wearer's view at the start.
-                val (lo, hi) = SidePanels.span(start.copy(widthM = 0f, heightM = 0f), eye, listOf(fitted.pose) + poses,
-                    listOf(fitted.widthM to fitted.heightM) + sizes)
-                println("$tab: main ${fitted.widthM} m as drawn, span ${deg(hi - lo)} degrees")
+                val (lo, hi) = SidePanels.span(start.copy(widthM = 0f, heightM = 0f), eye, listOf(main.pose) + poses,
+                    listOf(main.widthM to main.heightM) + sizes)
+                println("$tab: main ${main.widthM} m as drawn, turned ${deg(2 * kotlin.math.asin(main.pose.rotation.y))}, span ${deg(hi - lo)} degrees")
+                for (i in poses.indices) assertBeside(main, eye, poses[i], sizes[i].first, sizes[i].second, "$tab panel $i")
+                // The budget is the glasses' view. The emulator's panel is drawn 2.2 m wide at 1.75 m, wider than that
+                // on its own, and is only kept at its least landscape width.
+                if (home.third == emulatorScale) continue
                 assertTrue("$tab spans ${deg(hi - lo)} degrees", deg(hi - lo) <= SidePanels.ViewBudgetDeg + 0.5f)
-                assertTrue("$tab is centred on the start view: ${deg(lo)}..${deg(hi)}", abs(deg(lo + hi)) < 1f)
-                assertTrue("$tab main panel ${fitted.widthM} m", fitted.widthM >= SidePanels.MinMainWidthM - 1e-3f)
-                assertEquals("$tab keeps the main panel's height", start.heightM, fitted.heightM, 1e-6f)
-                assertEquals("$tab keeps its distance", start.pose.position.distanceTo(eye), fitted.pose.position.distanceTo(eye), 1e-3f)
-                for (i in poses.indices) assertBeside(fitted, eye, poses[i], sizes[i].first, sizes[i].second, "$tab panel $i")
+                assertTrue("$tab stays in view of the start: ${deg(lo)}..${deg(hi)}", deg(lo) >= -SidePanels.ViewBudgetDeg / 2 - 0.5f && deg(hi) <= SidePanels.ViewBudgetDeg / 2 + 0.5f)
             }
+            if (home.third == emulatorScale) assertEquals("the emulator's at its least landscape width", main.heightM * DeviceXr.MinAspect, main.widthM, 1e-3f)
+            assertEquals("keeps the main panel's height", start.heightM, main.heightM, 1e-6f)
+            assertEquals("keeps its distance", start.pose.position.distanceTo(eye), main.pose.position.distanceTo(eye), 1e-3f)
+            assertTrue("landscape: ${main.widthM} x ${main.heightM}", main.widthM >= main.heightM * DeviceXr.MinAspect - 1e-4f)
+            assertTrue("never wider than it was", main.widthM <= start.widthM + 1e-4f)
         }
     }
 
+    @Test fun theLayoutIsTheSameEachTimeAndTheWidestColumnSetsIt() {
+        val home = homes[0]
+        val a = layOut(home, null).second; val b = layOut(home, null).second
+        assertEquals(a, b)
+        // The widest column alone sets the same layout as all of them together.
+        val (pose, size, k) = home
+        val start = RenderedPanel.of(pose, k, size.first, size.second)
+        val eye = SidePanels.eye(start, null)
+        val least = DeviceXr.landscapeWidth(0f, size.second) * k
+        val widths = deviceTabColumns(start, eye).mapValues { (tab, _) ->
+            SidePanels.sessionLayout(start, eye, least) { listOf(deviceTabColumns(it, eye).getValue(tab)) }.widthM
+        }
+        val all = SidePanels.sessionLayout(start, eye, least) { deviceTabColumns(it, eye).values.toList() }
+        println("width each tab alone would need: $widths; all: ${all.widthM}")
+        assertEquals(widths.values.min(), all.widthM, 1e-3f)
+    }
+
     @Test fun theCardAtArmsReachIsInsideItsPlace() {
-        val eye = Vec3(0f, 1.4f, 0f)
-        val sizes = listOf(cardSlot(aura, eye), HudSize)
-        val fitted = SidePanels.fit(aura, eye, sizes)
+        val (start, main, eye) = layOut(homes[0], null)
+        val sizes = listOf(cardSlot(main, eye), HudSize)
         val w = ObjWidthDp * ObjMetresPerDp; val h = ObjHeightDp * ObjMetresPerDp
-        val card = SidePanels.near(fitted, eye, Side.RIGHT, w, cardSlot(fitted, eye).second / (cardSlot(fitted, eye).first / w), ObjDistanceM)!!
-        val all = SidePanels.span(aura.copy(widthM = 0f, heightM = 0f), eye, listOf(fitted.pose, card) + SidePanels.column(fitted, sizes),
-            listOf(fitted.widthM to fitted.heightM, w to h) + sizes)
+        val card = SidePanels.near(main, eye, Side.RIGHT, w, cardSlot(main, eye).second / (cardSlot(main, eye).first / w), ObjDistanceM)!!
+        val all = SidePanels.span(start.copy(widthM = 0f, heightM = 0f), eye, listOf(main.pose, card) + SidePanels.column(main, sizes),
+            listOf(main.widthM to main.heightM, w to h) + sizes)
         assertTrue("card and panels span ${deg(all.second - all.first)} degrees", deg(all.second - all.first) <= SidePanels.ViewBudgetDeg + 0.5f)
-        assertBeside(fitted, eye, card, w, h, "card")
+        assertBeside(main, eye, card, w, h, "card")
     }
 
     @Test fun theModelAndItsHandlesAtArmsReachAreInView() {
         // The model where the manipulation page starts it, and every handle of its bounds (all twenty, any axis), from
-        // eyes in front of the Aura's main panel: at arm's reach, beside the fitted main panel, all in the view budget.
+        // eyes in front of the Aura's main panel: at arm's reach, beside the laid-out main panel, all in the view budget.
         val half = SampleModel.Bounds.halfExtents
-        for (eye in listOf(Vec3(0f, 1.4f, 0f), Vec3(-0.2f, 1.45f, 0.1f), Vec3(0.15f, 1.3f, -0.1f))) {
-            val sizes = listOf(modelSlot(aura, half), HudSize)
-            val fitted = SidePanels.fit(aura, eye, sizes)
-            val start = modelStart(fitted, Pose3(eye), half)
-            assertEquals("starts at scale 1 near the eye", 1f, start.scale, 0f)
-            assertEquals("at arm's reach", ObjDistanceM, start.pose.position.distanceTo(eye), 0.08f)
-            val box = SampleModel.Bounds.box(start)
+        val (start, main, usual) = layOut(homes[0], null)
+        for (eye in listOf(usual, usual + Vec3(-0.2f, 0.05f, 0.1f), usual + Vec3(0.15f, -0.1f, -0.1f))) {
+            val sizes = listOf(modelSlot(main, half), HudSize)
+            val model = modelStart(main, Pose3(eye), half)
+            assertEquals("starts at scale 1 near the eye", 1f, model.scale, 0f)
+            assertEquals("at arm's reach", ObjDistanceM, model.pose.position.distanceTo(eye), 0.08f)
+            val box = SampleModel.Bounds.box(model)
             val handles = com.datamesh.xr.toolkit.solvers.manipulation.BoundsControl().handles(box, modelConstraints(false, true, 1f))
             assertEquals(20, handles.size)
             val points = handles.map { Pose3(it.position) }
-            val (lo, hi) = SidePanels.span(aura.copy(widthM = 0f, heightM = 0f), eye, listOf(fitted.pose) + points + SidePanels.column(fitted, sizes),
-                listOf(fitted.widthM to fitted.heightM) + points.map { 0f to 0f } + sizes)
-            // The column is laid out from the usual eye, not the head (so it does not change as the head moves): from
-            // the centred eye it keeps the budget; from an eye off to one side it may exceed it by up to 2 degrees.
-            val slack = if (eye == Vec3(0f, 1.4f, 0f)) 0.5f else 2f
+            val (lo, hi) = SidePanels.span(start.copy(widthM = 0f, heightM = 0f), eye, listOf(main.pose) + points + SidePanels.column(main, sizes),
+                listOf(main.widthM to main.heightM) + points.map { 0f to 0f } + sizes)
+            // The main panel and the column are laid out once, from the usual eye, not the head (so they do not change
+            // as the head moves): from the usual eye they keep the budget; from an eye 10 cm closer and off to one side
+            // everything looks wider, by up to 3.5 degrees.
+            val slack = if (eye == usual) 0.5f else 3.5f
             assertTrue("model, handles and panels span ${deg(hi - lo)} degrees from $eye", deg(hi - lo) <= SidePanels.ViewBudgetDeg + slack)
-            for (h in handles) assertBeside(fitted, eye, Pose3(h.position), 0f, 0f, "handle ${h.index}")
+            for (h in handles) assertBeside(main, eye, Pose3(h.position), 0f, 0f, "handle ${h.index}")
         }
     }
 
@@ -163,23 +204,9 @@ class SidePanelsTest {
         assertEquals(armsReachSlot(aura, eye, 2 * half.x, 2 * half.y), modelSlot(aura, half))
     }
 
-    @Test fun everyTabsFittedMainPanelStaysLandscapeOnTheAura() {
-        // As DeviceXr sets it: the fitted width as drawn, divided by the Full Space scale, never narrower than
-        // MinAspect times the height. A square or portrait window crashed on the Aura and restarts the activity on the
-        // emulator.
-        val k = 1.785f; val height = 0.53f
-        val start = aura.copy(widthM = 0.85f * k, heightM = height * k)
-        val eye = SidePanels.eye(start, null)
-        for ((tab, sizes) in columns(start, eye)) {
-            val fitted = SidePanels.fit(start, eye, sizes)
-            val reported = DeviceXr.landscapeWidth(fitted.widthM / k, height)
-            assertTrue("$tab: $reported m wide for $height m tall", reported >= height * DeviceXr.MinAspect - 1e-6f)
-            println("$tab: fitted ${fitted.widthM / k} m, set $reported m")
-        }
-        assertEquals(0.9f, DeviceXr.landscapeWidth(0.9f, height), 0f)
-    }
-
-    @Test fun aTabWithoutAColumnKeepsTheMainPanel() {
-        assertEquals(aura, SidePanels.fit(aura, Vec3(0f, 1.4f, 0f), emptyList()))
+    @Test fun withoutColumnsTheMainPanelIsKept() {
+        assertEquals(aura, SidePanels.sessionLayout(aura, Vec3(0f, 1.4f, 0f)) { emptyList() })
+        assertEquals(aura, SidePanels.sessionLayout(aura, Vec3(0f, 1.4f, 0f)) { listOf(emptyList()) })
+        assertEquals(0.9f, DeviceXr.landscapeWidth(0.9f, 0.53f), 0f)
     }
 }

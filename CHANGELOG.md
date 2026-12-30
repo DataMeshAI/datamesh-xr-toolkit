@@ -20,6 +20,21 @@ Before 1.0, minor versions may contain breaking API changes.
     Far pinch buttons click.
   - The screenshots are unchanged.
 
+### Fixed
+
+- **Sample**: in Device mode the main window no longer grows, shrinks and turns when you switch tabs.
+  - Before, each tab with side panels narrowed the main panel and turned it about the eye by an angle that depended on
+    the tab (6 to 11 degrees on the emulator), and each tab without them (Gallery and the others) put it back.
+  - Now the main panel is laid out once, when Device mode starts and Full Space has settled. It is sized and turned so
+    that the widest tab's column of side panels fits in about 55 degrees, and it stays that way on every tab. A tab
+    only shows or hides its own side panels in the place kept for them on the right.
+  - Switching back to Simulated mode keeps the same window.
+  - The panel stays landscape (at least 1.15 times as wide as tall), and is never laid out again in the same process,
+    so an activity restart does not narrow it twice.
+  - `SidePanelsTest` checks that every tab gets the same main panel, and that each tab's column fits the view on the
+    Aura. On the emulator, all 16 tabs show the main panel at the same place and size.
+  - The screenshots are unchanged.
+
 ## [0.10.1] - 2026-12-30
 
 Bounds handles are easy to take from afar. On an XREAL Aura the scale handles of the sample's vice were very hard to

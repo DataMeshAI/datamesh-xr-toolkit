@@ -206,7 +206,6 @@ internal fun DeviceSolvers(device: DeviceXr, modifier: Modifier = Modifier) {
         }
     }
 
-    SideColumn(device, listOf(DwellSize))
     val colors = XrThemes.Additive.colors
     Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.solvers_device_intro), style = XrType.Body, color = colors.text)

@@ -46,8 +46,10 @@ view lags the surface and the content is cropped from its origin while it moves.
 ### Keep a screen's panels inside the field of view
 
 Glasses have a much narrower field of view than a headset. On the Aura, aim for all of a screen's panels to span at
-most about 55° horizontally from the starting view. The sample narrows the main panel on tabs that have side panels
-and puts the side panels in one column next to it; `SidePanelsTest` checks the span for every tab.
+most about 55° horizontally from the starting view. The sample lays out the main panel once per session, narrow
+enough that the widest tab's side panels fit in one column next to it. It never resizes or turns the main panel on a tab
+change: a window that changes size and turns at every tab reads as unstable. `SidePanelsTest` checks the span for every
+tab.
 
 ### Content enlarged for the headset overflows fixed panels
 
@@ -72,7 +74,7 @@ On an XREAL Aura a main panel fitted narrower than tall crashed instead, in the 
 (`NullPointerException` in `DecorView.onMeasure`).
 
 **Fix.** Size the main panel once per process, not once per activity, and never make it square or portrait (the
-sample's `DeviceXr.sizeMainPanel` and `landscapeWidth`).
+sample's `DeviceXr.layOutMainPanel` and `landscapeWidth`).
 
 ## 3D models
 

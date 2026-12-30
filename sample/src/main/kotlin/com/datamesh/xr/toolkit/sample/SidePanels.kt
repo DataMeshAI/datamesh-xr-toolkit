@@ -124,7 +124,7 @@ internal object SidePanels {
     /** The eye's distance in front of the main panel when the head pose is not in front of it, metres. */
     const val DefaultEyeM = 1.75f
 
-    /** The narrowest the main panel is made to fit a column beside it, metres as drawn. */
+    /** The narrowest the main panel is made to fit the columns beside it, metres as drawn. */
     const val MinMainWidthM = 0.6f
 
     /**
@@ -174,27 +174,45 @@ internal object SidePanels {
     }
 
     /**
-     * [main] made narrower and turned about [eye] so that it and a column of panels of [sizes] on its right span at
-     * most [budgetDeg] from the eye, centred on where the main panel's centre was (the wearer's view at the start).
-     * Its height and its distance from the eye stay. With no panels, or when they already fit, only the turn applies
-     * (none when there are no panels). Never narrower than [MinMainWidthM].
+     * The main panel's one layout for a whole Device session: [home] made narrower and turned about [eye] so that it and
+     * every tab's column of panels on its right ([columns], evaluated against the narrowed main panel, as some slots
+     * depend on it) span at most [budgetDeg] from the eye. The widest column sets the width; the turn centres the span
+     * of all the columns together on where [home]'s centre was (the wearer's view at the start). Every tab then shows
+     * the same main panel, and a tab with a narrower column, or none, leaves part of the reserved place empty.
+     *
+     * Its height and its distance from the eye stay. Never narrower than [minWidthM] (as drawn: pass the least
+     * landscape width) or [MinMainWidthM]; when even that does not fit, the narrowest is used. With no columns,
+     * [home] unchanged.
      */
-    fun fit(main: RenderedPanel, eye: Vec3, sizes: List<Pair<Float, Float>>, budgetDeg: Float = ViewBudgetDeg): RenderedPanel {
-        if (sizes.isEmpty()) return main
+    fun sessionLayout(
+        home: RenderedPanel, eye: Vec3, minWidthM: Float = MinMainWidthM, budgetDeg: Float = ViewBudgetDeg,
+        columns: (RenderedPanel) -> List<List<Pair<Float, Float>>>,
+    ): RenderedPanel {
+        if (columns(home).all { it.isEmpty() }) return home
         val budget = (budgetDeg * PI / 180.0).toFloat()
-        fun spanOf(w: Float): Pair<Float, Float> { val m = main.copy(widthM = w); return span(m, eye, column(m, sizes), sizes) }
-        var w = main.widthM
-        if (spanOf(w).let { it.second - it.first } > budget) {
-            var lo = MinMainWidthM.coerceAtMost(main.widthM); var hi = main.widthM
-            repeat(24) { val mid = (lo + hi) / 2; if (spanOf(mid).let { it.second - it.first } > budget) hi = mid else lo = mid }
+        fun spanOf(w: Float): Pair<Float, Float> {
+            val m = home.copy(widthM = w)
+            var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE
+            for (sizes in columns(m)) {
+                val (a, b) = span(m, eye, column(m, sizes), sizes)
+                if (a < lo) lo = a; if (b > hi) hi = b
+            }
+            return lo to hi
+        }
+        fun width(w: Float) = spanOf(w).let { it.second - it.first }
+        val least = maxOf(MinMainWidthM, minWidthM).coerceAtMost(home.widthM)
+        var w = home.widthM
+        if (width(w) > budget) {
+            var lo = least; var hi = home.widthM
+            repeat(24) { val mid = (lo + hi) / 2; if (width(mid) > budget) hi = mid else lo = mid }
             w = lo
         }
         val (a, b) = spanOf(w)
         // Turn about the eye's vertical so the middle of the span is where the main panel's centre was. A turn about
         // +Y by a positive angle moves a point ahead (-Z) toward the left (-X): turning by the middle's heading does it.
         val turn = Quat.axisAngle(Vec3.UP, (a + b) / 2)
-        val offset = turn.rotate(main.pose.position - eye)
-        return main.copy(pose = Pose3(eye + offset, turn * main.pose.rotation), widthM = w)
+        val offset = turn.rotate(home.pose.position - eye)
+        return home.copy(pose = Pose3(eye + offset, turn * home.pose.rotation), widthM = w)
     }
 
     /**
@@ -213,13 +231,17 @@ internal object SidePanels {
 }
 
 /**
- * Declares the panels this tab shows in the column right of the main panel (width, height, metres as placed in the
- * slot, top first), so that the main panel is fitted to leave room for them in view; cleared when the tab goes.
+ * Each Device tab's column of panels right of [main] (width, height, metres as placed in the slot, top first), as the
+ * pages lay them out, for [SidePanels.sessionLayout]: the main panel is laid out once for all of them, so it stays the
+ * same size and in the same place when the tab changes. [eye] is where the card at arm's reach is seen from. A tab not
+ * listed has no column. Keep in step with the pages.
  */
-@androidx.compose.runtime.Composable
-internal fun SideColumn(device: DeviceXr, sizes: List<Pair<Float, Float>>) {
-    androidx.compose.runtime.DisposableEffect(device) { onDispose { device.sideColumn = emptyList() } }
-    // Rounded to centimetres, so a size that moves a little with the head does not refit the main panel every frame.
-    val rounded = sizes.map { (w, h) -> Math.round(w * 100) / 100f to Math.round(h * 100) / 100f }
-    androidx.compose.runtime.SideEffect { if (device.sideColumn != rounded) device.sideColumn = rounded }
-}
+internal fun deviceTabColumns(main: RenderedPanel, eye: Vec3): Map<String, List<Pair<Float, Float>>> = mapOf(
+    "hand menu" to listOf(HudSize),
+    "placement" to listOf(nearSlotSize(6), HudSize),
+    "placement with the surface panel" to listOf(nearSlotSize(6), HudSize, SurfacePanelSize),
+    "far pinch" to listOf(FarPanel.WidthDp * FarPanel.MetresPerDp to FarPanel.HeightDp * FarPanel.MetresPerDp, HudSize),
+    "manipulation" to listOf(modelSlot(main, SampleModel.Bounds.halfExtents), HudSize),
+    "manipulation with the card" to listOf(cardSlot(main, eye), HudSize),
+    "solvers" to listOf(DwellSize),
+)

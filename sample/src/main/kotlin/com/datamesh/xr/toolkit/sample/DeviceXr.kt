@@ -36,9 +36,11 @@ import com.datamesh.xr.toolkit.math.Vec3
 import androidx.compose.runtime.snapshotFlow
 import com.datamesh.xr.toolkit.solvers.RenderedPanel
 import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /** Where the sample's hand pages get their input: the simulated hand and room, or the device's hands and ARCore. */
@@ -147,14 +149,13 @@ internal class DeviceXr(val activity: ComponentActivity) {
         if (capabilities == null) {
             capabilities = java.util.function.Consumer<Set<SpatialCapability>> { caps ->
                 fullSpace = SpatialCapability.SPATIAL_3D_CONTENT in caps
+                if (fullSpace) fullSpaceSeen++
                 Log.i(ArCoreHandSource.TAG, "spatial capabilities: $caps")
-                if (fullSpace) sizeMainPanel(s)
                 // Back in Home Space (the system, or a restart, put the app there) while Device mode runs: ask again.
                 if (!fullSpace && jobs.isNotEmpty()) requestFullSpace(s)
             }.also { runCatching { s.scene.addSpatialCapabilitiesChangedListener(it) } }
         }
         fullSpace = runCatching { SpatialCapability.SPATIAL_3D_CONTENT in s.scene.spatialCapabilities }.getOrDefault(true)
-        sizeMainPanel(s)
         head = when {
             !granted(activity, PERMISSION_HEAD) -> Feature.NO_PERMISSION
             ArCoreHandSource.enableDeviceTracking(s) -> Feature.ON
@@ -178,13 +179,16 @@ internal class DeviceXr(val activity: ComponentActivity) {
                 }
             },
         )
-        jobs = jobs + fitJob()
+        jobs = jobs + layoutJob(s)
         // After Full Space is asked for: entering it restarts the renderer, which cancels models still loading.
         if (model == null && modelJob?.isActive != true) modelJob = activity.lifecycleScope.launch { model = SampleModel.load(s) }
         Log.i(ArCoreHandSource.TAG, "device mode: head=$head planes=$planes")
     }
 
     private var capabilities: java.util.function.Consumer<Set<SpatialCapability>>? = null
+
+    /** How many times the capabilities listener has reported Full Space. */
+    private var fullSpaceSeen by mutableStateOf(0)
 
     private fun requestFullSpace(s: Session) =
         runCatching { s.scene.requestFullSpace() }.onFailure { Log.w(ArCoreHandSource.TAG, "full space refused", it) }
@@ -195,10 +199,12 @@ internal class DeviceXr(val activity: ComponentActivity) {
         if (jobs.isNotEmpty() && runCatching { SpatialCapability.SPATIAL_3D_CONTENT !in s.scene.spatialCapabilities }.getOrDefault(false)) requestFullSpace(s)
     }
 
-    /** Stops the hands (hand tracking costs power). Head and plane tracking stay as configured. */
+    /**
+     * Stops the hands (hand tracking costs power). Head and plane tracking stay as configured, and so does the main
+     * panel's layout ([layOutMainPanel]): Simulated mode shows the same window.
+     */
     fun stop() {
         jobs.forEach { it.cancel() }; jobs = emptyList()
-        session?.let { restoreMainPanel(it) }
         source?.stop()
         hands = HandAvailability.OFF
     }
@@ -250,66 +256,62 @@ internal class DeviceXr(val activity: ComponentActivity) {
     }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not read", it) }.getOrNull()
 
     /**
-     * Makes the main panel at least [MainPanelWidthM] x [MainPanelHeightM] (as SceneCore reports it, before the system's
-     * Full Space scale). An XREAL Aura opens it at 0.53 m x 0.33 m, drawn about 0.95 m wide at 1.75 m (some 31
-     * degrees); this makes it about 1.5 m wide there (some 46 degrees, inside the glasses' view). SceneCore keeps the
-     * pixel density, so the window grows in dp, and [xrContentScale] spends the room on larger text and targets. A
-     * panel that is already larger (the emulator's 1.28 m) is left alone.
+     * Lays the main panel out once Full Space is on and the system's Full Space scale has settled: the probe reads the
+     * panel unscaled until a moment after the capabilities listener reports Full Space. So it waits for that report
+     * (or [SettleMs] times 8, when the app is in Full Space already and none comes), then for three reads [SettleMs]
+     * apart that agree.
      */
-    private fun sizeMainPanel(s: Session) = runCatching {
-        // Once per process: a resize that changes the window's shape restarts the activity, and the next one would
-        // otherwise undo the fit (fitMainPanel) that caused it, and so on without end. Only in Full Space: in Home
-        // Space the size does not take, so it is tried again when Full Space comes (start's capabilities listener).
-        if (mainPanelSized || !fullSpace) return@runCatching
-        mainPanelSized = true
-        val e = s.scene.mainPanelEntity
-        if (e.size.width < MainPanelWidthM) e.size = FloatSize2d(MainPanelWidthM, MainPanelHeightM)
-    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not resized", it) }
-
-    /**
-     * The panels the shown tab puts in the column right of the main panel (width, height, metres as placed in the
-     * slot), set through [SideColumn]; empty for a tab without any. The main panel is fitted to them ([fitMainPanel]).
-     */
-    var sideColumn by mutableStateOf<List<Pair<Float, Float>>>(emptyList())
-
-    /** The main panel's own pose and size before any fitting, to fit from and to go back to. */
-    private var home: Pair<Pose, FloatSize2d>? = null
-
-    /** Fits the main panel whenever the tab's column changes and then stays put for a moment (tab changes pass by 0). */
-    @OptIn(FlowPreview::class)
-    private fun fitJob(): Job = activity.lifecycleScope.launch {
-        snapshotFlow { sideColumn }.debounce(300).collect { fitMainPanel(it) }
+    private fun layoutJob(s: Session): Job = activity.lifecycleScope.launch {
+        if (mainPanelLaidOut) return@launch
+        snapshotFlow { fullSpace }.first { it }
+        withTimeoutOrNull(SettleMs * 8) { snapshotFlow { fullSpaceSeen }.first { it > 0 } }
+        var last: RenderedPanel? = null
+        var same = 0
+        for (i in 0 until 30) {
+            delay(SettleMs)
+            val m = mainPanel() ?: continue
+            same = if (last != null && !m.movedFrom(last) && abs(m.scale - last.scale) < 1e-3f) same + 1 else 0
+            last = m
+            if (same >= 2) break
+        }
+        if (fullSpace) layOutMainPanel(s)
     }
 
     /**
-     * Makes the main panel narrower and turns it about the eye so that it and the tab's [column] of side panels fit in
-     * [SidePanels.ViewBudgetDeg] (see [SidePanels.fit]); with no column, puts it back as it was. The secondary panels
-     * follow the main panel, as when the system moves it.
+     * The main panel's one layout for the process (see [SidePanels.sessionLayout]): made at least [MainPanelWidthM] x
+     * [MainPanelHeightM] (as SceneCore reports it, before the system's Full Space scale), then narrowed and turned
+     * about the eye so that it and the column of side panels of every Device tab ([deviceTabColumns]) fit in
+     * [SidePanels.ViewBudgetDeg]. Its size and pose are set once, here, and never on a tab change: each tab only shows or
+     * hides its side panels in the place kept for them on the right.
+     *
+     * An XREAL Aura opens the panel at 0.53 m x 0.33 m, drawn about 0.95 m wide at 1.75 m; SceneCore keeps the pixel
+     * density, so the window grows in dp, and [xrContentScale] spends the room on larger text and targets. A panel that
+     * is already larger (the emulator's 1.28 m) is fitted from its own size.
+     *
+     * Once per process: a resize that changes the window's shape can restart the activity, and a new [DeviceXr] would
+     * otherwise lay out the panel again from the narrowed one. Only in Full Space: in Home Space the size does not
+     * take. Recentring moves the activity space and the panel with it, so the layout holds.
      */
-    fun fitMainPanel(column: List<Pair<Float, Float>>) = runCatching {
-        val s = session ?: return@runCatching
+    private fun layOutMainPanel(s: Session) = runCatching {
+        if (mainPanelLaidOut) return@runCatching
+        mainPanelLaidOut = true
         val e = s.scene.mainPanelEntity
         val drawn = mainPanel() ?: return@runCatching
         // The system draws the main panel k times the size it reports (see mainPanel).
         val k = drawn.scale
+        val pose = e.getPose()
         // Copied: the size SceneCore hands back may follow later changes.
-        val (pose, size) = home ?: (e.getPose() to e.size.let { FloatSize2d(it.width, it.height) }).also { home = it }
-        if (column.isEmpty()) { restoreMainPanel(s); return@runCatching }
-        val from = RenderedPanel.of(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
+        val size = e.size.let { if (it.width < MainPanelWidthM) FloatSize2d(MainPanelWidthM, MainPanelHeightM) else FloatSize2d(it.width, it.height) }
+        val home = RenderedPanel.of(Pose3(Vec3(pose.translation.x, pose.translation.y, pose.translation.z),
             Quat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)), k, size.width, size.height)
-        val fitted = SidePanels.fit(from, SidePanels.eye(from, frame.head?.position), column)
-        e.size = FloatSize2d(landscapeWidth(drawn.toSize(fitted.widthM), size.height), size.height)
-        e.setPose(fitted.pose.toRuntime())
-        Log.i(ArCoreHandSource.TAG, "main panel fitted to a ${column.size}-panel column: ${fitted.widthM} m wide as drawn (scale $k), at ${fitted.pose.position}")
-    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not fitted", it) }
-
-    /** Puts the main panel back to its pose and size before fitting. */
-    private fun restoreMainPanel(s: Session) = runCatching {
-        val (pose, size) = home ?: return@runCatching
-        val e = s.scene.mainPanelEntity
-        e.size = size
-        e.setPose(pose)
-    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not restored", it) }
+        val eye = SidePanels.eye(home, frame.head?.position)
+        val laid = SidePanels.sessionLayout(home, eye, minWidthM = landscapeWidth(0f, size.height) * k) { deviceTabColumns(it, eye).values.toList() }
+        val width = landscapeWidth(laid.widthM / k, size.height)
+        Log.i(ArCoreHandSource.TAG, "main panel layout: ${e.size.width} x ${e.size.height} m -> $width x ${size.height} m " +
+            "(${laid.widthM} m as drawn, scale $k), at ${laid.pose.position} turned ${yawDeg(laid.pose.rotation)} deg, eye $eye")
+        e.size = FloatSize2d(width, size.height)
+        e.setPose(laid.pose.toRuntime())
+    }.onFailure { Log.w(ArCoreHandSource.TAG, "main panel not laid out", it) }
 
     /** Whether the ray from a hand (or the gaze) meets the main panel or [others]: a pinch there belongs to the system's input. */
     fun rayOnSystemPanel(ray: Ray3, others: List<FarTarget>): Boolean {
@@ -331,8 +333,17 @@ internal class DeviceXr(val activity: ComponentActivity) {
          */
         fun landscapeWidth(widthM: Float, heightM: Float): Float = widthM.coerceAtLeast(heightM * MinAspect)
 
-        /** Whether [sizeMainPanel] has run in this process. */
-        private var mainPanelSized = false
+        /** Whether [layOutMainPanel] has run in this process. */
+        private var mainPanelLaidOut = false
+
+        /** How long the main panel's frame must hold still before it is laid out, milliseconds. */
+        const val SettleMs = 400L
+
+        /** A turn's heading about +Y, degrees (for the log). */
+        private fun yawDeg(q: Quat): Float {
+            val f = q.rotate(Vec3(0f, 0f, -1f))
+            return Math.toDegrees(kotlin.math.atan2(-f.x.toDouble(), -f.z.toDouble())).toFloat()
+        }
 
         /** The least main panel size in Device mode, metres as SceneCore reports it: landscape, 16:10. */
         const val MainPanelWidthM = 0.85f
