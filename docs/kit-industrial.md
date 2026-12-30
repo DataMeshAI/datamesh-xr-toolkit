@@ -49,6 +49,13 @@ LaunchedEffect(voice) {
 A description uses the kit by declaring it: `"kits": ["industrial/1.0"]`. The [pump fixtures](spec/ui.md#examples)
 do.
 
+## For a program that generates views
+
+`IndustrialToolKit.kit` is the kit's entry in the [agent tools](spec/agent-tools.md#kits)' node catalog: each node
+with a sentence for the model and a JSON Schema of its properties. Give the catalog with it to the export:
+`XrToolSchema.export(actions, XrNodeCatalog.core.plus(IndustrialToolKit.kit), limits)`. The schemas check structure
+only; the kit's own checks below still run before a view is shown.
+
 ## Checks
 
 The kit checks each of its nodes before a view is shown, off the main thread; an error refuses the view as a whole,

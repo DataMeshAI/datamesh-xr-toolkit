@@ -95,6 +95,12 @@ public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialThreshold {
 	public final fun getValue ()D
 }
 
+public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialToolKit {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialToolKit;
+	public static final field kit Lcom/datamesh/xr/toolkit/spec/XrToolKit;
+}
+
 public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialTrend {
 	public static final field $stable I
 	public static final field Companion Lcom/datamesh/xr/toolkit/kit/industrial/IndustrialTrend$Companion;

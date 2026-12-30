@@ -97,6 +97,8 @@ val catalog = XrNodeCatalog.core.plus(
 )
 ```
 
+The [industrial kit](../kit-industrial.md) describes its five nodes this way: `XrNodeCatalog.core.plus(IndustrialToolKit.kit)`.
+
 A view that uses a kit node still lists its kit in `kits`; the schema cannot check that, the parser does
 (`kit.undeclared`).
 
@@ -112,5 +114,4 @@ A view that uses a kit node still lists its kit in `kits`; the schema cannot che
 ## Not yet
 
 - The toolkit does not let a model invoke actions: the app does that, behind its own confirmation.
-- The industrial kit does not describe its nodes yet; it will add an `XrToolKit`.
 - The Godot plugin has no port of the export.

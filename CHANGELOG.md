@@ -363,6 +363,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - `IndustrialScene(host, cutaways, session, eye, entityPose)` draws the 3D content in Full Space;
     `IndustrialSizes` is the kit's layout estimate: low enough for the pump views on the XREAL Aura, wide enough that a
     field's text is never cut off.
+  - `IndustrialToolKit.kit`: the kit's entry in the agent tools' node catalog (`XrNodeCatalog.core.plus(...)`), each
+    node with a description and a JSON Schema of its properties.
   - Unit, size and screenshot tests for every node. Not yet checked on a device.
 - **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
   identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
