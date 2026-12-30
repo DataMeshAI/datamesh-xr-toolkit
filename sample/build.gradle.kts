@@ -42,6 +42,8 @@ android {
 
 dependencies {
     implementation(project(":toolkit-ui"))
+    // The pump views of the UI description format in Device mode (the uiView extra).
+    implementation(project(":toolkit-render"))
     implementation(project(":toolkit-voice"))
     // A sample may use the simulator in every build; in your app, prefer debugImplementation.
     implementation(project(":toolkit-sim"))

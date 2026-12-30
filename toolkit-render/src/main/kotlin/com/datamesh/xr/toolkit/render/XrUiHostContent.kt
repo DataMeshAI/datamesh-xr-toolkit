@@ -134,6 +134,17 @@ private fun Cards(host: XrUiHost, slot: XrUiSlot?, modifier: Modifier) {
     }
 }
 
+/** Draws card [index] of [view] alone, for a panel of its own ([XrUiSpatialPanels]). */
+@Composable
+internal fun XrUiCardContent(host: XrUiHost, view: RenderView, index: Int, modifier: Modifier = Modifier) {
+    val card = view.cards.getOrNull(index) ?: return
+    key(view) {
+        XrSlate(modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
+            for (child in card.children) Node(host, child, Modifier)
+        }
+    }
+}
+
 @Composable
 private fun Node(host: XrUiHost, node: XrUiNode, modifier: Modifier) {
     when (node) {

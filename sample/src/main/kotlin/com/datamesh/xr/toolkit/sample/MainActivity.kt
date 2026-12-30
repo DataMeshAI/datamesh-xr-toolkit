@@ -91,7 +91,8 @@ internal val SampleTabs: List<SampleTab> = listOf(
  * The sample: one tab per screen in [SampleTabs], and a Simulated / Device switch for the hand pages. Start it on a
  * given screen with the `tab` extra (its index), for example
  * `adb shell am start -S -n com.datamesh.xr.toolkit.sample/.MainActivity --ei tab 4` when recording. The `mode` extra
- * (`simulated` or `device`) overrides the default mode.
+ * (`simulated` or `device`) overrides the default mode. In Device mode the `uiView` extra (one of the pump views, for
+ * example `pump-overview`) also shows that view with toolkit-render, each card at its slot's pose ([GeneratedUiPanels]).
  *
  * Device mode is the default on an Android XR device (one with the spatial API and a session); it asks for the
  * hand-tracking, head-tracking and scene-understanding permissions only when it is entered, and falls back to
@@ -121,6 +122,7 @@ class MainActivity : ComponentActivity() {
         SampleFlags.manipSmooth = intent.getBooleanExtra("manipSmooth", false)
         SampleFlags.manipFarDriftM = intent.getFloatExtra("manipFarDriftM", 0f)
         SampleFlags.manipFarGraceMs = if (intent.hasExtra("manipFarGraceMs")) intent.getLongExtra("manipFarGraceMs", 200L) else null
+        uiView(intent)
         device = DeviceXr(this)
         val asked = intent.getStringExtra("mode")
         device.create { session -> if (session != null && asked != "simulated") enterDevice() }
@@ -143,6 +145,8 @@ class MainActivity : ComponentActivity() {
                             if (mode == SampleMode.DEVICE && deviceContent != null && device.session != null) deviceContent(m, device)
                             else t.content(m)
                         }
+                        val view = uiView
+                        if (mode == SampleMode.DEVICE && view != null) GeneratedUiPanels(device, view, uiEyeEstimate)
                         if (diagnostics) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                             SampleDiagnosticsOverlay(Modifier.align(Alignment.TopEnd).padding(8.dp))
                         }
@@ -157,6 +161,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.hasExtra("tab")) tab = intent.getIntExtra("tab", tab).coerceIn(SampleTabs.indices)
+        if (intent.hasExtra("uiView")) uiView(intent)
+    }
+
+    /** The pump view to show with toolkit-render ([GeneratedUiPanels]), from the `uiView` extra; null for none. */
+    private var uiView by mutableStateOf<String?>(null)
+
+    /** Whether [GeneratedUiPanels] places from an eye estimated in front of the main panel (the emulator only). */
+    private var uiEyeEstimate by mutableStateOf(false)
+
+    private fun uiView(intent: Intent) {
+        uiView = intent.getStringExtra("uiView")?.takeIf { it in PumpViews }
+        uiEyeEstimate = intent.getBooleanExtra("uiEyeEstimate", false)
     }
 
     /** The Simulated / Device switch and the one-line status, wrapping onto a second line when the window is narrow. */

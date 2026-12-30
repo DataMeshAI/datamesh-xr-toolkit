@@ -36,6 +36,8 @@ dependencies {
     // Glyphs for the format's icon names; the few it lacks are drawn in code (XrUiGlyphs).
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material.icons.core)
+    // XrUiSpatialPanels: one SceneCore panel per card, at its slot's pose.
+    implementation(libs.xr.scenecore)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

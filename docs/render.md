@@ -52,6 +52,9 @@ the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc
 | `XrUiProbe(limits, config)`, `XrUiProbeConfig`, `XrUiInput` | The geometry probe, and which input handles each slot's controls |
 | `XrUiPreDisplayReport`, `XrUiProbeReport`, `XrUiProbedTarget` | What the checks found for a view, with the time each took |
 | `XrUiRejection` | Why a description was refused: `viewId`, `issues`, `errors` |
+| `XrUiPlacement.place(doc, limits, head, entityPose, config)`, `host.placement(head, entityPose, config)` | Each card's pose from its slot and the layout limits ([slot poses](#slot-poses)) |
+| `XrUiSpatialPanels(host, session, head, entityPose, config)` | Shows the current view in Full Space, one panel per card at its slot's pose |
+| `XrUiHeadLatch` | Takes the head pose once, for placing |
 
 ## Actions
 
@@ -193,15 +196,16 @@ val check = remember {
 val host = rememberXrUiHost(limits, actions, data, check = check)
 ```
 
-**The probe.** It places the cards as the [layout estimate](spec/validation.md#layout-estimate) says they are drawn:
-side by side 24 dp apart, `below` and `dock` cards with their top at the band's top or the keep-out's edge (or at
-`XrUiProbeConfig.belowTopDeg`, where your app puts them), `beside-anchor` cards on the line of sight, at the nearest
-panel distance the limits allow (`XrUiProbeConfig.distanceM`). It cannot measure the drawn view, because Compose
-measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
+**The probe.** It places the cards where the renderer does, with `XrUiPlacement` ([slot poses](#slot-poses)), at the
+sizes of the [layout estimate](spec/validation.md#layout-estimate): `below` and `dock` cards in one row under the
+keep-out (or with their top at `XrUiProbeConfig.belowTopDeg`, where your app puts them), at 1 m, at arm's reach when
+the `below` slot is poked, or at `XrUiProbeConfig.distanceM`. It has no anchored entities, so a `beside-anchor` card
+takes its place in the row's sequence, on the line of sight. `hand` controls are on the hand menu; `world` cards are
+not probed. It cannot measure the drawn view, because Compose measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
 
 | Code | Checks | Level |
 |---|---|---|
-| `probe.fov` | A card reaches past the device's field of view, as placed. When the device profile lacks a horizontal or vertical field of view, the view budget stands in (each card within half the horizontal budget, all the cards within the vertical budget: a span, since the `below` band starts under the keep-out) and the report's `notes` say `fov unknown, used view budget` | As `V-LAYOUT-001` |
+| `probe.fov` | A card reaches past the device's field of view, as placed. When the device profile lacks a horizontal or vertical field of view, the view budget stands in (each card within half the horizontal budget, plus 1 % for the bulge of a card tilted to face the eye, and all the cards within the vertical budget: a span, since the `below` band starts under the keep-out) and the report's `notes` say `fov unknown, used view budget` | As `V-LAYOUT-001` |
 | `probe.keep-out` | A `below` or `dock` card comes into the central keep-out, as placed | As `V-LAYOUT-002` |
 | `probe.size` | A control is smaller than the smallest target, as seen from the eye | As `V-TGT-001` |
 | `probe.reach` | A poked control is farther than `nearReachM`, or a hand-menu control is past its last button (8) | Error |
@@ -283,20 +287,67 @@ slot when the host has layout limits, otherwise `below`. In a root `column`, a c
 card in the default slot.
 
 `XrUiHostContent(host, modifier)` draws every card in one column: enough on a flat screen, a single panel or a test.
-On a headset, put each slot where it belongs with `XrUiHostContent(host, slot, modifier)`, and show a slot's panel
-only while `host.slots` contains it:
+On a headset, [`XrUiSpatialPanels`](#slot-poses) puts each card where its slot says. An app that draws the panels
+itself uses `XrUiHostContent(host, slot, modifier)` and the poses of `XrUiPlacement`, and shows a slot's panel only
+while `host.slots` contains it:
 
-| Slot | Where to put it |
+| Slot | Where it goes |
 |---|---|
-| `below` | A panel in a band below the line of sight, placed from the head pose ([placement](placement.md), [gotcha](android-xr-gotchas.md#place-from-the-head-pose-not-the-main-panel)) |
-| `beside-anchor` | Beside the card's anchored entity (the card's `anchorId` in `host.doc`, and the entity in `host.doc.anchors`): a solver chain on the entity's pose ([solvers](solvers.md)) |
-| `hand` | The hand menu's panel ([commands](commands.md)) |
-| `dock` | The command dock under the main card |
+| `below` | A band below the line of sight, from the head pose ([gotcha](android-xr-gotchas.md#place-from-the-head-pose-not-the-main-panel)) |
+| `beside-anchor` | Beside the card's anchored entity (the card's `anchorId` in `host.doc`, and the entity in `host.doc.anchors`) |
+| `hand` | The hand menu's panel ([commands](commands.md)): not placed by the renderer |
+| `dock` | In the band, in one row with the `below` cards |
 | `world` | A panel in the scene, where the rule profile allows it |
 
-The renderer does not compute these poses from the layout limits (the `below` band, the panel distance) yet: the app
-places the panels. Size a panel to its content once and resize only
-when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
+## Slot poses
+
+`XrUiPlacement.place` computes where each card of a view goes from the layout limits (the rule profile intersected
+with the device profile), the head pose and the anchored entities' poses. It is pure math, with no Android types, so
+a pre-display probe and tests can call it on the same inputs.
+
+```kotlin
+val latch = remember { XrUiHeadLatch() }
+val head = latch.offer(frame.head, fullSpace)          // the first head pose in Full Space, then the same one
+val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> fixes[anchor.entityId] })
+```
+
+- **The head pose is taken once.** `XrUiHeadLatch` keeps the first non-null `HandsFrame.head` once the app is in Full
+  Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)), until `reset()`.
+  Later views are placed from the same pose, so cards do not follow the head. Never derive it from the main panel; an
+  estimate is for the emulator only, behind a switch the app owns. The centre of view is the head's heading, level.
+- **Sizes** are the layout estimate's (`XrUiLayout.sizeDp` with the device's `fontScale`): a panel is as large as its
+  card's estimate, and a dp covers the same angle at any distance (0.868 mm at 1 m).
+- **`below` and `dock`**: one row in document order, 24 dp apart and centred on the heading, at
+  `XrUiPlacementConfig.distanceM` (1 m), or with `withinReach` near enough that every corner is within `nearReachM`.
+  The tallest card's top is at the larger of the band's top (`belowBandDeg`, which the layout limits keep inside the
+  device's field of view) and the keep-out (`centralKeepOutDeg`), then lowered until no point of any card is inside
+  the keep-out: the inner top corners of cards beside the centre come nearer it than their top edges' middles. This is the side-by-side model of the [layout estimate](spec/validation.md#layout-estimate),
+  so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
+- **`beside-anchor`**: beside its entity, by `BesideAnchor` with `limits.besideAnchorConfig()`
+  ([anchoring UI to an entity](entity-anchoring.md)): `entityPose` returns the entity's latest `EntityFix`. The card
+  is level with the entity, just past its edge, at its distance kept inside `panelDistanceM`, on its right; on its left
+  when the right would widen the view past its budget or overlap the row. When both sides overlap the row (the entity
+  stands in the band), the row moves aside. A card whose entity is not found takes its place in the row's sequence, on
+  the line of sight (the keep-out exempts it), as the layout estimate assumes.
+- **`hand`** has no pose: it follows the hand, on the hand menu's panel.
+- **`world`**: when the limits allow it, a row ahead at `worldDistanceM` (1.5 m), its bottom at the keep-out above the
+  centre of view.
+- Every distance is kept inside `panelDistanceM`, and every card faces the eye with no roll (a `beside-anchor` card
+  turns about the vertical only, as `BesideAnchor` places it).
+
+Each `XrUiCardPose` has the pose, the distance, the metres per dp, the size as drawn and the card's angles from the
+centre of view (`leftDeg`, `rightDeg`, `topDeg`, `bottomDeg`), its true angle to the centre (`nearestToCentreDeg`)
+and whether it is clear of the keep-out. `XrUiPlacement` adds the in-view span (`spanHDeg`, `spanVDeg`: every card
+with a pose except `hand` and `world`), `inBudget` (the span within the view budget: a span, not a window centred on
+the gaze) and `clearOfKeepOut`. A flat card tilted back to face the eye bulges a little at its lower corners, so the
+measured span can be up to about 1 % wider than the estimate's.
+
+`XrUiSpatialPanels` shows the current view with one SceneCore panel per card at these poses, and returns the
+placement. Following the [gotchas](android-xr-gotchas.md#panels), panels have square corners (`cornerRadius` 0), their
+drawn scale is read with a `RenderedPanelProbe` and divided out of the size set, and a panel is resized only when the
+size it should have changes. The cards are placed again when the view or the head pose changes, not when the head
+moves. Input on the panels is the system's pointer. The sample shows the pump views this way in Device mode
+(`--es uiView pump-sensor`).
 
 ## Voice, focus and accessibility
 
@@ -320,7 +371,6 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 
 ## Not yet
 
-- **Poses for slots** from the layout limits (see [slots](#slots)).
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
 - **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
   view changes.
@@ -330,7 +380,9 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 
 ## Tests
 
-`XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
+`XrUiPlacementTest` (plain JVM) checks the slot poses: the pump views under every built-in device profile and three
+head poses are in budget, clear of the keep-out, inside the distance range, facing the eye and without overlaps, with
+one test per slot. `XrActionRegistryTest`, `XrUiDataTest`, `XrUiGlyphsTest` and `XrUiHostTest` (plain JVM) cover the registry, data,
 placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (Robolectric) draws views and drives
 their controls: missing data, plain text, disabled actions, hold to confirm and switches. `XrUiConfirmStepsTest` (plain
 JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a

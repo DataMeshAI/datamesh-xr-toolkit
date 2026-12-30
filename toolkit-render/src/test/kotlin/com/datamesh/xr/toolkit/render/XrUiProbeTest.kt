@@ -148,6 +148,19 @@ class XrUiProbeTest {
         assertTrue("$vr", vr.issues.none { it.code == "probe.keep-out" })
     }
 
+    @Test fun theHorizontalBudgetAllowsTheBulgeOfATiltedCard() {
+        // The probe checks XrUiPlacement's poses: a flat card tilted back to face the eye measures up to SPAN_BULGE wider
+        // than the estimate's span, so a view just inside that is in budget, and one 2 % over is not.
+        val d = doc("pump-overview")
+        val span = XrUiPlacement.place(d, limits(noFov), XrUiProbeConfig().head).spanHDeg
+        fun budget(deg: Double) = LayoutLimits.of(RuleProfile.fromJson("""{"schema": "datamesh-xr-rules/1.0", "id": "Narrow",
+            "version": 1, "extends": "IndustrialGlasses@1", "viewBudgetHDeg": $deg}"""), noFov).orThrow()
+        val inside = XrUiProbe(budget(span / (1 + SPAN_BULGE) + 0.01)).probe(d, actions)
+        assertTrue("$inside", inside.issues.none { it.code == "probe.fov" })
+        val over = XrUiProbe(budget(span / 1.02)).probe(d, actions)
+        assertTrue("$over", over.issues.any { it.code == "probe.fov" })
+    }
+
     @Test fun nothingRunsWhileProbing() {
         val calls = mutableListOf<XrActionCall>()
         val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura), XrUiProbeConfig(inputs = allPoke)).probe(doc("pump-sensor"), Pump.actions(calls))

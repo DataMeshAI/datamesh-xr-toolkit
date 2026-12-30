@@ -1,0 +1,171 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.render
+
+import android.annotation.SuppressLint
+import android.util.Log
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.findViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.xr.runtime.Session
+import androidx.xr.runtime.math.FloatSize2d
+import androidx.xr.runtime.math.Pose
+import androidx.xr.runtime.math.Quaternion
+import androidx.xr.runtime.math.Vector3
+import androidx.xr.scenecore.PanelEntity
+import androidx.xr.scenecore.scene
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
+import com.datamesh.xr.toolkit.spec.XrUiAnchor
+import kotlin.math.roundToInt
+
+/**
+ * Shows [host]'s current view in Full Space: one SceneCore panel per card, at the pose [XrUiPlacement] computes for
+ * its slot from [head] and the host's layout limits (docs/render.md, "Slot poses"). Returns that placement (null while
+ * there is no head pose, no view or no limits), for a pre-display probe or for the app's own `hand` cards, which it
+ * does not draw: put them on the hand menu's panel.
+ *
+ * - **The head pose** is taken once: pass the pose an [XrUiHeadLatch] holds (`latch.offer(frame.head, fullSpace)`),
+ *   never one derived from the main panel. Nothing is shown while it is null. The cards are placed again when the view,
+ *   the head pose or [config] changes, not when the head moves, and not when [entityPose] would answer differently
+ *   (an anchored entity that moves needs a new head pose or view).
+ * - **Panels** have square corners (`cornerRadius` 0: SceneCore's default rounding cuts small panels' content), are
+ *   sized to the card's layout estimate and drawn at the slot's distance. Their drawn scale is read with a
+ *   [RenderedPanelProbe] and the size set divided by it, so a system scale cannot make them larger than placed. A
+ *   panel is resized only when the size it should have changes, never from SceneCore's rounded read-back.
+ * - **Input** on the panels is the system's (its pointer and pinch), as for any Compose panel.
+ *
+ * Panels are made as cards appear and reused by card index across views; a panel whose card is gone is hidden, then
+ * released when this leaves the composition. Call it on the main thread, inside the activity's composition.
+ */
+@Composable
+public fun XrUiSpatialPanels(
+    host: XrUiHost,
+    session: Session,
+    head: Pose3?,
+    entityPose: (XrUiAnchor) -> EntityFix? = { null },
+    config: XrUiPlacementConfig = XrUiPlacementConfig.DEFAULT,
+): XrUiPlacement? {
+    val view = host.current
+    val latestEntity by rememberUpdatedState(entityPose)
+    val placement = remember(view, head, config, host.limits) {
+        if (view == null || head == null) null else host.placement(head, { latestEntity(it) }, config)
+    }
+    val count = view?.cards?.size ?: 0
+    // A panel per card index, kept while this is composed; those past the current view's cards are hidden.
+    var made by remember { mutableStateOf(0) }
+    if (count > made) made = count
+    for (i in 0 until made) key(i) {
+        val pose = placement?.cards?.getOrNull(i)?.takeIf { it.pose != null }
+        CardPanel(host, view, session, i, pose)
+    }
+    return placement
+}
+
+@Composable
+private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?) {
+    val composition = rememberCompositionContext()
+    val parent = LocalView.current
+    val content by rememberUpdatedState(view)
+    val size by rememberUpdatedState(card?.sizeDp)
+    val composeView = remember(session) {
+        ComposeView(parent.context).apply {
+            setViewTreeLifecycleOwner(parent.findViewTreeLifecycleOwner())
+            setViewTreeSavedStateRegistryOwner(parent.findViewTreeSavedStateRegistryOwner())
+            setParentCompositionContext(composition)
+            setContent {
+                val s = size
+                val v = content
+                if (s != null && v != null) {
+                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(host, v, index) }
+                }
+            }
+        }
+    }
+    val panel = remember(session) {
+        runCatching {
+            PanelEntity.create(session, composeView, FloatSize2d(0.1f, 0.1f), "xr-ui-card-$index", parent = session.scene.activitySpace)
+                .also { it.cornerRadius = 0f; it.setEnabled(false) }
+        }.onFailure { Log.w(TAG, "card panel $index not created", it) }.getOrNull()
+    }
+    val probe = remember(panel) { panel?.let { RenderedPanelProbe(session, it) } }
+    // The drawn size last set (metres) and the panel's drawn scale it was set for; the pose last set.
+    val applied = remember(panel) { floatArrayOf(-1f, -1f, -1f) }
+    val appliedPose = remember(panel) { arrayOfNulls<Pose3>(1) }
+    DisposableEffect(panel) { onDispose { panel?.let(::release); composeView.disposeComposition() } }
+    SideEffect {
+        val e = panel ?: return@SideEffect
+        runCatching {
+            val pose = card?.pose
+            if (card == null || pose == null) { e.setEnabled(false); return@runCatching }
+            val scale = probe?.read()?.scale?.takeIf { it > 0f } ?: 1f
+            if (applied[0] != card.widthM || applied[1] != card.heightM || applied[2] != scale) {
+                e.size = FloatSize2d(card.widthM / scale, card.heightM / scale)
+                applied[0] = card.widthM; applied[1] = card.heightM; applied[2] = scale
+            }
+            if (appliedPose[0] != pose) { e.setPose(pose.toRuntime()); appliedPose[0] = pose }
+            e.setEnabled(true)
+        }.onFailure { Log.w(TAG, "card panel $index not updated", it) }
+    }
+}
+
+/**
+ * [content] laid out [widthDp] wide (the card's estimate) and scaled to fill the panel's surface, so a dp covers the
+ * angle the placement assumed. Content taller than [heightDp] (the renderer draws no node larger than its estimate, so
+ * only by a mistake) is shrunk to fit and centred, never cut off.
+ */
+@Composable
+private fun FitPanel(widthDp: Float, heightDp: Float, content: @Composable () -> Unit) {
+    Layout(content = { Box { content() } }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+        val w = (widthDp * density).roundToInt().coerceAtLeast(1)
+        val h = (heightDp * density).roundToInt().coerceAtLeast(1)
+        val p = measurables.first().measure(Constraints(minWidth = w, maxWidth = w))
+        val sx = constraints.maxWidth.toFloat() / w
+        val sy = constraints.maxHeight.toFloat() / h
+        val k = if (p.height > h) h.toFloat() / p.height else 1f
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            // Top-aligned at the estimate's size; a taller result is shrunk and centred across.
+            val x = ((constraints.maxWidth - w * sx * k) / 2).roundToInt()
+            p.placeWithLayer(x, 0) {
+                scaleX = sx * k; scaleY = sy * k
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+        }
+    }
+}
+
+/**
+ * Hides [panel] and releases it. `Entity.dispose` is restricted API in SceneCore 1.0.1, but it is the only way to
+ * release a panel; detaching alone leaves the entity and its view behind.
+ */
+@SuppressLint("RestrictedApi")
+private fun release(panel: PanelEntity) {
+    runCatching { panel.setEnabled(false) }
+    runCatching { panel.dispose() }.onFailure { Log.w(TAG, "card panel not released", it) }
+}
+
+private fun Pose3.toRuntime(): Pose =
+    Pose(Vector3(position.x, position.y, position.z), Quaternion(rotation.x, rotation.y, rotation.z, rotation.w))
+
+private const val TAG = "XrToolkitRender"

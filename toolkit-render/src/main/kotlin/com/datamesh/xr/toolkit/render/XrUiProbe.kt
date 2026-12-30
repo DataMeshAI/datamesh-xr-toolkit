@@ -46,11 +46,9 @@ import com.datamesh.xr.toolkit.spec.XrUiToggle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -105,11 +103,12 @@ public enum class XrUiProbeOutcome {
  * @property inputs which input handles each slot's controls; a slot not listed is [XrUiInput.SYSTEM]. The default
  *   probes only the hand menu ([DefaultInputs]).
  * @property head the head pose the view is placed from. Only relative positions matter.
- * @property distanceM how far from the eye the cards are placed, metres; null for the nearest distance the layout
- *   limits allow (`panelDistanceM`), and for [XrUiInput.POKE] no farther than `nearReachM`.
- * @property belowTopDeg where the top edge of the `below` and `dock` cards is, degrees below the line of sight; null
- *   for the lower of the band's top and the central keep-out's edge (where the validator assumes it). Set it to
- *   where your app puts the panel.
+ * @property distanceM how far from the eye the cards are placed, metres; null for where [XrUiSpatialPanels] puts them
+ *   ([XrUiPlacementConfig.distanceM]), or at arm's reach (`nearReachM`) when the `below` slot's input is
+ *   [XrUiInput.POKE] (kept inside `panelDistanceM`; a distance given here is used as it is).
+ * @property belowTopDeg where the top edge of the `below` and `dock` row is, degrees below the line of sight; null for
+ *   where [XrUiPlacement] puts it (the lower of the band's top and the central keep-out's edge, lowered until clear of
+ *   the keep-out). Set it to where your app puts the panel.
  * @property poke the poke thresholds of [XrUiInput.POKE] panels and the hand menu.
  * @property nearPinch the pinch thresholds of [XrUiInput.POKE] panels.
  * @property far the far pointer's thresholds.
@@ -238,7 +237,7 @@ public class XrUiProbeReport internal constructor(
 
 /**
  * The geometry probe, the second of the pre-display checks (docs/render.md, "Pre-display checks"). It places a view
- * in front of the head as the layout estimate says it is drawn, checks every control's angles against the device's
+ * in front of the head where the renderer does ([XrUiPlacement], at the layout estimate's sizes), checks every control's angles against the device's
  * field of view (when the device profile gives both its horizontal and vertical field of view), the smallest target
  * and the central keep-out, and then, for each control the toolkit's own engines
  * handle ([XrUiInput.POKE], [XrUiInput.FAR], [XrUiInput.HAND_MENU]), feeds synthetic hand frames (core types only:
@@ -255,9 +254,9 @@ public class XrUiProbeReport internal constructor(
  */
 public class XrUiProbe(private val limits: LayoutLimits, private val config: XrUiProbeConfig = XrUiProbeConfig()) {
     /**
-     * Places [doc]'s controls as the probe does: cards with their estimated sizes, side by side 24 dp apart, the `below`
-     * and `dock` cards with their top at [XrUiProbeConfig.belowTopDeg], `beside-anchor` cards on the line of sight,
-     * at [XrUiProbeConfig.distanceM]; `hand` controls in the hand menu. [actions] says which controls are enabled and
+     * Places [doc]'s controls as the probe does: the cards with their estimated sizes where [XrUiPlacement] puts them
+     * (the `below` and `dock` row's top at [XrUiProbeConfig.belowTopDeg] when set; `beside-anchor` cards in the row, as
+     * the probe has no anchored entities), at [XrUiProbeConfig.distanceM] when set; `hand` controls in the hand menu. [actions] says which controls are enabled and
      * which need a hold; a card without a slot goes to [defaultSlot].
      */
     public fun place(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot = limits.defaultSlot): List<XrUiPlacedTarget> =
@@ -380,10 +379,12 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         var top = -Double.MAX_VALUE
         var bottom = Double.MAX_VALUE
         for (c in cards) {
-            val a = Angles.of(config.head, c.panel, c.rect)
-            top = max(top, a.pitchMax)
-            bottom = min(bottom, a.pitchMin)
-            val outH = max(abs(a.yawMin), abs(a.yawMax)) - h / 2
+            // The placement's angles, the layout estimate's measure: across out of the vertical plane through the
+            // heading, up out of the level plane. A card tilted back to face the eye bulges a little at its lower
+            // corners, so half the budget is allowed SPAN_BULGE more.
+            top = max(top, c.pose.topDeg)
+            bottom = min(bottom, c.pose.bottomDeg)
+            val outH = max(abs(c.pose.leftDeg), abs(c.pose.rightDeg)) - h / 2 * (1 + SPAN_BULGE)
             if (outH > ANGLE_SLACK) {
                 rule("V-LAYOUT-001", issues, "probe.fov", c.path, "the card reaches ${fmt(outH)} degrees past half the ${fmt(h)} degree " +
                     "horizontal view budget as placed (the field of view is not known): make the view narrower")
@@ -408,7 +409,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
     }
 
     /** A card's panel as placed, and the card's face in it, metres. */
-    private class PlacedCard(val path: String, val slot: XrUiSlot, val panel: Pose3, val rect: RectM)
+    private class PlacedCard(val path: String, val slot: XrUiSlot, val panel: Pose3, val rect: RectM, val pose: XrUiCardPose)
 
     private fun rule(rule: String, issues: MutableList<XrUiIssue>, code: String, path: String, message: String) {
         val severity = when (limits.levelOf(rule)) {
@@ -539,19 +540,20 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
 
         fun place() {
             val cards = cards()
-            val span = cards.filter { it.slot == XrUiSlot.BELOW || it.slot == XrUiSlot.DOCK || it.slot == XrUiSlot.BESIDE_ANCHOR }
-            var total = 0.0
-            for ((i, c) in span.withIndex()) total += c.width + if (i > 0) CARD_GAP else 0.0
-            var x = -total / 2
-            for (c in cards) {
-                when (c.slot) {
-                    XrUiSlot.BELOW, XrUiSlot.DOCK, XrUiSlot.BESIDE_ANCHOR -> {
-                        val panel = panelPose(c, x + c.width / 2)
-                        x += c.width + CARD_GAP
-                        layoutCard(c, panel)
-                    }
-                    else -> layoutCard(c, null)
-                }
+            // The renderer's own placement (XrUiPlacement), so the probe checks the poses XrUiSpatialPanels uses. The
+            // probe has no anchored entities: a beside-anchor card joins the row, as it does without an entity pose.
+            val poke = config.inputOf(XrUiSlot.BELOW) == XrUiInput.POKE
+            val placementConfig = XrUiPlacementConfig(
+                distanceM = config.distanceM?.toFloat() ?: XrUiPlacementConfig.DEFAULT.distanceM,
+                withinReach = config.distanceM == null && poke,
+                rowTopDeg = config.belowTopDeg,
+            )
+            val placement = XrUiPlacement.place(doc, limits, config.head, { null }, placementConfig, defaultSlot,
+                exactRowDistance = config.distanceM != null)
+            for ((i, c) in cards.withIndex()) {
+                val p = placement.cards.getOrNull(i)
+                // The cards in view only: hand controls are on the hand menu, and world cards are the app's to place.
+                if (p != null && p.inView) layoutCard(c, p.pose, p.metresPerDp, p) else layoutCard(c, null, 0f, null)
             }
         }
 
@@ -572,41 +574,12 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
             return list
         }
 
-        /** The pose of [c]'s panel, its centre [xDp] right of the line of sight. */
-        private fun panelPose(c: Card, xDp: Double): Pose3 {
-            if (c.slot == XrUiSlot.BESIDE_ANCHOR) return panelPose(c, xDp, 0.0)
-            config.belowTopDeg?.let { return panelPose(c, xDp, -(it + c.height * XrUiLayout.DEG_PER_DP / 2)) }
-            // Where the validator assumes the card: its top at the band's top or the keep-out's edge. A flat panel
-            // beside the line of sight comes a little nearer the centre at its inner corner, so lower it until clear.
-            var top = max(limits.belowBandDeg.start, limits.centralKeepOutDeg)
-            var pose = panelPose(c, xDp, -(top + c.height * XrUiLayout.DEG_PER_DP / 2))
-            repeat(4) {
-                val face = PanelMapping(c.width.toFloat(), c.height.toFloat(), metresPerDp(c.slot)).toLocal(RectDp(0f, 0f, c.width.toFloat(), c.height.toFloat()))
-                val short = limits.centralKeepOutDeg - Angles.nearestToCentreDeg(config.head, pose, face)
-                if (short <= 0.0) return pose
-                top += short + 0.01
-                pose = panelPose(c, xDp, -(top + c.height * XrUiLayout.DEG_PER_DP / 2))
-            }
-            return pose
-        }
-
-        private fun panelPose(c: Card, xDp: Double, pitch: Double): Pose3 {
-            val dir = direction(xDp * XrUiLayout.DEG_PER_DP, pitch)
-            return config.head.compose(Pose3(dir * distanceFor(c.slot).toFloat(), Quat.lookRotation(dir, Vec3.UP)))
-        }
-
-        private fun metresPerDp(slot: XrUiSlot) = (distanceFor(slot) * ArPlacement.MmPerDpAt1m / 1000.0).toFloat()
-
-        private fun distanceFor(slot: XrUiSlot): Double {
-            config.distanceM?.let { return it }
-            val near = limits.panelDistanceM.start
-            return if (config.inputOf(slot) == XrUiInput.POKE) min(near, limits.nearReachM) else near
-        }
-
-        private fun layoutCard(c: Card, panel: Pose3?) {
-            val mapping = PanelMapping(c.width.toFloat(), c.height.toFloat(), if (panel != null) metresPerDp(c.slot) else 0f)
+        private fun layoutCard(c: Card, panel: Pose3?, metresPerDp: Float, pose: XrUiCardPose?) {
+            val mapping = PanelMapping(c.width.toFloat(), c.height.toFloat(), if (panel != null) metresPerDp else 0f)
             val ctx = Ctx(c, panel, mapping)
-            if (panel != null) placed += PlacedCard(c.path, c.slot, panel, mapping.toLocal(RectDp(0f, 0f, c.width.toFloat(), c.height.toFloat())))
+            if (panel != null && pose != null) {
+                placed += PlacedCard(c.path, c.slot, panel, mapping.toLocal(RectDp(0f, 0f, c.width.toFloat(), c.height.toFloat())), pose)
+            }
             var y = PAD
             var prev: XrUiNode? = null
             for ((i, child) in c.children.withIndex()) {
@@ -769,12 +742,6 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         val pointingJoints = HandShapeModel.local(HandSide.RIGHT, HandShape.POINTING)
         val pointingTip: Pose3 = pointingJoints.getValue(HandJoint.INDEX_TIP)
         val pointingThumb: Pose3 = pointingJoints.getValue(HandJoint.THUMB_TIP)
-
-        /** The unit direction [yawDeg] right and [pitchDeg] up of -Z. */
-        fun direction(yawDeg: Double, pitchDeg: Double): Vec3 {
-            val y = Math.toRadians(yawDeg); val p = Math.toRadians(pitchDeg)
-            return Vec3((sin(y) * cos(p)).toFloat(), sin(p).toFloat(), (-cos(y) * cos(p)).toFloat())
-        }
     }
 }
 
@@ -876,11 +843,17 @@ private fun fmt(v: Double): String {
 private const val EPS = 1e-6
 /** Angles within this of a limit pass: the placement is exact only to float precision, degrees. */
 private const val ANGLE_SLACK = 0.05
+
+/**
+ * How much wider than the layout estimate's span a placed view may measure, as a fraction: a flat card tilted back to
+ * face the eye ([XrUiPlacement]'s `below` row) reaches a little farther across at its lower corners than at its edges'
+ * middles, which is where the estimate's width is (up to about 1 %).
+ */
+internal const val SPAN_BULGE = 0.01
 private const val REACH_SLACK_M = 0.005
 // The layout estimate's arrangement (docs/spec/validation.md, "Layout estimate"); the sizes come from XrUiLayout.
 private const val PAD = 24.0
 private const val CARD_MIN = 120.0
-private const val CARD_GAP = 24.0
 private const val STACK_GAP = 12.0
 private const val GAP = 8.0
 private const val TARGET_GAP = 12.0

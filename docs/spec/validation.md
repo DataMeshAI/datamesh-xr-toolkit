@@ -266,6 +266,11 @@ the probe checks the cards as placed against the view budget instead: **vertical
 `viewBudgetVDeg`; horizontally, each card within half of `viewBudgetHDeg` of the line of sight**. The vertical budget is
 a span, not a window centred on the line of sight, because the `below` band starts under the central keep-out.
 
+The probe places the cards where the renderer does ([slot poses](../render.md#slot-poses)): flat cards, each tilted to
+face the eye. Such a card reaches a little farther across at its lower corners than at its edges' middles, where the
+estimate measures its width, so a placed view can measure up to about 1 % wider than its estimate. The probe's
+horizontal check allows that much (`SPAN_BULGE`, 1 % of half the budget); the validator's own check is unchanged.
+
 ## Conformance fixtures
 
 `conformance/ui/` holds `ui-validate` cases next to the parse cases: the input, a rule profile, an inline device, the

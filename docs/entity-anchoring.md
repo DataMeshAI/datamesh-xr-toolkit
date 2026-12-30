@@ -94,7 +94,8 @@ the other would not, so it does not sweep across the entity as the head moves.
 
 `BesideAnchorConfig(gapDeg = 2, minDistanceM = 0.8, maxDistanceM = 2.5, maxYawFromGazeDeg = 27.5, preferRight = true,
 defaultExtentM = 0.3)`; `limits.besideAnchorConfig()` (toolkit-render) fills the distances from the layout limits'
-panel distances and the yaw limit from half the view budget.
+panel distances and the yaw limit from half the view budget. The renderer's [slot poses](render.md#slot-poses) place
+`beside-anchor` cards this way, from the fix `entityPose` returns.
 
 ```kotlin
 val beside = BesideAnchor(limits.besideAnchorConfig())

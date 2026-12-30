@@ -69,6 +69,27 @@ public final class com/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm {
 	public final fun getTimeoutMs ()J
 }
 
+public final class com/datamesh/xr/toolkit/render/XrUiCardPose {
+	public static final field $stable I
+	public final fun getAnchorId ()Ljava/lang/String;
+	public final fun getBottomDeg ()D
+	public final fun getClearOfKeepOut ()Z
+	public final fun getDistanceM ()F
+	public final fun getHeightM ()F
+	public final fun getInView ()Z
+	public final fun getIndex ()I
+	public final fun getLeftDeg ()D
+	public final fun getMetresPerDp ()F
+	public final fun getNearestToCentreDeg ()D
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getRightDeg ()D
+	public final fun getSizeDp ()Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public final fun getSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public final fun getTopDeg ()D
+	public final fun getWidthM ()F
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiCheck {
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiCheck$Companion;
 	public static final field None Lcom/datamesh/xr/toolkit/render/XrUiCheck;
@@ -100,6 +121,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiDatum {
 public final class com/datamesh/xr/toolkit/render/XrUiDatum$Companion {
 	public final fun of (ZLjava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
 	public static synthetic fun of$default (Lcom/datamesh/xr/toolkit/render/XrUiDatum$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun offer (Lcom/datamesh/xr/toolkit/math/Pose3;Z)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun reset ()V
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHost {
@@ -164,6 +193,63 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacedTarget {
 	public final fun getScrolled ()Z
 	public final fun getSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
+	public static final field $stable I
+	public static final field CARDS_GAP_DP D
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;
+	public final fun getCards ()Ljava/util/List;
+	public final fun getClearOfKeepOut ()Z
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getInBudget ()Z
+	public final fun getSpanHDeg ()D
+	public final fun getSpanVDeg ()D
+	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacement$Companion {
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacementConfig {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (FFZFLjava/lang/Double;)V
+	public synthetic fun <init> (FFZFLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Z
+	public final fun component4 ()F
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun copy (FFZFLjava/lang/Double;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;FFZFLjava/lang/Double;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchorGapDeg ()F
+	public final fun getDistanceM ()F
+	public final fun getRowTopDeg ()Ljava/lang/Double;
+	public final fun getWithinReach ()Z
+	public final fun getWorldDistanceM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacementConfig$Companion {
+	public final fun getDEFAULT ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacementKt {
+	public static final fun placement (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static final fun placement (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static final fun placement (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
+	public static synthetic fun placement$default (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiPreDisplayCheck : com/datamesh/xr/toolkit/render/XrUiCheck {
@@ -261,6 +347,10 @@ public final class com/datamesh/xr/toolkit/render/XrUiRejection {
 	public final fun getIssues ()Ljava/util/List;
 	public final fun getViewId ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiSpatialPanelsKt {
+	public static final fun XrUiSpatialPanels (Lcom/datamesh/xr/toolkit/render/XrUiHost;Landroidx/xr/runtime/Session;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementConfig;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiPlacement;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiTargetEngines {

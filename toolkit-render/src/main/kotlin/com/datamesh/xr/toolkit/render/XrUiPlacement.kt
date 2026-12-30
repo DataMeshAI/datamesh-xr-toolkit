@@ -1,0 +1,558 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.render
+
+import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.solvers.BesideAnchor
+import com.datamesh.xr.toolkit.solvers.BesideAnchorConfig
+import com.datamesh.xr.toolkit.spec.LayoutLimits
+import com.datamesh.xr.toolkit.spec.XrUi
+import com.datamesh.xr.toolkit.spec.XrUiAnchor
+import com.datamesh.xr.toolkit.spec.XrUiDoc
+import com.datamesh.xr.toolkit.spec.XrUiIssue
+import com.datamesh.xr.toolkit.spec.XrUiLayout
+import com.datamesh.xr.toolkit.spec.XrUiSizeDp
+import com.datamesh.xr.toolkit.spec.XrUiSlot
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.asin
+import kotlin.math.atan
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
+
+/**
+ * Tuning of [XrUiPlacement], in metres. Starting points: tune them on your device. Every distance is kept inside the
+ * layout limits' `panelDistanceM`.
+ *
+ * @property distanceM how far from the eye the `below` and `dock` cards are.
+ * @property worldDistanceM how far ahead the `world` cards are.
+ * @property withinReach put the `below` and `dock` cards near enough that every corner is within arm's reach (the
+ *   limits' `nearReachM`) instead of at [distanceM], for an app whose cards are poked; the nearest allowed distance
+ *   when that is closer than `panelDistanceM` allows.
+ * @property anchorGapDeg the gap between an anchored entity's edge and its `beside-anchor` card, seen from the eye,
+ *   degrees ([BesideAnchorConfig.gapDeg]).
+ * @property rowTopDeg where the top of the `below` and `dock` row goes, degrees below the centre of view, for an app
+ *   that puts that row somewhere of its own (a pre-display probe then checks it there); null for the larger of the band's
+ *   top and the keep-out, lowered until clear of the keep-out.
+ */
+public data class XrUiPlacementConfig(
+    val distanceM: Float = 1.0f,
+    val worldDistanceM: Float = 1.5f,
+    val withinReach: Boolean = false,
+    val anchorGapDeg: Float = 2f,
+    val rowTopDeg: Double? = null,
+) {
+    /** Constants. */
+    public companion object {
+        /** The default tuning. */
+        public val DEFAULT: XrUiPlacementConfig = XrUiPlacementConfig()
+    }
+}
+
+/**
+ * One card of a view and where [XrUiPlacement] put it.
+ *
+ * Angles are degrees from the centre of view (the head's heading, level), seen from the eye: [leftDeg] and [rightDeg]
+ * across (right positive, the angle out of the vertical plane through the heading), [topDeg] and [bottomDeg] up and
+ * down (up positive, the angle out of the level plane through the eye). They are NaN when [pose] is null.
+ *
+ * @property index the card's index in the view, in document order (the cards `XrUiHostContent` draws).
+ * @property slot the card's slot.
+ * @property anchorId the card's `anchor`, or null.
+ * @property sizeDp the card's size by the layout estimate (text scaled by the limits' `fontScale`). The panel is this
+ *   large: the renderer draws no node larger than its estimate.
+ * @property pose the card's centre in ActivitySpace, its +Z facing the eye and its +Y as near world up as it can be; null
+ *   for a `hand` card (it follows the hand, drawn by the hand menu) and for a `world` card the limits do not allow.
+ * @property distanceM the card's distance from the eye, metres; 0 without a pose.
+ * @property metresPerDp the metres one dp covers at [distanceM] (a dp is an angle); 0 without a pose.
+ * @property widthM the card's width as drawn, metres.
+ * @property heightM the card's height as drawn, metres.
+ * @property leftDeg the card's left edge.
+ * @property rightDeg the card's right edge.
+ * @property topDeg the card's top edge.
+ * @property bottomDeg the card's bottom edge.
+ * @property nearestToCentreDeg the true angle from the centre of view to the card's nearest point (0 when the card
+ *   covers the centre); NaN without a pose.
+ * @property clearOfKeepOut whether [nearestToCentreDeg] is at least the limits' `centralKeepOutDeg`. Always true for
+ *   the slots the keep-out exempts (`beside-anchor`, `hand`, `world`) and without a pose.
+ */
+public class XrUiCardPose internal constructor(
+    public val index: Int,
+    public val slot: XrUiSlot,
+    public val anchorId: String?,
+    public val sizeDp: XrUiSizeDp,
+    public val pose: Pose3?,
+    public val distanceM: Float,
+    public val metresPerDp: Float,
+    public val widthM: Float,
+    public val heightM: Float,
+    public val leftDeg: Double,
+    public val rightDeg: Double,
+    public val topDeg: Double,
+    public val bottomDeg: Double,
+    public val nearestToCentreDeg: Double,
+    public val clearOfKeepOut: Boolean,
+) {
+    /** Whether this card counts in the view span: it has a pose and is not in the `hand` or `world` slot. */
+    public val inView: Boolean get() = pose != null && slot != XrUiSlot.HAND && slot != XrUiSlot.WORLD
+
+    override fun toString(): String = "XrUiCardPose(#$index ${slot.json}" +
+        ", ${pose?.position ?: "not placed"}, ${f(distanceM.toDouble())} m, ${f(leftDeg)}..${f(rightDeg)} x ${f(topDeg)}..${f(bottomDeg)} deg)"
+}
+
+/**
+ * Where every card of a view goes: [cards] in document order, seen from [head].
+ *
+ * @property head the head pose the cards were placed from (taken once; see [XrUiHeadLatch]).
+ * @property cards each card's pose.
+ * @property spanHDeg the in-view cards' horizontal span ([XrUiCardPose.inView]), from the leftmost edge to the
+ *   rightmost; 0 without one.
+ * @property spanVDeg their vertical span, from the highest edge to the lowest; 0 without one.
+ * @property inBudget whether the span is within the limits' view budget, as the validator's `V-LAYOUT-001` estimated:
+ *   the budget is a span (the cards may sit anywhere), not a window centred on the gaze.
+ * @property clearOfKeepOut whether every card is [XrUiCardPose.clearOfKeepOut].
+ */
+public class XrUiPlacement internal constructor(
+    public val head: Pose3,
+    public val cards: List<XrUiCardPose>,
+    public val spanHDeg: Double,
+    public val spanVDeg: Double,
+    public val inBudget: Boolean,
+    public val clearOfKeepOut: Boolean,
+) {
+    override fun toString(): String =
+        "XrUiPlacement(${f(spanHDeg)} x ${f(spanVDeg)} deg${if (inBudget) "" else ", over budget"}${if (clearOfKeepOut) "" else ", in keep-out"}:\n" +
+            cards.joinToString("\n")
+
+    /** Placement. */
+    public companion object {
+        /**
+         * Places every card of [doc] from [head] under [limits] (docs/render.md, "Slot poses"). Pure math, no Android:
+         * call it again when the view changes, with the same head pose.
+         *
+         * - `below` and `dock`: one row, in document order, [CARDS_GAP_DP] apart and centred on the head's heading, at
+         *   [XrUiPlacementConfig.distanceM]. The tallest card's top is at the larger of the `below` band's top and the
+         *   keep-out, lowered until no point of any card is inside the keep-out. This is the side-by-side model of the
+         *   validator's layout estimate, so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
+         * - `beside-anchor`: beside its entity ([entityPose] of the card's anchor), placed by [BesideAnchor] with the
+         *   limits' [besideAnchorConfig]: level with the entity, just past its edge, at its distance kept inside
+         *   `panelDistanceM`, on its right; on its left when the right would widen the view past its budget or overlap
+         *   the row. When both sides overlap the row (the entity is in the band), the row moves aside. A card whose
+         *   entity is not found takes its place in the row's sequence, on the line of sight (the keep-out exempts it),
+         *   as the layout estimate assumes.
+         * - `hand`: not placed (no pose): it follows the hand, on the hand menu's panel.
+         * - `world`: when the limits allow it, a row ahead at [XrUiPlacementConfig.worldDistanceM], its bottom at the
+         *   keep-out above the centre of view. Not placed otherwise.
+         *
+         * Sizes come from the layout estimate ([XrUiLayout.sizeDp] with the limits' `fontScale`). Every card faces the
+         * eye. A dp covers the same angle at any distance, so a card is as large in view as its estimate.
+         *
+         * @param head the head pose in ActivitySpace, taken once ([XrUiHeadLatch]); never derived from the main panel.
+         * @param entityPose where an anchor's entity is (an [com.datamesh.xr.toolkit.entity.EntityLocator]'s latest
+         *   fix), or null when it is not known.
+         */
+        @JvmStatic
+        @JvmOverloads
+        public fun place(
+            doc: XrUiDoc,
+            limits: LayoutLimits,
+            head: Pose3,
+            entityPose: (XrUiAnchor) -> EntityFix? = { null },
+            config: XrUiPlacementConfig = XrUiPlacementConfig.DEFAULT,
+        ): XrUiPlacement = place(doc, limits, head, entityPose, config, limits.defaultSlot)
+
+        /**
+         * [place] with the host's [defaultSlot]. [exactRowDistance]: the row is at [XrUiPlacementConfig.distanceM] even
+         * outside `panelDistanceM`, for a probe told where an app puts it.
+         */
+        internal fun place(
+            doc: XrUiDoc,
+            limits: LayoutLimits,
+            head: Pose3,
+            entityPose: (XrUiAnchor) -> EntityFix?,
+            config: XrUiPlacementConfig,
+            defaultSlot: XrUiSlot,
+            exactRowDistance: Boolean = false,
+        ): XrUiPlacement {
+            val cards = XrUiPipeline.layout(doc, defaultSlot, ArrayList<XrUiIssue>())
+            val inputs = cards.mapIndexed { i, c ->
+                val node = XrUi.card(*c.children.toTypedArray(), slot = c.slot, anchor = c.anchorId)
+                SlotPlacer.Input(i, c.slot, c.anchorId, XrUiLayout.sizeDp(node, limits.fontScale))
+            }
+            val anchors = doc.anchors.associateBy { it.id }
+            return SlotPlacer(limits, head, config, exactRowDistance) { id -> anchors[id]?.let(entityPose) }.place(inputs)
+        }
+
+        /** The gap between two cards side by side, dp: the layout estimate's (docs/spec/validation.md). */
+        public const val CARDS_GAP_DP: Double = 24.0
+    }
+}
+
+/**
+ * Places [XrUiHost]'s current view from [head] with the host's layout limits and default slot; null when nothing is
+ * shown or the host has no limits. See [XrUiPlacement.place].
+ */
+@JvmOverloads
+public fun XrUiHost.placement(
+    head: Pose3,
+    entityPose: (XrUiAnchor) -> EntityFix? = { null },
+    config: XrUiPlacementConfig = XrUiPlacementConfig.DEFAULT,
+): XrUiPlacement? {
+    val doc = doc ?: return null
+    val limits = limits ?: return null
+    return XrUiPlacement.place(doc, limits, head, entityPose, config, defaultSlot)
+}
+
+/**
+ * Takes the head pose once, the way docs/android-xr-gotchas.md says to place from it: the first non-null head pose
+ * (`HandsFrame.head`, with device tracking on) after the app is in Full Space. It is kept until [reset], so the cards
+ * of later views are placed from the same pose and do not follow the head. Never derive a head pose from the main
+ * panel: on a device, feed `HandsFrame.head`; an estimate (for the emulator, whose head is fixed and not where its
+ * camera is) belongs behind a switch the app owns. Not thread-safe: use it on one thread.
+ */
+public class XrUiHeadLatch {
+    /** The head pose taken, or null before the first one. */
+    public var head: Pose3? = null
+        private set
+
+    /**
+     * Offers the latest [head] pose (null while there is none) and whether the app is in [fullSpace]. Returns the pose
+     * taken: the first non-null one offered in Full Space, then the same one until [reset].
+     */
+    public fun offer(head: Pose3?, fullSpace: Boolean): Pose3? {
+        if (this.head == null && fullSpace && head != null) this.head = head
+        return this.head
+    }
+
+    /** Forgets the pose taken, so the next [offer] in Full Space takes a new one: to put the cards in front again. */
+    public fun reset() {
+        head = null
+    }
+}
+
+/** The geometry of [XrUiPlacement.place]. */
+internal class SlotPlacer(
+    private val limits: LayoutLimits,
+    head: Pose3,
+    private val config: XrUiPlacementConfig,
+    private val exactRowDistance: Boolean,
+    private val entity: (String) -> EntityFix?,
+) {
+    class Input(val index: Int, val slot: XrUiSlot, val anchorId: String?, val size: XrUiSizeDp)
+
+    /** The head's heading, level: -Z the centre of view, +Y up, at the eye. */
+    private val frame: Pose3 = heading(head)
+    private val eye: Vec3 = head.position
+    private val keepOut = limits.centralKeepOutDeg
+    private val gapDeg = angleOfDp(XrUiPlacement.CARDS_GAP_DP)
+
+    private class Placed(val input: Input, val placedAs: XrUiSlot, val pose: Pose3?, val distanceM: Float, val mPerDp: Float)
+
+    fun place(inputs: List<Input>): XrUiPlacement {
+        val out = arrayOfNulls<Placed>(inputs.size)
+        // beside-anchor cards whose entity is found; the others join the row's sequence, on the line of sight.
+        val beside = ArrayList<Pair<Input, EntityFix>>()
+        val row = ArrayList<Input>()
+        val world = ArrayList<Input>()
+        for (c in inputs) when (c.slot) {
+            XrUiSlot.BELOW, XrUiSlot.DOCK -> row += c
+            XrUiSlot.BESIDE_ANCHOR -> {
+                val e = c.anchorId?.let(entity)
+                if (e != null && e.found) beside += c to e else row += c
+            }
+            XrUiSlot.HAND -> out[c.index] = Placed(c, XrUiSlot.HAND, null, 0f, 0f)
+            XrUiSlot.WORLD -> if (limits.allowWorld) world += c else out[c.index] = Placed(c, XrUiSlot.WORLD, null, 0f, 0f)
+        }
+        row.sortBy { it.index }
+        val rowDistance = when {
+            exactRowDistance -> config.distanceM
+            // Every corner within reach: the centre nearer by the cosine of the widest half diagonal.
+            config.withinReach -> clampDistance((limits.nearReachM * cos(rad(row.maxOfOrNull { halfDiagonalDeg(it) } ?: 0.0))).toFloat())
+            else -> clampDistance(config.distanceM)
+        }
+        var rowPoses = placeRow(row, rowDistance, 0.0)
+        val besidePoses = beside.map { (c, e) -> placeBeside(c, e, rowPoses) }
+        // An entity in the band can leave its card on the row whichever side it takes: move the row aside instead.
+        var shift = 0.0
+        for (i in 0 until 6) {
+            val delta = rowShift(rowPoses, besidePoses)
+            if (delta == 0.0) break
+            shift += delta
+            rowPoses = placeRow(row, rowDistance, shift)
+        }
+        for (p in rowPoses) out[p.input.index] = p
+        for (p in besidePoses) out[p.input.index] = p
+        for (p in placeWorld(world)) out[p.input.index] = p
+
+        val cards = out.map { measure(it!!) }
+        val inView = cards.filter { it.inView }
+        var l = Double.MAX_VALUE; var r = -Double.MAX_VALUE; var t = -Double.MAX_VALUE; var b = Double.MAX_VALUE
+        for (c in inView) { l = min(l, c.leftDeg); r = max(r, c.rightDeg); t = max(t, c.topDeg); b = min(b, c.bottomDeg) }
+        val spanH = if (inView.isEmpty()) 0.0 else r - l
+        val spanV = if (inView.isEmpty()) 0.0 else t - b
+        val inBudget = spanH <= limits.viewBudgetHDeg + EPS_DEG && spanV <= limits.viewBudgetVDeg + EPS_DEG
+        return XrUiPlacement(frame, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut })
+    }
+
+    /**
+     * The row: the `below` and `dock` cards and the `beside-anchor` cards without an entity, side by side in document
+     * order and centred on the heading (the layout estimate's model). The `below` and `dock` cards' centres are level
+     * with one another, the tallest one's top at the band's top, lowered until clear of the keep-out (the inner top
+     * corners of cards beside the centre come nearer it than their top edges' middles). A `beside-anchor` card without
+     * an entity sits on the line of sight, which the keep-out exempts.
+     */
+    private fun placeRow(row: List<Input>, d: Float, shiftDeg: Double): List<Placed> {
+        if (row.isEmpty()) return emptyList()
+        val mPerDp = metresPerDp(d)
+        val band = row.filter { inBand(it) }
+        if (band.isEmpty()) return side(row, { 0.0 }, d, mPerDp, XrUiSlot.BELOW, shiftDeg)
+        val tallest = band.maxOf { angleOfDp(it.size.height) }
+        config.rowTopDeg?.let { top ->
+            return side(row, { c -> if (inBand(c)) -(top + tallest / 2) else 0.0 }, d, mPerDp, XrUiSlot.BELOW, shiftDeg)
+        }
+        val top = max(limits.belowBandDeg.start, keepOut)
+        var pitch = -(top + tallest / 2)
+        var placed = emptyList<Placed>()
+        repeat(8) {
+            val p = pitch
+            placed = side(row, { c -> if (inBand(c)) p else 0.0 }, d, mPerDp, XrUiSlot.BELOW, shiftDeg)
+            val nearest = placed.filter { inBand(it.input) }.minOf { q -> nearest(q) }
+            if (nearest >= keepOut - EPS_DEG) return placed
+            pitch -= keepOut - nearest + 0.01
+        }
+        return placed
+    }
+
+    private fun inBand(c: Input) = c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK
+
+    /** Half the angle across a card's diagonal. */
+    private fun halfDiagonalDeg(c: Input): Double {
+        val w = angleOfDp(c.size.width) / 2; val h = angleOfDp(c.size.height) / 2
+        return deg(atan(sqrt(tan(rad(w)) * tan(rad(w)) + tan(rad(h)) * tan(rad(h)))))
+    }
+
+    /** The `world` cards: one row ahead, its bottom at the keep-out above the centre of view. */
+    private fun placeWorld(world: List<Input>): List<Placed> {
+        if (world.isEmpty()) return emptyList()
+        val d = clampDistance(config.worldDistanceM)
+        val tallest = world.maxOf { angleOfDp(it.size.height) }
+        return side(world, { keepOut + tallest / 2 }, d, metresPerDp(d), XrUiSlot.WORLD)
+    }
+
+    /**
+     * [cards] side by side, [XrUiPlacement.CARDS_GAP_DP] apart and centred [shiftDeg] right of the heading, each card's
+     * centre [pitchOf] it degrees up; each faces the eye with no roll. Positions are angles across (out of the vertical
+     * plane through the heading) and up (out of the level plane), the measure of [XrUiCardPose].
+     */
+    private fun side(cards: List<Input>, pitchOf: (Input) -> Double, d: Float, mPerDp: Float, keep: XrUiSlot, shiftDeg: Double = 0.0): List<Placed> {
+        val widths = cards.map { angleOfDp(it.size.width) }
+        val total = widths.sum() + gapDeg * (cards.size - 1)
+        var at = -total / 2 + shiftDeg
+        return cards.mapIndexed { i, card ->
+            val across = rad(at + widths[i] / 2)
+            at += widths[i] + gapDeg
+            val x = sin(across); val y = sin(rad(pitchOf(card)))
+            val local = Vec3(x.toFloat(), y.toFloat(), (-sqrt(max(0.0, 1 - x * x - y * y))).toFloat())
+            val dir = frame.rotation.rotate(local)
+            val placedAs = if (keep == XrUiSlot.BELOW) card.slot else keep
+            Placed(card, placedAs, Pose3(eye + dir * d, Quat.lookRotation(dir)), d, mPerDp)
+        }
+    }
+
+    /**
+     * A `beside-anchor` card beside its entity ([BesideAnchor]): on its right, or on its left when the right side would
+     * widen the view past its budget or overlap the row.
+     */
+    private fun placeBeside(c: Input, fix: EntityFix, row: List<Placed>): Placed {
+        fun at(right: Boolean): Placed? {
+            // The card's width depends on its distance, which is the entity's kept inside the range.
+            val d = clampDistance(fix.pose!!.position.distanceTo(eye))
+            val mPerDp = metresPerDp(d)
+            val anchor = BesideAnchor(limits.besideAnchorConfig(gapDeg = config.anchorGapDeg, preferRight = right))
+            val pose = anchor.update(frame, fix, (c.size.width * mPerDp).toFloat()) ?: return null
+            return Placed(c, XrUiSlot.BESIDE_ANCHOR, pose, pose.position.distanceTo(eye), mPerDp)
+        }
+        val right = at(true) ?: return Placed(c, XrUiSlot.BESIDE_ANCHOR, null, 0f, 0f)
+        if (fits(right, row)) return right
+        val left = at(false)
+        return if (left != null && fits(left, row)) left else right
+    }
+
+    /**
+     * How far to move the row across (degrees, right positive) so that it clears the first `beside-anchor` card it
+     * overlaps: to that card's far side's gap; 0 when it overlaps none.
+     */
+    private fun rowShift(row: List<Placed>, beside: List<Placed>): Double {
+        if (row.isEmpty()) return 0.0
+        val rows = row.map { measure(it) }
+        val l = rows.minOf { it.leftDeg }; val r = rows.maxOf { it.rightDeg }
+        for (p in beside) {
+            if (p.pose == null) continue
+            val b = measure(p)
+            val hit = rows.any { a -> a.leftDeg < b.rightDeg && b.leftDeg < a.rightDeg && a.bottomDeg < b.topDeg && b.bottomDeg < a.topDeg }
+            if (!hit) continue
+            return if ((b.leftDeg + b.rightDeg) / 2 >= (l + r) / 2) b.leftDeg - gapDeg - r else b.rightDeg + gapDeg - l
+        }
+        return 0.0
+    }
+
+    /** Whether [p] overlaps none of [row] and keeps the in-view span within the horizontal budget. */
+    private fun fits(p: Placed, row: List<Placed>): Boolean {
+        val a = measure(p)
+        var l = a.leftDeg; var r = a.rightDeg
+        for (o in row) {
+            val b = measure(o)
+            if (a.leftDeg < b.rightDeg && b.leftDeg < a.rightDeg && a.bottomDeg < b.topDeg && b.bottomDeg < a.topDeg) return false
+            l = min(l, b.leftDeg); r = max(r, b.rightDeg)
+        }
+        return r - l <= limits.viewBudgetHDeg + EPS_DEG
+    }
+
+    // The heading frame's axes and the eye, as floats: measuring allocates nothing per point.
+    private val fr = frame.right
+    private val fu = frame.up
+    private val ff = frame.forward
+    private val ex = eye.x; private val ey = eye.y; private val ez = eye.z
+
+    /** A card's face: its centre and its right and up axes, as floats. */
+    private class Face(pose: Pose3) {
+        val cx = pose.position.x; val cy = pose.position.y; val cz = pose.position.z
+        private val r = pose.right; private val u = pose.up
+        val rx = r.x; val ry = r.y; val rz = r.z
+        val ux = u.x; val uy = u.y; val uz = u.z
+    }
+
+    private fun measure(p: Placed): XrUiCardPose {
+        val size = p.input.size
+        val pose = p.pose
+        val wM = (size.width * p.mPerDp).toFloat()
+        val hM = (size.height * p.mPerDp).toFloat()
+        if (pose == null) {
+            return XrUiCardPose(p.input.index, p.input.slot, p.input.anchorId, size, null, 0f, 0f, 0f, 0f,
+                Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, true)
+        }
+        val face = Face(pose)
+        var l = Double.MAX_VALUE; var r = -Double.MAX_VALUE; var t = -Double.MAX_VALUE; var b = Double.MAX_VALUE
+        // The edges' extreme angles are not all at their corners: sample along each edge.
+        for (i in 0..EDGE_SAMPLES) {
+            val s = i.toFloat() / EDGE_SAMPLES - 0.5f
+            for (e in 0 until 4) {
+                val x = when (e) { 0 -> -wM / 2; 1 -> wM / 2; else -> s * wM }
+                val y = when (e) { 2 -> hM / 2; 3 -> -hM / 2; else -> s * hM }
+                val across = angle(face, x, y, AXIS_ACROSS)
+                val up = angle(face, x, y, AXIS_UP)
+                l = min(l, across); r = max(r, across); t = max(t, up); b = min(b, up)
+            }
+        }
+        val near = nearest(pose, face, wM, hM)
+        val exempt = p.placedAs == XrUiSlot.BESIDE_ANCHOR || p.placedAs == XrUiSlot.HAND || p.placedAs == XrUiSlot.WORLD
+        return XrUiCardPose(p.input.index, p.input.slot, p.input.anchorId, size, pose, p.distanceM, p.mPerDp, wM, hM,
+            l, r, t, b, near, exempt || near >= keepOut - EPS_DEG)
+    }
+
+    private fun nearest(p: Placed): Double = p.pose!!.let { pose ->
+        nearest(pose, Face(pose), (p.input.size.width * p.mPerDp).toFloat(), (p.input.size.height * p.mPerDp).toFloat())
+    }
+
+    /** The true angle from the centre of view to the nearest point of a [wM] x [hM] card at [pose]. */
+    private fun nearest(pose: Pose3, face: Face, wM: Float, hM: Float): Double {
+        // Where the line of sight meets the card's plane: the nearest point when it is inside the card.
+        val n = pose.rotation.rotate(Vec3(0f, 0f, 1f))
+        val denom = ff dot n
+        if (abs(denom) > 1e-6f) {
+            val t = ((pose.position - eye) dot n) / denom
+            if (t > 0f) {
+                val local = pose.inverseTransformPoint(eye + ff * t)
+                if (abs(local.x) <= wM / 2 && abs(local.y) <= hM / 2) return 0.0
+            }
+        }
+        // Otherwise on an edge: the angle along a straight edge has one minimum, so a ternary search finds it.
+        var best = Double.MAX_VALUE
+        for (e in 0 until 4) {
+            // Edge e from corner e to corner e + 1: top-left, top-right, bottom-right, bottom-left.
+            val ax = if (e == 0 || e == 3) -wM / 2 else wM / 2; val ay = if (e < 2) hM / 2 else -hM / 2
+            val bx = if (e == 0 || e == 1) wM / 2 else -wM / 2; val by = if (e == 0 || e == 3) hM / 2 else -hM / 2
+            var lo = 0f; var hi = 1f
+            repeat(40) {
+                val m1 = lo + (hi - lo) / 3; val m2 = hi - (hi - lo) / 3
+                val a1 = angle(face, ax + (bx - ax) * m1, ay + (by - ay) * m1, AXIS_CENTRE)
+                val a2 = angle(face, ax + (bx - ax) * m2, ay + (by - ay) * m2, AXIS_CENTRE)
+                if (a1 < a2) hi = m2 else lo = m1
+            }
+            val m = (lo + hi) / 2
+            best = min(best, angle(face, ax + (bx - ax) * m, ay + (by - ay) * m, AXIS_CENTRE))
+        }
+        return best
+    }
+
+    /**
+     * The angle of the point ([x], [y]) of [face], seen from the eye, degrees: [AXIS_ACROSS] out of the vertical plane
+     * through the heading (right positive), [AXIS_UP] out of the level plane (up positive), [AXIS_CENTRE] from the
+     * centre of view.
+     */
+    private fun angle(face: Face, x: Float, y: Float, axis: Int): Double {
+        val dx = face.cx + face.rx * x + face.ux * y - ex
+        val dy = face.cy + face.ry * x + face.uy * y - ey
+        val dz = face.cz + face.rz * x + face.uz * y - ez
+        val len = sqrt((dx * dx + dy * dy + dz * dz).toDouble())
+        if (len < 1e-9) return 0.0
+        return when (axis) {
+            AXIS_ACROSS -> deg(asin(((dx * fr.x + dy * fr.y + dz * fr.z) / len).coerceIn(-1.0, 1.0)))
+            AXIS_UP -> deg(asin(((dx * fu.x + dy * fu.y + dz * fu.z) / len).coerceIn(-1.0, 1.0)))
+            else -> deg(acos(((dx * ff.x + dy * ff.y + dz * ff.z) / len).coerceIn(-1.0, 1.0)))
+        }
+    }
+
+    private fun clampDistance(d: Float): Float =
+        d.toDouble().coerceIn(limits.panelDistanceM.start, limits.panelDistanceM.endInclusive).toFloat()
+
+    companion object {
+        private const val EPS_DEG = 1e-3
+        private const val EDGE_SAMPLES = 16
+        private const val AXIS_ACROSS = 0
+        private const val AXIS_UP = 1
+        private const val AXIS_CENTRE = 2
+
+        /** Degrees one dp covers, as a flat card facing the eye draws it: the layout estimate's dp. */
+        private val DP_RAD: Double = rad(XrUiLayout.DEG_PER_DP)
+
+        fun metresPerDp(d: Float): Float = (d * tan(DP_RAD)).toFloat()
+
+        /** The angle a card [dp] wide covers, facing the eye: never more than the estimate's dp times [XrUiLayout.DEG_PER_DP]. */
+        fun angleOfDp(dp: Double): Double = deg(2 * atan(dp * tan(DP_RAD) / 2))
+
+        /**
+         * [head]'s heading: its forward flattened onto the floor. Looking straight down, the top of the head points
+         * ahead (straight up, behind), so its up is flattened instead.
+         */
+        fun heading(head: Pose3): Pose3 {
+            val f = head.forward
+            var flat = Vec3(f.x, 0f, f.z).normalized()
+            if (flat == Vec3.ZERO) {
+                val u = head.up * (if (f.y < 0f) 1f else -1f)
+                flat = Vec3(u.x, 0f, u.z).normalized().let { if (it == Vec3.ZERO) Vec3.FORWARD else it }
+            }
+            return Pose3(head.position, Quat.lookRotation(flat))
+        }
+
+        /** The unit direction [yawDeg] right and [pitchDeg] up of -Z. */
+        fun direction(yawDeg: Double, pitchDeg: Double): Vec3 {
+            val y = rad(yawDeg); val p = rad(pitchDeg)
+            return Vec3((sin(y) * cos(p)).toFloat(), sin(p).toFloat(), (-cos(y) * cos(p)).toFloat())
+        }
+
+        fun rad(deg: Double): Double = deg * PI / 180
+        fun deg(rad: Double): Double = rad * 180 / PI
+    }
+}
+
+private fun f(d: Double): String = if (d.isNaN()) "-" else String.format(java.util.Locale.ROOT, "%.1f", d)

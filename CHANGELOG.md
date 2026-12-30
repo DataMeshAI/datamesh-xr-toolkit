@@ -115,7 +115,7 @@ Before 1.0, minor versions may contain breaking API changes.
     redraw when they change; a missing value is a dash. Text is always plain.
   - Each node maps to an existing component (`XrSlate`, `DockButton`, `XrSwitch`, `XrSayItHint`, the theme's text
     styles), in the current theme. `XrUiHostContent(host, slot)` draws one slot's cards, for an app that puts each
-    slot in its own panel; the renderer does not compute slot poses yet.
+    slot in its own panel.
   - `host.voiceCommands` (labels and the description's `voice` phrases) feeds `VoiceCommands`, and `host.commands`
     the focus list or the hand menu.
   - Screenshots of the pump views of `conformance/ui` in the Additive and Passthrough themes (`PumpShotTest`).
@@ -156,6 +156,20 @@ Before 1.0, minor versions may contain breaking API changes.
     children), and toolkit-render measures what it draws against it (`RenderedSizeTest`).
   - 44 `ui-validate` conformance fixtures in `conformance/ui` for the Godot plugin's port, including the pump views
     under both built-in profiles, `ImmersiveVR` on an optical see-through device and an empty intersection.
+- **Render**: [slot poses](docs/render.md#slot-poses). `XrUiPlacement.place(doc, limits, head, entityPose, config)`
+  (and `host.placement(...)`) computes each card's pose from its slot and the layout limits: the view budget, the
+  central keep-out, the `below` band, arm's reach and the panel distance range. Pure math, so a pre-display probe and
+  tests use the same poses.
+  - `below` and `dock` cards share one row below the line of sight, centred on the head's heading, lowered until clear
+    of the keep-out; `beside-anchor` cards sit beside their entity's `EntityFix` with `BesideAnchor` (on the side that
+    keeps the view in budget and off the row, or the row moves aside); `world` cards go ahead, above the keep-out, only where the rule profile allows them; `hand` cards are
+    left to the hand menu.
+  - `XrUiCardPose` gives each card's pose, distance, metres per dp, size and angles from the centre of view;
+    `XrUiPlacement` the in-view span, `inBudget` and `clearOfKeepOut`. `XrUiPlacementConfig` holds the distances.
+  - `XrUiHeadLatch` takes the head pose once, the first one in Full Space, never from the main panel.
+  - `XrUiSpatialPanels(host, session, head, ...)` shows the current view in Full Space, one SceneCore panel per card
+    at its pose: square corners, the drawn scale read with `RenderedPanelProbe`, resized only when its size changes.
+  - The sample shows the pump views this way in Device mode, with the `uiView` extra.
 - **Skill**: hard rule 4 (no full-screen backgrounds) now names the rule profiles: it stays a hard rule on optical
   see-through glasses, over the room and under `IndustrialGlasses`; only immersive headset apps (`ImmersiveVR`) may use
   full-view panels.
