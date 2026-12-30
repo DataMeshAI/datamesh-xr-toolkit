@@ -14,6 +14,18 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Changed
 
+- **Docs and agent skill**: three rules an app built with the skill got wrong on an XREAL Aura.
+  - Place content from the head pose: on a device the eye is `HandsFrame.head` (device tracking on), taken once at the
+    first frame where it is non-null. Never derive it from the main panel's pose, which can sit at the ActivitySpace
+    origin and put content about a metre below the head. An eye estimated in front of the main panel is for the
+    emulator only, behind an explicit switch. New gotcha: "Place from the head pose, not the main panel".
+  - Don't leave a large empty main panel behind spatial panels: put the UI in it, size it to its content or hide it,
+    and keep its move bar in view. Declare `android:configChanges` so a resize does not restart the activity. New
+    gotcha: "Don't leave an empty main panel"; the restart gotcha now gives the `configChanges` line.
+  - Grabbable models: parent them to ActivitySpace, manipulate them with `ModelBounds` and
+    `applyManipulation(transform, bounds)`, set the start transform once and never compute a new placement every frame.
+  - SKILL.md "On a real device" has six items and a snippet for placing a model from the head; `check-skill.py` allows
+    the SceneCore names `GltfModelEntity`, `scene` and `activitySpace`.
 - **Sample**: on a device, the flat card (the Manipulation tab's panel card) and the Far pinch screen take the system's
   pointer too, so the wearer sees one cursor, the system's, everywhere.
   - The card and its handle panels feed a `SystemRayInput` through an `InteractableComponent` on each panel. The card

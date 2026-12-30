@@ -79,3 +79,5 @@ keyboard or adb text commands; see [toolkit-sim](sim.md) and [hand recording](re
 - [Tutorials](tutorials/README.md): a hand menu, voice commands, content on a wall, simulated hands and replay, a
   constrained grab, and three for Godot.
 - [Godot plugin](godot.md), if your app is built in Godot.
+- Before a device: [Android XR gotchas](android-xr-gotchas.md), in particular placing content from the head pose and
+  not leaving an empty main panel.

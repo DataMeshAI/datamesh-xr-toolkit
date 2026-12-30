@@ -54,8 +54,8 @@ ALLOWED = {
     "Robolectric", "RobolectricTestRunner", "RunWith", "SpatialPanel", "Test", "View", "android", "assertEquals",
     "assertTrue", "clickable", "compress", "draw", "findViewById", "height", "idle", "mkdirs", "outputStream", "setup",
     "shadowOf", "width", "SystemClock", "idleFor", "Duration",
-    # Jetpack XR SceneCore (giving a glTF entity a hit area for the system's pointer)
-    "InteractableComponent", "addComponent",
+    # Jetpack XR SceneCore (a glTF entity parented to ActivitySpace, with a hit area for the system's pointer)
+    "InteractableComponent", "addComponent", "GltfModelEntity", "scene", "activitySpace",
     # Gradle
     "ANDROID_HOME", "debugImplementation", "gradlew", "isIncludeAndroidResources", "testImplementation", "unitTests",
     # Words of the adb text grammar (documented in docs/sim.md and docs/recording.md)

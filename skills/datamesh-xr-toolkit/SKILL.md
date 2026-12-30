@@ -93,16 +93,35 @@ simulated hands and replay), each ending with a test that shows it works.
 
 ## On a real device
 
-Four things that work in the simulator and fail on glasses if you skip them
+Six things that work in the simulator and fail on glasses if you skip them
 ([Android XR gotchas](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md)):
 
 1. **Turn device tracking on.** Without it `HandsFrame.head` is null: the palm-up hand menu never appears and solvers
    that follow the head do nothing. Right after creating the Jetpack XR session:
    `ArCoreHandSource.enableDeviceTracking(session)`.
-2. **Put grabbable 3D content within arm's reach.** A near pinch works only at about 0.6 m from the eye; a model at a
-   panel's depth (1.5 to 2 m) can only be grabbed from afar. Place it beside the main panel, about 0.6 m from the eye,
-   in front of panels and offset from them, and take the eye once when placing it (not every frame).
-3. **One pointer: let the system's cursor grab 3D models.** The wearer aims with the system's cursor (the big dot on
+2. **Place from the head pose, never from the main panel.** The eye is `HandsFrame.head`. Wait for the first frame
+   where it is non-null, take it once, and place from it. Do not gate placement on "the head looks at the main
+   panel", and never derive an eye from the main panel's pose: on a device the panel's reported pose can sit at the
+   ActivitySpace origin, and content placed from it ends up about a metre below the head, with far grabs at a steep
+   angle that do not follow the hand. The emulator's head pose is fixed and is not where its camera is; an eye
+   estimated in front of the main panel is for the emulator only, behind an explicit switch your app owns (an
+   emulator or simulated mode), never chosen automatically on a device.
+   ([place from the head pose](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md#place-from-the-head-pose-not-the-main-panel))
+3. **Grabbable 3D content: within reach, parented, placed once.** A near pinch works only at about 0.6 m from the
+   eye; a model at a panel's depth (1.5 to 2 m) can only be grabbed from afar. Put it about 0.6 m ahead of the head
+   and a little below eye level, offset from panels (not in front of one). Create the entity with
+   `session.scene.activitySpace` as its parent, read its `ModelBounds` (`entity.modelBounds()`), and write the
+   manipulator's state to it with `applyManipulation(transform, bounds)`. Set the start transform once; each frame
+   write only `manipulator.update(frame).transform`. Never compute a new placement for a grabbable entity every frame
+   (it fights the grab and jumps back).
+4. **Don't leave a large empty main panel.** In Full Space the main panel stays, and the system draws it larger than
+   it reports. Either put the UI in the main panel, or size it to its content (landscape, never square or portrait)
+   or hide it; never leave a big empty rectangle behind the spatial panels. Keep its system move bar in view, or
+   the window cannot be moved. Resizing it changes the window's configuration: declare
+   `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"` on the activity so it is not
+   restarted.
+   ([empty main panel](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/android-xr-gotchas.md#dont-leave-an-empty-main-panel))
+5. **One pointer: let the system's cursor grab 3D models.** The wearer aims with the system's cursor (the big dot on
    panels), and the toolkit's own `HandRay` points slightly elsewhere: showing both makes two dots, and only one of
    them works. Give every grabbable glTF model a `SystemRayInput` and attach its `InteractableComponent`
    (`entity.addComponent(input.interactableComponent(session))`), then set `manipulator.systemRay = input`. The
@@ -113,7 +132,7 @@ Four things that work in the simulator and fail on glasses if you skip them
    second hand of a two-handed grab still use the hand tracking. With `bounds` handles, set
    `bounds.farRadiusDeg = 2.5f` so handles a metre away are easy to take with a ray. For toolkit-only targets (panels you swallow,
    `FarPointer`), draw a dot at `FarPointerResult.hit`.
-4. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
+6. **Smooth manipulation.** Real hand tracking jitters. On every `ObjectManipulator` for real hands set
    `smoothing = ManipulationSmoothing()` and `rayPaddingDeg = 1.5f`. When objects and panels share an `InputArbiter`,
    give them the same priority and use `manipulator.rayHit(ray)` as the object's distance, so the nearer one wins.
    A far pinch grabs the object the ray was on just before (`farGrabGraceMs`, on by default); with an arbiter, use
@@ -121,6 +140,9 @@ Four things that work in the simulator and fail on glasses if you skip them
 
 ```kotlin
 ArCoreHandSource.enableDeviceTracking(session)
+// A grabbable model: a child of ActivitySpace, manipulated about the centre of its bounds.
+val entity = GltfModelEntity.create(session, model, Pose.Identity, session.scene.activitySpace)
+val bounds = entity.modelBounds()
 val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds.halfExtents).also {
     it.smoothing = ManipulationSmoothing()
     it.rayPaddingDeg = 1.5f
@@ -128,6 +150,20 @@ val manipulator = ObjectManipulator(entity.manipulationTransform(bounds), bounds
 val systemRay = SystemRayInput()
 entity.addComponent(systemRay.interactableComponent(session))   // the system's cursor stops at the model and grabs it
 manipulator.systemRay = systemRay
+
+var placed = false
+hands.frames.collect { frame ->
+    val head = frame.head ?: return@collect   // null until device tracking gives a pose
+    if (!placed) {
+        // Once, from the head: 0.6 m ahead on its heading, 25 cm to the right (off the panels), 15 cm below the eye.
+        placed = true
+        val ahead = Vec3(head.forward.x, 0f, head.forward.z).normalized()
+        val right = Vec3(head.right.x, 0f, head.right.z).normalized()
+        val at = head.position + ahead * 0.6f + right * 0.25f + Vec3(0f, -0.15f, 0f)
+        manipulator.transform = ManipulationTransform(Pose3(at, Quat.lookRotation(ahead)))
+    }
+    entity.applyManipulation(manipulator.update(frame).transform, bounds)   // the grab's result, not a new placement
+}
 ```
 
 ## The usual wiring

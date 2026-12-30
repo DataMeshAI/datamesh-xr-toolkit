@@ -135,7 +135,16 @@ dependencies {
 ```
 
 Add an activity (see the starter's `MainActivity.kt` and manifest) to launch the app, and
-`<uses-permission android:name="android.permission.RECORD_AUDIO" />` for voice commands.
+`<uses-permission android:name="android.permission.RECORD_AUDIO" />` for voice commands. If the app resizes its main
+panel (for example to fit its content in Full Space), declare the size changes on the activity, or each resize can
+restart it:
+
+```xml
+<activity
+    android:name=".MainActivity"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+    android:exported="true">
+```
 
 On a device, the release hand source is an `ArCoreHandSource` on a Jetpack XR session. Declare
 `<uses-permission android:name="android.permission.HAND_TRACKING" />` and request it at run time, and turn device
@@ -148,7 +157,8 @@ ArCoreHandSource.enableDeviceTracking(session)
 ```
 
 Jetpack XR SceneCore and ARCore for Jetpack XR come with `toolkit-solvers` and `toolkit-core`; a glTF model needs no
-extra dependency. See SKILL.md "On a real device" for reach, the cursor and smoothing.
+extra dependency. See SKILL.md "On a real device" for where to place content (from `HandsFrame.head`), the main panel, reach, the
+cursor and smoothing.
 
 Code that uses `toolkit-sim` lives in `src/debug` (and its tests in `src/testDebug`), with a release counterpart in
 `src/release`, for example one that returns `NoHandSource`. Run the tests with `./gradlew testDebugUnitTest`.
