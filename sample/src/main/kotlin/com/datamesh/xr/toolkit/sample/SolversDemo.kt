@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -74,7 +75,6 @@ import com.datamesh.xr.toolkit.ui.XrDwellRing
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlinx.coroutines.delay
 
 /** The simulation's step, milliseconds of scene time per tick. */
 private const val SolverStepMs = 16L
@@ -242,14 +242,23 @@ fun SolversDemo(modifier: Modifier = Modifier, startAtMs: Long = 0L, autoPlay: B
     var loopT by remember { mutableStateOf(startAtMs) }
     var frame by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(scene) {
+    // Stepped on the frame clock, as StickDemo is: real time on a device, the virtual time the screenshot tests advance
+    // (with the choreographer paused) under Robolectric, so a shot shows the same moment on every run.
+    LaunchedEffect(scene, auto) {
+        if (!auto) return@LaunchedEffect
+        var last = -1L
         while (true) {
-            delay(SolverStepMs)
-            if (!auto) continue
-            loopT = (loopT + SolverStepMs) % SolversLoopMs
-            scene.script(loopT)
-            scene.step()
-            frame++
+            withFrameMillis { ms ->
+                // After a gap (the app in the background), carry on from now rather than catch up step by step.
+                if (last < 0) last = ms else if (ms - last > 250) last = ms - SolverStepMs
+                while (ms - last >= SolverStepMs) {
+                    last += SolverStepMs
+                    loopT = (loopT + SolverStepMs) % SolversLoopMs
+                    scene.script(loopT)
+                    scene.step()
+                    frame++
+                }
+            }
         }
     }
 

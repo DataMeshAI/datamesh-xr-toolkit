@@ -264,6 +264,9 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - `SidePanelsTest` checks that every tab gets the same main panel, and that each tab's column fits the view on the
     Aura. On the emulator, all 16 tabs show the main panel at the same place and size.
   - The screenshots are unchanged.
+- **Sample**: the Solvers demo steps its auto-play on the frame clock, as the Stick demo does, instead of on
+  wall-clock delays, so the screenshot tests run it on their virtual time. `shell-09.png` is now the same on every run,
+  also under load; the other screenshots are unchanged.
 
 ## [0.10.1] - 2026-12-30
 
