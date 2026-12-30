@@ -155,6 +155,13 @@ where an entity is: `locate(entity)` is a `Flow<EntityFix>` (pose in ActivitySpa
 `LOCKED` / `APPROXIMATE` / `LOST`, time). `FixedPoseLocator` holds fixes you set. Recognition is not in the toolkit. See
 [anchor to an entity](entity-anchoring.md).
 
+## Context inputs
+
+`GazeTargetSource`, `RecognisedPartSource` and `TaskStepSource` (package `com.datamesh.xr.toolkit.context`, 0.12
+preview) carry the wearer's context to the rest of an app: the entity looked at, a recogniser's `PartGuess` (an opaque
+part ID and the source's own score) and the current task step, each as a `StateFlow`. The toolkit ships a settable
+source for each and no recognition. See [context inputs](context-inputs.md).
+
 ## Maths
 
 `Vec3`, `Quat` (including `lookRotation`, `axisAngle` and `fromAxes`), `Pose3` (`transformPoint`,

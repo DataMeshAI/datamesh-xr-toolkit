@@ -20,7 +20,9 @@ Two layers, both C#:
   arbitration (`InputArbiter`); since 0.6 also the [UI description](spec/ui.md) parser (`Core/Spec`, see
   [UI descriptions](#ui-descriptions)); on `main` also anchoring to an entity: the locator types (`Core/Entity`),
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
-  [anchor to an entity](entity-anchoring.md#godot)). Time is always the caller's millisecond timestamp.
+  [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
+  `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, see [context inputs](context-inputs.md#godot)).
+  Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
   subject the plugin does not implement yet is reported as skipped.

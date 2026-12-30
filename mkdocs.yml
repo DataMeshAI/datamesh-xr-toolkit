@@ -94,6 +94,7 @@ nav:
       - Head-gaze dwell: dwell.md
       - Placement: placement.md
       - Anchor to an entity: entity-anchoring.md
+      - Context inputs: context-inputs.md
       - Manipulation: manipulation.md
       - Controls: controls.md
       - Themes: themes.md

@@ -1,3 +1,55 @@
+public final class com/datamesh/xr/toolkit/context/FixedGazeTargetSource : com/datamesh/xr/toolkit/context/GazeTargetSource {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getKind ()Ljava/lang/String;
+	public fun getTarget ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun set (Ljava/lang/String;)V
+}
+
+public final class com/datamesh/xr/toolkit/context/FixedRecognisedPartSource : com/datamesh/xr/toolkit/context/RecognisedPartSource {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/context/PartGuess;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/context/PartGuess;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getKind ()Ljava/lang/String;
+	public fun getPart ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun set (Lcom/datamesh/xr/toolkit/context/PartGuess;)V
+}
+
+public final class com/datamesh/xr/toolkit/context/FixedTaskStepSource : com/datamesh/xr/toolkit/context/TaskStepSource {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getKind ()Ljava/lang/String;
+	public fun getStep ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun set (Ljava/lang/String;)V
+}
+
+public abstract interface class com/datamesh/xr/toolkit/context/GazeTargetSource {
+	public abstract fun getKind ()Ljava/lang/String;
+	public abstract fun getTarget ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class com/datamesh/xr/toolkit/context/PartGuess {
+	public fun <init> (Ljava/lang/String;FJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfidence ()F
+	public final fun getPart ()Ljava/lang/String;
+	public final fun getTimeMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/context/RecognisedPartSource {
+	public abstract fun getKind ()Ljava/lang/String;
+	public abstract fun getPart ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/context/TaskStepSource {
+	public abstract fun getKind ()Ljava/lang/String;
+	public abstract fun getStep ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
 public final class com/datamesh/xr/toolkit/device/AndroidDeviceSignals : com/datamesh/xr/toolkit/device/DeviceSignalSource {
 	public fun <init> (Landroid/app/Activity;Landroidx/xr/runtime/Session;)V
 	public fun read ()Lcom/datamesh/xr/toolkit/device/DeviceSignals;
