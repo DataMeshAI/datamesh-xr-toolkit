@@ -6,6 +6,9 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+The Godot plugin is 0.6.0: the C# port of the UI description parser and validator and the built-in device profiles
+(the **Godot plugin** entries below). All its API changes are additions; nothing changed or removed.
+
 ### Added
 
 - **Spec**: a new module, `toolkit-spec`, and the [UI description format](docs/spec/ui.md) `datamesh-xr-ui/1.0`: one

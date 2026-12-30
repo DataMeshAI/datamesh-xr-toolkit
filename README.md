@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.10 (pre-release, 0.10.1); Godot plugin 0.5.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.10 (pre-release, 0.10.1); Godot plugin 0.6.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -158,13 +158,14 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking, made for Android XR, Meta Quest and Pico, currently **0.5**. It has not been run on a device yet: on each
+hand tracking, made for Android XR, Meta Quest and Pico, currently **0.6**. It has not been run on a device yet: on each
 of them it is expected to work, untested (see [Devices](#devices)). It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
 confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
 from the display's blend mode, panel and text helpers (right-to-left text, a CJK font fallback), a hint bar,
-synthesised cues, and simulated hands and replay that drive Godot's own `XRHandTracker`. Its pure C# core has the
+synthesised cues, simulated hands and replay that drive Godot's own `XRHandTracker`, and the parser and validator of
+[UI descriptions](docs/spec/ui.md) with the built-in device profiles. Its pure C# core has the
 same type names and semantics as the Kotlin libraries, and both replay the same [conformance fixtures](conformance/)
 frame by frame. It is released separately (tags `godot-<version>`); see [Godot](docs/godot.md) for what is verified
 headless and what still needs a device.
@@ -388,6 +389,14 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 ## Roadmap
 
 Feedback decides the order.
+
+**New in Godot plugin 0.6**: UI descriptions in C#.
+
+- `XrUiDoc.Parse` and `XrUiValidator`: the same parse and validation as `toolkit-spec`, with the same issues, findings
+  and report hash; the C# core passes every `ui-parse` and `ui-validate` conformance case
+  ([Godot: UI descriptions](docs/godot.md#ui-descriptions)).
+- The five built-in device profiles and the model table, and `XrDeviceProfiles`, which picks the profile on the
+  headset (expected to work, untested on a device). No renderer yet.
 
 **New in 0.10** (see the [changelog](CHANGELOG.md)): one pointer on a device.
 
