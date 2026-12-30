@@ -104,7 +104,10 @@ public enum class XrUiPlacementReference {
  * @property nearestToCentreDeg the true angle from the centre of view to the card's nearest point (0 when the card
  *   covers the centre); NaN without a pose.
  * @property clearOfKeepOut whether [nearestToCentreDeg] is at least the limits' `centralKeepOutDeg`. Always true for
- *   the slots the keep-out exempts (`beside-anchor`, `hand`, `world`) and without a pose.
+ *   the slots the keep-out exempts (`beside-anchor`, `hand`, `world`) and without a pose; a `beside-anchor` card
+ *   [inRowInstead] is not exempt.
+ * @property inRowInstead whether this `beside-anchor` card fitted on neither side of its entity within the field of
+ *   view and was put in the `below` row instead, as a `below` card ([XrUiPlacement.notes] says so).
  */
 public class XrUiCardPose internal constructor(
     public val index: Int,
@@ -122,6 +125,7 @@ public class XrUiCardPose internal constructor(
     public val bottomDeg: Double,
     public val nearestToCentreDeg: Double,
     public val clearOfKeepOut: Boolean,
+    public val inRowInstead: Boolean,
 ) {
     /** Whether this card counts in the view span: it has a pose and is not in the `hand` or `world` slot. */
     public val inView: Boolean get() = pose != null && slot != XrUiSlot.HAND && slot != XrUiSlot.WORLD
@@ -144,6 +148,8 @@ public class XrUiCardPose internal constructor(
  * @property inBudget whether the span is within the limits' view budget, as the validator's `V-LAYOUT-001` estimated:
  *   the budget is a span (the cards may sit anywhere), not a window centred on the gaze.
  * @property clearOfKeepOut whether every card is [XrUiCardPose.clearOfKeepOut].
+ * @property notes what the placement changed from the slots, in English: a `beside-anchor` card put in the row because
+ *   it fitted on neither side of its entity ([XrUiCardPose.inRowInstead]).
  */
 public class XrUiPlacement internal constructor(
     public val head: Pose3,
@@ -153,10 +159,11 @@ public class XrUiPlacement internal constructor(
     public val spanVDeg: Double,
     public val inBudget: Boolean,
     public val clearOfKeepOut: Boolean,
+    public val notes: List<String>,
 ) {
     override fun toString(): String =
         "XrUiPlacement(${f(spanHDeg)} x ${f(spanVDeg)} deg${if (inBudget) "" else ", over budget"}${if (clearOfKeepOut) "" else ", in keep-out"}:\n" +
-            cards.joinToString("\n")
+            cards.joinToString("\n") + notes.joinToString("") { "\nnote: $it" }
 
     /** Placement. */
     public companion object {
@@ -280,11 +287,12 @@ internal class SlotPlacer(
     referenceFix: EntityFix?,
     private val entity: (String) -> EntityFix?,
 ) {
-    class Input(val index: Int, val slot: XrUiSlot, val anchorId: String?, val size: XrUiSizeDp)
+    /** [inRow]: a `beside-anchor` card that fits beside its entity on neither side, placed in the row as `below`. */
+    class Input(val index: Int, val slot: XrUiSlot, val anchorId: String?, val size: XrUiSizeDp, val inRow: Boolean = false)
 
     private val eye: Vec3 = head.position
 
-    /** The head's heading, level, at the eye: where `world` cards go and what [BesideAnchor] is given. */
+    /** The head's heading, level, at the eye: where `world` cards go. */
     private val headingFrame: Pose3 = heading(head)
 
     /**
@@ -301,14 +309,25 @@ internal class SlotPlacer(
     fun place(inputs: List<Input>): XrUiPlacement {
         val out = arrayOfNulls<Placed>(inputs.size)
         // beside-anchor cards whose entity is found; the others join the row's sequence, on the line of sight.
+        // A beside-anchor card that fits on neither side of its entity goes in the row as a below card.
         val beside = ArrayList<Pair<Input, EntityFix>>()
         val row = ArrayList<Input>()
         val world = ArrayList<Input>()
+        val notes = ArrayList<String>()
         for (c in inputs) when (c.slot) {
             XrUiSlot.BELOW, XrUiSlot.DOCK -> row += c
             XrUiSlot.BESIDE_ANCHOR -> {
                 val e = c.anchorId?.let(entity)
-                if (e != null && e.found) beside += c to e else row += c
+                when {
+                    e == null || !e.found -> row += c
+                    besideSides(c, e).isNotEmpty() -> beside += c to e
+                    else -> {
+                        row += Input(c.index, c.slot, c.anchorId, c.size, inRow = true)
+                        notes += "card ${c.index} (beside-anchor, anchor ${c.anchorId}) fits on neither side of its entity " +
+                            "within ${f(limits.besideAnchorConfig().maxYawFromGazeDeg.toDouble())} degrees across and " +
+                            "${f(limits.besideAnchorConfig().maxPitchFromGazeDeg.toDouble())} up and down: placed in the below row"
+                    }
+                }
             }
             XrUiSlot.HAND -> out[c.index] = Placed(c, XrUiSlot.HAND, null, 0f, 0f)
             XrUiSlot.WORLD -> if (limits.allowWorld) world += c else out[c.index] = Placed(c, XrUiSlot.WORLD, null, 0f, 0f)
@@ -341,7 +360,7 @@ internal class SlotPlacer(
         val spanH = if (inView.isEmpty()) 0.0 else r - l
         val spanV = if (inView.isEmpty()) 0.0 else t - b
         val inBudget = spanH <= limits.viewBudgetHDeg + EPS_DEG && spanV <= limits.viewBudgetVDeg + EPS_DEG
-        return XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut })
+        return XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut }, notes)
     }
 
     /**
@@ -373,7 +392,7 @@ internal class SlotPlacer(
         return placed
     }
 
-    private fun inBand(c: Input) = c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK
+    private fun inBand(c: Input) = c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK || c.inRow
 
     /** Half the angle across a card's diagonal. */
     private fun halfDiagonalDeg(c: Input): Double {
@@ -412,28 +431,36 @@ internal class SlotPlacer(
             val x = sin(across); val y = sin(rad(pitchOf(card)))
             val local = Vec3(x.toFloat(), y.toFloat(), (-sqrt(max(0.0, 1 - x * x - y * y))).toFloat())
             val dir = on.rotation.rotate(local)
-            val placedAs = if (keep == XrUiSlot.BELOW) card.slot else keep
+            val placedAs = if (keep != XrUiSlot.BELOW) keep else if (card.inRow) XrUiSlot.BELOW else card.slot
             Placed(card, placedAs, Pose3(eye + dir * d, Quat.lookRotation(dir)), d, mPerDp)
         }
     }
 
     /**
-     * A `beside-anchor` card beside its entity ([BesideAnchor]): on its right, or on its left when the right side would
-     * widen the view past its budget or overlap the row.
+     * The placements of a `beside-anchor` card beside its entity ([BesideAnchor], from the centre of view) that fit
+     * within the field of view: on its right and on its left, the right first; empty when neither fits.
+     */
+    private fun besideSides(c: Input, fix: EntityFix): List<Placed> {
+        // The card's size depends on its distance, which is the entity's kept inside the range.
+        val d = clampDistance(fix.pose!!.position.distanceTo(eye))
+        val mPerDp = metresPerDp(d)
+        val out = ArrayList<Placed>(2)
+        for (right in booleanArrayOf(true, false)) {
+            val anchor = BesideAnchor(limits.besideAnchorConfig(gapDeg = config.anchorGapDeg, preferRight = right))
+            val pose = anchor.update(frame, fix, (c.size.width * mPerDp).toFloat(), (c.size.height * mPerDp).toFloat()) ?: continue
+            // A fresh solver takes the other side itself when its side does not fit and the other does.
+            if (anchor.fits && anchor.onRight == right) out += Placed(c, XrUiSlot.BESIDE_ANCHOR, pose, pose.position.distanceTo(eye), mPerDp)
+        }
+        return out
+    }
+
+    /**
+     * A `beside-anchor` card beside its entity: on the first side of [besideSides] that overlaps none of the row and
+     * keeps the view within its budget, or on the first side (the row then moves aside).
      */
     private fun placeBeside(c: Input, fix: EntityFix, row: List<Placed>): Placed {
-        fun at(right: Boolean): Placed? {
-            // The card's width depends on its distance, which is the entity's kept inside the range.
-            val d = clampDistance(fix.pose!!.position.distanceTo(eye))
-            val mPerDp = metresPerDp(d)
-            val anchor = BesideAnchor(limits.besideAnchorConfig(gapDeg = config.anchorGapDeg, preferRight = right))
-            val pose = anchor.update(headingFrame, fix, (c.size.width * mPerDp).toFloat()) ?: return null
-            return Placed(c, XrUiSlot.BESIDE_ANCHOR, pose, pose.position.distanceTo(eye), mPerDp)
-        }
-        val right = at(true) ?: return Placed(c, XrUiSlot.BESIDE_ANCHOR, null, 0f, 0f)
-        if (fits(right, row)) return right
-        val left = at(false)
-        return if (left != null && fits(left, row)) left else right
+        val sides = besideSides(c, fix)
+        return sides.firstOrNull { fits(it, row) } ?: sides.first()
     }
 
     /**
@@ -487,7 +514,7 @@ internal class SlotPlacer(
         val hM = (size.height * p.mPerDp).toFloat()
         if (pose == null) {
             return XrUiCardPose(p.input.index, p.input.slot, p.input.anchorId, size, null, 0f, 0f, 0f, 0f,
-                Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, true)
+                Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, true, p.input.inRow)
         }
         val face = Face(pose)
         var l = Double.MAX_VALUE; var r = -Double.MAX_VALUE; var t = -Double.MAX_VALUE; var b = Double.MAX_VALUE
@@ -505,7 +532,7 @@ internal class SlotPlacer(
         val near = nearest(pose, face, wM, hM)
         val exempt = p.placedAs == XrUiSlot.BESIDE_ANCHOR || p.placedAs == XrUiSlot.HAND || p.placedAs == XrUiSlot.WORLD
         return XrUiCardPose(p.input.index, p.input.slot, p.input.anchorId, size, pose, p.distanceM, p.mPerDp, wM, hM,
-            l, r, t, b, near, exempt || near >= keepOut - EPS_DEG)
+            l, r, t, b, near, exempt || near >= keepOut - EPS_DEG, p.input.inRow)
     }
 
     private fun nearest(p: Placed): Double = p.pose!!.let { pose ->

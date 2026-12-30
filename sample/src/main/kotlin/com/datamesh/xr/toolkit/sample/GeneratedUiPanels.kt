@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.input.ArCoreHandSource
+import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
@@ -22,6 +23,7 @@ import com.datamesh.xr.toolkit.render.XrActionRegistry
 import com.datamesh.xr.toolkit.render.XrUiDatum
 import com.datamesh.xr.toolkit.render.XrUiHeadLatch
 import com.datamesh.xr.toolkit.render.XrUiPreDisplayCheck
+import com.datamesh.xr.toolkit.render.XrUiProbeConfig
 import com.datamesh.xr.toolkit.render.XrUiSpatialPanels
 import com.datamesh.xr.toolkit.render.rememberXrUiHost
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
@@ -41,8 +43,8 @@ internal val PumpViews: List<String> = listOf("pump-overview", "pump-details", "
  *
  * The cards are placed once from the first head pose in Full Space. [eyeEstimate] (the `uiEyeEstimate` extra) is for
  * the emulator only, whose head pose is fixed and not where its camera is: it places from an eye in front of the main
- * panel instead (docs/android-xr-gotchas.md). The sample has no pump: a point 1.6 m ahead on the heading, 0.5 m below
- * the eye, stands in for the anchored entity.
+ * panel instead (docs/android-xr-gotchas.md). The sample has no pump: a box on the floor 5 m ahead on the heading
+ * stands in for the anchored entity, for the panels and the pre-display probe.
  */
 @Composable
 internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: Boolean) {
@@ -67,7 +69,9 @@ internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: B
             set("pump-b.temp.series", XrUiDatum("rising"))
         }
     }
-    val check = remember { XrUiPreDisplayCheck(audit = true) }
+    // The probe places the view from its own head pose with the stand-in pump where the panels will have it, so it
+    // checks the cards where XrUiSpatialPanels puts them: the row about the line of sight to the pump.
+    val check = remember { XrUiPreDisplayCheck(audit = true, probe = XrUiProbeConfig(entityPose = { pump(HeadPose.DEFAULT) })) }
     val host = rememberXrUiHost(limits, actions, data, check = check, onRejected = { Log.w(ArCoreHandSource.TAG, "view refused: $it") })
     val context = device.activity
     LaunchedEffect(host, shown) {
@@ -84,10 +88,13 @@ internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: B
     LaunchedEffect(placement) { placement?.let { Log.i(ArCoreHandSource.TAG, "ui placement: $it".replace('\n', ' ')) } }
 }
 
-/** The stand-in pump: 1.6 m ahead of [head] on its heading and 0.5 m below the eye, 50 cm across. */
+/**
+ * The stand-in pump: on the floor 5 m ahead of [head] on its heading, its centre 0.4 m up (1.2 m below a 1.6 m eye),
+ * 0.6 m across and 0.8 m tall, as in the pump example.
+ */
 private fun pump(head: Pose3?): EntityFix? {
     head ?: return null
     val f = head.forward
     val ahead = Vec3(f.x, 0f, f.z).normalized().takeIf { it != Vec3.ZERO } ?: return null
-    return EntityFix(Pose3(head.position + ahead * 1.6f + Vec3(0f, -0.5f, 0f)), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE, 0L)
+    return EntityFix(Pose3(head.position + ahead * 5f + Vec3(0f, -1.2f, 0f)), Vec3(0.6f, 0.8f, 0.6f), FixConfidence.APPROXIMATE, 0L)
 }

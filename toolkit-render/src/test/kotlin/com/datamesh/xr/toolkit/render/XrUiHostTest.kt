@@ -66,13 +66,13 @@ class XrUiHostTest {
         host.submit(Pump.json("pump-record")).join()
         val json = Pump.json("pump-details").replace(
             """,
-       "fallback": {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"}""", "")
+           "fallback": {"type": "text", "role": "caption", "text": "Rising for 30 min"}""", "")
         assertTrue("the fixture changed", "fallback" !in json)
         host.submit(json).join()
         assertEquals("nothing of it is shown", "pump-alarm.record", host.doc?.id)
         val issue = rejected.single().errors.single()
         assertEquals("render.unsupported", issue.code)
-        assertEquals("root.children[1].type", issue.path)
+        assertEquals("root.children[0].children[0].children[1].type", issue.path)
     }
 
     @Test fun aRootColumnsFallbackIsACardInTheDefaultSlot() = runTest {

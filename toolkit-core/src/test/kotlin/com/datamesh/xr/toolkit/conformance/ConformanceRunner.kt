@@ -74,6 +74,7 @@ internal object ConformanceRunner {
         "far-pointer" to emptySet(),
         "object-manipulation" to setOf("position", "rotation", "scale"),
         "anchor-arrow" to setOf("x", "y", "rotationDeg"),
+        "beside-anchor" to setOf("x", "y", "z"),
     ) + ScriptSubjects.names.associateWith { emptySet<String>() }
 
     /** A value a decision compared with a threshold on frame [frame]. */

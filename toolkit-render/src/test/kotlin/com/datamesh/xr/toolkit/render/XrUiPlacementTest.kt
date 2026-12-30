@@ -206,7 +206,8 @@ class XrUiPlacementTest {
     }
 
     @Test fun besideAnchorSitsBesideItsEntity() {
-        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
+        // A wide field of view: on the Aura the sensor card fits beside this near pump on neither side.
+        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.GalaxyXr)
         val d = doc(Pump.json("pump-sensor"))
         val p = XrUiPlacement.place(d, limits, head(), { pump })
         assertSound(p, limits, "sensor")
@@ -292,6 +293,30 @@ class XrUiPlacementTest {
         }
     }
 
+    @Test fun thePumpViewsFitTheAuraAboutAFloorPump() {
+        // IndustrialGlasses on the Aura, the pump on the floor 5 m ahead: every view passes the validator and the probe,
+        // and every card is placed in its own slot, inside the field of view about the line of sight to the pump.
+        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
+        val pumpB = EntityFix(Pose3(eye + Vec3(0f, -1.2f, -5f)), Vec3(0.6f, 0.8f, 0.6f), FixConfidence.LOCKED, 0L)
+        val fovH = BuiltInDeviceProfiles.XrealAura.display.fovHDeg!!.value
+        val fovV = BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value
+        for (name in Pump.views) {
+            val d = doc(Pump.json(name))
+            assertTrue("$name: ${validator(limits).validate(d).errors}", validator(limits).validate(d).ok)
+            val probe = XrUiProbe(limits, XrUiProbeConfig(head = Pose3(eye), entityPose = { pumpB })).probe(d, Pump.actions())
+            assertTrue("$name: $probe", probe.ok && probe.issues.isEmpty())
+            val p = XrUiPlacement.place(d, limits, Pose3(eye), { pumpB })
+            assertSound(p, limits, name)
+            assertTrue("$name: $p", p.inBudget && p.clearOfKeepOut && p.notes.isEmpty())
+            for (c in p.cards) {
+                assertTrue("$name: $c", maxOf(-c.leftDeg, c.rightDeg) <= fovH / 2 && maxOf(c.topDeg, -c.bottomDeg) <= fovV / 2)
+            }
+            println("ANGLES $name " + p.cards.joinToString { "${it.slot.json} ${a(it.leftDeg)}..${a(it.rightDeg)} x ${a(it.topDeg)}..${a(it.bottomDeg)}" })
+        }
+    }
+
+    private fun a(d: Double) = String.format(java.util.Locale.ROOT, "%.1f", d)
+
     @Test fun withoutAnAnchoredFixTheRowStaysOnTheHeading() {
         val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
         val floor = fix(Pose3(eye + Vec3(0f, -1.2f, -5f)), 0.6f)
@@ -321,6 +346,44 @@ class XrUiPlacementTest {
         // An entity nearly straight below the eye is no centre of view: the heading stands in.
         val under = fix(Pose3(eye + Vec3(0f, -1.5f, -0.1f)), 0.3f)
         assertEquals(XrUiPlacementReference.HEADING, XrUiPlacement.place(doc(Pump.json("pump-overview")), limits, head(), { under }).reference)
+    }
+
+    @Test fun aBesideCardThatFitsOnNeitherSideGoesInTheRow() {
+        // On the Aura (61.4 degrees across) the sensor card is too wide for either side of a pump 1.6 m away.
+        val limits = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura)
+        for (reference in XrUiPlacementReference.values()) {
+            val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { pump }, XrUiPlacementConfig(reference = reference))
+            val what = "$reference: $p"
+            val beside = p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }
+            assertTrue(what, beside.inRowInstead)
+            assertEquals(what, 1, p.notes.size)
+            assertTrue(what, "card 1 (beside-anchor, anchor a2) fits on neither side" in p.notes.single())
+            // In the row as a below card: under the keep-out, which no longer exempts it, beside the other card.
+            assertTrue(what, beside.clearOfKeepOut && beside.nearestToCentreDeg >= limits.centralKeepOutDeg - 1e-3)
+            val below = p.cards.single { it.slot == XrUiSlot.BELOW }
+            assertEquals(what, below.pose!!.position.y, beside.pose!!.position.y, 1e-3f)
+            assertTrue(what, below.rightDeg < beside.leftDeg)
+            assertSound(p, limits, what)
+            assertTrue(what, p.inBudget)
+            // Inside the field of view about the centre of view.
+            val fovH = BuiltInDeviceProfiles.XrealAura.display.fovHDeg!!.value
+            for (c in p.cards) assertTrue("$what: $c", maxOf(-c.leftDeg, c.rightDeg) <= fovH / 2)
+        }
+        // A card that fits keeps its side and says nothing.
+        val far = fix(Pose3(eye + Vec3(0f, -0.5f, -3f)), 0.3f)
+        val p = XrUiPlacement.place(doc(Pump.json("pump-sensor")), limits, head(), { far })
+        assertFalse("$p", p.cards.single { it.slot == XrUiSlot.BESIDE_ANCHOR }.inRowInstead)
+        assertTrue("$p", p.notes.isEmpty())
+    }
+
+    @Test fun theBesideLimitsComeFromTheFieldOfView() {
+        // Half the field of view less the 1 degree margin where the device gives it, half the view budget where not.
+        val aura = limits(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).besideAnchorConfig()
+        assertEquals(61.4f / 2 - 1, aura.maxYawFromGazeDeg, 1e-4f)
+        assertEquals(40.7f / 2 - 1, aura.maxPitchFromGazeDeg, 1e-4f)
+        val none = limits(RuleProfiles.IndustrialGlasses, null)
+        assertEquals((none.viewBudgetHDeg / 2).toFloat(), none.besideAnchorConfig().maxYawFromGazeDeg, 1e-4f)
+        assertEquals((none.viewBudgetVDeg / 2).toFloat(), none.besideAnchorConfig().maxPitchFromGazeDeg, 1e-4f)
     }
 
     @Test fun besideAnchorTakesTheLeftWhenTheRightLeavesTheBudget() {

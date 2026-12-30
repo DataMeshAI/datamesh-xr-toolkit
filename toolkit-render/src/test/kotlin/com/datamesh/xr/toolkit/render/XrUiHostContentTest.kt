@@ -64,7 +64,7 @@ class XrUiHostContentTest {
     @Test fun drawsTheDetailsWithTheTrendsFallback() {
         show(Pump.json("pump-details"))
         rule.onNodeWithText("Outlet temperature", substring = true).assertExists()
-        rule.onNodeWithText("Rising for the last 30 minutes").assertExists()
+        rule.onNodeWithText("Rising for 30 min").assertExists()
         rule.onNodeWithText("Sensor location").assertIsEnabled()
         rule.onNodeWithText("Back").assertIsEnabled()
     }

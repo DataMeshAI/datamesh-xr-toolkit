@@ -77,7 +77,7 @@ least a degree instead.
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
-`ui-parse` since 0.6, except the script subject `anchor-arrow`, which it reports as skipped.
+`ui-parse` since 0.6, except the script subjects `anchor-arrow` and `beside-anchor`, which it reports as skipped.
 
 ## Shared definitions
 
@@ -518,7 +518,7 @@ expected files did not change with the grace (on by default): in them every far 
 
 ## Script cases
 
-Three subjects read no hands: `input-modality`, `input-arbiter` and `anchor-arrow`. Their scenario line has `"recording": null` and a
+Four subjects read no hands: `input-modality`, `input-arbiter`, `anchor-arrow` and `beside-anchor`. Their scenario line has `"recording": null` and a
 `script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
 line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
 Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`). A runner reads the subject before anything else, so a script case whose subject it does
@@ -601,6 +601,43 @@ highlight = HIDDEN if style == NONE or fix == null or LOST, DASHED if APPROXIMAT
 ```
 
 No case points an arrow exactly left: `+180` and `-180` degrees are one float sign apart.
+
+### `beside-anchor`
+
+A card beside an anchored entity ([a card beside it](../docs/entity-anchoring.md#a-card-beside-it)): `BesideAnchor`, a
+new one for each step (no side memory), as the renderer's slot poses use it. Only the Kotlin runner implements it so
+far. Config: the `BesideAnchorConfig` keys (`gapDeg` 2, `minDistanceM` 0.8, `maxDistanceM` 2.5, `maxYawFromGazeDeg`
+27.5, `preferRight` true, `defaultExtentM` 0.3, `maxPitchFromGazeDeg` 90) and the limits keys `viewBudgetHDeg`,
+`viewBudgetVDeg`, `fovHDeg`, `fovVDeg`. With `viewBudgetHDeg` given, `maxYawFromGazeDeg` is
+`halfLimitDeg(fovHDeg, viewBudgetHDeg)`; with `viewBudgetVDeg`, `maxPitchFromGazeDeg` is
+`halfLimitDeg(fovVDeg, viewBudgetVDeg)`; an absent `fovHDeg` or `fovVDeg` is a field of view the device does not give.
+
+Steps: `{"t":..,"head":{"yawDeg":..,"pitchDeg":..},"fix":{"position":[x,y,z],"extent":[x,y,z],"confidence":"LOCKED"},
+"card":{"widthM":..,"heightM":..}}`, or `"fix":null`. The head is that of `anchor-arrow`. `extent` may be absent
+(`defaultExtentM` on each axis).
+
+Output: `placed` (a pose came back), `x`, `y`, `z` (continuous: the card's centre, metres; `0` when not placed),
+`onRight` and `fallbackToRow` (placed, and `fits` is false: the renderer puts the card in the row).
+
+```
+halfLimitDeg(fov, budget) = fov != null ? fov / 2 - 1 : budget / 2          // FOV_EDGE_MARGIN_DEG = 1
+update(head, fix, w, h):
+  if fix == null or not found: placed = false, fits = true
+  eye = head.position; c = fix.position; e = fix.extent or defaultExtentM on each axis
+  flat = (c.x - eye.x, 0, c.z - eye.z); away = normalize(flat) (FORWARD when shorter than 1 mm); across = (-away.z, 0, away.x)
+  halfW, halfD = half the box's span along across, away
+  alpha = atan2(halfW, max(|flat| - halfD, 1 mm))                            // the entity's half width
+  distance = clamp(|c - eye|, minDistanceM, maxDistanceM)
+  pitch = atan2(c.y - eye.y, max(|flat|, 1 mm))
+  beta = atan2(w / 2, distance * cos(pitch))                                // the card's half width
+  heading = yaw of away; gaze = yaw of head.forward (heading when it is vertical)
+  step = alpha + gapDeg + beta
+  outer(right) = |wrap(heading -/+ step - gaze)| + beta                     // right: heading - step
+  side = preferRight; if outer(side) > maxYaw and outer(!side) <= maxYaw: side = !side
+  f = head.forward; outerV = |pitch - atan2(f.y, hypot(f.x, f.z))| + atan2(h / 2, distance)
+  fits = outer(side) <= maxYaw and outerV <= maxPitch
+  pose: at eye + direction(yaw of the side, pitch) * distance, facing the eye about +Y
+```
 
 ## UI description cases
 

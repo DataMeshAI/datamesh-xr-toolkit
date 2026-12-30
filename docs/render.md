@@ -201,9 +201,8 @@ sizes of the [layout estimate](spec/validation.md#layout-estimate): `below` and 
 keep-out (or with their top at `XrUiProbeConfig.belowTopDeg`, where your app puts them), at 1 m, at arm's reach when
 the `below` slot is poked, or at `XrUiProbeConfig.distanceM`. Given the entities' fixes (`XrUiProbeConfig.entityPose`),
 it centres the row on the line of sight to the anchored entity as the renderer does, and checks the field of view and
-the keep-out about that line. It then also places `beside-anchor` cards beside their entities, where a wide card can
-reach past the field of view (the pump-details and pump-sensor cards beside a pump straight ahead do on the Aura);
-without them a `beside-anchor` card takes its place in the row's sequence, on the line
+the keep-out about that line. It then also places `beside-anchor` cards beside their entities, or in the row when
+they fit on neither side ([slot poses](#slot-poses)); without them a `beside-anchor` card takes its place in the row's sequence, on the line
 of sight. `hand` controls are on the hand menu; `world` cards are
 not probed. It cannot measure the drawn view, because Compose measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
 
@@ -336,12 +335,21 @@ val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> 
   device's field of view) and the keep-out (`centralKeepOutDeg`), both below the centre of view, then lowered until no point of any card is inside
   the keep-out: the inner top corners of cards beside the centre come nearer it than their top edges' middles. This is the side-by-side model of the [layout estimate](spec/validation.md#layout-estimate),
   so a view that passed `V-LAYOUT-001` and `V-LAYOUT-002` fits.
-- **`beside-anchor`**: beside its entity, by `BesideAnchor` with `limits.besideAnchorConfig()`
+- **`beside-anchor`**: beside its entity, by `BesideAnchor` with `limits.besideAnchorConfig()` from the centre of view
   ([anchoring UI to an entity](entity-anchoring.md)): `entityPose` returns the entity's latest `EntityFix`. The card
-  is level with the entity, just past its edge, at its distance kept inside `panelDistanceM`, on its right; on its left
-  when the right would widen the view past its budget or overlap the row. When both sides overlap the row (the entity
-  stands in the band), the row moves aside. A card whose entity is not found takes its place in the row's sequence, on
-  the line of sight (the keep-out exempts it), as the layout estimate assumes.
+  is level with the entity, just past its edge, at its distance kept inside `panelDistanceM`. A side *fits* when the
+  card's outer edge is within `maxYawFromGazeDeg` of the centre of view across and its top and bottom within
+  `maxPitchFromGazeDeg` up and down: half the device's field of view less 1 degree (`FOV_EDGE_MARGIN_DEG`) on each
+  axis the device profile gives, half the view budget on an axis it does not. The rule, in order:
+  1. the sides that fit, the right first, then the left;
+  2. of those, the first that overlaps none of the row and keeps the view within its horizontal budget; otherwise the
+     first, and the row moves aside (the entity stands in the band);
+  3. when neither side fits, the card goes in the `below` row instead, in its document order, as a `below` card (the
+     keep-out applies to it), `XrUiCardPose.inRowInstead` is true and `XrUiPlacement.notes` says so.
+
+  A view whose cards fit nowhere in the field of view (a tall card that fits beside its entity on neither side and
+  not in the band either) is not shown past it: the geometry probe refuses it. A card whose entity is not found takes
+  its place in the row's sequence, on the line of sight (the keep-out exempts it), as the layout estimate assumes.
 - **`hand`** has no pose: it follows the hand, on the hand menu's panel.
 - **`world`**: when the limits allow it, a row ahead at `worldDistanceM` (1.5 m), its bottom at the keep-out above the
   centre of view.

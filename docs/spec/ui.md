@@ -400,8 +400,9 @@ record.
 
 ### Details and the trend
 
-Behind the overview's "Details": the value and its trend, in a card beside the pump, with the way to the sensor. The
-trend line is a node of the `industrial` kit, so a renderer without the kit shows its `fallback`, a caption.
+Behind the overview's "Details": the value and its trend, with the way to the sensor, in one compact card in the
+`below` band like the overview, so it covers neither the pump nor its neighbours. The trend line is a node of the
+`industrial` kit, so a renderer without the kit shows its `fallback`, a one-line caption.
 
 ```json
 {
@@ -412,12 +413,14 @@ trend line is a node of the `industrial` kit, so a renderer without the kit show
     {"id": "a1", "entity": "entity:pump-b", "highlight": "outline", "offscreen": "arrow"}
   ],
   "root": {
-    "type": "card", "slot": "beside-anchor", "anchor": "a1",
+    "type": "card", "slot": "below", "anchor": "a1",
     "children": [
-      {"type": "value", "label": "Outlet temperature", "bind": "data:pump-b.temp", "unit": "°C"},
-      {"type": "industrial.trend", "bind": "data:pump-b.temp.series", "window": "PT30M",
-       "fallback": {"type": "text", "role": "caption", "text": "Rising for the last 30 minutes"}},
       {"type": "row", "children": [
+        {"type": "column", "children": [
+          {"type": "value", "label": "Outlet temperature", "bind": "data:pump-b.temp", "unit": "°C"},
+          {"type": "industrial.trend", "bind": "data:pump-b.temp.series", "window": "PT30M",
+           "fallback": {"type": "text", "role": "caption", "text": "Rising for 30 min"}}
+        ]},
         {"type": "button", "label": "Sensor location", "action": "view.sensor"},
         {"type": "button", "label": "Back", "action": "view.overview"}
       ]}

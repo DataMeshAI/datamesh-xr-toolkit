@@ -605,7 +605,56 @@ internal object ConformanceCases {
         },
     )
 
-    private fun scriptCases(): List<CaseSpec> = anchorCases() + listOf(
+    /** A `beside-anchor` step: the head, the entity's fix (null when the locator has none) and the card's size. */
+    private fun card(t: Int, at: String?, widthM: String, heightM: String = "0.3", yawDeg: Int = 0, pitchDeg: Int = 0,
+        extent: String = "[0.3,0.3,0.3]", confidence: String = "LOCKED") =
+        """{"t":$t,"head":{"yawDeg":$yawDeg,"pitchDeg":$pitchDeg},"fix":""" +
+            (if (at == null) "null" else """{"position":$at,"extent":$extent,"confidence":"$confidence"}""") +
+            ""","card":{"widthM":$widthM,"heightM":$heightM}}"""
+    private fun besideCase(name: String, about: String, config: String, script: String, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, null, "beside-anchor", null, config, script = script, about = about, check = check)
+
+    /** The limits of IndustrialGlasses on the XREAL Aura: a 61.4 by 40.7 degree field of view, a 55 by 30 budget. */
+    private const val auraLimits = """{"fovHDeg":61.4,"fovVDeg":40.7,"viewBudgetHDeg":55,"viewBudgetVDeg":30}"""
+
+    /** An entity 2.5 m from the eye, [yawDeg] right and [pitchDeg] up of straight ahead, as a JSON position. */
+    private fun entityAt(yawDeg: Double, pitchDeg: Double = 0.0): String {
+        val y = Math.toRadians(yawDeg); val p = Math.toRadians(pitchDeg)
+        fun n(v: Double) = String.format(java.util.Locale.ROOT, "%.4f", v)
+        return "[${n(2.5 * kotlin.math.sin(y) * kotlin.math.cos(p))},${n(1.6 + 2.5 * kotlin.math.sin(p))},${n(-2.5 * kotlin.math.cos(y) * kotlin.math.cos(p))}]"
+    }
+
+    private fun besideCases(): List<CaseSpec> = listOf(
+        // Outer edges, seen from the eye: the entity's half width (3.7 degrees at 2.5 m), the 2 degree gap, the card.
+        besideCase("beside-anchor-sides", "The preferred side (right) when it fits; the other side when the right passes the 29.7 degree limit; " +
+            "the row when neither fits; nothing for a lost fix",
+            config = auraLimits,
+            script = steps(
+                card(0, entityAt(0.0), "0.4"), // outer 14.8 degrees on the right
+                card(100, entityAt(20.0), "0.4"), // right 34.8, left 14.4
+                card(200, entityAt(0.0), "1.4"), // 36.9 either side
+                card(300, entityAt(0.0), "0.4", confidence = "LOST"),
+                card(400, null, "0.4"),
+            )) {
+            require(it.col("placed") == listOf(true, true, true, false, false))
+            require(it.col("onRight") == listOf(true, false, true, false, false))
+            require(it.col("fallbackToRow") == listOf(false, false, true, false, false))
+        },
+        besideCase("beside-anchor-fov-known", "With the field of view known the limits are 29.7 across and 19.35 up and down: " +
+            "a card reaching 28.6 degrees across fits, and so does one 17 degrees below the gaze",
+            config = auraLimits,
+            script = steps(card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"))) {
+            require(it.col("fallbackToRow") == listOf(false, false) && it.col("onRight") == listOf(true, true))
+        },
+        besideCase("beside-anchor-fov-unknown", "Without a field of view half the view budget holds, 27.5 across and 15 up and down: " +
+            "the same two cards fit on neither side and go to the row",
+            config = """{"viewBudgetHDeg":55,"viewBudgetVDeg":30}""",
+            script = steps(card(0, entityAt(0.0), "1.015"), card(100, entityAt(0.0, -12.0), "0.4", heightM = "0.437"))) {
+            require(it.col("fallbackToRow") == listOf(true, true))
+        },
+    )
+
+    private fun scriptCases(): List<CaseSpec> = anchorCases() + besideCases() + listOf(
         modalityCase("modality-hold-short", "The mouse keeps coming for 799 ms only: the hand stays active",
             script = steps(report(0, "HAND_POKE"), report(16, "HAND_POKE"), report(100, "MOUSE"), report(500, "MOUSE"), report(899, "MOUSE"))) {
             require(it.all { o -> o["active"] == "HAND_POKE" })
