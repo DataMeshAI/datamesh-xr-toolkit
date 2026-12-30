@@ -142,8 +142,14 @@ public class XrUiValidatorTest
         XrUiNode Node(string json) => XrUiDoc.Parse(Card(json)).OrThrow().Root.Children[0];
         Assert.Equal(new XrUiSizeDp(0, 1), XrUiLayout.SizeDp(Node("{\"type\":\"divider\"}")));
         // Wide code points take a full em; text scales with the font.
-        Assert.Equal(2 * 16.0, XrUiLayout.SizeDp(Node("{\"type\":\"text\",\"text\":\"泵泵\"}")).Width, 9);
-        Assert.Equal(1.3 * 16 * 1.3, XrUiLayout.SizeDp(Node("{\"type\":\"text\",\"text\":\"ab\"}"), 1.3).Height, 9);
+        Assert.Equal(2 * 17.0, XrUiLayout.SizeDp(Node("{\"type\":\"text\",\"text\":\"\\u6cf5\\u6cf5\"}")).Width, 9);
+        Assert.Equal(25 * 1.3, XrUiLayout.SizeDp(Node("{\"type\":\"text\",\"text\":\"ab\"}"), 1.3).Height, 9);
+        // The sizes of toolkit-ui's components: a 64 dp button; controls in a row each as wide as the widest, 12 dp apart.
+        XrUiSizeDp submit = XrUiLayout.SizeDp(Node("{\"type\":\"button\",\"label\":\"Submit\",\"action\":\"a\"}"));
+        Assert.Equal(2 * 16 + 6 * 0.6 * 17, submit.Width, 9);
+        Assert.Equal(64.0, submit.Height);
+        XrUiSizeDp row = XrUiLayout.SizeDp(Node("{\"type\":\"row\",\"children\":[{\"type\":\"button\",\"label\":\"A\",\"action\":\"a\"},{\"type\":\"button\",\"label\":\"Submit\",\"action\":\"b\"}]}"));
+        Assert.Equal(2 * submit.Width + 12, row.Width, 9);
         Assert.Throws<ArgumentException>(() => XrUiLayout.SizeDp(Node("{\"type\":\"divider\"}"), 0));
     }
 

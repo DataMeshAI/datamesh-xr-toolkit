@@ -45,6 +45,17 @@ public fun interface XrUiCheck {
      * read only thread-safe state.
      */
     public fun check(doc: XrUiDoc, host: XrUiHost): List<XrUiIssue>
+
+    /** Constants. */
+    public companion object {
+        /**
+         * No pre-display check at all, not even the default one of a host with layout limits
+         * ([XrUiPreDisplayCheck]): only the parser's and the renderer's own checks. For tests and tools; a generated
+         * view should not skip the checks.
+         */
+        @JvmField
+        public val None: XrUiCheck = XrUiCheck { _, _ -> emptyList() }
+    }
 }
 
 /**
@@ -68,7 +79,8 @@ public class XrUiRejection internal constructor(public val viewId: String?, publ
  * Draw the current view with [XrUiHostContent]. Usually made with [rememberXrUiHost].
  *
  * - **Checks.** The parser's (limits, closed node set, IDs), the renderer's own (every node it cannot draw, such as a
- *   kit node, has a fallback), then [check] if given. Parsing and checks run on [worker]; the new view is swapped in on
+ *   kit node, has a fallback), then the pre-display check: by default, with [limits], the validator and the
+ *   geometry probe ([XrUiPreDisplayCheck]). Parsing and checks run on [worker]; the new view is swapped in on
  *   [scope]'s dispatcher (the main thread for [rememberXrUiHost]). When descriptions are submitted faster than they are
  *   checked, only the last one submitted is shown.
  * - **Actions** run only through [actions], by ID. A control whose action is not registered is drawn disabled. The
@@ -86,7 +98,8 @@ public class XrUiRejection internal constructor(public val viewId: String?, publ
  * @param scope where views are swapped in and `onRejected` runs; cancel it to stop pending submissions.
  * @param limits the effective layout limits (rule profile and device profile), or null for none: they set the default
  *   slot and the least confirmation of consequential actions, and a pre-display check can read them ([limits]).
- * @param check an extra pre-display check, or null for none.
+ * @param check the pre-display check, or null for the default: [XrUiPreDisplayCheck] (the validator and the geometry
+ *   probe) when [limits] are given, none otherwise. [XrUiCheck.None] turns it off.
  * @param onRejected receives every refused description.
  * @param defaultSlot where a card without a slot goes: the rule profile's default slot when [limits] are given,
  *   otherwise `below` (the default of industrial glasses).
@@ -101,11 +114,12 @@ public class XrUiHost(
     public val data: XrUiData,
     private val scope: CoroutineScope,
     public val limits: LayoutLimits? = null,
-    internal val check: XrUiCheck? = null,
+    check: XrUiCheck? = null,
     private val onRejected: (XrUiRejection) -> Unit = {},
     public val defaultSlot: XrUiSlot = limits?.defaultSlot ?: XrUiSlot.BELOW,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    internal val check: XrUiCheck? = check ?: limits?.let { XrUiPreDisplayCheck() }
     private val submitted = AtomicLong()
     private var view by mutableStateOf<RenderView?>(null)
     private val localToggles = mutableStateMapOf<String, Boolean>()
@@ -252,7 +266,8 @@ public fun rememberXrUiHost(
 /**
  * [rememberXrUiHost] with the effective layout limits ([LayoutLimits.of] a rule profile and a device profile): cards
  * without a slot go to the rule profile's default slot, consequential actions need at least its confirmation, and a
- * pre-display check can read the limits from [XrUiHost.limits]. Remember [limits] too
+ * pre-display check can read the limits from [XrUiHost.limits]. Every description must pass the validator and the
+ * geometry probe ([XrUiPreDisplayCheck]) unless [check] says otherwise ([XrUiCheck.None] for none). Remember [limits] too
  * (`remember { LayoutLimits.of(rule, device).orThrow() }`): a new instance makes a new host.
  */
 @Composable
@@ -267,7 +282,8 @@ public fun rememberXrUiHost(
     val latest by rememberUpdatedState(onRejected)
     val latestCheck by rememberUpdatedState(check)
     return remember(limits, actions, data, scope) {
-        XrUiHost(actions, data, scope, limits = limits, check = { doc, host -> latestCheck?.check(doc, host) ?: emptyList() },
+        val default = XrUiPreDisplayCheck()
+        XrUiHost(actions, data, scope, limits = limits, check = { doc, host -> (latestCheck ?: default).check(doc, host) },
             onRejected = { latest(it) })
     }
 }

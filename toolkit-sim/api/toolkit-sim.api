@@ -310,6 +310,50 @@ public final class com/datamesh/xr/toolkit/sim/SimRecordings {
 	public final fun run (Lcom/datamesh/xr/toolkit/sim/SimRecordingCommand;)Z
 }
 
+public final class com/datamesh/xr/toolkit/sim/SimSweepOutcome : java/lang/Enum {
+	public static final field MISSED Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static final field NOT_SHOWN Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static final field ONCE Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static final field REPEATED Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static final field WRONG_TARGET Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimSweepResult {
+	public static final field $stable I
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOutcome ()Lcom/datamesh/xr/toolkit/sim/SimSweepOutcome;
+	public final fun getTriggered ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimTarget {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/sim/SimTargetKind;Lkotlin/jvm/functions/Function0;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+	public final fun getLocate ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimTargetKind : java/lang/Enum {
+	public static final field FAR Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+	public static final field HAND_MENU Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+	public static final field POKE Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/sim/SimTargetKind;
+}
+
+public final class com/datamesh/xr/toolkit/sim/SimTargetSweep {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/sim/SimHandConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/sim/SimHandConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun run (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+}
+
 public final class com/datamesh/xr/toolkit/sim/SimulatedHandSource : com/datamesh/xr/toolkit/input/HandSource {
 	public static final field $stable I
 	public fun <init> ()V

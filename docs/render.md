@@ -39,13 +39,16 @@ the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc
 |---|---|
 | `XrUiHost(actions, data, scope, limits, check, onRejected, defaultSlot, worker)` | Holds the current view. `submit(json)`, `submit(bytes)`, `submit(doc)`, `clear()`; `doc`, `slots`, `commands`, `voiceCommands`, `heard`, `limits` |
 | `rememberXrUiHost(actions, data, check, onRejected)` | A host for the composition's lifetime, swapping views in on the main thread |
-| `rememberXrUiHost(limits, actions, data, check, onRejected)` | The same with the effective [layout limits](spec/validation.md) (`LayoutLimits.of(rule, device)`): the rule profile's default slot and least confirmation apply |
+| `rememberXrUiHost(limits, actions, data, check, onRejected)` | The same with the effective [layout limits](spec/validation.md) (`LayoutLimits.of(rule, device)`): the rule profile's default slot and least confirmation apply, and every description must pass the [pre-display checks](#pre-display-checks) |
 | `XrUiHostContent(host, modifier)` | Draws every card of the current view, one above the other, as wide as `modifier` allows |
 | `XrUiHostContent(host, slot, modifier)` | Draws only the cards of one [slot](#slots), for an app that puts each slot in its own place |
 | `XrAction(id, consequence, onInvoke)`, `XrActionRegistry` | The app's actions, by ID |
 | `XrActionCall` | One invocation: `actionId`, `viewId`, `on` (a switch's new state), `confirmedBy`, `fields` |
 | `XrUiData`, `MutableXrUiData`, `XrUiDatum(text, level, on)` | Where values come from, by data ID |
-| `XrUiCheck` | An extra [pre-display check](#checks) |
+| `XrUiCheck`, `XrUiCheck.None` | The [pre-display check](#checks); `None` turns it off |
+| `XrUiPreDisplayCheck(audit, lightFills, probe, onReport)` | The default check of a host with limits: the validator, then the [geometry probe](#pre-display-checks) |
+| `XrUiProbe(limits, config)`, `XrUiProbeConfig`, `XrUiInput` | The geometry probe, and which input handles each slot's controls |
+| `XrUiPreDisplayReport`, `XrUiProbeReport`, `XrUiProbedTarget` | What the checks found for a view, with the time each took |
 | `XrUiRejection` | Why a description was refused: `viewId`, `issues`, `errors` |
 
 ## Actions
@@ -98,20 +101,108 @@ A description is shown only if it passes, in order:
    kit node needs one (`render.unsupported` otherwise, at the node's `type`). The renderer does not take the validator
    as a sandbox: it draws only from its fixed table, runs only registered actions and reads only `XrUiData`, whatever
    the checks said.
-3. **`check`**, if the host was given one: an `XrUiCheck` returns issues for a description; any error refuses it, and
-   so does a check that throws (`render.check`). It runs off the main thread, so it may read only thread-safe state;
-   `host.actions`, `host.data` and `host.limits` are.
+3. **The pre-display check** (`check`): an `XrUiCheck` returns issues for a description; any error refuses it, and so
+   does a check that throws (`render.check`). It runs off the main thread, so it may read only thread-safe state;
+   `host.actions`, `host.data` and `host.limits` are. A host with layout limits uses
+   [`XrUiPreDisplayCheck`](#pre-display-checks) unless it is given another check; `XrUiCheck.None` turns the check
+   off (for tests and tools, not for generated views). A host without limits has no check unless it is given one.
+
+An app's own check replaces the default one; to keep the default as well, call it from yours:
 
 ```kotlin
-val host = rememberXrUiHost(actions, data, check = { doc, h ->
-    doc.dataIds().filterNot { h.data.has(it) }.map { id ->
-        XrUiIssue(XrUiSeverity.ERROR, "app.data", "", "no data \"$id\"", 0, 0)
+val preDisplay = remember { XrUiPreDisplayCheck(audit = true) }   // audit = true: the app records consequential actions
+val host = rememberXrUiHost(limits, actions, data, check = { doc, h ->
+    preDisplay.check(doc, h) + doc.dataIds().filterNot { h.data.has(it) }.map { id ->
+        XrUiIssue(XrUiSeverity.WARNING, "app.data", "", "no data \"$id\" yet", 0, 0)
     }
 })
 ```
 
-The validator (layout, rule and device profiles) and the pre-display checks will plug in here: they report
-`XrUiIssue`s, so the host's API does not change when they arrive.
+## Pre-display checks
+
+A generated view is checked before it is shown, in release builds as well as debug ones, in two stages, and in CI and
+debug builds a third:
+
+| Stage | Where it runs | What it does | What it shows |
+|---|---|---|---|
+| 1. Static checks | Everywhere | The [validator](spec/validation.md#the-validator) (`XrUiValidator`) under the layout limits (rule profile and device profile), over the layout estimate | Structure, references, sizes, slots and rules |
+| 2. Geometry probe | Everywhere, off the main thread, in virtual time | `XrUiProbe` places the view in front of the head, checks each card and control against the field of view, the central keep-out and the smallest target, and runs the toolkit's own input engines over each control it handles | Every control the toolkit handles is reachable and triggers its action exactly once, and nothing else |
+| 3. The full check | CI and debug builds only | Simulated hands (`SimTargetSweep` in toolkit-sim) press every such control, through the same engines | The same, with the simulated hand model and its far ray |
+
+`XrUiPreDisplayCheck` runs stages 1 and 2: the probe runs only when the validator passes. Each `Finding` becomes an
+`XrUiIssue` whose code is the rule ID (`V-ACT-001`, ...); the probe's issues have `probe.*` codes. Either refuses the
+view as a whole, and the current view stays.
+
+```kotlin
+val limits = remember { LayoutLimits.of(RuleProfiles.IndustrialGlasses, device).orThrow() }
+val check = remember {
+    XrUiPreDisplayCheck(
+        audit = true,   // the app keeps an audit store; without one IndustrialGlasses refuses consequential actions
+        probe = XrUiProbeConfig(inputs = mapOf(XrUiSlot.HAND to XrUiInput.HAND_MENU, XrUiSlot.DOCK to XrUiInput.POKE)),
+        onReport = { r -> Log.d("ui", "checked ${r.viewId} in ${(r.validateNanos + r.probeNanos) / 1000} us") },
+    )
+}
+val host = rememberXrUiHost(limits, actions, data, check = check)
+```
+
+**The probe.** It places the cards as the [layout estimate](spec/validation.md#layout-estimate) says they are drawn:
+side by side 24 dp apart, `below` and `dock` cards with their top at the band's top or the keep-out's edge (or at
+`XrUiProbeConfig.belowTopDeg`, where your app puts them), `beside-anchor` cards on the line of sight, at the nearest
+panel distance the limits allow (`XrUiProbeConfig.distanceM`). It cannot measure the drawn view, because Compose
+measures on the main thread; `RenderedSizeTest` checks that the renderer stays within the estimate instead. Then:
+
+| Code | Checks | Level |
+|---|---|---|
+| `probe.fov` | A card reaches past the device's field of view, as placed. When the device profile lacks a horizontal or vertical field of view, the view budget stands in (each card within half the horizontal budget, all the cards within the vertical budget: a span, since the `below` band starts under the keep-out) and the report's `notes` say `fov unknown, used view budget` | As `V-LAYOUT-001` |
+| `probe.keep-out` | A `below` or `dock` card comes into the central keep-out, as placed | As `V-LAYOUT-002` |
+| `probe.size` | A control is smaller than the smallest target, as seen from the eye | As `V-TGT-001` |
+| `probe.reach` | A poked control is farther than `nearReachM`, or a hand-menu control is past its last button (8) | Error |
+| `probe.missed` | The engine's press at the control's centre triggered nothing | Error |
+| `probe.wrong-target` | It triggered another control: they overlap or are too close | Error |
+| `probe.repeated` | One press triggered the control more than once | Error |
+
+For each control it feeds synthetic hand frames, made with core types only (`HandsFrame`, `HandFrame`, `Pose3`), to the
+engine that handles it (`XrUiTargetEngines`): a poke along the face's normal for `XrUiInput.POKE`
+(`PokeOrPinchButtons`), a far ray from the eye and a pinch for `XrUiInput.FAR` (`FarPointer`), a palm up and a poke
+for `XrUiInput.HAND_MENU` (`HandMenuEngine`). Actions are only recorded, never run.
+
+**System input is not probed.** The system's pointer on an interactive panel cannot be simulated, so controls whose
+slot is `XrUiInput.SYSTEM` (the default for every slot but `hand`) get the static checks and the geometry, and are
+reported as `system-input target: not probed` (`XrUiProbedTarget.detail`). They are not tested by a press. On the
+XREAL Aura, where the [one-pointer advice](far-interaction.md) leaves the system's pointer on the panels, that means
+every button of a card is checked only statically before it is shown; only the hand menu and controls an app gives to
+`POKE` or `FAR` are probed. In the [Godot plugin](godot.md) the plugin handles its own buttons, so all of them can be
+probed. The XREAL Aura's profile gives only a diagonal field of view, so there `probe.fov` uses the view budget.
+
+**What it proves.** That the toolkit's engines reach every control with ideal hand data. It does not prove that real
+hands find a control comfortable: try that on the device (the device lab's hand-feel checks).
+
+**Time.** The probe runs once per view, off the frame loop. `XrUiPreDisplayReport.validateNanos` and `probeNanos`
+report what each stage took on the device; the numbers on the JVM are in [performance](performance.md#pre-display-checks).
+The target for a view of up to 16 probed controls is 20 ms on a headset. It is a target, not a commitment: it is set
+when the device baseline is measured.
+
+### The full check (CI and debug only)
+
+`SimTargetSweep` in toolkit-sim drives [simulated hands](sim.md) over a list of `SimTarget`s and reports each as
+`ONCE`, `MISSED`, `WRONG_TARGET`, `REPEATED` or `NOT_SHOWN`. Feed its frames to the same engines the probe uses. In a
+unit test (toolkit-sim stays `testImplementation` or `debugImplementation`, never in a release build):
+
+```kotlin
+val config = XrUiProbeConfig(inputs = mapOf(XrUiSlot.BELOW to XrUiInput.POKE))
+val targets = XrUiProbe(limits, config).place(doc, actions)
+val engines = XrUiTargetEngines(targets, config)
+val sims = targets.filter { it.enabled && it.input != XrUiInput.SYSTEM }.map { t ->
+    val kind = when (t.input) { XrUiInput.FAR -> SimTargetKind.FAR; XrUiInput.HAND_MENU -> SimTargetKind.HAND_MENU; else -> SimTargetKind.POKE }
+    SimTarget(t.path, kind) {
+        if (t.input == XrUiInput.HAND_MENU) engines.menuButtonPose(t.menuIndex) else t.centre?.let { Pose3(it, t.panel!!.rotation) }
+    }
+}
+val results = SimTargetSweep(config.head).run(sims) { frame -> engines.update(frame)?.path }
+assertTrue(results.joinToString(), results.all { it.outcome == SimSweepOutcome.ONCE })
+```
+
+The core node set has nothing to grab; a kit's grabbable content would add grab targets to the sweep.
 
 ## Nodes
 
@@ -178,11 +269,9 @@ when that changes ([gotcha](android-xr-gotchas.md#resizing-every-frame)).
 ## Not yet
 
 - **Poses for slots** from the layout limits (see [slots](#slots)).
-- **The validator** as the default check, and the measured size of each card against its layout estimate: they come
-  with the validator.
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
-- **Input arbitration** (`InputArbiter`) between the view's controls and other engines, the geometry probe, and keeping
-  input stable across view changes.
+- **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
+  view changes.
 - **Kit renderers**: every kit node shows its fallback.
 - Hold to confirm with the confirm key or TalkBack: a button that needs a confirmation is held with a pointer or a
   touch for now.
@@ -194,3 +283,10 @@ placeholders, glyphs, the checks, refusals and commands. `XrUiHostContentTest` (
 their controls: missing data, plain text, disabled actions, hold to confirm and switches. `PumpShotTest` renders the
 pump views of [conformance/ui](../conformance/README.md#ui-description-cases), and the fixture with every core node, in
 the Additive and Passthrough themes to `toolkit-render/build/screenshots` (or `-PrenderScreenshots=<dir>`).
+`RenderedSizeTest` (Robolectric, native graphics) measures the drawn pump views and the every-node fixture against the
+layout estimate: no card taller than its estimate at its estimated width, every button's face at least 58 dp and
+every switch 48 dp tall, 12 dp
+between controls in a row. `XrUiProbeTest` and `XrUiPreDisplayCheckTest` cover the probe and the default check on the
+five built-in device profiles (exactly once, a neighbour triggered, out of reach, too small, out of the field of view,
+in the keep-out); `SimSweepTest` runs the full check with simulated hands; `ProbeBudgetTest` measures a probe's
+allocations.

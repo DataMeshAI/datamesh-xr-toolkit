@@ -48,7 +48,12 @@ public final class com/datamesh/xr/toolkit/render/XrActionRegistry {
 }
 
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiCheck {
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiCheck$Companion;
+	public static final field None Lcom/datamesh/xr/toolkit/render/XrUiCheck;
 	public abstract fun check (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Ljava/util/List;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiCheck$Companion {
 }
 
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiData {
@@ -105,11 +110,137 @@ public final class com/datamesh/xr/toolkit/render/XrUiHostKt {
 	public static final fun rememberXrUiHost (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/render/XrUiData;Lcom/datamesh/xr/toolkit/render/XrUiCheck;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/render/XrUiHost;
 }
 
+public final class com/datamesh/xr/toolkit/render/XrUiInput : java/lang/Enum {
+	public static final field FAR Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public static final field HAND_MENU Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public static final field POKE Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public static final field SYSTEM Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/render/XrUiInput;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPlacedTarget {
+	public static final field $stable I
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getCentre ()Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun getEnabled ()Z
+	public final fun getInput ()Lcom/datamesh/xr/toolkit/render/XrUiInput;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMenuIndex ()I
+	public final fun getNeedsHold ()Z
+	public final fun getPanel ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getRect ()Lcom/datamesh/xr/toolkit/input/RectM;
+	public final fun getScrolled ()Z
+	public final fun getSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPreDisplayCheck : com/datamesh/xr/toolkit/render/XrUiCheck {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZZLcom/datamesh/xr/toolkit/render/XrUiProbeConfig;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZZLcom/datamesh/xr/toolkit/render/XrUiProbeConfig;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun check (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrUiHost;)Ljava/util/List;
+	public final fun getLast ()Lcom/datamesh/xr/toolkit/render/XrUiPreDisplayReport;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiPreDisplayReport {
+	public static final field $stable I
+	public final fun getOk ()Z
+	public final fun getProbe ()Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
+	public final fun getProbeNanos ()J
+	public final fun getValidateNanos ()J
+	public final fun getValidation ()Lcom/datamesh/xr/toolkit/spec/ValidationReport;
+	public final fun getViewId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbe {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Ljava/util/List;
+	public static synthetic fun place$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Ljava/util/List;
+	public final fun probe (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
+	public static synthetic fun probe$default (Lcom/datamesh/xr/toolkit/render/XrUiProbe;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiProbeReport;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig$Companion;
+	public static final field DefaultInputs Ljava/util/Map;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJ)V
+	public synthetic fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBelowTopDeg ()Ljava/lang/Double;
+	public final fun getDistanceM ()Ljava/lang/Double;
+	public final fun getFar ()Lcom/datamesh/xr/toolkit/input/FarPointerConfig;
+	public final fun getFrameMs ()J
+	public final fun getHandMenuMetresPerDp ()F
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getHoldMs ()J
+	public final fun getInputs ()Ljava/util/Map;
+	public final fun getNearPinch ()Lcom/datamesh/xr/toolkit/input/NearPinchConfig;
+	public final fun getPoke ()Lcom/datamesh/xr/toolkit/input/PokeConfig;
+	public final fun inputOf (Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Lcom/datamesh/xr/toolkit/render/XrUiInput;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbeOutcome : java/lang/Enum {
+	public static final field MISSED Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static final field NOT_PROBED Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static final field ONCE Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static final field REPEATED Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static final field UNREACHABLE Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static final field WRONG_TARGET Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbeReport {
+	public static final field $stable I
+	public final fun getElapsedNanos ()J
+	public final fun getFrames ()I
+	public final fun getIssues ()Ljava/util/List;
+	public final fun getNotProbed ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getOk ()Z
+	public final fun getProbed ()Ljava/util/List;
+	public final fun getTargets ()Ljava/util/List;
+	public final fun getViewId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbedTarget {
+	public static final field $stable I
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getDistanceM ()D
+	public final fun getOutcome ()Lcom/datamesh/xr/toolkit/render/XrUiProbeOutcome;
+	public final fun getSizeDeg ()D
+	public final fun getTarget ()Lcom/datamesh/xr/toolkit/render/XrUiPlacedTarget;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/datamesh/xr/toolkit/render/XrUiRejection {
 	public static final field $stable I
 	public final fun getErrors ()Ljava/util/List;
 	public final fun getIssues ()Ljava/util/List;
 	public final fun getViewId ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiTargetEngines {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMenuState ()Lcom/datamesh/xr/toolkit/commands/HandMenuEngine$HandMenuState;
+	public final fun menuButtonPose (I)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/render/XrUiPlacedTarget;
 }
 

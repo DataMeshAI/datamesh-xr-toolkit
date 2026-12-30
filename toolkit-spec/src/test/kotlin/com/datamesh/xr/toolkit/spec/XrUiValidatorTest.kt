@@ -165,17 +165,17 @@ class XrUiValidatorTest {
         assertTrue(validator(RuleProfiles.ImmersiveVR, headset, actions = a2, data = emptySet()).validate(card(wide)).ok)
     }
 
-    private fun lines(n: Int) = (1..n).map { XrUi.text("Step $it of the procedure") }.toTypedArray()
+    private fun lines(n: Int) = (1..n).map { XrUi.text("Step $it of the task") }.toTypedArray()
 
     @Test fun cardsBelowMustStayOutOfTheCentralKeepOut() {
         assertTrue(validator().validate(card(*lines(6))).ok)
-        val tall = validator().validate(card(*lines(13)))
+        val tall = validator().validate(card(*lines(10)))
         assertEquals(listOf(XrUiRules.LAYOUT_002 to "root"), tall.findings.map { it.rule to it.path })
         // Beside the anchor or in the hand, the keep-out does not apply; under ImmersiveVR the rule is off.
-        val beside = XrUi.doc("t", XrUi.card(*lines(13), slot = XrUiSlot.BESIDE_ANCHOR, anchor = "a"),
+        val beside = XrUi.doc("t", XrUi.card(*lines(10), slot = XrUiSlot.BESIDE_ANCHOR, anchor = "a"),
             anchors = listOf(XrUi.anchor("a", "entity:pump-b")))
         assertTrue(validator().validate(beside).ok)
-        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(card(*lines(13))).ok)
+        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(card(*lines(10))).ok)
     }
 
     @Test fun fullViewPanelsAndTheWorldSlotNeedTheProfileAndTheDevice() {
@@ -184,7 +184,7 @@ class XrUiValidatorTest {
         assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(world).ok)
 
         val (row, actions) = buttons(6) { listOf("Pressure", "Flow rate", "Vibration", "Noise", "Leakage", "Heat")[it] }
-        val large = card(*lines(8).map { it as XrUiNode }.toTypedArray(), row)
+        val large = card(*lines(6).map { it as XrUiNode }.toTypedArray(), row)
         assertTrue(validator(RuleProfiles.ImmersiveVR, headset, actions = actions).validate(large).ok)
         // The downgrade: ImmersiveVR on optical see-through refuses the full-view panel...
         val down = validator(RuleProfiles.ImmersiveVR, glasses, actions = actions).validate(large)
@@ -227,9 +227,12 @@ class XrUiValidatorTest {
         val list = card(XrUi.list(XrUi.button("North pump", action = "a"), XrUi.button("South pump", action = "b")))
         assertTrue(validator(actions = actions).validate(row).ok)
         assertEquals(listOf(XrUiRules.TGT_002 to XrUiSeverity.ERROR), validator(actions = actions).validate(list).findings.map { it.rule to it.severity })
-        val vr = validator(RuleProfiles.ImmersiveVR, headset, actions = actions).validate(list)
+        // ImmersiveVR makes it a warning; the list's 8 dp gap is wide enough for the headset's smaller limit.
+        val loose = DeviceProfile.Builder("loose").minTargetGapDeg(assumed(0.6)).build()
+        val vr = validator(RuleProfiles.ImmersiveVR, loose, actions = actions).validate(list)
         assertTrue(vr.ok)
         assertEquals(listOf(XrUiRules.TGT_002 to XrUiSeverity.WARNING), vr.findings.map { it.rule to it.severity })
+        assertTrue(validator(RuleProfiles.ImmersiveVR, headset, actions = actions).validate(list).findings.isEmpty())
     }
 
     @Test fun lightFillsAreRefusedOnSeeThrough() {
@@ -276,15 +279,19 @@ class XrUiValidatorTest {
 
     @Test fun theEstimateIsAFixedFormula() {
         assertEquals(0.04973, XrUiLayout.DEG_PER_DP, 1e-5)
-        assertEquals(XrUiSizeDp(48.0, 48.0), XrUiLayout.sizeDp(XrUi.button("A", action = "a")))
+        // The sizes of toolkit-ui's components: a 64 dp button, body text 17 sp on 25 sp lines.
+        assertEquals(XrUiSizeDp(64.0, 64.0), XrUiLayout.sizeDp(XrUi.button("A", action = "a")))
         val b = XrUiLayout.sizeDp(XrUi.button("Submit", action = "a"))
-        assertEquals(2 * 16 + 6 * 0.6 * 16, b.width, 1e-9)
+        assertEquals(2 * 16 + 6 * 0.6 * 17, b.width, 1e-9)
         // Wide code points take a full em; text scales with the font.
-        val wide = XrUiLayout.sizeDp(XrUi.text("泵泵"))
-        assertEquals(2 * 16.0, wide.width, 1e-9)
-        assertEquals(1.3 * 16 * 1.3, XrUiLayout.sizeDp(XrUi.text("ab"), fontScale = 1.3).height, 1e-9)
+        val wide = XrUiLayout.sizeDp(XrUi.text("\u6cf5\u6cf5"))
+        assertEquals(2 * 17.0, wide.width, 1e-9)
+        assertEquals(25 * 1.3, XrUiLayout.sizeDp(XrUi.text("ab"), fontScale = 1.3).height, 1e-9)
         // A long text wraps.
-        assertTrue(XrUiLayout.sizeDp(XrUi.text("word ".repeat(30).trim())).height > 3 * 16 * 1.3)
+        assertTrue(XrUiLayout.sizeDp(XrUi.text("word ".repeat(30).trim())).height > 3 * 25.0)
+        // Controls in a row share its width evenly, so each is as wide as the widest, 12 dp apart.
+        val row = XrUiLayout.sizeDp(XrUi.row(XrUi.button("A", action = "a"), XrUi.button("Submit", action = "b")))
+        assertEquals(2 * b.width + 12, row.width, 1e-9)
         // A kit node is its fallback, or a nominal box when its kit is installed.
         val kit = XrUi.kitNode("industrial.trend", emptyMap(), XrUi.text("ab", XrUiTextRole.CAPTION))
         assertEquals(XrUiLayout.sizeDp(XrUi.text("ab", XrUiTextRole.CAPTION)), XrUiLayout.sizeDp(kit))

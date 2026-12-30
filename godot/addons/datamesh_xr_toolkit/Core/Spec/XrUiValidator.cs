@@ -584,7 +584,7 @@ public sealed class XrUiValidator
                     Claim(h.Text, path + ".text");
                     break;
                 case XrUiValue val:
-                    TextSize(XrUiMetrics.BodySp, "label");
+                    TextSize(XrUiMetrics.CaptionSp, "label");
                     Claim(val.Label, path + ".label");
                     break;
                 case XrUiIcon icon:
@@ -594,11 +594,10 @@ public sealed class XrUiValidator
                 {
                     string label = n is XrUiButton b ? b.Label : ((XrUiToggle)n).Label;
                     string action = n is XrUiButton b2 ? b2.ActionId : ((XrUiToggle)n).ActionId;
-                    TextSize(XrUiMetrics.BodySp, "label");
+                    TextSize(n is XrUiButton ? XrUiMetrics.ButtonLabelSp : XrUiMetrics.BodySp, "label");
                     Claim(label, path + ".label");
                     phrases.Add((label, action, path + ".label"));
-                    XrUiSizeDp s = est.Size(n);
-                    double deg = XrUiMetrics.Deg(Math.Min(s.Width, s.Height));
+                    double deg = XrUiMetrics.Deg(est.TargetDp(n));
                     if (deg < limits.MinTargetDeg)
                         Add(XrUiRules.Tgt001, path, $"the target is about {F(deg)} degrees and the smallest allowed is {F(limits.MinTargetDeg)}");
                     break;

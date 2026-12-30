@@ -19,22 +19,32 @@ internal object XrUiMetrics {
     /** Degrees one dp covers. */
     val DEG_PER_DP: Double = Math.toDegrees(atan(MM_PER_DP_AT_1M / 1000.0))
 
-    const val CARD_PADDING = 16.0
-    const val CARD_GAP = 8.0
+    // The sizes of toolkit-ui's components that toolkit-render draws (XrSlate, DockButton, XrSwitch, XrSayItHint,
+    // XrType): the estimate describes them, so the renderer's own measurements stay within it (RenderedSizeTest).
+    const val CARD_PADDING = 24.0
+    const val CARD_GAP = 12.0
+    const val ROW_GAP = 8.0
     const val CARD_MIN_WIDTH = 120.0
     const val WRAP_WIDTH = 320.0
-    const val TARGET_HEIGHT = 48.0
+    const val BUTTON_HEIGHT = 64.0
+    const val BUTTON_RING = 3.0
+    const val BUTTON_INSET = 16.0
+    const val HOLD_BAR = 12.0
+    const val TOGGLE_HEIGHT = 48.0
+    const val TOGGLE_INSET = 12.0
+    const val TOGGLE_LABEL_GAP = 16.0
     const val TARGET_GAP = 12.0
-    const val LINE_HEIGHT = 1.3
 
-    const val LIST_GAP = 4.0
-    const val LIST_MAX_HEIGHT = 240.0
+    const val LIST_GAP = 8.0
+    const val LIST_MAX_HEIGHT = 280.0
     const val CARDS_GAP = 24.0
     const val PLACEHOLDER_CHARS = 8
     const val DOT = 12.0
-    const val INLINE_GAP = 8.0
-    const val HINT_GLYPH = 20.0
-    const val HINT_GAP = 6.0
+    const val STATUS_GAP = 10.0
+    const val VALUE_GAP = 8.0
+    const val VALUE_LINE_GAP = 2.0
+    const val HINT_INSET_H = 12.0
+    const val HINT_INSET_V = 6.0
     const val ICON = 24.0
     const val SWITCH = 44.0
     const val DIVIDER = 1.0
@@ -44,16 +54,23 @@ internal object XrUiMetrics {
     const val NARROW = 0.6
     const val WIDE = 1.0
 
-    const val TITLE_SP = 20.0
-    const val BODY_SP = 16.0
-    const val CAPTION_SP = 13.0
+    // Text sizes (sp) and line heights (sp), as XrType draws them: Title, Body, Meta.
+    const val TITLE_SP = 22.0
+    const val TITLE_LINE = 28.0
+    const val BODY_SP = 17.0
+    const val BODY_LINE = 25.0
+    const val CAPTION_SP = 14.0
+    const val CAPTION_LINE = 20.0
+
+    /** A button's label (CommandBar.LabelSp); its width is estimated at body size, which leaves room for the semibold face. */
+    const val BUTTON_LABEL_SP = 14.0
 
     fun deg(dp: Double): Double = dp * DEG_PER_DP
 
     /** The smallest view: a card with one line of body text and one button, as (width, height) degrees. */
     fun smallestViewDeg(fontScale: Double): Pair<Double, Double> {
-        val w = 2 * CARD_PADDING + TARGET_HEIGHT
-        val h = 2 * CARD_PADDING + BODY_SP * fontScale * LINE_HEIGHT + CARD_GAP + TARGET_HEIGHT
+        val w = 2 * CARD_PADDING + BUTTON_HEIGHT
+        val h = 2 * CARD_PADDING + BODY_LINE * fontScale + CARD_GAP + BUTTON_HEIGHT
         return deg(w) to deg(h)
     }
 

@@ -22,22 +22,32 @@ internal static class XrUiMetrics
     /// <summary>Degrees one dp covers.</summary>
     public static readonly double DegPerDp = Math.Atan(MmPerDpAt1m / 1000.0) * (180.0 / Math.PI);
 
-    public const double CardPadding = 16.0;
-    public const double CardGap = 8.0;
+    // The sizes of toolkit-ui's components that the Kotlin renderer draws (XrSlate, DockButton, XrSwitch, XrSayItHint,
+    // XrType): the estimate describes them, so the renderer's own measurements stay within it.
+    public const double CardPadding = 24.0;
+    public const double CardGap = 12.0;
+    public const double RowGap = 8.0;
     public const double CardMinWidth = 120.0;
     public const double WrapWidth = 320.0;
-    public const double TargetHeight = 48.0;
+    public const double ButtonHeight = 64.0;
+    public const double ButtonRing = 3.0;
+    public const double ButtonInset = 16.0;
+    public const double HoldBar = 12.0;
+    public const double ToggleHeight = 48.0;
+    public const double ToggleInset = 12.0;
+    public const double ToggleLabelGap = 16.0;
     public const double TargetGap = 12.0;
-    public const double LineHeight = 1.3;
 
-    public const double ListGap = 4.0;
-    public const double ListMaxHeight = 240.0;
+    public const double ListGap = 8.0;
+    public const double ListMaxHeight = 280.0;
     public const double CardsGap = 24.0;
     public const int PlaceholderChars = 8;
     public const double Dot = 12.0;
-    public const double InlineGap = 8.0;
-    public const double HintGlyph = 20.0;
-    public const double HintGap = 6.0;
+    public const double StatusGap = 10.0;
+    public const double ValueGap = 8.0;
+    public const double ValueLineGap = 2.0;
+    public const double HintInsetH = 12.0;
+    public const double HintInsetV = 6.0;
     public const double Icon = 24.0;
     public const double Switch = 44.0;
     public const double Divider = 1.0;
@@ -47,17 +57,24 @@ internal static class XrUiMetrics
     public const double Narrow = 0.6;
     public const double Wide = 1.0;
 
-    public const double TitleSp = 20.0;
-    public const double BodySp = 16.0;
-    public const double CaptionSp = 13.0;
+    // Text sizes (sp) and line heights (sp), as XrType draws them: Title, Body, Meta.
+    public const double TitleSp = 22.0;
+    public const double TitleLine = 28.0;
+    public const double BodySp = 17.0;
+    public const double BodyLine = 25.0;
+    public const double CaptionSp = 14.0;
+    public const double CaptionLine = 20.0;
+
+    /// <summary>A button's label; its width is estimated at body size.</summary>
+    public const double ButtonLabelSp = 14.0;
 
     public static double Deg(double dp) => dp * DegPerDp;
 
     /// <summary>The smallest view: a card with one line of body text and one button, as (width, height) degrees.</summary>
     public static (double W, double H) SmallestViewDeg(double fontScale)
     {
-        double w = 2 * CardPadding + TargetHeight;
-        double h = 2 * CardPadding + BodySp * fontScale * LineHeight + CardGap + TargetHeight;
+        double w = 2 * CardPadding + ButtonHeight;
+        double h = 2 * CardPadding + BodyLine * fontScale + CardGap + ButtonHeight;
         return (Deg(w), Deg(h));
     }
 
@@ -134,6 +151,13 @@ internal sealed class Estimator
                 return Stack(column.Children, XrUiMetrics.CardGap);
             case XrUiRow row:
             {
+                // Controls share the row's width evenly, so each is as wide as the widest.
+                double widest = 0;
+                foreach (XrUiNode child in row.Children)
+                {
+                    XrUiNode? s = Shown(child);
+                    if (s != null && IsControl(s)) widest = Math.Max(widest, Size(s).Width);
+                }
                 double w = 0, h = 0;
                 XrUiNode? prev = null;
                 foreach (XrUiNode child in row.Children)
@@ -141,8 +165,8 @@ internal sealed class Estimator
                     XrUiNode? s = Shown(child);
                     if (s == null) continue;
                     XrUiSizeDp z = Size(s);
-                    if (prev != null) w += Gap(prev, s, XrUiMetrics.CardGap);
-                    w += z.Width;
+                    if (prev != null) w += Gap(prev, s, XrUiMetrics.RowGap);
+                    w += IsControl(s) ? widest : z.Width;
                     h = Math.Max(h, z.Height);
                     prev = s;
                 }
@@ -154,33 +178,41 @@ internal sealed class Estimator
                 return new XrUiSizeDp(s.Width, Math.Min(s.Height, XrUiMetrics.ListMaxHeight));
             }
             case XrUiText t:
-                return Text(t.Text, RoleSp(t.Role), XrUiMetrics.WrapWidth);
+                return Text(t.Text, RoleSp(t.Role), RoleLine(t.Role), XrUiMetrics.WrapWidth);
             case XrUiValue v:
             {
-                string line = v.Label + "  " + new string('x', XrUiMetrics.PlaceholderChars) + " " + (v.Unit ?? "");
-                return Text(line, XrUiMetrics.BodySp, XrUiMetrics.WrapWidth);
+                double label = Width(v.Label, XrUiMetrics.CaptionSp);
+                double line = XrUiMetrics.Dot + XrUiMetrics.ValueGap + XrUiMetrics.PlaceholderChars * XrUiMetrics.Narrow * Em(XrUiMetrics.TitleSp)
+                    + (v.Unit != null ? XrUiMetrics.ValueGap + Width(v.Unit, XrUiMetrics.BodySp) : 0.0);
+                return new XrUiSizeDp(Math.Min(Math.Max(label, line), XrUiMetrics.WrapWidth),
+                    Em(XrUiMetrics.CaptionLine) + XrUiMetrics.ValueLineGap + Em(XrUiMetrics.TitleLine));
             }
             case XrUiStatus st:
             {
-                XrUiSizeDp t = Text(st.Text, XrUiMetrics.BodySp, XrUiMetrics.WrapWidth - XrUiMetrics.Dot - XrUiMetrics.InlineGap);
-                return new XrUiSizeDp(XrUiMetrics.Dot + XrUiMetrics.InlineGap + t.Width, Math.Max(XrUiMetrics.Dot, t.Height));
+                double inline = XrUiMetrics.Dot + XrUiMetrics.StatusGap;
+                XrUiSizeDp t = Text(st.Text, XrUiMetrics.BodySp, XrUiMetrics.BodyLine, XrUiMetrics.WrapWidth - inline);
+                return new XrUiSizeDp(inline + t.Width, Math.Max(XrUiMetrics.Dot, t.Height));
             }
             case XrUiHint hint:
             {
-                XrUiSizeDp t = Text(hint.Text, XrUiMetrics.CaptionSp, XrUiMetrics.WrapWidth - XrUiMetrics.HintGlyph - XrUiMetrics.HintGap);
-                return new XrUiSizeDp(XrUiMetrics.HintGlyph + XrUiMetrics.HintGap + t.Width, Math.Max(XrUiMetrics.HintGlyph, t.Height));
+                // A pill of one line: XrSayItHint never wraps (a longer text is cut with an ellipsis).
+                double inset = 2 * XrUiMetrics.HintInsetH;
+                return new XrUiSizeDp(Math.Min(inset + Width(hint.Text, XrUiMetrics.CaptionSp), XrUiMetrics.WrapWidth),
+                    2 * XrUiMetrics.HintInsetV + Em(XrUiMetrics.CaptionLine));
             }
             case XrUiIcon:
                 return new XrUiSizeDp(XrUiMetrics.Icon, XrUiMetrics.Icon);
             case XrUiButton b:
             {
-                double icon = b.Icon != null ? XrUiMetrics.Icon + XrUiMetrics.InlineGap : 0.0;
-                return new XrUiSizeDp(Math.Max(XrUiMetrics.TargetHeight, 2 * XrUiMetrics.CardPadding + icon + Width(b.Label, XrUiMetrics.BodySp)), XrUiMetrics.TargetHeight);
+                double icon = b.Icon != null ? XrUiMetrics.Icon + XrUiMetrics.RowGap : 0.0;
+                // With an icon, a held button is taller by its hold bar.
+                double height = XrUiMetrics.ButtonHeight + (b.Icon != null ? XrUiMetrics.HoldBar : 0.0);
+                return new XrUiSizeDp(Math.Max(XrUiMetrics.ButtonHeight, 2 * XrUiMetrics.ButtonInset + icon + Width(b.Label, XrUiMetrics.BodySp)), height);
             }
             case XrUiToggle tg:
                 return new XrUiSizeDp(
-                    2 * XrUiMetrics.CardPadding + Width(tg.Label, XrUiMetrics.BodySp) + XrUiMetrics.TargetGap + XrUiMetrics.Switch,
-                    XrUiMetrics.TargetHeight);
+                    2 * XrUiMetrics.ToggleInset + Width(tg.Label, XrUiMetrics.BodySp) + XrUiMetrics.ToggleLabelGap + XrUiMetrics.Switch,
+                    Math.Max(XrUiMetrics.ToggleHeight, Em(XrUiMetrics.BodyLine) + 16.0));
             case XrUiDivider:
                 return new XrUiSizeDp(0.0, XrUiMetrics.Divider);
             case XrUiKitNode k:
@@ -212,6 +244,19 @@ internal sealed class Estimator
         return new XrUiSizeDp(w, h);
     }
 
+    /// <summary>
+    /// The size of <paramref name="node"/>'s target, dp: the smaller side of a button's face (inside its 3 dp ring) or
+    /// of a switch's row; 0 for other nodes.
+    /// </summary>
+    public double TargetDp(XrUiNode node) => node switch
+    {
+        XrUiButton => Math.Min(Size(node).Width, XrUiMetrics.ButtonHeight) - 2 * XrUiMetrics.ButtonRing,
+        XrUiToggle => Math.Min(Size(node).Width, Size(node).Height),
+        _ => 0.0,
+    };
+
+    private static bool IsControl(XrUiNode n) => n is XrUiButton or XrUiToggle;
+
     /// <summary>The gap between two siblings: <see cref="XrUiMetrics.TargetGap"/> when both hold targets, else <paramref name="spacing"/>.</summary>
     public double Gap(XrUiNode a, XrUiNode b, double spacing) => HoldsTarget(a) && HoldsTarget(b) ? XrUiMetrics.TargetGap : spacing;
 
@@ -229,8 +274,15 @@ internal sealed class Estimator
         _ => XrUiMetrics.CaptionSp,
     };
 
+    private static double RoleLine(XrUiTextRole role) => role switch
+    {
+        XrUiTextRole.Title => XrUiMetrics.TitleLine,
+        XrUiTextRole.Body => XrUiMetrics.BodyLine,
+        _ => XrUiMetrics.CaptionLine,
+    };
+
     /// <summary>Text wrapped at <paramref name="wrap"/> dp: each paragraph takes ceil(width / (0.9 wrap)) lines, at most <paramref name="wrap"/> wide.</summary>
-    private XrUiSizeDp Text(string s, double sp, double wrap)
+    private XrUiSizeDp Text(string s, double sp, double line, double wrap)
     {
         double w = 0;
         int lines = 0;
@@ -240,7 +292,7 @@ internal sealed class Estimator
             w = Math.Max(w, Math.Min(pw, wrap));
             lines += Math.Max(1, (int)Math.Ceiling(pw / (wrap * XrUiMetrics.WrapFill)));
         }
-        return new XrUiSizeDp(w, lines * Em(sp) * XrUiMetrics.LineHeight);
+        return new XrUiSizeDp(w, lines * Em(line));
     }
 
     /// <summary>The width of <paramref name="s"/> on one line: 0.6 em per code point, 1 em for wide ones, 8 code points per placeholder.</summary>

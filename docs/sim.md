@@ -69,6 +69,14 @@ debug-only receiver:
 adb shell am broadcast -a your.app.SIM_HAND --es cmd "palm_up:left"
 ```
 
+## Sweeping targets
+
+`SimTargetSweep(head, config).run(targets) { frame -> ... }` presses each `SimTarget` (an ID, a `SimTargetKind` and
+where it is now) in virtual time: `POKE` a press along the face's normal, `FAR` an aim, a pinch and a release, and
+`HAND_MENU` a left palm up, then a press. Feed each frame to your engines and return the ID of what it triggered; each
+result is `ONCE`, `MISSED`, `WRONG_TARGET`, `REPEATED` or `NOT_SHOWN`. It is the full form of the renderer's
+[pre-display checks](render.md#the-full-check-ci-and-debug-only), for unit tests and debug builds only.
+
 ## Recording and replay
 
 `SimulatedHandSource.play(recording, loop, speed)` plays a `HandRecording` (toolkit-core) instead of the posed hands;

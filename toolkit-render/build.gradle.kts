@@ -44,4 +44,6 @@ dependencies {
     testImplementation(libs.compose.ui.test.manifest)
     // The host's commands feed VoiceCommands (test scope only: the renderer does not depend on voice).
     testImplementation(project(":toolkit-voice"))
+    // The full check drives simulated hands (test scope only: simulated hands never ship in a release build).
+    testImplementation(project(":toolkit-sim"))
 }

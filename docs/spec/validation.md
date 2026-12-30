@@ -200,36 +200,41 @@ The first eight rules are fixed: a rule profile cannot change them.
 The angular rules (`V-LAYOUT-*`, `V-TEXT-001`, `V-TGT-*`) read a layout estimate: a fixed formula per node, in dp,
 that needs no rendering and no device (`XrUiLayout.sizeDp`). The estimate is a contract in both directions: a
 renderer draws each node, card and view **no larger** than its estimate (for the span, keep-out and full-view rules),
-and draws text, targets and the gaps between targets **no smaller** than the estimate's text sizes, 48 dp targets and
-gaps (for `V-TEXT-001`, `V-TGT-001` and `V-TGT-002`).
+and draws text, targets and the gaps between targets **no smaller** than the estimate's text sizes, targets and gaps
+(for `V-TEXT-001`, `V-TGT-001` and `V-TGT-002`). The formulas describe the toolkit-ui components that toolkit-render
+draws (`XrSlate`, `DockButton`, `XrSwitch`, `XrSayItHint`, the `XrType` text styles), which are sized for glasses;
+toolkit-render's `RenderedSizeTest` measures what it draws against them.
 On Android XR a dp is an angle: one dp covers 0.868 mm at 1 m, so `XrUiLayout.DEG_PER_DP` is about 0.0497 degrees. The
 estimate works at that nominal size; in Full Space, where the platform draws a panel `fullSpaceScale` times larger, the
 renderer draws it smaller by that factor.
 
-Text sizes are fixed per role and multiplied by the device's `fontScale`: title 20, body 16 and caption 13 (sp), with
-lines 1.3 em high.
+Text sizes and line heights are fixed per role and multiplied by the device's `fontScale`: title 22 on 28, body 17 on
+25 and caption 14 on 20 (sp). A button's label is 14 sp (its width is estimated at body size, which leaves room for the
+semibold face), a `value`'s label is caption text and its value title text.
 
 | Node | Width | Height |
 |---|---|---|
 | `text` | Its longest paragraph, at most 320 | Lines: per paragraph, ceil(width / 288), at least one |
-| `value` | As body text of `label`, two spaces, eight characters for the value, a space and `unit` | As that text |
-| `status` | 12 (dot) + 8 + body text wrapped at 300 | The larger of 12 and the text |
-| `hint` | 20 (glyph) + 6 + caption text wrapped at 294 | The larger of 20 and the text |
+| `value` | The larger of its `label` as caption text and 12 (marker) + 8 + eight title characters for the value (+ 8 + `unit` as body text), at most 320 | A caption line, 2, and a title line |
+| `status` | 12 (dot) + 10 + body text wrapped at 298 | The larger of 12 and the text |
+| `hint` | 24 + caption text on one line, at most 320 (a longer text is cut with an ellipsis, never wrapped) | 12 + a caption line |
 | `icon` | 24 | 24 |
-| `button` | The larger of 48 and 32 + the label on one line (+ 32 with an icon) | 48 |
-| `toggle` | 32 + the label + 12 + 44 (switch) | 48 |
+| `button` | The larger of 64 and 32 + the label on one line as body text (+ 32 with an icon) | 64, and 76 with an icon (room for the hold bar) |
+| `toggle` | 24 + the label + 16 + 44 (switch) | 48 |
 | `divider` | 0 | 1 |
-| `row` | The children's widths plus the gaps | The tallest child |
-| `column` (in a card) | The widest child | The children's heights plus the gaps |
-| `list` | The widest item | The items plus 4 between them, at most 240 (it scrolls) |
-| `card` | The larger of 120 and its children as a column, plus 16 on each side | Its children as a column, plus 16 above and below |
+| `row` | The children's widths plus the gaps; its buttons and toggles share the width evenly, so each counts as the widest of them | The tallest child |
+| `column` (in a card) | The widest child | The children's heights plus 12 between them |
+| `list` | The widest item | The items plus 8 between them, at most 280 (it scrolls) |
+| `card` | The larger of 120 and its children as a column, plus 24 on each side | Its children as a column, plus 24 above and below |
 | Kit node | Its fallback; a nominal 320 when its kit is installed | Its fallback; 160 when installed |
 
 - **Text width** is 0.6 em per code point, and 1 em for wide ones (U+1100 to U+115F, U+2E80 to U+A4CF, U+AC00 to
   U+D7A3, U+F900 to U+FAFF, U+FE30 to U+FE4F, U+FF00 to U+FF60, U+FFE0 to U+FFE6, U+1F300 to U+1FAFF, U+20000 to
   U+3FFFD). A `{data:<id>}` placeholder counts as eight code points.
-- **Gaps** between siblings are 8, and 12 when both hold a target (a button, a toggle, or a row, column or card with
-  one). List items are 4 apart.
+- **Gaps** between the children of a card or column are 12. In a row they are 8, and 12 when both neighbours hold a
+  target (a button, a toggle, or a row, column or card with one). List items are 8 apart.
+- **Targets.** A button's target is its face, inside a 3 dp glow ring: the smaller of its width and 64, less 6. A
+  toggle's target is the smaller side of its row.
 - **Cards.** A root `card` is one card. In a root `column`, each card is one; a kit node whose kit is installed is 3D
   content and no card; any other child shows its fallback as a card in the default slot.
 
@@ -244,7 +249,14 @@ The slots, for the rules:
 
 The view span puts the cards in view side by side, 24 apart: its width is their widths plus the gaps, its height the
 tallest card. A card is a full-view panel when it is wider than `largePanelFraction` of `viewBudgetHDeg` and taller
-than that fraction of `viewBudgetVDeg`. Each target is as large as the smaller side of its estimate.
+than that fraction of `viewBudgetVDeg`.
+
+The validator stops at the estimate. Before a host shows a view it also runs the geometry probe, which places the
+view in front of the head and runs the toolkit's input engines over its controls: see
+[pre-display checks](../render.md#pre-display-checks). Where the device profile has no horizontal and vertical field of view,
+the probe checks the cards as placed against the view budget instead: **vertically, the cards' total span at most
+`viewBudgetVDeg`; horizontally, each card within half of `viewBudgetHDeg` of the line of sight**. The vertical budget is
+a span, not a window centred on the line of sight, because the `below` band starts under the central keep-out.
 
 ## Conformance fixtures
 

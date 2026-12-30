@@ -117,6 +117,23 @@ screenshots are unchanged, and a unit test checks that the written-out maths giv
 - `InteractionRegistry.report` with the same contributions as last time does nothing (it rebuilt every control's
   merged state, then emitted nothing because the result was equal).
 
+## Pre-display checks
+
+The [pre-display checks](render.md#pre-display-checks) run once per view, on `Dispatchers.Default`, never in the frame
+loop: their budget is per view. `ProbeBudgetTest` measures the geometry probe on the JVM (JDK 21, escape analysis off),
+on the XREAL Aura profile under `IndustrialGlasses`; the budget is the measured value plus 10 %.
+
+| Path | Workload | Bytes/view | Time/view | Budget |
+|---|---|---:|---:|---:|
+| `XrUiProbe.probe` | one card of 16 buttons, poked (792 synthetic frames) | 643,842 | 0.25 ms | 708,200 |
+| `XrUiProbe.probe` | the same 16 buttons, far pointer | 367,064 | 0.10 ms | 403,800 |
+| `XrUiProbe.probe` | `pump-overview`, system input (geometry only, nothing probed) | 37,920 | 0.016 ms | 41,700 |
+
+A synthetic poking hand carries only the two joints a poke reads (the index and thumb tips): a whole simulated hand
+(`HandShapeModel.joints`, 14 KB) per frame made the 16-button probe allocate 7.4 MB. The target on a headset, 20 ms for
+up to 16 probed controls, is a target and not a commitment: it is set when it has been measured on a device.
+`XrUiPreDisplayReport.validateNanos` and `probeNanos` report the time on the device for each view.
+
 ## Godot plugin (C#)
 
 The plugin's core library has the same guard: `AllocationTest` in `godot/dotnet/DataMesh.Xr.Core.Tests` replays the

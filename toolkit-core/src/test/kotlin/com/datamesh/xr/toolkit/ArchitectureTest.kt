@@ -114,6 +114,20 @@ class ArchitectureTest {
         }
     }
 
+    /**
+     * Simulated hands never ship in a release build (the skill's hard rule 6): no library depends on toolkit-sim in
+     * any configuration but tests and debug builds, directly or through another library.
+     */
+    @Test fun simulatedHandsShipInNoLibrary() {
+        val ok = Regex("""^\s*(test\w*|androidTest\w*|debug\w*)\(""")
+        for (module in allowed.keys - "toolkit-sim") {
+            assertTrue("$module reaches toolkit-sim in its main scope", "toolkit-sim" !in transitive(module))
+            val offenders = buildFile(module).readLines().filterNot { it.trimStart().startsWith("//") }
+                .filter { ":toolkit-sim\"" in it && !ok.containsMatchIn(it) }
+            assertTrue("$module: toolkit-sim only in test or debug configurations: $offenders", offenders.isEmpty())
+        }
+    }
+
     @Test fun sourcesImportOnlyReachableModules() {
         val ownerOf = packages.flatMap { (m, ps) -> ps.map { it to m } }.toMap()
         val ref = Regex("""com\.datamesh\.xr\.toolkit\.(\w+)""")

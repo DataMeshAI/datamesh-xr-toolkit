@@ -249,3 +249,13 @@ Do not ask a person to put on a headset to check a change you can check yourself
 4. **A device** only for what needs real hands: thresholds, system gestures, comfort.
 
 Commands, file layouts and the emulator steps: [references/verification.md](references/verification.md).
+
+**Generated views (UI descriptions, unreleased, for 0.11).** Make the host with layout limits,
+`rememberXrUiHost(LayoutLimits.of(rule, device).orThrow(), actions, data)`: every description then passes the
+validator and the geometry probe (`XrUiPreDisplayCheck`) before it is shown, in release builds too, and a refused one is
+never shown in part. Never pass `XrUiCheck.None` for generated views. Pass your own `XrUiPreDisplayCheck` to say that
+you keep an audit store (`audit = true`) and which input handles each slot (`XrUiProbeConfig(inputs = ...)`: give a
+slot to `XrUiInput.POKE` or `XrUiInput.FAR` only when the toolkit's engine, not the system's pointer, drives that
+panel). Controls on system-input panels are reported as not probed: they are not tested by a press. In unit tests, run
+the full check with `SimTargetSweep` (toolkit-sim, test or debug scope only) over `XrUiTargetEngines`.
+([pre-display checks](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#pre-display-checks))

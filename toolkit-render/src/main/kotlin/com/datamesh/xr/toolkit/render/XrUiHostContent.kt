@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -126,12 +128,16 @@ private fun Node(host: XrUiHost, node: XrUiNode, modifier: Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) { for (item in node.children) Node(host, item, Modifier) }
         is XrUiHint -> XrSayItHint(resolved(host, node.text), modifier)
         is XrUiDivider -> Box(modifier.fillMaxWidth().height(1.dp).background(LocalXrTheme.current.colors.hairline))
-        is XrUiRow -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        is XrUiRow -> Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            var prev: XrUiNode? = null
             for (child in node.children) {
-                // Controls share the row's width evenly; other nodes take what they need.
-                val shown = if (child is XrUiKitNode) child.fallback else child
-                val m = if (shown is XrUiButton || shown is XrUiToggle) Modifier.weight(1f) else Modifier
-                Node(host, child, m)
+                // Controls share the row's width evenly; other nodes take what they need. Neighbours that both hold
+                // a control are 12 dp apart (the layout estimate's target gap, which V-TGT-002 checks), others 8 dp.
+                val shown = (if (child is XrUiKitNode) child.fallback else child) ?: continue
+                val control = shown is XrUiButton || shown is XrUiToggle
+                if (prev != null) Spacer(Modifier.width(if (holdsTarget(shown) && holdsTarget(prev)) 12.dp else 8.dp))
+                Node(host, child, if (control) Modifier.weight(1f) else Modifier)
+                prev = shown
             }
         }
         is XrUiColumn -> Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { for (child in node.children) Node(host, child, Modifier) }
@@ -308,4 +314,11 @@ internal object XrUiPlaceholders {
 
     /** [text] with each placeholder replaced by [value] of its ID, or [MISSING] when that is null. */
     fun fill(text: String, value: (String) -> String?): String = placeholder.replace(text) { m -> value(m.groupValues[1]) ?: MISSING }
+}
+
+/** Whether [n] is a control or holds one (the layout estimate's rule for the gap between two neighbours). */
+private fun holdsTarget(n: XrUiNode): Boolean = when (n) {
+    is XrUiButton, is XrUiToggle -> true
+    is XrUiKitNode -> n.fallback?.let(::holdsTarget) == true
+    else -> n.children.any(::holdsTarget)
 }

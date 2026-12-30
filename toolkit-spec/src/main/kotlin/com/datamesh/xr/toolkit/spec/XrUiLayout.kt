@@ -59,14 +59,20 @@ internal class Estimator(private val fontScale: Double, private val installedKit
         }
         is XrUiColumn -> stack(node.children, XrUiMetrics.CARD_GAP)
         is XrUiRow -> {
+            // Controls share the row's width evenly, so each is as wide as the widest.
+            var widest = 0.0
+            for (child in node.children) {
+                val s = shown(child) ?: continue
+                if (isControl(s)) widest = max(widest, size(s).width)
+            }
             var w = 0.0
             var h = 0.0
             var prev: XrUiNode? = null
             for (child in node.children) {
                 val s = shown(child) ?: continue
                 val z = size(s)
-                if (prev != null) w += gap(prev, s, XrUiMetrics.CARD_GAP)
-                w += z.width
+                if (prev != null) w += gap(prev, s, XrUiMetrics.ROW_GAP)
+                w += if (isControl(s)) widest else z.width
                 h = max(h, z.height)
                 prev = s
             }
@@ -76,27 +82,35 @@ internal class Estimator(private val fontScale: Double, private val installedKit
             val s = stack(node.children, XrUiMetrics.LIST_GAP, listGaps = true)
             XrUiSizeDp(s.width, min(s.height, XrUiMetrics.LIST_MAX_HEIGHT))
         }
-        is XrUiText -> text(node.text, roleSp(node.role), XrUiMetrics.WRAP_WIDTH)
+        is XrUiText -> text(node.text, roleSp(node.role), roleLine(node.role), XrUiMetrics.WRAP_WIDTH)
         is XrUiValue -> {
-            val line = node.label + "  " + "x".repeat(XrUiMetrics.PLACEHOLDER_CHARS) + " " + (node.unit ?: "")
-            text(line, XrUiMetrics.BODY_SP, XrUiMetrics.WRAP_WIDTH)
+            val label = width(node.label, XrUiMetrics.CAPTION_SP)
+            val line = XrUiMetrics.DOT + XrUiMetrics.VALUE_GAP + XrUiMetrics.PLACEHOLDER_CHARS * XrUiMetrics.NARROW * em(XrUiMetrics.TITLE_SP) +
+                (if (node.unit != null) XrUiMetrics.VALUE_GAP + width(node.unit!!, XrUiMetrics.BODY_SP) else 0.0)
+            XrUiSizeDp(min(max(label, line), XrUiMetrics.WRAP_WIDTH),
+                em(XrUiMetrics.CAPTION_LINE) + XrUiMetrics.VALUE_LINE_GAP + em(XrUiMetrics.TITLE_LINE))
         }
         is XrUiStatus -> {
-            val t = text(node.text, XrUiMetrics.BODY_SP, XrUiMetrics.WRAP_WIDTH - XrUiMetrics.DOT - XrUiMetrics.INLINE_GAP)
-            XrUiSizeDp(XrUiMetrics.DOT + XrUiMetrics.INLINE_GAP + t.width, max(XrUiMetrics.DOT, t.height))
+            val inline = XrUiMetrics.DOT + XrUiMetrics.STATUS_GAP
+            val t = text(node.text, XrUiMetrics.BODY_SP, XrUiMetrics.BODY_LINE, XrUiMetrics.WRAP_WIDTH - inline)
+            XrUiSizeDp(inline + t.width, max(XrUiMetrics.DOT, t.height))
         }
         is XrUiHint -> {
-            val t = text(node.text, XrUiMetrics.CAPTION_SP, XrUiMetrics.WRAP_WIDTH - XrUiMetrics.HINT_GLYPH - XrUiMetrics.HINT_GAP)
-            XrUiSizeDp(XrUiMetrics.HINT_GLYPH + XrUiMetrics.HINT_GAP + t.width, max(XrUiMetrics.HINT_GLYPH, t.height))
+            // A pill of one line: XrSayItHint never wraps (a longer text is cut with an ellipsis).
+            val inset = 2 * XrUiMetrics.HINT_INSET_H
+            XrUiSizeDp(min(inset + width(node.text, XrUiMetrics.CAPTION_SP), XrUiMetrics.WRAP_WIDTH),
+                2 * XrUiMetrics.HINT_INSET_V + em(XrUiMetrics.CAPTION_LINE))
         }
         is XrUiIcon -> XrUiSizeDp(XrUiMetrics.ICON, XrUiMetrics.ICON)
         is XrUiButton -> {
-            val icon = if (node.icon != null) XrUiMetrics.ICON + XrUiMetrics.INLINE_GAP else 0.0
-            XrUiSizeDp(max(XrUiMetrics.TARGET_HEIGHT, 2 * XrUiMetrics.CARD_PADDING + icon + width(node.label, XrUiMetrics.BODY_SP)), XrUiMetrics.TARGET_HEIGHT)
+            val icon = if (node.icon != null) XrUiMetrics.ICON + XrUiMetrics.ROW_GAP else 0.0
+            // With an icon, a held button is taller by its hold bar.
+            val height = XrUiMetrics.BUTTON_HEIGHT + if (node.icon != null) XrUiMetrics.HOLD_BAR else 0.0
+            XrUiSizeDp(max(XrUiMetrics.BUTTON_HEIGHT, 2 * XrUiMetrics.BUTTON_INSET + icon + width(node.label, XrUiMetrics.BODY_SP)), height)
         }
         is XrUiToggle -> XrUiSizeDp(
-            2 * XrUiMetrics.CARD_PADDING + width(node.label, XrUiMetrics.BODY_SP) + XrUiMetrics.TARGET_GAP + XrUiMetrics.SWITCH,
-            XrUiMetrics.TARGET_HEIGHT,
+            2 * XrUiMetrics.TOGGLE_INSET + width(node.label, XrUiMetrics.BODY_SP) + XrUiMetrics.TOGGLE_LABEL_GAP + XrUiMetrics.SWITCH,
+            max(XrUiMetrics.TOGGLE_HEIGHT, em(XrUiMetrics.BODY_LINE) + 16.0),
         )
         is XrUiDivider -> XrUiSizeDp(0.0, XrUiMetrics.DIVIDER)
         is XrUiKitNode -> {
@@ -109,6 +123,18 @@ internal class Estimator(private val fontScale: Double, private val installedKit
         }
         else -> XrUiSizeDp(0.0, 0.0)
     }
+
+    /**
+     * The size of [node]'s target, dp: the smaller side of a button's face (inside its 3 dp ring) or of a switch's
+     * row; 0 for other nodes.
+     */
+    fun targetDp(node: XrUiNode): Double = when (node) {
+        is XrUiButton -> size(node).let { min(it.width, XrUiMetrics.BUTTON_HEIGHT) - 2 * XrUiMetrics.BUTTON_RING }
+        is XrUiToggle -> size(node).let { min(it.width, it.height) }
+        else -> 0.0
+    }
+
+    private fun isControl(n: XrUiNode) = n is XrUiButton || n is XrUiToggle
 
     /** Children one above the other. */
     private fun stack(children: List<XrUiNode>, spacing: Double, listGaps: Boolean = false): XrUiSizeDp {
@@ -142,8 +168,14 @@ internal class Estimator(private val fontScale: Double, private val installedKit
         XrUiTextRole.CAPTION -> XrUiMetrics.CAPTION_SP
     }
 
+    private fun roleLine(role: XrUiTextRole): Double = when (role) {
+        XrUiTextRole.TITLE -> XrUiMetrics.TITLE_LINE
+        XrUiTextRole.BODY -> XrUiMetrics.BODY_LINE
+        XrUiTextRole.CAPTION -> XrUiMetrics.CAPTION_LINE
+    }
+
     /** Text wrapped at [wrap] dp: each paragraph takes ceil(width / (0.9 wrap)) lines, at most [wrap] wide. */
-    private fun text(s: String, sp: Double, wrap: Double): XrUiSizeDp {
+    private fun text(s: String, sp: Double, line: Double, wrap: Double): XrUiSizeDp {
         var w = 0.0
         var lines = 0
         for (para in s.split('\n')) {
@@ -151,7 +183,7 @@ internal class Estimator(private val fontScale: Double, private val installedKit
             w = max(w, min(pw, wrap))
             lines += max(1, ceil(pw / (wrap * XrUiMetrics.WRAP_FILL)).toInt())
         }
-        return XrUiSizeDp(w, lines * em(sp) * XrUiMetrics.LINE_HEIGHT)
+        return XrUiSizeDp(w, lines * em(line))
     }
 
     /** The width of [s] on one line: 0.6 em per code point, 1 em for wide ones, 8 code points per placeholder. */

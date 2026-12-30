@@ -66,7 +66,7 @@ Before 1.0, minor versions may contain breaking API changes.
   See [Godot: UI descriptions](docs/godot.md#ui-descriptions).
   - The validator too: `RuleProfiles`, `RuleProfile.FromJson`, `DeviceProfile.Builder`, `LayoutLimits.Of`,
     `XrUiLayout` and `XrUiValidator`, with the same findings, order and report hash as Kotlin. It passes every
-    `ui-validate` case.
+    `ui-validate` case. Its layout estimate follows the Kotlin one, sizes of the toolkit-ui components included.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
@@ -75,8 +75,8 @@ Before 1.0, minor versions may contain breaking API changes.
     than they are checked, only the last one is shown.
   - `rememberXrUiHost(limits, actions, data, ...)` takes the effective `LayoutLimits`: cards without a slot go to the
     rule profile's default slot, and consequential actions need at least its confirmation.
-  - `XrUiCheck`, an optional pre-display check that returns `XrUiIssue`s: the validator and the app's own checks plug
-    in here. The renderer itself refuses a kit node without a fallback (`render.unsupported`); every kit node shows its
+  - `XrUiCheck`, the pre-display check, which returns `XrUiIssue`s. A host with layout limits checks every
+    description with `XrUiPreDisplayCheck` (below) unless it is given another check; `XrUiCheck.None` turns it off. The renderer itself refuses a kit node without a fallback (`render.unsupported`); every kit node shows its
     fallback for now.
   - `XrAction(id, consequence, onInvoke)` and `XrActionRegistry`: the app registers each action and its consequence
     (`XrUiConfirm.NONE`, `CONFIRM` or `HOLD`). A description can only make the confirmation stronger. An action that
@@ -90,6 +90,28 @@ Before 1.0, minor versions may contain breaking API changes.
   - `host.voiceCommands` (labels and the description's `voice` phrases) feeds `VoiceCommands`, and `host.commands`
     the focus list or the hand menu.
   - Screenshots of the pump views of `conformance/ui` in the Additive and Passthrough themes (`PumpShotTest`).
+  - A row puts 12 dp between neighbours that hold a control (the minimum target gap the validator checks) and 8 dp
+    between others.
+- **Render**: [pre-display checks](docs/render.md#pre-display-checks), in release builds as well as debug ones.
+  - `XrUiPreDisplayCheck(audit, lightFills, probe, onReport)`, the default check of a host with layout limits: the
+    validator (its findings become issues coded by rule ID), then, when it passes, the geometry probe.
+  - `XrUiProbe(limits, config)`, the geometry probe: it places the view in front of the head from the layout estimate
+    and checks each card and control against the device's field of view (or, when the profile lacks one, the view
+    budget, noted in the report), the central keep-out and the smallest target. For each control the toolkit's own
+    engines handle (`XrUiInput.POKE`, `FAR` and `HAND_MENU`, set per slot in `XrUiProbeConfig`), it feeds synthetic
+    hand frames of core types to `PokeOrPinchButtons`, `FarPointer` or `HandMenuEngine` (`XrUiTargetEngines`) in
+    virtual time, and checks that the control's action is triggered exactly once and no other is. Actions are only
+    recorded. Issues: `probe.fov`, `probe.keep-out`, `probe.size`, `probe.reach`, `probe.missed`,
+    `probe.wrong-target`, `probe.repeated`.
+  - System-input controls (the default for every slot but `hand`: the system's pointer on a panel cannot be
+    simulated) get the static checks and the geometry only, reported as `system-input target: not probed`. On the
+    XREAL Aura that means a card's buttons are checked statically only.
+  - `XrUiPreDisplayReport` and `XrUiProbeReport`: every control's outcome and the time each stage took. The probe
+    proves that the engines reach each control with ideal hand data, not that real hands find it comfortable.
+- **Sim**: `SimTargetSweep`, the full check for CI and debug builds: simulated hands press, aim at or open the hand
+  menu for each `SimTarget` in virtual time and report `ONCE`, `MISSED`, `WRONG_TARGET`, `REPEATED` or `NOT_SHOWN`.
+  With `XrUiTargetEngines` it runs over a rendered view. toolkit-sim stays out of release builds; `ArchitectureTest`
+  now fails when a library depends on it outside test and debug configurations.
 - **Spec**: the [validator](docs/spec/validation.md#the-validator), `XrUiValidator(limits, actions, data, ...)`: a
   deterministic check of a UI description before it is shown, the same in CI, on an emulator and on a device.
   - Three stages: structure (the parser's issues as `V-SCHEMA-*`), references (registered actions, data, installed
@@ -100,7 +122,9 @@ Before 1.0, minor versions may contain breaking API changes.
   - `ValidationReport`: sorted `Finding`s (rule, severity, path, an English message an AI can act on), `ok`, and a
     `hash` that is the same for the same inputs. Nothing is cut or clamped: a view with an error is refused as a whole.
   - A layout estimate, `XrUiLayout.sizeDp`: a fixed formula per node, in dp (an angle on Android XR), with no
-    rendering and no device.
+    rendering and no device. Its sizes are those of the toolkit-ui components the renderer draws (24 dp card
+    padding, 64 dp buttons with a 58 dp face, the theme's text sizes, a two-line `value`, 12 dp between a card's
+    children), and toolkit-render measures what it draws against it (`RenderedSizeTest`).
   - 44 `ui-validate` conformance fixtures in `conformance/ui` for the Godot plugin's port, including the pump views
     under both built-in profiles, `ImmersiveVR` on an optical see-through device and an empty intersection.
 - **Skill**: hard rule 4 (no full-screen backgrounds) now names the rule profiles: it stays a hard rule on optical

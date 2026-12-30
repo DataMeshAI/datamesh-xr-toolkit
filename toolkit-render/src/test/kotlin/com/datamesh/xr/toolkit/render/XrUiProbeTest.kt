@@ -1,0 +1,161 @@
+// Copyright 2026 DataMesh
+// SPDX-License-Identifier: Apache-2.0
+
+package com.datamesh.xr.toolkit.render
+
+import com.datamesh.xr.toolkit.input.RectM
+import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Vec3
+import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
+import com.datamesh.xr.toolkit.spec.DeviceProfile
+import com.datamesh.xr.toolkit.spec.LayoutLimits
+import com.datamesh.xr.toolkit.spec.RuleProfile
+import com.datamesh.xr.toolkit.spec.RuleProfiles
+import com.datamesh.xr.toolkit.spec.Source
+import com.datamesh.xr.toolkit.spec.Sourced
+import com.datamesh.xr.toolkit.spec.XrUiConfirm
+import com.datamesh.xr.toolkit.spec.XrUiDoc
+import com.datamesh.xr.toolkit.spec.XrUiSeverity
+import com.datamesh.xr.toolkit.spec.XrUiSlot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class XrUiProbeTest {
+    private val actions = Pump.actions()
+    private val allPoke = mapOf(XrUiSlot.BELOW to XrUiInput.POKE, XrUiSlot.BESIDE_ANCHOR to XrUiInput.POKE, XrUiSlot.DOCK to XrUiInput.POKE)
+    private val allFar = mapOf(XrUiSlot.BELOW to XrUiInput.FAR, XrUiSlot.BESIDE_ANCHOR to XrUiInput.FAR, XrUiSlot.DOCK to XrUiInput.FAR)
+
+    private fun limits(device: DeviceProfile?, rule: RuleProfile = RuleProfiles.IndustrialGlasses) = LayoutLimits.of(rule, device).orThrow()
+
+    private fun doc(name: String) = XrUiDoc.parse(Pump.json(name)).orThrow()
+
+    /** The Aura's profile without a horizontal or vertical field of view (it may gain them), for the budget fallback. */
+    private val noFov = BuiltInDeviceProfiles.XrealAura.toBuilder().fovHDeg(null).fovVDeg(null).build()
+
+    @Test fun thePumpViewsPassOnEveryDeviceWithSystemInputNotProbed() {
+        for (device in BuiltInDeviceProfiles.all) for (rule in RuleProfiles.all) for (view in Pump.views) {
+            val r = XrUiProbe(limits(device, rule)).probe(doc(view), actions)
+            assertTrue("$view on ${device.id} under ${rule.name}: $r", r.ok && r.issues.isEmpty())
+            assertTrue(r.targets.isNotEmpty())
+            for (t in r.targets) {
+                assertEquals(XrUiProbeOutcome.NOT_PROBED, t.outcome)
+                assertEquals("system-input target: not probed", t.detail)
+                assertTrue("$t", t.sizeDeg >= limits(device, rule).minTargetDeg)
+            }
+        }
+    }
+
+    @Test fun pokeAndFarTriggerEachPumpButtonExactlyOnceOnEveryDevice() {
+        for (device in BuiltInDeviceProfiles.all) for (inputs in listOf(allPoke, allFar)) for (view in Pump.views) {
+            val r = XrUiProbe(limits(device), XrUiProbeConfig(inputs = inputs)).probe(doc(view), actions)
+            assertTrue("$view on ${device.id}: $r", r.ok)
+            for (t in r.targets) assertEquals("$view on ${device.id}: $t", XrUiProbeOutcome.ONCE, t.outcome)
+        }
+    }
+
+    @Test fun theHandMenuIsProbedByDefault() {
+        val view = handView((1..3).map { "Step $it" })
+        for (device in BuiltInDeviceProfiles.all) {
+            val r = XrUiProbe(limits(device)).probe(view, handActions(3))
+            assertTrue("${device.id}: $r", r.ok)
+            assertEquals(listOf(XrUiProbeOutcome.ONCE, XrUiProbeOutcome.ONCE, XrUiProbeOutcome.ONCE), r.targets.map { it.outcome })
+        }
+    }
+
+    @Test fun aHandMenuControlPastTheLastButtonIsUnreachable() {
+        val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura)).probe(handView((1..9).map { "Step $it" }), handActions(9))
+        assertEquals(XrUiProbeOutcome.UNREACHABLE, r.targets.last().outcome)
+        assertTrue(r.targets.dropLast(1).all { it.outcome == XrUiProbeOutcome.ONCE })
+        val issue = r.issues.single()
+        assertEquals("probe.reach", issue.code)
+        assertEquals("root.children[0].children[8]", issue.path)
+    }
+
+    @Test fun aPanelOutOfReachIsUnreachable() {
+        val config = XrUiProbeConfig(inputs = allPoke, distanceM = 0.9)
+        val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura), config).probe(doc("pump-overview"), actions)
+        assertTrue(r.targets.all { it.outcome == XrUiProbeOutcome.UNREACHABLE })
+        assertTrue(r.issues.all { it.code == "probe.reach" && it.severity == XrUiSeverity.ERROR && "and the reach is" in it.message })
+    }
+
+    @Test fun anOverlappingNeighbourIsTheWrongTarget() {
+        val limits = limits(BuiltInDeviceProfiles.XrealAura)
+        val panel = Pose3(Vec3(0f, 1.4f, -0.5f))
+        fun target(path: String, rect: RectM) =
+            XrUiPlacedTarget(path, path, "view.sensor", XrUiSlot.BELOW, XrUiInput.POKE, true, false, panel, rect, -1, false)
+        val a = target("a", RectM(-0.03f, -0.02f, 0.01f, 0.02f))
+        val b = target("b", RectM(-0.01f, -0.02f, 0.03f, 0.02f))   // its centre (0.01, 0) is inside a too
+        val r = XrUiProbe(limits).probe("overlap", listOf(a, b))
+        assertEquals(XrUiProbeOutcome.ONCE, r.targets[0].outcome)
+        assertEquals(XrUiProbeOutcome.WRONG_TARGET, r.targets[1].outcome)
+        assertEquals("triggered a \"a\"", r.targets[1].detail)
+        assertEquals(listOf("probe.wrong-target"), r.issues.map { it.code })
+    }
+
+    @Test fun aTargetTooSmallAsPlacedIsRefused() {
+        val rule = RuleProfile.fromJson("""{"schema": "datamesh-xr-rules/1.0", "id": "Big", "version": 1, "extends": "IndustrialGlasses@1", "minTargetDeg": 3.0}""")
+        val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura, rule)).probe(doc("pump-overview"), actions)
+        assertTrue(r.issues.isNotEmpty())
+        for (i in r.issues) {
+            assertEquals("probe.size", i.code)
+            assertEquals(XrUiSeverity.ERROR, i.severity)
+            assertTrue(i.message, "the smallest target is 3" in i.message)
+        }
+    }
+
+    @Test fun aTargetOutsideTheFieldOfViewIsRefused() {
+        val narrow = BuiltInDeviceProfiles.GalaxyXr.toBuilder()
+            .fovHDeg(Sourced(40.0, Source.ASSUMED)).fovVDeg(Sourced(30.0, Source.ASSUMED)).build()
+        val r = XrUiProbe(limits(narrow)).probe(doc("pump-overview"), actions)
+        assertTrue("$r", r.issues.isNotEmpty() && r.issues.all { it.code == "probe.fov" && "40 x 30 degree field of view" in it.message && it.path == "root" })
+        assertTrue(r.notes.isEmpty())
+        // Without a horizontal and vertical field of view the view budget stands in, and the report says so: each card
+        // within half the horizontal budget, all of them within the vertical one.
+        val aura = XrUiProbe(limits(noFov)).probe(doc("pump-overview"), actions)
+        assertEquals(listOf("fov unknown, used view budget"), aura.notes)
+        assertTrue("$aura", aura.issues.isEmpty())
+        val slim = noFov.toBuilder().viewBudgetHDeg(Sourced(25.0, Source.ASSUMED)).build()
+        val wide = XrUiProbe(limits(slim)).probe(doc("pump-sensor"), actions)
+        assertTrue("$wide", wide.issues.isNotEmpty() && wide.issues.all { it.code == "probe.fov" && "view budget" in it.message })
+    }
+
+    @Test fun withoutAFieldOfViewTheVerticalBudgetIsASpan() {
+        // The below band starts under the keep-out: a card there passes although it sits more than half the vertical
+        // budget below the line of sight; a stack taller than the whole budget fails.
+        val limits = limits(noFov)
+        val short = XrUiProbe(limits).probe(doc("pump-overview"), actions)
+        assertTrue("$short", short.issues.isEmpty())
+        val lines = (1..18).joinToString(", ") { """{"type": "text", "text": "Step $it"}""" }
+        val tall = XrUiDoc.parse("""{"schema": "datamesh-xr-ui/1.0", "id": "tall", "root": {"type": "card", "slot": "below", "children": [$lines]}}""").orThrow()
+        val r = XrUiProbe(limits).probe(tall, actions)
+        val fov = r.issues.single { it.code == "probe.fov" }
+        assertEquals("root", fov.path)
+        assertTrue(fov.message, "span" in fov.message && "view budget is ${limits.viewBudgetVDeg.toInt()}" in fov.message)
+    }
+
+    @Test fun aPanelPlacedInTheKeepOutIsRefused() {
+        val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura), XrUiProbeConfig(belowTopDeg = 4.0)).probe(doc("pump-overview"), actions)
+        assertTrue("$r", r.issues.isNotEmpty() && r.issues.single().let { it.code == "probe.keep-out" && it.severity == XrUiSeverity.ERROR && it.path == "root" })
+        // The rule's level applies: ImmersiveVR turns V-LAYOUT-002 off.
+        val vr = XrUiProbe(limits(BuiltInDeviceProfiles.MetaQuest3, RuleProfiles.ImmersiveVR), XrUiProbeConfig(belowTopDeg = 4.0))
+            .probe(doc("pump-overview"), actions)
+        assertTrue("$vr", vr.issues.none { it.code == "probe.keep-out" })
+    }
+
+    @Test fun nothingRunsWhileProbing() {
+        val calls = mutableListOf<XrActionCall>()
+        val r = XrUiProbe(limits(BuiltInDeviceProfiles.XrealAura), XrUiProbeConfig(inputs = allPoke)).probe(doc("pump-sensor"), Pump.actions(calls))
+        assertTrue(r.probed.isNotEmpty())
+        assertTrue(calls.isEmpty())
+    }
+
+    private fun handView(labels: List<String>): XrUiDoc {
+        val buttons = labels.mapIndexed { i, l -> """{"type": "button", "label": "$l", "action": "step.$i"}""" }.joinToString(", ")
+        return XrUiDoc.parse("""{"schema": "datamesh-xr-ui/1.0", "id": "steps", "root": {"type": "column", "children": [
+            {"type": "card", "slot": "hand", "children": [$buttons]},
+            {"type": "card", "children": [{"type": "text", "role": "body", "text": "Pick a step"}]}]}}""").orThrow()
+    }
+
+    private fun handActions(n: Int) = XrActionRegistry().apply { for (i in 0 until n) register(XrAction("step.$i", XrUiConfirm.NONE) {}) }
+}

@@ -331,16 +331,15 @@ public class XrUiValidator @JvmOverloads constructor(
                 is XrUiText -> { text(est.roleSp(n.role), "text"); claim(n.text, "$path.text") }
                 is XrUiStatus -> { text(XrUiMetrics.BODY_SP, "text"); claim(n.text, "$path.text") }
                 is XrUiHint -> { text(XrUiMetrics.CAPTION_SP, "text"); claim(n.text, "$path.text") }
-                is XrUiValue -> { text(XrUiMetrics.BODY_SP, "label"); claim(n.label, "$path.label") }
+                is XrUiValue -> { text(XrUiMetrics.CAPTION_SP, "label"); claim(n.label, "$path.label") }
                 is XrUiIcon -> n.label?.let { claim(it, "$path.label") }
                 is XrUiButton, is XrUiToggle -> {
                     val label = if (n is XrUiButton) n.label else (n as XrUiToggle).label
                     val action = if (n is XrUiButton) n.actionId else (n as XrUiToggle).actionId
-                    text(XrUiMetrics.BODY_SP, "label")
+                    text(if (n is XrUiButton) XrUiMetrics.BUTTON_LABEL_SP else XrUiMetrics.BODY_SP, "label")
                     claim(label, "$path.label")
                     phrases += Triple(label, action, "$path.label")
-                    val s = est.size(n)
-                    val deg = XrUiMetrics.deg(min(s.width, s.height))
+                    val deg = XrUiMetrics.deg(est.targetDp(n))
                     if (deg < limits.minTargetDeg) {
                         add(XrUiRules.TGT_001, path,
                             "the target is about ${XrUiMetrics.fmt(deg)} degrees and the smallest allowed is ${XrUiMetrics.fmt(limits.minTargetDeg)}")
