@@ -71,26 +71,42 @@ public fun XrUiSpatialPanels(
 ): XrUiPlacement? {
     val view = host.current
     val latestEntity by rememberUpdatedState(entityPose)
-    val placement = remember(view, head, config, host.limits) {
-        if (view == null || head == null) null else host.placement(head, { latestEntity(it) }, config)
+    // The view placed last and where: a card in both views that has not moved past maxJumpDeg keeps that pose.
+    val last = remember { arrayOfNulls<Placed>(1) }
+    val placed = remember(view, head, config, host.limits) {
+        val p = if (view == null || head == null) null else host.placement(head, { latestEntity(it) }, config)
+        val before = last[0]
+        val tr = host.transition
+        when {
+            p == null || view == null -> null
+            tr === XrUiViewTransition.None || before == null || before.view === view -> Placed(view, p, BooleanArray(p.cards.size))
+            else -> settle(before.placement, XrUiViewTransition.ids(before.view.cards).second, p,
+                XrUiViewTransition.ids(view.cards).second, tr.config.maxJumpDeg).let { (q, kept) -> Placed(view, q, kept) }
+        }
     }
+    SideEffect { if (placed != null) last[0] = placed }
+    val placement = placed?.placement
     val count = view?.cards?.size ?: 0
     // A panel per card index, kept while this is composed; those past the current view's cards are hidden.
     var made by remember { mutableStateOf(0) }
     if (count > made) made = count
     for (i in 0 until made) key(i) {
         val pose = placement?.cards?.getOrNull(i)?.takeIf { it.pose != null }
-        CardPanel(host, view, session, i, pose)
+        CardPanel(host, view, session, i, pose, placed?.kept?.getOrNull(i) == true)
     }
     return placement
 }
 
+/** [placement] of [view], and which of its cards kept their place from the view before. */
+private class Placed(val view: RenderView, val placement: XrUiPlacement, val kept: BooleanArray)
+
 @Composable
-private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?) {
+private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?, keeps: Boolean) {
     val composition = rememberCompositionContext()
     val parent = LocalView.current
     val content by rememberUpdatedState(view)
     val size by rememberUpdatedState(card?.sizeDp)
+    val kept by rememberUpdatedState(keeps)
     val composeView = remember(session) {
         ComposeView(parent.context).apply {
             setViewTreeLifecycleOwner(parent.findViewTreeLifecycleOwner())
@@ -100,7 +116,7 @@ private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index
                 val s = size
                 val v = content
                 if (s != null && v != null) {
-                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(host, v, index) }
+                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(host, v, index, keeps = kept) }
                 }
             }
         }

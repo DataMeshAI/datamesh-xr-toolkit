@@ -75,10 +75,11 @@ guard covers every subject except `anchor-arrow`, whose cases are scripted with 
 instead.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
-failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
+failed. The Godot plugin implements every subject but `view-transition`: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
 `ui-parse` since 0.6, and `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` on `main` (after
-0.6).
+0.6). It does not implement `view-transition` ([view transition cases](#view-transition-cases)) yet: those cases are
+skipped.
 
 ## Shared definitions
 
@@ -519,7 +520,7 @@ expected files did not change with the grace (on by default): in them every far 
 
 ## Script cases
 
-Four subjects read no hands: `input-modality`, `input-arbiter`, `anchor-arrow` and `beside-anchor`. Their scenario line has `"recording": null` and a
+Five subjects read no hands: `input-modality`, `input-arbiter`, `anchor-arrow`, `beside-anchor` and `view-transition` (in `ui/`, see [view transition cases](#view-transition-cases)). Their scenario line has `"recording": null` and a
 `script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
 line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
 Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`, `beside-anchor`), which are compared within
@@ -751,3 +752,66 @@ has no fix or a lost one and goes in the row the same way, lost fixes). From the
 `./gradlew :toolkit-render:testDebugUnitTest --tests '*UiPlaceConformanceTest*' -Pconformance.write=true` rewrites
 them, and the same command without the property verifies them.
 
+
+## View transition cases
+
+`ui/view-transition-*.expected.jsonl` are script cases (as [above](#script-cases): `"recording": null`, a `script`,
+one line per step) of the subject `view-transition`: how a new view replaces the shown one while a hand is on it
+([switching views](../docs/render.md#switching-views)). They live in `ui/` because their steps submit the
+descriptions there. Only the Kotlin runner implements the subject so far; the Godot plugin reports the cases as
+skipped.
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"view-transition","config":{},
+ "script":[{"t":0,"submit":"pump-record.json"},{"t":500,"press":{"side":"right","node":"action:record.submit"}},
+ {"t":600,"submit":"pump-note.json"},{"t":1200,"release":{"side":"right"}}],"tolerance":0.001}
+```
+
+Config: `deferMaxMs` (2000), `fadeMs` (200), `maxJumpDeg` (2) of `XrUiViewTransitionConfig`, and `armDelayMs` (250) of
+the view's engines. Steps (each with `t`, milliseconds):
+
+| Step | What happens |
+|---|---|
+| `{"t":..,"submit":"<input>"}` | The description at `<input>` (relative to `ui/`) is submitted, its cards without a slot `below` |
+| `{"t":..,"press":{"side":"right","node":"<node ID>"}}` | The hand presses a node of the shown view: the view's engine claims it, engaged |
+| `{"t":..,"release":{"side":"right"}}` | The hand lets go: its owner releases it, and the node it pressed is the click candidate |
+| `{"t":..}` | A frame: time passes |
+
+Node IDs are those of [node IDs](../docs/render.md#node-ids). The arbiter is the `input-arbiter` subject's, with one
+owner per view shown (the same description shown again is a new owner).
+
+```
+show(doc):   owner = new owner for doc; transition.own(owner); nodes = nodeIds(doc); gate = new arm gate
+             for each side still held: arbiter.claim(side, owner, 0, 0, engaged = true)
+step(s):
+  candidate = null
+  submit:  if transition.submit(doc) (nothing shown yet): show(doc) else pending = doc
+  press:   arbiter.claim(side, owner, 0, 0, engaged = true); held[side] = node
+  release: candidate = held[side]; held[side] = null; arbiter.release(side, arbiter.owner(side))
+  if transition.update(t): show(pending)
+  fired = gate.pass(t, any side held) and candidate in nodes ? candidate : null
+
+transition.update(t):                       // busy = a hand has an owner in the arbiter
+  if no view is pending: return false
+  if pendingSince is unset: pendingSince = t
+  if busy and t - pendingSince < deferMaxMs: return false
+  release every owner the shown view registered, from both hands; forget them
+  retained = ids(pending) ∩ ids(shown); forced = busy; shownAt = t; fades = fadeMs > 0
+  shown = pending; pending = null; pendingSince unset; return true
+transition.submit(doc): nothing shown or pending ? show it at once (no fade, retained empty) : pending = doc
+fade(t) = fades ? clamp((t - shownAt) / fadeMs, 0, 1) : 1
+
+gate.pass(t, holding, armDelayMs):         // XrUiTargetEngines' arm delay
+  if armed: return true
+  if first is unset: first = t
+  if t - first >= armDelayMs and not holding: armed = true      // from the next step on
+  return false
+```
+
+Output: `shown`, `pending` (view IDs or `null`), `forced`, `armed`, `fired` (a node ID or `null`), `left`, `right` (the
+view ID of each hand's owner, or `null`), `retained` (the sorted list), all discrete, and `fade` (continuous). The
+cases: a pinch held while a new view arrives and released before `deferMaxMs`; one held past it; the same description
+again under the hand, with its button under the pinch (a shorter wait, fade and arm delay by config); and the other
+hand busy. In every one the release fires nothing, and a fresh press afterwards does. From the repository root,
+`./gradlew :toolkit-render:testDebugUnitTest --tests '*ViewTransitionConformanceTest*' -Pconformance.write=true`
+rewrites them; without the property the test verifies them.

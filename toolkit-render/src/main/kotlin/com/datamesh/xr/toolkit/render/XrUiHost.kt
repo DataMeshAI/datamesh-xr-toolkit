@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.interaction.InputArbiter
 import com.datamesh.xr.toolkit.spec.LayoutLimits
 import com.datamesh.xr.toolkit.spec.XrUiButton
 import com.datamesh.xr.toolkit.spec.XrUiCard
@@ -248,7 +249,61 @@ public class XrUiHost(
     /** Shows nothing until the next description is shown. Pending submissions still complete. */
     public fun clear() {
         cancelConfirmation()
+        waiting?.cancel()
+        waiting = null
+        pendingView = null
+        if (transition !== XrUiViewTransition.None) transition.clear()
         view = null
+    }
+
+    /**
+     * How a new view replaces the shown one (docs/render.md, "Switching views"): by default an [XrUiViewTransition]
+     * without an arbiter, which swaps at once and fades the new view's cards in. Give it the app's [InputArbiter]
+     * (`XrUiViewTransition(arbiter = arbiter)`) so a view waits while a hand is on a control, and register each view's
+     * engines with [XrUiViewTransition.own]. [XrUiViewTransition.None] swaps at once without a fade. Set it before the
+     * first [submit], on the main thread.
+     */
+    public var transition: XrUiViewTransition = XrUiViewTransition()
+
+    /** A checked view waiting for [transition], or null. */
+    private var pendingView: RenderView? = null
+    private var waiting: Job? = null
+
+    /** Whether the cards of the view shown now fade in, and which keep their place (by index) and do not. */
+    internal var fadesIn: Boolean by mutableStateOf(false)
+        private set
+    internal var keptCards: BooleanArray = BooleanArray(0)
+        private set
+
+    private fun offer(next: RenderView) {
+        val tr = transition
+        if (tr === XrUiViewTransition.None) return show(next, fades = false, kept = BooleanArray(next.cards.size))
+        val (nodes, cards) = XrUiViewTransition.ids(next.cards)
+        pendingView = next
+        if (tr.submit(next.doc.id, nodes + cards.filterNotNull())) {
+            pendingView = null
+            return show(next, fades = false, kept = BooleanArray(next.cards.size))
+        }
+        if (step()) return
+        if (waiting?.isActive != true) waiting = scope.launch { while (!step()) delay(WAIT_STEP_MS) }
+    }
+
+    /** Swaps the waiting view in when [transition] lets it; true when none is waiting any more. */
+    private fun step(): Boolean {
+        val next = pendingView ?: return true
+        val tr = transition
+        if (!tr.update(clockMs())) return false
+        pendingView = null
+        val (_, cards) = XrUiViewTransition.ids(next.cards)
+        show(next, fades = tr.config.fadeMs > 0, kept = BooleanArray(cards.size) { cards[it]?.let(tr.retained::contains) == true })
+        return true
+    }
+
+    private fun show(next: RenderView, fades: Boolean, kept: BooleanArray) {
+        cancelConfirmation()
+        keptCards = kept
+        fadesIn = fades
+        view = next
     }
 
     /**
@@ -273,7 +328,7 @@ public class XrUiHost(
         return scope.launch {
             val result = withContext(worker) { XrUiPipeline.prepare(parse(), this@XrUiHost) }
             when (result) {
-                is RenderView -> if (seq == submitted.get()) { cancelConfirmation(); view = result }
+                is RenderView -> if (seq == submitted.get()) offer(result)
                 is XrUiRejection -> onRejected(result)
             }
         }
@@ -608,3 +663,5 @@ internal object XrUiPipeline {
     }
 }
 
+/** How often a view waiting for the hands asks [XrUiViewTransition.update] again, milliseconds. */
+private const val WAIT_STEP_MS = 16L

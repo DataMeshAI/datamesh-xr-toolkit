@@ -3,6 +3,10 @@
 
 package com.datamesh.xr.toolkit.render
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -120,13 +125,16 @@ public fun XrUiHostContent(host: XrUiHost, slot: XrUiSlot, modifier: Modifier = 
 @Composable
 private fun Cards(host: XrUiHost, slot: XrUiSlot?, modifier: Modifier) {
     val view = host.current ?: return
-    val cards = view.cards.filter { slot == null || it.slot == slot }
-    if (cards.isEmpty()) return
+    if (view.cards.none { slot == null || it.slot == slot }) return
     // A new view starts fresh: no hold, focus or scroll carries over from the last one.
     key(view) {
+        val fade = fadeIn(host)
+        val kept = host.keptCards
         Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (card in cards) {
-                XrSlate(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
+            for ((i, card) in view.cards.withIndex()) {
+                if (slot != null && card.slot != slot) continue
+                val keeps = kept.getOrElse(i) { false }
+                XrSlate(Modifier.fillMaxWidth().faded(fade, keeps).semantics { isTraversalGroup = true }) {
                     for (child in card.children) Node(host, child, Modifier)
                 }
             }
@@ -134,12 +142,31 @@ private fun Cards(host: XrUiHost, slot: XrUiSlot?, modifier: Modifier) {
     }
 }
 
+/**
+ * The fade-in of the view just shown (call it inside `key(view)`): 0 to 1 over the transition's `fadeMs`, or null when
+ * the view does not fade in (the first view, [XrUiViewTransition.None] or a `fadeMs` of 0).
+ */
+@Composable
+internal fun fadeIn(host: XrUiHost): Animatable<Float, AnimationVector1D>? {
+    val ms = host.transition.config.fadeMs
+    val fades = remember { host.fadesIn && ms > 0 }
+    if (!fades) return null
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(ms.toInt(), easing = LinearEasing)) }
+    return a
+}
+
+/** Draws at [fade]'s opacity, unless there is no fade or the card [keeps] its place from the last view. */
+internal fun Modifier.faded(fade: Animatable<Float, AnimationVector1D>?, keeps: Boolean): Modifier =
+    if (fade == null || keeps) this else graphicsLayer { alpha = fade.value }
+
 /** Draws card [index] of [view] alone, for a panel of its own ([XrUiSpatialPanels]). */
 @Composable
-internal fun XrUiCardContent(host: XrUiHost, view: RenderView, index: Int, modifier: Modifier = Modifier) {
+internal fun XrUiCardContent(host: XrUiHost, view: RenderView, index: Int, modifier: Modifier = Modifier, keeps: Boolean = false) {
     val card = view.cards.getOrNull(index) ?: return
     key(view) {
-        XrSlate(modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
+        val fade = fadeIn(host)
+        XrSlate(modifier.fillMaxWidth().faded(fade, keeps).semantics { isTraversalGroup = true }) {
             for (child in card.children) Node(host, child, Modifier)
         }
     }

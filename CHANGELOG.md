@@ -283,6 +283,26 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     action in `XrActionCall.fields`; they stay across views until `clearField` or `clearFields`. A kit node's voice
     commands come ahead of the view's, and speech that matched no command goes to its nodes when no button waits for a
     voice confirmation.
+- **Render**: switching views without a stray action (0.12 preview: on `main` ahead of the 0.12 release, and may
+  still change before it). A generated view that arrives while the wearer still pinches on the old one no longer
+  appears under the hand ready to fire. [Switching views](docs/render.md#switching-views):
+  - `XrUiViewTransition` and `XrUiViewTransitionConfig` (pure logic, the caller's millisecond clock). With the app's
+    `InputArbiter`, a new view waits while a hand has an owner there, keeps only the latest, and swaps in when the hands
+    are free or after `deferMaxMs` (2000 ms) anyway (`forced`). The swap releases the old view's claims (`own`) from
+    both hands, and no other engine's. The new view's engines keep their own arm delay (`armDelayMs`, 250 ms), so a
+    hand still held after a forced swap fires nothing when it lets go.
+  - Nodes keep their identity by the IDs they carry (`nodeIds`: `action:`, `data:`, and cards by slot and anchor); a
+    key two nodes of one view share identifies neither. A card in both views that moved no more than `maxJumpDeg`
+    (2 degrees) keeps its pose (`XrUiSpatialPanels`) and does not fade; the other cards fade in over `fadeMs`
+    (200 ms).
+  - On by default: `XrUiHost.transition`. Without an arbiter it swaps at once and only fades the new cards in; give it
+    the arbiter to wait for the hands. `XrUiViewTransition.None` turns it off. The first view shows at once, so the
+    screenshots are unchanged.
+  - Conformance subject `view-transition` (4 script cases in `conformance/ui`): a press held while a new view is
+    submitted, then released, fires nothing. The Godot plugin reports them as skipped; its port comes later.
+  - Unit tests: the queue, the timeout, the arming with the real engines, node IDs and shared keys, kept cards, the
+    released claims, the fade, the host, and an allocation budget (`update` allocates nothing while a view waits).
+    Expected to work on Android XR devices; not yet tested on one.
 - **Examples**: [examples/pump-alarm](examples/pump-alarm/README.md), generated views on synthetic data: three
   identical pumps, pump B's temperature in alarm, and five views (the pump fixtures: overview, details, sensor,
   record, note) shown by `toolkit-render` once the default pre-display check has passed them for `IndustrialGlasses`

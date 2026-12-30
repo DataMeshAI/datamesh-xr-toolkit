@@ -59,6 +59,7 @@ the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc
 | `XrUiHeadLatch` | Takes the head pose once, for placing |
 | `XrUiKitRenderer`, `XrUiKitBinding` | A [kit's renderer](#kits): draws its nodes in place of their fallbacks |
 | `host.fields`, `setField`, `clearField`, `clearFields` | The confirmed values of input fields, which every action receives |
+| `XrUiViewTransition(config, arbiter)`, `XrUiViewTransitionConfig(deferMaxMs, fadeMs, maxJumpDeg)`, `XrUiViewTransition.None` | How a new view replaces the shown one ([switching views](#switching-views)): `host.transition` |
 
 ## Actions
 
@@ -156,6 +157,63 @@ same place (a tap that changes the view, or a new description submitted while th
 The Compose renderer has no arm delay of its own: it does not need one, since a held pointer never reaches the new
 controls and a new press still has to be held for `HoldConfig.holdMs`. `XrUiViewSwapTest` and
 `XrUiTargetEnginesSwapTest` check each case.
+
+## Switching views
+
+A generated view can arrive while the wearer still pinches on the old one, right where the new view puts a button.
+The host's `transition` (an `XrUiViewTransition`, on by default) swaps views so that the release fires nothing:
+
+```kotlin
+val arbiter = remember { InputArbiter() }
+host.transition = remember { XrUiViewTransition(arbiter = arbiter) }   // before the first submit
+
+// Each view: new engines, registered so the swap releases their claims.
+val engines = remember(host.doc) { XrUiTargetEngines(targets, config).also { host.transition.own(it) } }
+```
+
+1. **Wait for the hands.** While a hand has an owner in the arbiter (an engine pressing, holding or aiming at a
+   control claimed it), a new view waits, and only the latest one is kept. It is swapped in as soon as both hands are
+   free, or after `deferMaxMs` (2000 ms) anyway; `forced` says which. The wait counts from the first view queued, so a
+   stream of views cannot hold one off forever. A claim made only by aiming at a control (no press) also waits, up to
+   `deferMaxMs`. Without an arbiter there is nothing to wait for: the view is swapped in at once.
+2. **Release.** The swap releases every owner the old view registered with `own` from both hands. Other engines (a
+   hand menu, an object being moved) keep theirs. The transition never calls `reset()` on the arbiter.
+3. **Arm delay.** The new view's engines wait for the hands as before ([a press held across a new
+   view](#a-press-held-across-a-new-view)): `armDelayMs` (250 ms), then until no press holds a control. So after a
+   forced swap the hand still pinching fires nothing when it lets go, even on a button with the same action under it.
+   There is one arm delay, the engines'; the transition has none of its own.
+4. **Same IDs.** A card in both views keeps its pose when it has the same ID, the same slot and the same size and has
+   moved no more than `maxJumpDeg` (2 degrees, seen from the eye): it does not move at all and does not fade. Every
+   other card of the new view fades in where it is placed. So no card slides across the view under the wearer's
+   hand: it stays or it fades in. `XrUiSpatialPanels` keeps the poses; `XrUiHostContent` (one column, no poses) only
+   skips the fade for those cards. A kept card's hover on the toolkit's engines follows from its place, since they
+   measure it from the hand each frame. The system pointer's hover on a drawn panel comes back on the pointer's next
+   move: each view's controls are new, so a press can never carry over.
+5. **Fade.** The new view's cards fade in over `fadeMs` (200 ms; 150 to 250 ms reads as a change without slowing the
+   wearer down). The first view, and a `fadeMs` of 0, shows at once. The old view goes at the swap.
+
+`deferMaxMs`, `fadeMs` and `maxJumpDeg` are in `XrUiViewTransitionConfig`: starting points to tune on a device, with
+`XrUiTargetEngines.armDelayMs`. `XrUiViewTransition.None` turns all of it off (every view swaps in at once, no fade,
+nothing kept), like `XrUiCheck.None`: for tests and tools. Use the host and the arbiter from the main thread.
+
+### Node IDs
+
+The format gives nodes no `id` of their own ([IDs](spec/ui.md#ids)), so `XrUiViewTransition.nodeIds(doc)` knows a node
+by the ID it already carries:
+
+| Node | ID |
+|---|---|
+| `button`, `toggle` | `action:<action ID>` |
+| `value` | `data:<data ID>` |
+| `card` with an `anchor` | `card:<slot>:anchor:<anchor ID>` |
+| `card` without one | `card:<slot>:` and the first node ID in it (in document order) |
+
+A root column's child that is not a card counts as a card in the default slot. A key that two nodes of one view
+share (the same action on two buttons, two cards on one anchor) identifies neither of them: neither is carried over,
+and a card does not take it as its ID. `retained` lists the IDs in both the old and the new view.
+
+The pure logic (`XrUiViewTransition.submit`, `update(timeMs, busy)`, `fade(timeMs)`) takes the caller's millisecond
+clock, so an app with its own renderer can use it directly; `update` allocates nothing while a view waits.
 
 ## Data
 
@@ -472,8 +530,8 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
   the keep-out and the `below` band, while the renderer puts a card whose entity is not found, or that fits beside it
   on neither side, in the band, where the probe checks it. They are to agree.
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
-- **Input arbitration** (`InputArbiter`) between the view's controls and other engines, and keeping input stable across
-  view changes.
+- **Input arbitration** (`InputArbiter`) between the view's controls and other engines inside the renderer: the app
+  claims the hands for the view's engines (the [view transition](#switching-views) reads and releases those claims).
 - A confirmation dialog for `CONFIRM`, and an entry in the focus list for an action that needs a confirmation (it is
   held on the drawn button instead).
 
@@ -490,7 +548,11 @@ their controls: missing data, plain text, disabled actions, hold to confirm and 
 JVM, with the real `VoiceCommands`) and `XrUiConfirmStepsContentTest` (Robolectric) cover the confirmation without a
 pointer: the key hold (reached with D-pad keys only), TalkBack's actions and voice, and that a short press, another
 key, focus or the window's focus moving away, a key already down, a double tap, another phrase, the timeout and a new
-view run nothing. `PumpShotTest` renders the
+view run nothing. `XrUiViewTransitionTest` (plain JVM) covers the [view transition](#switching-views): the
+queue, the timeout, the arbiter's claims released, a pinch held across the swap (with the real engines) firing
+nothing, node IDs and shared keys, cards kept within `maxJumpDeg`, the fade and an allocation budget;
+`XrUiHostTransitionTest` the host with it, and `ViewTransitionConformanceTest` writes the `view-transition` cases of
+[conformance/ui](../conformance/README.md#view-transition-cases). `PumpShotTest` renders the
 pump views of [conformance/ui](../conformance/README.md#ui-description-cases), and the fixture with every core node, in
 the Additive and Passthrough themes to `toolkit-render/build/screenshots` (or `-PrenderScreenshots=<dir>`).
 `RenderedSizeTest` (Robolectric, native graphics) measures the drawn pump views and the every-node fixture against the

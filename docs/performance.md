@@ -102,6 +102,7 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `ObjectManipulator.update`, a handle hovered by the system's pointer, `BoundsControl.farRadiusDeg` 2.5 | the ray circling a corner of the vice 1.5 m away | new | 5,816 | new | 1,568 ns | 6,398 |
 | `HandMenuEngine.update` | the sample's hand-menu-poke | 2,478 | 1,746 | 740 ns | 496 ns | 1,922 |
 | `HandMenuEngine.update`, no hand | no hands | 328 | 1.3 | 169 ns | 73 ns | 2 |
+| `XrUiViewTransition.update`, a view waiting for a held hand | a frame every 16 ms | new | 0 | new | 10 ns | 0 |
 | `HandRecording.frameAt` (replay) | stick-drag-right | 0 | 0 | 66 ns | 67 ns | none |
 | `HandShapeModel.joints` (one simulated hand) | an aiming hand | 22,816 | 14,416 | 4,428 ns | 2,823 ns | none |
 

@@ -154,12 +154,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
 	public final fun getSceneContent ()Ljava/util/List;
 	public final fun getSlots ()Ljava/util/Set;
+	public final fun getTransition ()Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;
 	public final fun getVoiceCommands ()Ljava/util/List;
 	public final fun getVoiceConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;
 	public final fun onUnmatchedSpeech (Ljava/lang/String;)Z
 	public final fun setAccessibilityConfirm (Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;)V
 	public final fun setField (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun setHeard (Ljava/lang/String;)V
+	public final fun setTransition (Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;)V
 	public final fun setVoiceConfirm (Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;)V
 	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lkotlinx/coroutines/Job;
 	public final fun submit (Ljava/lang/String;)Lkotlinx/coroutines/Job;
@@ -414,6 +416,59 @@ public final class com/datamesh/xr/toolkit/render/XrUiTargetEngines {
 	public final fun menuButtonPose (I)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun reset ()V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;)Lcom/datamesh/xr/toolkit/render/XrUiPlacedTarget;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiViewTransition {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiViewTransition$Companion;
+	public static final field None Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;Lcom/datamesh/xr/toolkit/interaction/InputArbiter;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;Lcom/datamesh/xr/toolkit/interaction/InputArbiter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun alpha (ZJ)F
+	public final fun clear ()V
+	public final fun fade (J)F
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;
+	public final fun getForced ()Z
+	public final fun getHandsBusy ()Z
+	public final fun getPendingId ()Ljava/lang/String;
+	public final fun getRetained ()Ljava/util/Set;
+	public final fun getShownId ()Ljava/lang/String;
+	public static final fun nodeIds (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Ljava/util/Set;
+	public static final fun nodeIds (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Ljava/util/Set;
+	public final fun own (Ljava/lang/Object;)V
+	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Z
+	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Z
+	public final fun submit (Ljava/lang/String;Ljava/util/Set;)Z
+	public static synthetic fun submit$default (Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Z
+	public final fun update (J)Z
+	public final fun update (JZ)Z
+	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;JZILjava/lang/Object;)Z
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiViewTransition$Companion {
+	public final fun nodeIds (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Ljava/util/Set;
+	public final fun nodeIds (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Ljava/util/Set;
+	public static synthetic fun nodeIds$default (Lcom/datamesh/xr/toolkit/render/XrUiViewTransition$Companion;Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/spec/XrUiSlot;ILjava/lang/Object;)Ljava/util/Set;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiViewTransitionConfig {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (JJD)V
+	public synthetic fun <init> (JJDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()D
+	public final fun copy (JJD)Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;JJDILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiViewTransitionConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeferMaxMs ()J
+	public final fun getFadeMs ()J
+	public final fun getMaxJumpDeg ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiVoiceConfirm {

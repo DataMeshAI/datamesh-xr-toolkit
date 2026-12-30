@@ -824,10 +824,9 @@ public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val conf
         private set
 
     /** Whether the engines are still waiting: for [armDelayMs], or for the hands to let go of every control. */
-    public val arming: Boolean get() = !armed
+    public val arming: Boolean get() = !gate.armed
 
-    private var armed = false
-    private var firstUpdateMs = Long.MIN_VALUE
+    private val gate = XrUiArmGate()
     private var handsHold = false
     private var farHolds = false
     private class Panel(val pose: Pose3, val targets: List<XrUiPlacedTarget>, val buttons: List<PokeButton>)
@@ -884,13 +883,9 @@ public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val conf
     }
 
     /** [clicked] once the engines are armed; null while they wait for the arm delay and for the hands to let go. */
-    private fun gate(timeMs: Long, clicked: XrUiPlacedTarget?): XrUiPlacedTarget? {
-        if (armed) return clicked
-        if (firstUpdateMs == Long.MIN_VALUE) firstUpdateMs = timeMs
+    private fun gate(timeMs: Long, clicked: XrUiPlacedTarget?): XrUiPlacedTarget? =
         // Armed from the next update, so the release of a press held while waiting clicks nothing.
-        if (timeMs - firstUpdateMs >= armDelayMs && !handsHold && !farHolds) armed = true
-        return null
-    }
+        if (gate.pass(timeMs, handsHold || farHolds, armDelayMs)) clicked else null
 
     /**
      * Where hand-menu button [index] is now (its centre, +Z out of the face), or null while the menu is hidden. A
@@ -909,8 +904,7 @@ public class XrUiTargetEngines(targets: List<XrUiPlacedTarget>, private val conf
         far.reset()
         menu.reset()
         menuState = HandMenuEngine.HandMenuState()
-        armed = false
-        firstUpdateMs = Long.MIN_VALUE
+        gate.reset()
         handsHold = false
         farHolds = false
     }

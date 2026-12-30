@@ -1,0 +1,16 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"view-transition","config":{},"script":[{"t":0,"submit":"pump-record.json"},{"t":100},{"t":200},{"t":300},{"t":400},{"t":500,"press":{"side":"left","node":"action:view.note"}},{"t":600,"submit":"pump-note.json"},{"t":700},{"t":800},{"t":900},{"t":1000,"release":{"side":"left"}},{"t":1100},{"t":1200},{"t":1300},{"t":1400}],"tolerance":0.001}
+{"i":0,"t":0,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":1,"t":100,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":2,"t":200,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":3,"t":300,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":4,"t":400,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":5,"t":500,"shown":"pump-alarm.record","pending":null,"forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
+{"i":6,"t":600,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
+{"i":7,"t":700,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
+{"i":8,"t":800,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
+{"i":9,"t":900,"shown":"pump-alarm.record","pending":"pump-alarm.note","forced":false,"armed":true,"fired":null,"left":"pump-alarm.record","right":null,"retained":[],"fade":1}
+{"i":10,"t":1000,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":0}
+{"i":11,"t":1100,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":0.5}
+{"i":12,"t":1200,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":false,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":13,"t":1300,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}
+{"i":14,"t":1400,"shown":"pump-alarm.note","pending":null,"forced":false,"armed":true,"fired":null,"left":null,"right":null,"retained":[],"fade":1}

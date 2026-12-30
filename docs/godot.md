@@ -327,6 +327,9 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   another `XrUiCheck`. A refused description changes nothing: the current view stays and `Rejected` (a signal) and
   `OnRejected` (an event with the `XrUiRejection`) say why. When descriptions arrive faster than they are checked,
   only the last one submitted is shown. Kotlin's second check stage, the geometry probe, is not ported yet.
+  Kotlin's [view transition](render.md#switching-views) (`XrUiViewTransition`: wait for the hands, release the old
+  view's claims, keep same-ID cards, fade in) is not ported yet either: a checked view is swapped in at once, and its
+  buttons wait `ArmDelayMs` and for the hands as before. The `view-transition` conformance cases are skipped.
 - **Placement.** With layout limits, each card goes to its [slot pose](#slot-poses), taken once from the head when
   the view is shown (`HeadOverride` replaces the tracked head; `EntityPose` gives the anchored entities' fixes). The
   head, the fixes and the cards are in the host's parent space, so moving the host does not move the cards. A
