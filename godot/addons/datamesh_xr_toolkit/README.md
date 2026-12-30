@@ -251,6 +251,28 @@ not used) and waits for a head pose.
 var card = new XrSolverChain { Chain = new SolverChain(new[] { PoseSteps.FollowTarget(), PoseSteps.FixedDistance(0.6f), PoseSteps.FaceUser() }) };
 ```
 
+### XrEntityHighlight, XrDirectionalArrow
+
+Anchoring UI to an entity in the room (see [anchor to an entity](../../../docs/entity-anchoring.md#godot)). Give each
+node a fix every frame (`Fix`, an `EntityFix` in the `XROrigin3D`'s local space), or an `IEntityLocator` (`Locator`)
+and an `Entity` ID. They move themselves in world space and wait for a head pose. An overlay only shows roughly where
+the entity is: it is no measurement and makes no precision claim.
+
+- `XrEntityHighlight`: a rounded outline (`Style` `Outline`, `Glow` or `None`) on a frame at the near side of the
+  entity, facing the eye. Solid for a locked fix; dashed with `ApproximateCaption` for an approximate one; nothing for
+  a lost one. The line, corners and caption are sized in angle as seen from the eye (`StrokeDeg` 0.2, `CornerDeg`
+  0.7, `CaptionDeg` 0.5 degrees), so they look the same at any distance. `Tone = HighlightTone.Alert` uses the theme's
+  failure colour for an entity in alarm; say why in the view as well.
+- `XrDirectionalArrow`: a head-locked arrowhead at the edge of the view, pointing toward the entity while it is out of
+  view (`EntityIndicator`, with hysteresis); hidden for a lost fix. Set `Config` to the device's indicator half angles.
+
+```csharp
+var locator = new FixedPoseLocator();
+locator.Set("entity:unit-3", new EntityFix(new Pose3(new Vec3(0f, 1f, -2.5f)), new Vec3(0.6f, 0.9f, 0.6f), FixConfidence.Locked, nowMs));
+AddChild(new XrEntityHighlight { Locator = locator, Entity = "entity:unit-3" });
+AddChild(new XrDirectionalArrow { Locator = locator, Entity = "entity:unit-3", Config = new DirectionalIndicatorConfig(25f, 15f) });
+```
+
 ### XrVoiceCommands
 
 Godot has no speech recognition of its own, and the add-on does not include one. `XrVoiceCommands` does everything

@@ -137,12 +137,14 @@ Kotlin poses are in ActivitySpace, in metres, with +Y up and -Z forward. The con
 [`anchor-arrow`](../conformance/README.md#anchor-arrow) fixes
 the arrow's and the highlight's decisions for a scripted head and fix, and
 [`beside-anchor`](../conformance/README.md#beside-anchor) the card's pose, side and fallback to the row, so a port
-gives the same results. The Godot plugin does not implement them yet; its runner reports those cases as skipped.
+gives the same results. The Godot plugin's runner passes the `anchor-arrow` cases; it does not implement `beside-anchor` yet and reports
+those cases as skipped.
 
 ## Godot
 
 The Godot plugin's C# core has the same types, with C# casing, in `DataMesh.Xr.Entity` (`FixConfidence`, `EntityFix`,
-`IEntityLocator`, `FixedPoseLocator`) and `DataMesh.Xr.Solvers` (`BesideAnchor`, `BesideAnchorConfig`). Poses are in
+`IEntityLocator`, `FixedPoseLocator`) and `DataMesh.Xr.Solvers` (`HighlightStyle`, `HighlightTone`, `EntityHighlight`,
+`HighlightFrame`, `DirectionalIndicator`, `EntityIndicator`, `BesideAnchor` and their configs). Poses are in
 the `XROrigin3D`'s local space, in metres, with +Y up and -Z forward. `IEntityLocator.Locate(entity)` returns the
 current fix (read it every frame) and `FixChanged` fires when a fix changes, in place of Kotlin's `Flow`.
 `ManualLocator` is not ported: the core has no tap to place or world anchors, so write a locator from a Godot ray
@@ -154,6 +156,25 @@ locator.Set("entity:unit-3", new EntityFix(new Pose3(new Vec3(0f, 1f, -2.5f)), n
 var beside = new BesideAnchor(new BesideAnchorConfig());
 Pose3? card = beside.Update(head, locator.Locate("entity:unit-3"), cardWidthM: 0.4f);   // null while lost
 ```
+
+Two nodes draw the highlight and the arrow. They take a fix (`Fix`) or a locator and an entity (`Locator`, `Entity`),
+convert it to world space with `XRServer.WorldOrigin`, and read the head from `XrHandSource`:
+
+- `XrEntityHighlight`: the Godot `XrEntityHighlight`. It draws the decision of `EntityHighlight.Of(Style, fix)` on
+  `HighlightFrame.Of(eye, fix)`, sized in angle like the Kotlin one: `StrokeDeg` (0.2 degrees; a glow's line is twice
+  that), `CornerDeg` (0.7) and `CaptionDeg` (0.5) as seen from the eye, so a far entity's line is as visible as a near
+  one's. A locked fix is solid, an approximate one dashed with `ApproximateCaption`, a lost one draws nothing.
+  `Tone = HighlightTone.Alert` uses the theme's failure colour; colour is never the only cue.
+- `XrDirectionalArrow`: a head-locked arrowhead at the view edge, from `EntityIndicator`. Set `Config` to the device's
+  indicator half angles; `DistanceM` and `SizeDeg` set where and how large it is drawn.
+
+```csharp
+AddChild(new XrEntityHighlight { Locator = locator, Entity = "entity:unit-3", Tone = HighlightTone.Alert });
+AddChild(new XrDirectionalArrow { Locator = locator, Entity = "entity:unit-3", Config = new DirectionalIndicatorConfig(25f, 15f) });
+```
+
+`dotnet test` covers the core and passes every `anchor-arrow` case; `test_entity_anchoring` runs the nodes headless.
+On a device: not checked yet.
 
 ## Tests
 

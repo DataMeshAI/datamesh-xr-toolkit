@@ -77,7 +77,7 @@ least a degree instead.
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
-`ui-parse` since 0.6, except the script subjects `anchor-arrow` and `beside-anchor`, which it reports as skipped.
+`ui-parse` since 0.6, and the script subject `anchor-arrow` on `main` (after 0.6); it reports `beside-anchor` as skipped.
 
 ## Shared definitions
 
@@ -521,7 +521,8 @@ expected files did not change with the grace (on by default): in them every far 
 Four subjects read no hands: `input-modality`, `input-arbiter`, `anchor-arrow` and `beside-anchor`. Their scenario line has `"recording": null` and a
 `script`: a list of steps, each with `t` (milliseconds, the time of the step). The expected file holds the scenario
 line, then **one line per step**, in order, with `i` (the step index, 0-based) and `t` (the step's `t`) as for frames.
-Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`). A runner reads the subject before anything else, so a script case whose subject it does
+Every output key is discrete, except where a subject lists continuous ones (`anchor-arrow`), which are compared within
+`tolerance` as for frames. A runner reads the subject before anything else, so a script case whose subject it does
 not implement is reported as skipped, like any other unknown subject; the spec version stays 1.
 
 ```json
@@ -579,8 +580,8 @@ reset(): every owner null, engaged false
 ### `anchor-arrow`
 
 The edge arrow and the highlight for an entity found by a locator ([anchor to an entity](../docs/entity-anchoring.md)):
-`EntityIndicator` (a `DirectionalIndicator` fed from the fixes) and `EntityHighlight.of(style, fix)`. Only the Kotlin
-runner implements it so far; the Godot plugin reports these cases as skipped. Config: the `DirectionalIndicatorConfig`
+`EntityIndicator` (a `DirectionalIndicator` fed from the fixes) and `EntityHighlight.of(style, fix)`. The Kotlin and
+the Godot runners implement it. Config: the `DirectionalIndicatorConfig`
 keys (`halfFovHorizontalDeg` 30, `halfFovVerticalDeg` 20, `hysteresisDeg` 3, `edgeInset` 0.1) and `highlight`
 (`OUTLINE`, `GLOW` or `NONE`; `OUTLINE` by default).
 

@@ -181,6 +181,24 @@ public class ConformanceRunnerTest
         Assert.True(r.Skipped);
     }
 
+    private const string ArrowScenario = "{\"format\":\"datamesh-xr-conformance\",\"version\":1,\"recording\":null,\"subject\":\"anchor-arrow\",\"config\":{},"
+        + "\"script\":[{\"t\":0,\"head\":{\"yawDeg\":90,\"pitchDeg\":0},\"fix\":{\"position\":[0,1.6,-2.5],\"confidence\":\"LOCKED\"}}],\"tolerance\":0.001}";
+
+    [Fact]
+    public void ScriptContinuousKeysUseTheTolerance()
+    {
+        static string Line(string x) => "{\"i\":0,\"t\":0,\"arrow\":true,\"x\":" + x + ",\"y\":0,\"rotationDeg\":0,\"highlight\":\"SOLID\"}";
+        CaseResult r = Run(ArrowScenario, Line("0.9005"));
+        Assert.True(r.Passed, string.Join("\n", r.Mismatches));
+        Assert.Equal(0.0005, r.MaxDeviation, 1e-6);
+        r = Run(ArrowScenario, Line("0.91"));
+        Assert.Equal(new[] { "case.expected.jsonl step 0 key x: expected 0.91, actual 0.9" }, r.Mismatches);
+        // A discrete key of the same subject is still compared exactly.
+        Assert.Single(Run(ArrowScenario, Line("0.9").Replace("SOLID", "DASHED")).Mismatches);
+        Assert.Throws<FormatException>(() => Run(ArrowScenario.Replace("\"config\":{}", "\"config\":{\"halfFov\":3}"), Line("0.9")));
+        Assert.Throws<FormatException>(() => Run(ArrowScenario.Replace("\"config\":{}", "\"config\":{\"highlight\":\"BOX\"}"), Line("0.9")));
+    }
+
     [Fact]
     public void ScriptConfigKeysAreChecked() =>
         Assert.Throws<FormatException>(() => Run(ModalityScenario.Replace("holdMs", "holdMillis"), "{}"));
