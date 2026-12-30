@@ -93,6 +93,12 @@ Before 1.0, minor versions may contain breaking API changes.
     Kotlin's `Flow`) and `FixedPoseLocator`, in the XROrigin3D's local space; and `BesideAnchor` and
     `BesideAnchorConfig` with the same placement, side memory and `SolverChain` step as Kotlin. `ManualLocator` is not
     ported: the core has no tap to place or world anchors. Overlays only show roughly where an entity is.
+  - The highlight and the arrow: `HighlightStyle`, `HighlightTone`, `EntityHighlight`, `HighlightFrame` (with
+    `DistanceM` and `SizeForAngleM`), `DirectionalIndicator` (new in the C# core, with the part of `CardPlacement` it
+    needs) and `EntityIndicator`. The conformance runner implements `anchor-arrow` and passes its 5 cases; script
+    subjects can now have continuous keys. Two nodes draw them: `XrEntityHighlight` (outline or glow, solid or dashed
+    with a caption, sized in angle as seen from the eye, `HighlightTone.Alert` in the theme's failure colour) and
+    `XrDirectionalArrow` (a head-locked edge arrow). A headless test, `test_entity_anchoring`, runs both.
 - **Render**: a new module, `toolkit-render`, the [renderer](docs/render.md) of UI descriptions. It depends on
   `toolkit-spec` and `toolkit-ui`.
   - `rememberXrUiHost(actions, data, check, onRejected)` and `XrUiHostContent(host)`: `host.submit(json)` parses and
@@ -202,7 +208,7 @@ Before 1.0, minor versions may contain breaking API changes.
   - `BesideAnchor` and `BesideAnchorConfig`: a card for the `beside-anchor` slot, beside the entity as seen from the
     eye, facing the eye and never covering it, with a `SolverChain` step. `LayoutLimits.besideAnchorConfig()` fills its
     distances and yaw limit from the layout limits.
-  - Conformance subject `anchor-arrow` (5 script cases). Kotlin only for now: the Godot plugin reports it as skipped.
+  - Conformance subject `anchor-arrow` (5 script cases). The Godot plugin passes them too.
 
 ### Changed
 

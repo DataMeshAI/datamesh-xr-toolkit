@@ -57,7 +57,7 @@ import kotlin.math.abs
  * discrete decision compared with a threshold on each frame (shared subjects only).
  */
 internal object ConformanceRunner {
-    /** Subjects the Godot plugin implements too: the margin guard applies to these (every subject, since Godot 0.2). */
+    /** Subjects the margin guard applies to: every subject but `anchor-arrow`, which is scripted with margins instead. */
     val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer", "object-manipulation") +
         ScriptSubjects.names
 

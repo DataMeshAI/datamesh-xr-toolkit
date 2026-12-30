@@ -27,14 +27,17 @@ import java.util.Locale
  * `"recording": null` and a `script` of steps, one output line per step. None reads hands.
  */
 internal object ScriptSubjects {
-    /** Script subjects the Godot plugin implements too. */
+    /** Script subjects whose outputs are all discrete; the generator's margin guard applies to them. */
     val names = setOf("input-modality", "input-arbiter")
 
-    /** Script subjects only this runner implements so far (the Godot plugin reports them as skipped). */
-    val kotlinOnly = setOf("anchor-arrow")
+    /**
+     * Script subjects with continuous outputs, scripted with margins of at least a degree instead of the margin guard.
+     * The Godot plugin implements them too.
+     */
+    val scriptedWithMargins = setOf("anchor-arrow")
 
     /** Every script subject. */
-    val all = names + kotlinOnly
+    val all = names + scriptedWithMargins
 
     fun run(s: ConformanceRunner.Scenario): ConformanceRunner.Run {
         val steps = requireNotNull(s.script) { "subject ${s.subject} needs a \"script\"" }

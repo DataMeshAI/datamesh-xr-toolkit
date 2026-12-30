@@ -18,8 +18,9 @@ Two layers, both C#:
   (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
   command matching (`CommandMatcher`); since 0.3 also input modality tracking (`InputModalityTracker`) and hand
   arbitration (`InputArbiter`); since 0.6 also the [UI description](spec/ui.md) parser (`Core/Spec`, see
-  [UI descriptions](#ui-descriptions)); on `main` also the entity locator types (`Core/Entity`) and `BesideAnchor`
-  (see [anchor to an entity](entity-anchoring.md#godot)). Time is always the caller's millisecond timestamp.
+  [UI descriptions](#ui-descriptions)); on `main` also anchoring to an entity: the locator types (`Core/Entity`),
+  `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
+  [anchor to an entity](entity-anchoring.md#godot)). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
   subject the plugin does not implement yet is reported as skipped.
@@ -29,7 +30,8 @@ Two layers, both C#:
   profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
   `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
   also `XrInputModality` (the active input modality) and object manipulation: `XrObjectManipulator`,
-  `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)).
+  `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); on `main` also
+  `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -320,6 +322,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
 | `test_spec` | In the engine's .NET runtime, the pump example's three UI descriptions parse without issues to the fixtures' canonical forms; a card inside a card is refused with its line and column |
 | `test_device_profiles` | Headless detection falls back to `generic-openxr`; an override wins; each family maps to its built-in profile (XREAL names to `xreal-aura`); the blend mode and a plausible field of view become runtime values; the field of view of symmetric, asymmetric two-eye and orthographic projections; limits and the hand menu profile from a detected profile |
+| `test_entity_anchoring` | The highlight sits at the entity's near side facing the eye, sized to its box; its line is 0.2 degrees as seen at 2.2 and 6 m; an approximate fix is dashed with a 0.5 degree caption; a glow doubles the line; the alert tone is the theme's failure colour; a lost fix, no fix and the `None` style draw nothing; a locator feeds it. The arrow hides in view, shows on the right edge pointing right when the head turns away, head-locked; a lost fix hides it, an approximate one keeps it, an entity behind on the left points left. A moved `XRServer.WorldOrigin` moves the highlight with the head |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
 
 CI (`.github/workflows/godot.yml`): `godot-core` runs the core tests and conformance cases; `godot-headless` downloads
@@ -335,6 +338,9 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | UI description parsing (Kotlin issues, positions and canonical forms) | Verified: `dotnet test`, `test_spec`, CI |
 | Desktop rendering of the demo (buttons, hold fill, stick, RTL and CJK labels) | Checked by eye on macOS (Movie Maker frames) |
 | Desktop rendering of the hand menu, far ray and manipulation (cube, handles, app bar) | Checked by eye on macOS (`screenshots.sh`) |
+| Entity anchoring: the arrow's and the highlight's decisions (Kotlin results, `anchor-arrow`) | Verified: `dotnet test`, CI |
+| Entity highlight and arrow nodes | Headless (`test_entity_anchoring`); the outline, dashes, glow and arrow checked by eye on macOS |
+| Entity highlight and arrow on a device | Pending: the angles and half angles are starting points |
 | Object manipulation on a device (near, far, two hands, handles, app bar) | Pending: thresholds are the shared starting points |
 | Screen reader with a Godot app on Android | Pending: not checked (see [Accessibility](#accessibility)) |
 | Hand menu, far ray and system gestures on a device | Pending: the per-device profiles are starting points |

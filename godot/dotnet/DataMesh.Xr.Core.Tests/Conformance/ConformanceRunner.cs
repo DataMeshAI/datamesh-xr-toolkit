@@ -152,7 +152,7 @@ internal static class ConformanceRunner
         return new CaseResult(name, subjectName, false, compared, maxDeviation, mismatches);
     }
 
-    /// <summary>Replays a script case: one expected line per step, every key discrete.</summary>
+    /// <summary>Replays a script case: one expected line per step; every key discrete except the subject's continuous ones.</summary>
     private static CaseResult RunScript(string name, string subjectName, JsonElement scenario, ScriptSubject subject, string[] lines)
     {
         if (!scenario.TryGetProperty("script", out JsonElement script) || script.ValueKind != JsonValueKind.Array)
@@ -161,6 +161,9 @@ internal static class ConformanceRunner
         var mismatches = new List<string>();
         if (lines.Length - 1 != steps.Length) mismatches.Add($"{name}: {lines.Length - 1} expected lines for {steps.Length} steps");
         var known = new HashSet<string>(subject.Keys);
+        var continuous = new HashSet<string>(subject.ContinuousKeys);
+        double tolerance = scenario.TryGetProperty("tolerance", out JsonElement tol) ? tol.GetDouble() : 0.001;
+        double maxDeviation = 0;
         int compared = 0;
         for (int i = 0; i < steps.Length; i++)
         {
@@ -179,10 +182,18 @@ internal static class ConformanceRunner
             {
                 string a = JsonSerializer.Serialize(actual[key]);
                 if (!expected.TryGetProperty(key, out JsonElement e)) { Report(key, "(missing)", a); continue; }
+                if (continuous.Contains(key))
+                {
+                    if (actual[key] is not float v || e.ValueKind != JsonValueKind.Number) { Report(key, e.GetRawText(), a); continue; }
+                    double dev = Math.Abs(e.GetDouble() - v);
+                    maxDeviation = Math.Max(maxDeviation, dev);
+                    if (!(dev <= tolerance)) Report(key, e.GetRawText(), a);
+                    continue;
+                }
                 string en = JsonSerializer.Serialize(e);
                 if (en != a) Report(key, en, a);
             }
         }
-        return new CaseResult(name, subjectName, false, compared, 0, mismatches);
+        return new CaseResult(name, subjectName, false, compared, maxDeviation, mismatches);
     }
 }

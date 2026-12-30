@@ -7,19 +7,26 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using DataMesh.Xr.Entity;
+using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
+using DataMesh.Xr.Solvers;
 
 namespace DataMesh.Xr.Tests.Conformance;
 
 /// <summary>
 /// A script subject (conformance/README.md, "Script cases"): the scenario has <c>"recording": null</c> and a
-/// <c>script</c> of steps, each with a <c>t</c>; one output line per step. Every output key is discrete.
+/// <c>script</c> of steps, each with a <c>t</c>; one output line per step. Every output key is discrete, except the
+/// subject's <see cref="ContinuousKeys"/>.
 /// </summary>
 internal abstract class ScriptSubject
 {
     /// <summary>The output keys, besides <c>i</c> and <c>t</c>.</summary>
     public abstract string[] Keys { get; }
+
+    /// <summary>The keys of <see cref="Keys"/> that hold continuous values (floats), compared within the tolerance.</summary>
+    public virtual string[] ContinuousKeys => Array.Empty<string>();
 
     /// <summary>Runs one step at <paramref name="timeMs"/> and returns the output keys.</summary>
     public abstract Dictionary<string, object?> Step(JsonElement step, long timeMs);
@@ -32,6 +39,7 @@ internal abstract class ScriptSubject
         {
             "input-modality" => new ModalitySubject(config),
             "input-arbiter" => new ArbiterSubject(config),
+            "anchor-arrow" => new AnchorArrowSubject(config),
             _ => null,
         };
     }
@@ -129,6 +137,74 @@ internal sealed class ArbiterSubject : ScriptSubject
             ["result"] = result,
             ["left"] = (string?)arbiter.Owner(HandSide.Left),
             ["right"] = (string?)arbiter.Owner(HandSide.Right),
+        };
+    }
+}
+
+/// <summary>
+/// <c>anchor-arrow</c>: the edge arrow (<see cref="EntityIndicator"/>) and the highlight decision
+/// (<see cref="EntityHighlight"/>) for a scripted head and fix.
+/// </summary>
+internal sealed class AnchorArrowSubject : ScriptSubject
+{
+    /// <summary>The eye of the steps' head, metres.</summary>
+    private static readonly Vec3 Eye = new(0f, 1.6f, 0f);
+
+    private static readonly IReadOnlyDictionary<string, HighlightStyle> Styles = new Dictionary<string, HighlightStyle>
+    {
+        ["OUTLINE"] = HighlightStyle.Outline, ["GLOW"] = HighlightStyle.Glow, ["NONE"] = HighlightStyle.None,
+    };
+
+    private static readonly IReadOnlyDictionary<string, FixConfidence> Confidences = new Dictionary<string, FixConfidence>
+    {
+        ["LOCKED"] = FixConfidence.Locked, ["APPROXIMATE"] = FixConfidence.Approximate, ["LOST"] = FixConfidence.Lost,
+    };
+
+    private readonly EntityIndicator arrow;
+    private readonly HighlightStyle style = HighlightStyle.Outline;
+
+    public AnchorArrowSubject(JsonElement config)
+    {
+        arrow = new EntityIndicator(ConfigBinder.Bind<DirectionalIndicatorConfig>(config, "highlight"));
+        if (config.ValueKind == JsonValueKind.Object && config.TryGetProperty("highlight", out JsonElement h))
+            style = Styles.TryGetValue(h.GetString() ?? "", out HighlightStyle s) ? s : throw new FormatException($"unknown highlight {h.GetRawText()}");
+    }
+
+    public override string[] Keys { get; } = { "arrow", "x", "y", "rotationDeg", "highlight" };
+
+    public override string[] ContinuousKeys { get; } = { "x", "y", "rotationDeg" };
+
+    /// <summary>Kotlin's <c>Quat.axisAngle</c> for a unit axis: sin and cos through double (the core's uses MathF), so the head is the same to the bit.</summary>
+    private static Quat AxisAngle(Vec3 axis, float radians)
+    {
+        float s = KMath.Sin(radians / 2), c = KMath.Cos(radians / 2);
+        return new Quat(axis.X * s, axis.Y * s, axis.Z * s, c);
+    }
+
+    public override Dictionary<string, object?> Step(JsonElement step, long timeMs)
+    {
+        if (!step.TryGetProperty("head", out JsonElement h)) throw new FormatException($"step {step.GetRawText()} has no \"head\"");
+        float yaw = KMath.Rad((float)h.GetProperty("yawDeg").GetDouble());
+        float pitch = KMath.Rad(h.TryGetProperty("pitchDeg", out JsonElement pe) ? (float)pe.GetDouble() : 0f);
+        var head = new Pose3(Eye, AxisAngle(Vec3.Up, yaw) * AxisAngle(Vec3.Right, pitch));
+        if (!step.TryGetProperty("fix", out JsonElement f)) throw new FormatException($"step {step.GetRawText()} has no \"fix\"");
+        EntityFix? fix = null;
+        if (f.ValueKind != JsonValueKind.Null)
+        {
+            float[] p = f.GetProperty("position").EnumerateArray().Select(v => (float)v.GetDouble()).ToArray();
+            string name = f.GetProperty("confidence").GetString() ?? "";
+            FixConfidence c = Confidences.TryGetValue(name, out FixConfidence cc) ? cc : throw new FormatException($"unknown confidence \"{name}\"");
+            fix = c == FixConfidence.Lost ? EntityFix.Lost(0) : new EntityFix(new Pose3(new Vec3(p[0], p[1], p[2])), null, c, 0);
+        }
+        IndicatorState state = arrow.Update(head, fix);
+        EntityHighlight hl = EntityHighlight.Of(style, fix);
+        return new Dictionary<string, object?>
+        {
+            ["arrow"] = state.OutOfView,
+            ["x"] = state.X,
+            ["y"] = state.Y,
+            ["rotationDeg"] = state.RotationDeg,
+            ["highlight"] = !hl.Visible ? "HIDDEN" : hl.Dashed ? "DASHED" : "SOLID",
         };
     }
 }
