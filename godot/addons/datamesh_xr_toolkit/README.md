@@ -1,6 +1,7 @@
 # DataMesh XR Toolkit for Godot
 
-Hand interaction for Godot 4.8 .NET apps on OpenXR headsets with hand tracking: poke-or-pinch buttons, hold to
+Hand interaction for Godot 4.8 .NET apps on OpenXR headsets with hand tracking (made for Android XR, Meta Quest and
+Pico; expected to work there but not yet run on a device, see [Verified and pending](../../../docs/godot.md#verified-and-pending)): poke-or-pinch buttons, hold to
 confirm, a pinch-drag virtual stick, a palm-up hand menu, a far ray, object manipulation with bounds handles and an
 app bar, follow / near-menu / hand-held placement,
 voice commands from your recogniser's transcripts, see-through themes, spatial text helpers, synthesised cues,
@@ -129,8 +130,8 @@ button groups and far pointers leave them alone, and a shown menu stops far rays
 
 Signals `Shown`, `Hidden`, `CommandClicked(id)`; state `IsShown`, `Side`, `State`, `Buttons`.
 
-**System gestures.** Android XR, Meta Quest and Pico each have a system gesture that starts like the menu's: an open
-palm toward the eye, then a pinch, opens the system UI. `XrHandMenuProfile` holds the mitigations: `OnlySide` (raise
+**System gestures.** Android XR and Meta Quest each have a system gesture that starts like the menu's (Pico is
+expected to be similar; not checked yet): an open palm toward the eye, then a pinch, opens the system UI. `XrHandMenuProfile` holds the mitigations: `OnlySide` (raise
 the menu with one hand only), `PinchSuppressM` (a pinching palm does not raise it, and a shown menu hides when its
 own hand pinches) and `DwellMs` (a longer hold before it shows). `XrDevice.Family` tells the headset family from the
 OpenXR runtime and system names and the device model (check `XrDevice.Describe()` on your device, or set

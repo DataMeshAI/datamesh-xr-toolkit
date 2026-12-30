@@ -1,6 +1,8 @@
 # Godot plugin
 
-The toolkit's hand interactions for Godot 4.8 .NET apps on OpenXR headsets: Android XR, Meta Quest and Pico. The
+The toolkit's hand interactions for Godot 4.8 .NET apps on OpenXR headsets, made for Android XR, Meta Quest and Pico.
+The plugin has not been run on a device yet: on each of them it is expected to work, untested (see
+[Verified and pending](#verified-and-pending) and the [device tiers](../README.md#devices)). The
 add-on lives in [`godot/addons/datamesh_xr_toolkit/`](../godot/addons/datamesh_xr_toolkit/); its
 [README](../godot/addons/datamesh_xr_toolkit/README.md) covers installation and every node.
 
@@ -262,6 +264,10 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Thresholds per device (pinch, poke depth, aim margin, stick travel) | Pending: defaults are the shared starting points |
 
 ## Devices
+
+Support tier on all three: **expected to work, untested on a device** (the toolkit's
+[device tiers](../README.md#devices)). The table below is taken from the platforms' documentation and the vendors
+plugin, not from runs of this plugin.
 
 All three device families use Godot's core OpenXR interface and `XR_EXT_hand_tracking`; the add-on has no
 vendor-specific code. Export each with the official [Godot OpenXR Vendors plugin](https://github.com/GodotVR/godot_openxr_vendors)

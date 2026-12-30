@@ -94,8 +94,8 @@ gesture starts the same way, the menu uses a profile that avoids it.
    Check("poke clicks once and runs the command", runs0 == 1 && runs1 == 0 && clickedSignals == 1, $"runs {runs0}/{runs1} signals {clickedSignals}");
    ```
 
-5. **Mind the system gesture.** Android XR, Meta Quest and Pico open their system UI with an open palm toward the eye
-   and a pinch. `XrHandMenuProfile.SystemGesture` raises the menu with the left hand only, ignores a pinching palm
+5. **Mind the system gesture.** Android XR and Meta Quest open their system UI with an open palm toward the eye and a
+   pinch, and Pico is expected to be similar (not checked yet). `XrHandMenuProfile.SystemGesture` raises the menu with the left hand only, ignores a pinching palm
    and waits 500 ms; with `AutoProfile` (the default) the menu picks it from `XrDevice.Family`:
 
    <!-- snippet: godot/tests/HandMenuTest.cs#g3-profile -->

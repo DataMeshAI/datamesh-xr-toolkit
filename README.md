@@ -156,7 +156,8 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking (Android XR, Meta Quest, Pico), currently **0.5**. It has the palm-up hand menu, far pointing with ray and
+hand tracking, made for Android XR, Meta Quest and Pico, currently **0.5**. It has not been run on a device yet: on each
+of them it is expected to work, untested (see [Devices](#devices)). It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
 confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
@@ -168,6 +169,29 @@ headless and what still needs a device.
 
 Clips of the Godot hand menu, far ray, object manipulation, buttons and pinch-drag stick are in the
 [gallery](https://datameshai.github.io/datamesh-xr-toolkit/gallery.html#godot-plugin).
+
+## Devices
+
+A device is listed as **Tested** only once the toolkit has run on it. **Expected to work (untested)** means the
+platform's documentation says it should run, but we have not run it on that device.
+
+| Device | Kotlin libraries (Jetpack XR) | Godot plugin (OpenXR) |
+|---|---|---|
+| XREAL Aura (Android XR, wired XR glasses) | **Tested** | Expected to work (untested on a device) |
+| Samsung Galaxy XR (Android XR headset) | Expected to work (untested) | Expected to work (untested) |
+| Other Android XR headsets and wired XR glasses | Expected to work (untested) | Expected to work (untested) |
+| Meta Quest 3 / 3S | Not available (see below) | Expected to work (untested) |
+| Pico 4 Ultra | Not available (see below) | Expected to work (untested; hand-tracking extension coverage not checked) |
+| Other OpenXR headsets with hand tracking | Not available | Expected to work (untested) |
+| Android XR display glasses (projected from a phone) | Not supported (no spatial core) | Not supported |
+
+- **Kotlin on Quest and Pico.** The Kotlin libraries build on SceneCore and Compose for XR, which Android's Jetpack XR
+  documentation lists for XR headsets and wired XR glasses, and on ARCore for Jetpack XR, which "currently only
+  supports Android XR". That they do not run on Meta Quest or Pico is inferred from that documentation; it has not
+  been tried on a Quest or a Pico. On those headsets use the Godot plugin.
+- **Godot plugin.** Its tests run headless in CI and its rendering was checked on a desktop; it has not run on a
+  device yet. What is verified and what is pending is listed in [Godot: verified and pending](docs/godot.md#verified-and-pending).
+- A tier changes to **Tested** only after a run on that device, noted in the [changelog](CHANGELOG.md).
 
 ## Quick start: a hand menu
 

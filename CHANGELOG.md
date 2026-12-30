@@ -14,6 +14,11 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Changed
 
+- **Docs**: device support tiers, the same in the README, the Godot docs and the add-on README. The Kotlin libraries
+  are **tested** on an XREAL Aura; other Android XR devices, and the Godot plugin on Android XR, Meta Quest and Pico,
+  are **expected to work (untested)**; display glasses are not supported by the spatial core. The README no longer
+  says the Godot plugin supports Quest and Pico, and that the Kotlin libraries do not run on Quest or Pico is marked
+  as inferred from the platform documentation, not tried on those headsets.
 - **Docs and agent skill**: three rules an app built with the skill got wrong on an XREAL Aura.
   - Place content from the head pose: on a device the eye is `HandsFrame.head` (device tracking on), taken once at the
     first frame where it is non-null. Never derive it from the main panel's pose, which can sit at the ActivitySpace

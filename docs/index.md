@@ -80,6 +80,9 @@ library that both people and AI assistants can understand, extend and verify.
   Android Gradle Plugin 9.1 or later, and Kotlin 2.2 or later.
 - A [Godot plugin](godot.md) (C#, Godot 4.8 .NET, OpenXR hand tracking), kept in step with the Kotlin libraries by
   shared [conformance fixtures](../conformance/README.md). No Unity.
+- Devices: the Kotlin libraries are tested on an XREAL Aura; other Android XR devices, and the Godot plugin on Android
+  XR, Meta Quest and Pico, are expected to work but untested on a device (see the
+  [device tiers](../README.md#devices)).
 - Input and placement the system already provides (ray and pinch on 2D panels, dragging a panel onto a wall) is not
   re-implemented; see [placement](placement.md#jetpack-xr-or-the-toolkit) and
   [far interaction](far-interaction.md).
