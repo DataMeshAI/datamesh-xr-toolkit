@@ -15,9 +15,10 @@ Before 1.0, minor versions may contain breaking API changes.
   - `StickShaping` shapes a stick's drag per axis (`shape`) or by its length in the horizontal plane, keeping the
     direction (`radial`). The forms that write into a caller's array (`shapeInto`, `radialInto`, `axis`) allocate
     nothing, and the budget test holds them at 0 B a frame.
-  - `FlightSticks` gives two-hand "mode 2" flight sticks on two `PinchDragStick`s: throttle and yaw on the left,
-    pitch and roll on the right, 0 at once while a hand is lost. It reports `FlightAxes` and is tuned by
-    `FlightSticksConfig`.
+  - `FlightSticks` gives two-hand "mode 2" flight sticks that behave as two `PinchDragStick`s, to the bit: throttle
+    and yaw on the left, pitch and roll on the right, 0 at once while a hand is lost. It reports `FlightAxes` and is
+    tuned by `FlightSticksConfig`. `FlightSticks.updateInto` writes the axes into a caller's array and allocates
+    nothing (0 B a frame in the budget test); `update` allocates only its result.
   - The preset `FlightSticks.Mode2Hands`: yaw 7 cm, 15 mm, cone 0.45, expo 0.5; throttle 6 cm, 8 mm, cone 0.3; the
     right hand radial, 6 cm, 8 mm; smoothing 3 and 6 Hz. These are starting points to tune on a device.
   - Tested in the JVM tests; expected to work on devices, not yet tested on one.
@@ -30,6 +31,19 @@ Before 1.0, minor versions may contain breaking API changes.
   - `XrPinchStick.TrackedNow` (tracked on this frame, no grace) and `XrPinchStick.Frame`, for shaping its offset
     yourself.
   - Tested headless on simulated hands (`test_flight_sticks`); expected to work on devices, not yet tested on one.
+- **Godot plugin**: `XrSession` sets up the XR session ([session set-up](docs/godot.md#session-set-up)):
+  - `XrSession.Start(viewport, XrSessionOptions)` enters XR when an OpenXR runtime runs. It picks the `AlphaBlend`
+    blend mode, else `Additive`, with a transparent background, asks for the hand-tracking permission on Android, and
+    can set the render scale.
+  - `XrSession.Paused` and `Resumed` are raised once per change when the session loses or regains the focus, stops,
+    or the app goes to the background or comes back.
+  - The godot-arcade example uses it: it now supports additive glasses, and it pauses its scene tree.
+  - Tested headless (`test_session`); expected to work on devices, not yet tested on one.
+- **Godot plugin**: `XrText.MissingGlyphs` returns the characters a font cannot draw, for one text or for every
+  translated message of a list of locales. The debug-only node `XrDeviceCheck` runs it on a device from an adb key
+  and changes the render scale with two others. It is compiled only into debug builds, and
+  `godot/tests/check-release-build.sh` (run by `run.sh`) checks that a release build does not contain it. Tested
+  headless (`test_text`); the fonts on each device are not yet checked.
 - **Godot plugin**: `XrMessageBar.Post(id, text, priority, durationMs)` removes the message after its time, so the
   next one shows again; posting it again starts the time over. The three-argument `Post` is unchanged.
 - **Conformance**: the subject `flight-sticks`, with 15 cases that Kotlin writes and both runners pass. The cases

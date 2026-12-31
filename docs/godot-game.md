@@ -45,7 +45,12 @@ passthrough the background stays clear: no sky, fog or ground.
   A faint disc fills each ring. A ball that scores makes its ring glow, sends out a ripple and shows the points
   rising.
 
-These pieces live in the example, not in the plugin.
+- **The session** (`XrSession`, in the plugin): passthrough with `AlphaBlend`, else `Additive`, and the room drawn
+  only when neither is offered; the hand-tracking permission on Android; the scene tree paused while the system UI
+  has the focus or the app is in the background. Debug builds add `XrDeviceCheck`. See
+  [session set-up](godot.md#session-set-up).
+
+The other pieces live in the example, not in the plugin.
 
 ## Rule profiles
 

@@ -54,8 +54,11 @@ It runs at a fixed 60 frames a second, because XR Tools measures the throw from 
 
 Tested in the editor and headless with simulated hands. On Meta Quest 3 and Samsung Galaxy XR it is expected to work,
 not yet tested on a device. OpenXR starts on Android only (`xr/openxr/enabled.android`); export with the OpenXR
-vendor plugin for your headset. In the mixed-reality version the game asks for alpha-blend passthrough when the runtime
-offers it.
+vendor plugin for your headset. The session is set up by the plugin's `XrSession`: in the mixed-reality version the
+game asks for alpha-blend passthrough when the runtime offers it, else additive (optical see-through glasses), and draws
+its own room only when neither is offered. It asks for the hand-tracking permission on Android and pauses while the
+system UI has the focus or the app is in the background. Expected to work on devices, not yet tested on one. Debug
+builds add the plugin's `XrDeviceCheck` (adb keys 7 and 8 change the render scale).
 
 ## Credits
 

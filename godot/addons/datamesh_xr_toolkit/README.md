@@ -365,6 +365,17 @@ See [Showing a view](../../../docs/godot.md#showing-a-view).
   fonts up per script run, and next to Latin text a full-width bracket can end up in a font without CJK glyphs (blank
   boxes on some headsets). The font comes from the system, never from the add-on; when none is found the engine's own
   lookup stays in charge. Call it at start-up and after changing the locale.
+- `XrText.MissingGlyphs(text, font, locale)` and `XrText.MissingGlyphs(locales, useCjkFallback)`: the characters a
+  font cannot draw, for one text or for every translated message of each locale. Run it on each device you ship on.
+
+### XrSession and XrDeviceCheck
+
+`XrSession.Start(GetViewport(), new XrSessionOptions(PreferPassthrough: true))` enters XR when an OpenXR runtime runs
+(false otherwise), picks the `AlphaBlend` blend mode, else `Additive`, with a transparent background, and asks for
+the hand-tracking permission on Android. `XrSession.Paused` and `Resumed` are raised once per change when the session
+loses or regains the focus or the app goes to the background and back. `XrDeviceCheck` (debug builds only: add it
+inside `#if DEBUG`) answers adb keys: `0` logs the messages with missing glyphs, `7` and `8` change the render scale.
+Its log lines start with `XRCHECK`. See [session set-up](../../../docs/godot.md#session-set-up).
 
 ### XrMessageBar
 

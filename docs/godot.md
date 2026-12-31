@@ -39,7 +39,8 @@ Two layers, both C#:
   also `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
   the renderer of UI descriptions (see [Showing a view](#showing-a-view)); not in a release yet, the game kit's
   `XrFlightSticks` (`Kit/Game/`, two-hand flight sticks on two `XrPinchStick`s, see
-  [flight sticks](godot-game.md#flight-sticks-game-kit)).
+  [flight sticks](godot-game.md#flight-sticks-game-kit)), and `XrSession` (blend mode, hand-tracking permission,
+  pause and resume), `XrText.MissingGlyphs` and the debug-only `XrDeviceCheck` (see [session set-up](#session-set-up)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -499,6 +500,53 @@ GD.Print(XrDeviceProfiles.Detected.Summary); // for example "meta-quest-3 (Famil
 Detection, the blend modes and the projection's field of view are expected to work and untested on a device: until
 they are checked there, log `XrDeviceProfiles.Detected.Evidence` on your headset and set `Override` when it is wrong.
 
+## Session set-up
+
+`XrSession` does the set-up that every app repeats, and `XrText.MissingGlyphs` checks that the fonts can draw every
+message. Both are in the plugin's core, for games and other apps alike.
+
+```csharp
+public override void _Ready()
+{
+    // Passthrough: AlphaBlend, else Additive, with a transparent background. False for an immersive app.
+    bool xr = XrSession.Start(GetViewport(), new XrSessionOptions(PreferPassthrough: true));
+    XrSession.Paused += () => GetTree().Paused = true;
+    XrSession.Resumed += () => GetTree().Paused = false;
+#if DEBUG
+    AddChild(new XrDeviceCheck());   // debug builds only: adb keys 0, 7 and 8
+#endif
+}
+```
+
+- **`XrSession.Start(view, options)`.** It enters XR only when an OpenXR runtime is running, and returns whether it
+  did. Without a runtime (the editor, a desktop, headless tests) it returns false and leaves the viewport alone.
+  - With `PreferPassthrough`, it picks the `AlphaBlend` blend mode (video passthrough), else `Additive` (optical
+    see-through glasses), else `Opaque`, and makes the background transparent when the room shows through
+    (`XrSession.Passthrough`). `XrSession.PickBlendMode` is the choice on its own.
+  - On Android it asks for the hand-tracking permission (`XrSession.HandTrackingPermission`) unless it is granted.
+    `XrSession.HandTrackingPermitted` tells you whether it is, for example to explain why the hands do nothing.
+  - `RenderScale` sets the OpenXR render target size multiplier. The toolkit has no default for it: choose it per
+    device (see [render size](#devices)).
+- **Pause and resume.** `XrSession.Paused` is raised when the session loses the focus (the system shows its own UI
+  over the app), when it stops, or when the app goes to the background. `XrSession.Resumed` is raised once the
+  session has the focus again and the app is in the foreground. Each is raised once per change, however many of these
+  report it at once. `XrSession.IsPaused` is the current state. The app decides what pausing means: the arcade
+  example pauses its scene tree.
+- **Missing glyphs.** `XrText.MissingGlyphs(text, font, locale)` returns the characters a font, with its fallbacks,
+  cannot draw. `XrText.MissingGlyphs(locales)` shapes every translated message of each locale with the default font,
+  with the CJK fallback that `UseCjkFallback` sets for that locale, and returns each message with missing characters.
+  Fonts differ between devices, so run it on each device you ship on.
+- **`XrDeviceCheck`** (debug builds only). It is a node that answers keys sent with `adb shell input keyevent`, and
+  writes its results to the log, each line starting with `XRCHECK`.
+  - `0` runs the glyph check over the loaded locales.
+  - `7` and `8` lower and raise the render target size multiplier by 0.1 and log the render size, the runtime and the
+    gamepads.
+  - The class is compiled only where `DEBUG` is defined (the editor and debug exports). A release export does not
+    contain it, and `tests/check-release-build.sh` checks this. Add it from code inside `#if DEBUG`, not in a scene.
+
+Tested headless (`test_session`, `test_text`). Expected to work on devices, not yet tested on one. The permission
+prompt and the pause on focus loss can only be seen on a device.
+
 ## Tests
 
 `godot/tests/run.sh <godot binary>` builds the project, imports it and runs every `godot/tests/test_*.tscn` headless.
@@ -566,6 +614,8 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Input modality from real controllers, gamepads and touch screens; arbiter with real hands | Pending: headless with synthetic events and simulated hands only |
 | Thresholds per device (pinch, poke depth, aim margin, stick travel) | Pending: defaults are the shared starting points |
 | Flight sticks (`XrFlightSticks`, `Mode2Hands`) on a device | Pending: expected to work, untested; the preset's values are starting points |
+| `XrSession` (blend mode, hand-tracking permission, pause on focus loss) | Headless (`test_session`); on a device pending: expected to work, untested |
+| `XrText.MissingGlyphs` and `XrDeviceCheck` on a device | Headless (`test_text`); the fonts on each device pending |
 
 ## Devices
 
@@ -606,10 +656,12 @@ Notes:
   it on anyway lowered the frame rate (about 63 instead of 72 fps). Leave it off there; measure before enabling it
   elsewhere.
 - **Render size.** Raising `RenderTargetSizeMultiplier` sharpens text but costs GPU time quickly; compare the same
-  view back and forth and keep a margin under the frame budget.
+  view back and forth and keep a margin under the frame budget. `XrDeviceCheck`'s keys 7 and 8 change it on a debug
+  build, and `XrSessionOptions.RenderScale` sets the value you pick.
 - **CJK text.** Call `XrText.UseCjkFallback()` at start-up and after a locale change, so Chinese, Japanese and Korean
   text next to Latin punctuation does not render as boxes. On Android the system's Noto CJK collection is used. When
   the engine cannot read the system's pick (some recent macOS versions ship their CJK UI font in a newer format), it
-  tries common CJK families by name. Whether a device needs the fallback is still to be checked on each device.
+  tries common CJK families by name. Whether a device needs the fallback is still to be checked on each device:
+  `XrText.MissingGlyphs` (or `XrDeviceCheck`'s key 0) lists the messages it cannot draw.
 - **Thresholds.** The defaults (pinch 20 mm on and 35 mm off, poke travel 12 mm, aim margin 20 mm, stick travel
   60 mm) are shared starting points. Recordings from each device kept apart will be used to tune per-device values.

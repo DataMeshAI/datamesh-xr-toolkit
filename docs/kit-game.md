@@ -74,6 +74,16 @@ sticks.release()   // a hand that still pinches must open before it gets a new s
   right hand, use the same, or a map's direction when the player steers over a map.
 - `FlightSticks.axes(left, leftTracked, leftFrame, right, rightTracked, rightFrame, config)` shapes the states of
   sticks you run yourself.
+- **In a frame loop**, use `updateInto(hands, leftFrame, rightFrame, out)`. It writes throttle, yaw, pitch and roll
+  into `out` (indices 0 to 3) and returns whether a hand holds a stick, and `leftActive` and `rightActive` tell which.
+  It allocates nothing, and the budget test holds it at 0 B a frame. `update` allocates only its `FlightAxes`. Each
+  stick keeps its state in scalars and gives the same results as `PinchDragStick`, to the bit. `left` and `right`
+  build the sticks' `StickState`s when you read them.
+
+```kotlin
+val axes = FloatArray(4)
+if (sticks.updateInto(hands, heading, mapFrame, axes)) drone.command(axes[0], axes[1], axes[2], axes[3])
+```
 
 `FlightSticks.Mode2Hands` (the defaults of `FlightSticksConfig`) holds the values a game uses on optical see-through
 glasses. They are starting points to tune on your device:
