@@ -20,6 +20,8 @@ import kotlin.math.sqrt
  * One of [FlightSticks]' sticks: core's `PinchDragStick` (without `followHand`) with its state kept in scalars, so
  * a frame allocates nothing. Its operations are the stick's, in the same order, so the results are the same to the bit
  * (`FlightStickTest` compares the two on the flight recordings). [state] builds the stick's `StickState` on demand.
+ *
+ * A copy: when `PinchDragStick.update` changes, change this too; `FlightStickTest.sameAsPinchDragStickToTheBit` fails until both agree.
  */
 internal class FlightStick(private val c: PinchDragStickConfig) {
     private val pinch = PinchRecognizer(c.pinch, c.adaptive)
