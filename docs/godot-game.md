@@ -16,14 +16,15 @@ passthrough the background stays clear: no sky, fog or ground.
 
 - **A radial menu** (`game/RadialMenu.cs`): a ring of buttons, each entry an `XrAction` from the app's
   `XrActionRegistry`. The left palm turned up opens it beside the palm; on the left controller, the Y button. Poke or
-  pinch an entry, or point the right stick at it and pull the trigger. It opens on the hand's outer side, away from the
-  line of sight, so from the player's head it covers neither the rings nor the HUD, and it closes when the palm turns
-  down. Entries run through the registry
+  pinch an entry, or point the right stick at it and pull the trigger. It opens above the hand, on its outer side and
+  away from the line of sight, so that with the palm held in front of the body it stands clear of the rings and the
+  HUD, and of the summoning hand's fingers. It closes when the palm turns down. Entries run through the registry
   (`XrActionRegistry.ToCommand`) on one press, so the menu takes only actions that need no confirmation: it refuses
   one registered as `CONFIRM` or `HOLD`, or raised to it by the rule profile (`LayoutLimits.ConfirmationFor`).
   "New round", which throws the score away, is consequential, so it is on the HUD, where `XrUiHost` holds it to
   confirm.
-- **An inventory** (`game/Bag.cs`): a grid with one slot per ball and a focused slot. A controller's stick moves the
+- **An inventory** (`game/Bag.cs`): a grid with one slot per ball and a focused slot, held low at the left hand's
+  side, clear of the rings. A controller's stick moves the
   focus and the trigger takes the ball out. A bare hand pinches a ball and drags it out; let go close to the grid and
   it goes back.
 - **Throwing with Godot XR Tools.** Grabbing, carrying and throwing are XR Tools' `function_pickup` and `pickable`,
@@ -34,7 +35,10 @@ passthrough the background stays clear: no sky, fog or ground.
 - **Haptics** (`game/Feedback.cs`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
   hears a synthesised cue (`XrSynth`) where it is.
 - **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: one card in the `below`
-  slot, which `XrUiPlacement` puts below the line of sight at its default 1 m, clear of the centre of view. It holds
+  slot, which `XrUiPlacement` puts below the line of sight at its default 1 m, clear of the centre of view. In the
+  desktop window, with about 8 pixels a degree where a headset has 20 or more, the game passes a device profile of its
+  own (`Arcade.DesktopPreview`) whose `fontScale` of 1.75 makes the text readable. The validator and the placement
+  use the same limits. It holds
   the score, the balls left, and "New round" (registered `CONFIRM`, so held to confirm). The menu's actions are not
   repeated on it.
 - **Targets and hits**: each ring's number stands above its far rim, so it is above the ring from the player's side.
@@ -61,8 +65,8 @@ tests/run.sh <path to the Godot 4.8 .NET binary>
 
 Open the folder in the Godot 4.8 .NET editor and press Play: without an OpenXR runtime the game starts simulated hands,
 moved with the keyboard (see `XrHandSim`). The headless test holds the HUD's "New round" (a short pinch runs
-nothing), and checks from the simulated head that the HUD is in view, and that neither the HUD nor a menu entry covers
-a ring or its number. It checks that the radial menu refuses a consequential action, opens it with the palm, pokes and
+nothing), and checks from the simulated head that the HUD is in view, and that neither the HUD, the bag nor a menu entry
+covers a ring or its number (for the palm pose it opens the menu with). It checks that the radial menu refuses a consequential action, opens it with the palm, pokes and
 pinches entries, closes it with the palm turned down, drives the stick and trigger, moves the bag's focus, drags a ball out and one
 back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score, the cues and the hit effect. It runs at a
 fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.

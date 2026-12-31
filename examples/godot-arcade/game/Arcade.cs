@@ -39,6 +39,25 @@ public partial class Arcade : Node3D
     public static Transform3D SimHead =>
         new(new Basis(Vector3.Right, Mathf.DegToRad(-SimHeadPitchDeg)), new Vector3(0, SimHeadHeightM, 0));
 
+    /// <summary>
+    /// The desktop window without an OpenXR runtime, as a device: its camera covers <see cref="SimFovDeg"/> degrees in
+    /// 720 or so pixels, about 8 pixels a degree where a headset has 20 or more, so the HUD's text is scaled up
+    /// (<c>fontScale</c>) to stay readable there. The validator, the pre-display check and the placement all use it.
+    /// </summary>
+    public static readonly DeviceProfile DesktopPreview = new DeviceProfile.Builder("desktop-preview")
+        .FovVDeg(new Sourced<double>(SimFovDeg, Source.Assumed, "the simulated head's camera"))
+        .FontScale(new Sourced<double>(DesktopFontScale, Source.Assumed, "about 8 pixels a degree in a 720 p window"))
+        .Build();
+
+    /// <summary>Where the bag is: low, at the left hand's side.</summary>
+    public static readonly Vector3 BagPosition = new(-0.34f, 1.05f, -0.3f);
+
+    /// <summary>The simulated head's vertical field of view, degrees.</summary>
+    public const float SimFovDeg = 90f;
+
+    /// <summary>How much larger the HUD's text is in the desktop window than on a headset.</summary>
+    public const double DesktopFontScale = 1.75;
+
     /// <summary>The rings: centre on the floor, radius and points.</summary>
     public static readonly (Vector3 Centre, float RadiusM, int Points)[] RingLayout =
     {
@@ -119,7 +138,7 @@ public partial class Arcade : Node3D
         BuildPlayer(xr);
         RegisterActions();
 
-        LimitsResult limits = LayoutLimits.Of(Profile, xr ? XrDeviceProfiles.Current : null);
+        LimitsResult limits = LayoutLimits.Of(Profile, xr ? XrDeviceProfiles.Current : DesktopPreview);
         Limits = limits is LimitsResult.Ok ok ? ok.Limits : null;
         if (Limits == null) GD.PushWarning($"arcade: {Profile.Name} does not fit this device: {limits}");
 
@@ -135,8 +154,9 @@ public partial class Arcade : Node3D
         Bag = new Bag { Name = "Bag" };
         AddChild(Bag);
         Bag.Setup(Rules, new[] { Grips.Left, Grips.Right });
-        Bag.GlobalTransform = new Transform3D(Basis.Identity, new Vector3(-0.2f, 1.15f, -0.38f))
-            .LookingAt(new Vector3(-0.2f, 1.15f, -0.38f) - new Vector3(0.25f, 0.45f, 0.38f).Normalized(), Vector3.Up);
+        // Held low at the left hand's side, facing the head: out of the way of the rings.
+        Bag.GlobalTransform = new Transform3D(Basis.Identity, BagPosition)
+            .LookingAt(BagPosition - (SimHead.Origin - BagPosition).Normalized(), Vector3.Up);
         Bag.ItemOut += SpawnBall;
 
         Hud = new XrUiHost { Name = "Hud" };
@@ -240,12 +260,12 @@ public partial class Arcade : Node3D
     }
 
     /// <summary>How far the radial menu's centre is from the left hand, outwards and up, metres.</summary>
-    public static readonly Vector2 MenuOffsetM = new(0.15f, 0.1f);
+    public static readonly Vector2 MenuOffsetM = new(0.12f, 0.16f);
 
     /// <summary>
     /// Where the radial menu opens for a left hand at <paramref name="hand"/>: beside it on the outer side (away from the
-    /// line of sight, seen from <paramref name="eye"/>) and a little up, so it stands beside the hand, not between the eye
-    /// and the rings.
+    /// line of sight, seen from <paramref name="eye"/>) and above it, so it stands beside the hand, not between the eye and
+    /// the rings, and no entry is within reach of the fingers of the hand that summoned it.
     /// </summary>
     public static Vector3 MenuCentre(Vector3 hand, Vector3 eye)
     {
@@ -440,7 +460,7 @@ public partial class Arcade : Node3D
         AddChild(origin);
         // Without a runtime, a plain camera at the simulated head (an XR camera would have no projections to draw with).
         if (xr) origin.AddChild(new XRCamera3D { Name = "XRCamera3D", Current = true });
-        else origin.AddChild(new Camera3D { Name = "Camera3D", Current = true, Transform = SimHead, Fov = 90 });
+        else origin.AddChild(new Camera3D { Name = "Camera3D", Current = true, Transform = SimHead, Fov = SimFovDeg });
         Grips = (new HandGripTracker { Name = "LeftGrip", Left = true }, new HandGripTracker { Name = "RightGrip", Left = false });
         AddChild(Grips.Left);
         AddChild(Grips.Right);
@@ -483,7 +503,7 @@ public partial class Arcade : Node3D
 
     private void RegisterActions()
     {
-        Actions.Register(new XrAction("round.new", XrUiConfirm.Confirm, "Start a new round", _ => NewRound()));
+        Actions.Register(new XrAction("round.new", XrUiConfirm.Confirm, "Reset score", _ => NewRound()));
         Actions.Register(new XrAction("bag.toggle", XrUiConfirm.None, _ => Bag.Visible = !Bag.Visible));
         Actions.Register(new XrAction("balls.recall", XrUiConfirm.None, _ => Recall()));
         Actions.Register(new XrAction("sound.toggle", XrUiConfirm.None, _ => Hud.Sounds = Feedback.Sounds = !Feedback.Sounds));

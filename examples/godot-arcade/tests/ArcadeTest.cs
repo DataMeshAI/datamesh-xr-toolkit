@@ -61,6 +61,10 @@ public partial class ArcadeTest : XrTest
             Check($"the HUD passes {p.Name}", r.Ok && r.Findings.All(f => f.Rule == XrUiRules.Act003), string.Join("; ", r.Findings));
         }
         Check("the game uses MixedRealityGame@1", game.Limits?.Rule == RuleProfiles.MixedRealityGame, game.Limits?.Rule);
+        // The desktop window, about 8 pixels a degree, scales the HUD's text up; the validator checks it on those limits too.
+        ValidationReport desk = new XrUiValidator(game.Limits!, game.Actions.Levels, game.Actions.Names, id => id is "score" or "balls").Validate(hud);
+        Check("in the desktop window the HUD's text is larger, and still passes", game.Limits!.FontScale == Arcade.DesktopFontScale
+            && desk.Ok && desk.Findings.All(f => f.Rule == XrUiRules.Act003), string.Join("; ", desk.Findings));
         bool shown = await game.HudShown;
         Check("the HUD is shown, one card", shown && game.Hud.Cards.Count == 1);
         XrUiPlacement placement = game.Hud.Placement!;
@@ -74,6 +78,9 @@ public partial class ArcadeTest : XrTest
             string.Join(", ", Targets().Where(t => t.Rect.Intersects(hudRect)).Select(t => t.Name)));
         Check("the HUD has no button the radial menu has", game.Hud.Buttons.All(b => b.Node.ActionId != "bag.toggle" && b.Node.ActionId != "balls.recall"
             && b.Node.ActionId != "sound.toggle"));
+        Rect2 bagView = Screen(Corners(game.Bag, new Vector2(Bag.Columns * Bag.SlotM + 0.02f, Bag.Rows * Bag.SlotM + 0.02f)));
+        Check("the bag, at the hand's side, covers no ring and no number", Targets().All(t => !t.Rect.Intersects(bagView)),
+            string.Join(", ", Targets().Where(t => t.Rect.Intersects(bagView)).Select(t => t.Name)));
         Check("each number is above its ring, clear of every ring", Targets().Where(t => t.Name.StartsWith("number")).All(n =>
             Targets().Where(t => t.Name.StartsWith("ring")).All(r => !r.Rect.Intersects(n.Rect))
             && n.Rect.End.Y <= Targets().Single(r => r.Name == "ring" + n.Name[^1]).Rect.Position.Y),
@@ -120,7 +127,7 @@ public partial class ArcadeTest : XrTest
         sim.SetHand(true, palm, Pose.PalmUp);
         await Frames(30);
         Check("the palm opens the menu", menu.IsOpen);
-        Check("beside the palm on its outer side, facing the eye", menu.GlobalPosition.DistanceTo(palm) < 0.2f && menu.GlobalPosition.X < palm.X
+        Check("beside the palm on its outer side, facing the eye", menu.GlobalPosition.DistanceTo(palm) < 0.25f && menu.GlobalPosition.X < palm.X
             && menu.GlobalBasis.Z.Dot((Arcade.SimHead.Origin - menu.GlobalPosition).Normalized()) > 0.9f, menu.GlobalPosition);
         var blocked = new List<string>();
         Rect2 bagRect = Screen(Corners(game.Bag, new Vector2(Bag.Columns * Bag.SlotM + 0.02f, Bag.Rows * Bag.SlotM + 0.02f)));
@@ -133,6 +140,8 @@ public partial class ArcadeTest : XrTest
             if (r.Intersects(hudCard)) blocked.Add($"{b.Name}/HUD");
         }
         Check("from the simulated head, no entry covers a ring, a number, the bag or the HUD", blocked.Count == 0, string.Join(", ", blocked));
+        float nearest = menu.Buttons.Min(b => b.GlobalPosition.DistanceTo(palm));
+        Check("no entry is within 10 cm of the palm that opened it", nearest >= 0.1f, nearest);
         await Frames(20);
 
         // Poke "Bag": it runs at once, through the registry, and the menu closes.
