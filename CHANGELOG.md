@@ -8,6 +8,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Changed
 
+- **Render**: [performance](docs/performance.md#from-submit-to-swap) gives the time from `XrUiHost.submit` to the
+  swap, measured on the JVM: 0.1 to 0.4 ms for the pump views, a 64-node view and 16 poked buttons. New test
+  `SubmitLatencyTest` fails above 5 ms, and fails if parsing or a check runs on the main thread. Checked views are
+  not cached and text changes are not checked incrementally: the checks take far less than one frame, and a cache
+  key would have to track every input of the verdict. The 100 ms (pipeline) and 20 ms (probe) figures stay targets
+  until they are measured on a device. No API or behaviour changed.
+
 - **Spec**: the validator checks a `beside-anchor` card against the `below` band, as a `below` card
   (`V-LAYOUT-002`): the renderer puts it in the `below` row when its entity is lost or not found, and the pre-display
   probe, which has no entities unless given them, checks it there. A view the validator passed could be refused by

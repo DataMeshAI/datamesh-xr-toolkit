@@ -36,6 +36,8 @@ A description is one view. `submit` parses and checks it on `Dispatchers.Default
 current view on the main thread; if not, **none of it is shown**, the current view stays and `onRejected` receives an
 `XrUiRejection` with every issue (code, path, message). When descriptions arrive faster than they are checked, only
 the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc` (a template built with `XrUi`).
+None of this runs in the frame loop; [performance](performance.md#from-submit-to-swap) gives the time from submit to
+the swap.
 
 | Type | What it is |
 |---|---|
@@ -579,7 +581,8 @@ every switch 48 dp tall, 12 dp
 between controls in a row. `XrUiProbeTest` and `XrUiPreDisplayCheckTest` cover the probe and the default check on the
 five built-in device profiles (exactly once, a neighbour triggered, out of reach, too small, out of the field of view,
 in the keep-out); `SimSweepTest` runs the full check with simulated hands; `ProbeBudgetTest` measures a probe's
-allocations. `XrUiKitHostTest` (plain JVM, with a test kit) checks that a host without kits shows every pump view,
+allocations, and `SubmitLatencyTest` the time from submit to the swap and that none of it runs on the main thread.
+`XrUiKitHostTest` (plain JVM, with a test kit) checks that a host without kits shows every pump view,
 its commands, checks and poses as before; that an installed kit draws its nodes, its 3D content is no card, its sizes
 are what the checks and poses use, a newer declared minor shows the fallbacks, its check refuses a view, and that
 fields and speech go where this page says. `XrUiKitContentTest` (Robolectric) draws a kit's node in its card.

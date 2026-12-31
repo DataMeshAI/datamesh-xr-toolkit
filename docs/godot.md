@@ -367,6 +367,10 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
 `XrUiHostState` holds the same logic without the engine (the checks, which actions run on what, commands and voice
 confirmation), so `dotnet test` covers it.
 
+Kotlin's latency guard ([from submit to swap](performance.md#from-submit-to-swap): `SubmitLatencyTest`, the time
+from submit to the swap and a test that nothing of it runs on the main thread) is not ported yet. The plugin's
+`Submit` parses and checks on the thread pool too, but there is no test of its time or its threads.
+
 ### Device profiles
 
 The five built-in [device profiles](spec/device-profiles.md) are in `BuiltInDeviceProfiles`, with the same values and

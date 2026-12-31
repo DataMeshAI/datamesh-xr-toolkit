@@ -143,6 +143,53 @@ A synthetic poking hand carries only the two joints a poke reads (the index and 
 up to 16 probed controls, is a target and not a commitment: it is set when it has been measured on a device.
 `XrUiPreDisplayReport.validateNanos` and `probeNanos` report the time on the device for each view.
 
+## From submit to swap
+
+A generated view goes through the whole pipeline once, off the frame loop: [`XrUiHost.submit`](render.md#showing-a-view)
+parses it, runs the renderer's own check and the pre-display check (the validator and the probe) on its worker
+(`Dispatchers.Default`), then swaps the checked view in on the host's scope (the main thread for `rememberXrUiHost`).
+Until then the current view stays: nothing blank and nothing half-checked is shown. Generating the description is not
+part of the toolkit and not counted here.
+
+`SubmitLatencyTest` in toolkit-render measures it on the JVM (JDK 21, escape analysis off; the median of 300 runs after
+300 to warm up, over three runs of the test on one machine). "Submit to swap" is wall-clock time with real threads: the
+worker on `Dispatchers.Default`, the swap on a single thread standing in for the main thread, with
+`XrUiViewTransition.None` (no wait for the hands, no fade). Each workload is on the XREAL Aura's profile under
+`IndustrialGlasses` with system input, unless the workload says otherwise:
+
+| Workload | Parse | Checks | Submit to swap |
+|---|---:|---:|---:|
+| `pump-overview` | 20 to 26 µs | 87 to 125 µs | 0.10 to 0.17 ms |
+| `pump-details` | 21 to 24 µs | 67 to 81 µs | 0.11 to 0.15 ms |
+| `pump-sensor` | 23 to 24 µs | 78 to 84 µs | 0.14 to 0.19 ms |
+| `pump-record` | 18 to 23 µs | 58 to 78 µs | 0.11 to 0.13 ms |
+| `pump-note` | 14 to 19 µs | 48 to 59 µs | 0.11 to 0.12 ms |
+| 64 nodes, the format's limit (`ImmersiveVR` on the Aura) | 48 to 55 µs | 113 to 146 µs | 0.18 to 0.21 ms |
+| 16 poked buttons, the probe's heaviest case (`ImmersiveVR` on the Meta Quest 3) | 20 to 36 µs | 238 to 351 µs | 0.28 to 0.37 ms |
+
+Once the view is shown, `XrUiSpatialPanels` places its cards (`XrUiHost.placement`) on the main thread, once per view
+and not on every frame: 9 to 29 µs for these workloads. A submit allocates 832 B on the main thread (the swap and
+the coroutine's resumption), against 144 KB for parsing the 64-node view alone; the test fails if parsing or a check
+runs on the main thread.
+
+The test fails only when a median goes over 5 ms. Wall-clock time on a shared CI runner is noisy, so this bound
+catches a large regression, not a small one.
+
+**No cache, no incremental validation.** We evaluated caching each verdict by the report's `hash` and checking again
+only the text and references when a template's text changes. We did not build either. The whole pipeline takes well
+under 1 ms on the JVM, less than a tenth of one 90 Hz frame, and it runs off the frame loop. A cache key would have to
+cover every input of the verdict: the description, the rule and device profiles, the installed kits and their sizes,
+the registry's actions and consequences, the data source's IDs, the default slot and the probe's settings. The
+registry and the data source can change at any time. A stale entry would show a view that should be refused, which
+costs more than the microseconds saved. Text also changes the layout estimate, and with it the layout rules, the
+probe's geometry, `V-VOICE-001` and `V-CLAIM-001`, so an incremental check would rarely skip anything. If a device
+measurement shows the checks matter, the cache is the place to start.
+
+**Targets.** On a headset, a 64-node view should take at most 100 ms from submit to swap, generation not counted, and
+the probe at most 20 ms for up to 16 probed controls. Both are targets, not commitments. The JVM numbers above are
+more than 250 times below 100 ms, but a headset's CPU is slower and ART is not HotSpot. The targets are set or changed
+once `validateNanos` and `probeNanos` (and the time to the swap) have been measured on a device.
+
 ## Godot plugin (C#)
 
 The plugin's core library has the same guard: `AllocationTest` in `godot/dotnet/DataMesh.Xr.Core.Tests` replays the
