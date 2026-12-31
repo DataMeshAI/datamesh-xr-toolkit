@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.12 (pre-release, 0.12.1); Godot plugin 0.7.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.13 (pre-release, 0.13.0); Godot plugin 0.8.** The API may change between 0.x versions: 0.13.0 makes running an action directly internal (see the [changelog](CHANGELOG.md)).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.12.1"
+    val xrToolkit = "0.13.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -167,7 +167,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking, made for Android XR, Meta Quest and Pico, currently **0.7**. It has not been run on a device yet: on each
+hand tracking, made for Android XR, Meta Quest and Pico, currently **0.8**. It has not been run on a device yet: on each
 of them it is expected to work, untested (see [Devices](#devices)). It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
@@ -398,6 +398,24 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 ## Roadmap
 
 Feedback decides the order.
+
+**New in 0.13** (see the [changelog](CHANGELOG.md)): actions run only through the registry, and a rough cover check.
+
+- **Breaking:** `XrAction.onInvoke` is internal, so app code can no longer run an action and skip its confirmation.
+  When upgrading, run a `NONE` action through `XrActionRegistry.toCommand` and put `CONFIRM` and `HOLD` actions in a
+  view the host shows ([toolkit-render](docs/render.md#actions)). A completed hold runs only a button of the view the
+  host shows.
+- A rough cover check in the geometry probe: given the head pose and the entities' fixes (`XrUiProbeScene`), it warns
+  when a card may cover an entity (`probe.cover`), and the new rule `V-ANCHOR-001` reminds a view without an anchor
+  that the scene has entities. Both are warnings; the check is conservative and approximate, with no precision
+  claims ([the cover check](docs/render.md#the-cover-check)).
+- The agent skill's new hard rules: UI never covers the equipment it refers to, every consequential action has a
+  registered name, and actions run only through the host; `scripts/check-action-calls.py` checks the repository.
+- Godot plugin 0.8: the same in C#. **Breaking:** `XrAction.OnInvoke` and the host state's `Tap`, `Held`,
+  `SetToggle`, `ConfirmPending` and `AccessibilityActions` are internal and `XrActionCall` can no longer be made by
+  app code; run a `None` action through `registry.ToCommand(id, label)` ([Godot](docs/godot.md)).
+- Tested on the emulator, in the JVM and .NET tests and in Godot headless; expected to work on devices, not yet
+  tested on one.
 
 **New in 0.12** (see the [changelog](CHANGELOG.md)): generated views. 0.11 was never released.
 

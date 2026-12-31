@@ -6,8 +6,44 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-31
+
+Actions run only through the registry, and a rough cover check. **Breaking** (see Changed): app code can no longer run
+an action itself, which skipped its registered consequence and confirmation. When upgrading, run a `NONE` action
+through `XrActionRegistry.toCommand` and put `CONFIRM` and `HOLD` actions in a view the host shows. Also see Security:
+a completed hold runs only a button of the view the host shows. New: given the head pose and the entities' fixes, the
+geometry probe warns when a card may cover an entity (`probe.cover`), and the rule `V-ANCHOR-001` reminds a view
+without an anchor that the scene has entities; both are warnings, and the check is conservative and approximate, with
+no precision claims. The agent skill carries the practices of the last releases, and `scripts/check-action-calls.py`
+checks the repository. Tested on the emulator and in the JVM, .NET and Godot headless tests; expected to work on
+devices, not yet tested on one.
+
+Godot plugin 0.8.0 is released alongside (the **Godot plugin** entries below), with the same breaking change in C#:
+`XrAction.OnInvoke`, the `XrActionCall` constructor and the host state's `Tap`, `Held`, `SetToggle`, `ConfirmPending`
+and `AccessibilityActions` are internal. When upgrading, run a `None` action through `registry.ToCommand(id, label)`
+and put `Confirm` and `Hold` actions in a view. Also new: the same cover check and `V-ANCHOR-001`.
+
+### Security
+
+- **Render**, **Godot plugin**: a completed hold runs only a button of the view the host shows. Before, only the
+  action's registration was checked, so in C# any button passed to the then public `Held` ran its action, also one
+  from an earlier view or from a description the app parsed itself.
+
 ### Changed
 
+- **Breaking:** **Render**: `XrAction.onInvoke` is internal. App code could read it and run an action itself, which
+  skips the registered consequence and its confirmation. An action now runs only through the registry: from a view the
+  host shows, or `XrActionRegistry.toCommand` for a `NONE` action. Migration: use `toCommand` for `NONE` actions, and
+  put `CONFIRM` and `HOLD` actions in a view. The `onInvoke` argument of `XrAction(...)` is unchanged. Speech stays
+  an input: `host.onUnmatchedSpeech` confirms a button only after its phrase armed it.
+- **Breaking:** **Godot plugin**: the same in C#. `XrAction.OnInvoke` is internal. `XrActionCall` is a sealed class
+  with an internal constructor and get-only properties instead of a positional record, so a call can no longer be
+  made, or copied with `with`, with another `ConfirmedBy` or `ConfirmedWith`. In `XrUiHostState`, `Tap`, `Held`,
+  `SetToggle`, `ConfirmPending` and `AccessibilityActions` are internal, and so is `XrUiHost.AccessibilityActions`.
+  The host's own controls and screen-reader nodes still use them. Equality still compares the values. Migration: run a
+  `None` action through `registry.ToCommand(id, label)`, and put `Confirm` and `Hold` actions in a view. In a Godot
+  game the add-on compiles into the game's own assembly, where `internal` does not stop app code, so for Godot this is a
+  rule that the compiler does not check (see docs/godot.md, "Only the toolkit runs an action").
 - **Skill**: the agent skill (`skills/datamesh-xr-toolkit`) carries the practices of the last releases. New hard
   rules: UI never covers the equipment or targets it refers to (anchor every generated view to its entity; in a row
   of similar assets a compact `below` card, not a `beside-anchor` one); every consequential action has a short
@@ -19,25 +55,6 @@ Before 1.0, minor versions may contain breaking API changes.
   screenshot (a desktop-only preview profile for bigger text in the window), and place each view from a level head
   and one looking down to check that no card covers the equipment. `references/docs.md` points at entity anchoring.
   Overlays stay approximate: no precision claims. No API changed.
-- **Breaking:** **Render**: `XrAction.onInvoke` is internal. App code could read it and run an action itself, which
-  skips the registered consequence and its confirmation. An action now runs only through the registry: from a view the
-  host shows, or `XrActionRegistry.toCommand` for a `NONE` action. Migration: use `toCommand` for `NONE` actions, and
-  put `CONFIRM` and `HOLD` actions in a view. The `onInvoke` argument of `XrAction(...)` is unchanged. Speech stays
-  an input: `host.onUnmatchedSpeech` confirms a button only after its phrase armed it.
-- **Breaking:** **Godot plugin**: the same in C#. `XrAction.OnInvoke` is internal. `XrActionCall` is a sealed class
-  with an internal constructor and get-only properties instead of a positional record, so a call can no longer be
-  made, or copied with `with`, with another `ConfirmedBy` or `ConfirmedWith`. In `XrUiHostState`, `Tap`, `Held`,
-  `SetToggle`, `ConfirmPending` and `AccessibilityActions` are internal, and so is `XrUiHost.AccessibilityActions`.
-  The host's own controls and screen-reader nodes still use them. Equality still compares the values. Migration: the
-  same as in Kotlin. In a Godot game
-  the add-on compiles into the game's own assembly, where `internal` does not stop app code, so for Godot this is a
-  rule that the compiler does not check (see docs/godot.md, "Only the toolkit runs an action").
-
-### Security
-
-- **Render**, **Godot plugin**: a completed hold runs only a button of the view the host shows. Before, only the
-  action's registration was checked, so in C# any button passed to the then public `Held` ran its action, also one
-  from an earlier view or from a description the app parsed itself.
 
 ### Added
 
@@ -1668,7 +1685,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.1...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.13.0...HEAD
+[0.13.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.1...0.13.0
 [0.12.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.0...0.12.1
 [0.12.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...0.12.0
 [0.10.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...0.10.1

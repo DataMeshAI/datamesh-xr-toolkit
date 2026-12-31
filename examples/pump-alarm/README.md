@@ -93,8 +93,9 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 ## Build and run
 
 The example needs `toolkit-render` and `toolkit-kit-industrial` from Maven Central (`xrToolkitVersion` in
-`gradle.properties`), at toolkit 0.12.1 or later: it registers the name of its held action (`XrAction(id,
-consequence, name) { }`), which 0.12.0 does not have. CI builds it against a local build of the toolkit instead:
+`gradle.properties`), at toolkit 0.13.0 or later: it registers the name of its held action (`XrAction(id,
+consequence, name) { }`, since 0.12.1) and gives its pre-display check the scene (`XrUiProbeScene`, since 0.13.0).
+CI builds it against a local build of the toolkit instead:
 
 ```bash
 # In the repository root: publish the toolkit to the local Maven repository.

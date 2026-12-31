@@ -8,7 +8,7 @@ voice commands from your recogniser's transcripts, see-through themes, spatial t
 simulated hands and recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
 names, same thresholds, checked against shared conformance recordings).
 
-Version 0.7.1. Licence: Apache-2.0.
+Version 0.8.0. Licence: Apache-2.0.
 
 ## Requirements
 
