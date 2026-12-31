@@ -146,14 +146,33 @@ class PumpKitTest {
         assertEquals(PumpViews.Overview, PumpViews.swapTarget(PumpViews.Record))
     }
 
-    /** Typing speech in with adb is in the debug source set only: a release build has none of it. */
-    @Test fun typedSpeechIsDebugOnly() {
-        val release = File("src/release/kotlin/com/example/pumpalarm/DebugSpeech.kt").readText()
-        for (word in listOf("BroadcastReceiver", "registerReceiver", "SAY", "MutableSharedFlow")) {
+    /**
+     * The adb hooks (typed speech, the delayed view swap, the rule profile switch) are in the debug source set only: a
+     * release build has none of them.
+     */
+    @Test fun adbHooksAreDebugOnly() {
+        val release = listOf("DebugSpeech.kt", "DebugHooks.kt").joinToString("\n") { File("src/release/kotlin/com/example/pumpalarm/$it").readText() }
+        for (word in listOf("BroadcastReceiver", "registerReceiver", "IntentFilter", "SAY", "SWAP_LATER", "RULE_PROFILE", "MutableSharedFlow")) {
             assertFalse("release has $word", release.contains(word))
         }
         val main = File("src/main").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "xml") }.map { it.readText() }.toList()
         assertTrue("main registers no receiver", main.none { it.contains("registerReceiver") || it.contains("<receiver") })
         assertTrue(File("src/debug/kotlin/com/example/pumpalarm/DebugSpeech.kt").readText().contains("registerReceiver"))
+        val hooks = File("src/debug/kotlin/com/example/pumpalarm/DebugHooks.kt").readText()
+        for (word in listOf("registerReceiver", "com.example.pumpalarm.SWAP_LATER", "com.example.pumpalarm.RULE_PROFILE")) {
+            assertTrue("debug hooks lack $word", hooks.contains(word))
+        }
+    }
+
+    /** The rule profile hook: a named profile, the other one when none is named, nothing for an unknown name. */
+    @Test fun ruleProfileHook() {
+        val glasses = RuleProfiles.IndustrialGlasses
+        val vr = RuleProfiles.ImmersiveVR
+        assertEquals(vr, ruleProfileFor("ImmersiveVR", glasses))
+        assertEquals(vr, ruleProfileFor("immersivevr", vr))
+        assertEquals(glasses, ruleProfileFor("IndustrialGlasses", vr))
+        assertEquals(vr, ruleProfileFor(null, glasses))
+        assertEquals(glasses, ruleProfileFor(null, vr))
+        assertEquals(null, ruleProfileFor("Phone", glasses))
     }
 }

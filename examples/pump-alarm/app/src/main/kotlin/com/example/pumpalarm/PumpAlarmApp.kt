@@ -40,6 +40,7 @@ import com.datamesh.xr.toolkit.render.rememberXrUiHost
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.spec.LayoutLimits
 import com.datamesh.xr.toolkit.spec.LimitsResult
+import com.datamesh.xr.toolkit.spec.RuleProfile
 import com.datamesh.xr.toolkit.spec.RuleProfiles
 import com.datamesh.xr.toolkit.spec.XrUiHighlight
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
@@ -130,10 +131,12 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val kits = remember { listOf(IndustrialKit(trends = trends, cutaways = cutaways, voice = tts)) }
 
     // Limits: the industrial-glasses rule profile against the detected device profile (the Aura's off Android XR, so
-    // the flat card is checked as it would be on the glasses).
+    // the flat card is checked as it would be on the glasses). A debug build can switch to the immersive-VR rule
+    // profile with adb (device check D9; DebugHooks): new limits make a new host, which shows the view again.
     val profile = device?.detected?.profile ?: BuiltInDeviceProfiles.XrealAura
-    val limits = remember(profile) {
-        when (val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, profile)) {
+    var rule by remember { mutableStateOf(RuleProfiles.IndustrialGlasses) }
+    val limits = remember(profile, rule) {
+        when (val r = LayoutLimits.of(rule, profile)) {
             is LimitsResult.Ok -> r.limits
             is LimitsResult.Incompatible -> null.also { Log.w(PumpDevice.LogTag, "no generated views on ${profile.id}: ${r.reasons}") }
         }
@@ -177,6 +180,15 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         }
     }
 
+    // Debug builds: the same swap, and the rule profile, driven with adb (DebugHooks; nothing in a release build).
+    DebugHooks(onSwapLater = onSwapLater, onRuleProfile = { id ->
+        ruleProfileFor(id, rule)?.let { next ->
+            rule = next
+            message = "Rule profile: ${next.id}"
+            Log.i(PumpDevice.LogTag, "rule profile ${next.id}")
+        }
+    })
+
     // Voice: the buttons' labels are their voice phrases ("Details", "Sensor location", ...). Speech that names no
     // command goes to the host: a held button's confirmation, or a field of the kit being dictated.
     val system = remember { SystemSpeechEngine(context) }
@@ -207,6 +219,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways, onEye = { eye = it })
     // The kit's 3D content: pump B's cutaway in place of the whole pump, and the sensor's highlight on it.
     IndustrialScene(host, cutaways, session, eye?.position, entityPose = { a -> locator.fix(a.entityId).takeIf { it.found } })
+
+    // Device check D6: an arrow at the edge of view toward pump B while it is out of view, head-locked.
+    if (session != null) PumpArrowPanel(session, hands, locator, limits)
 
     // In Full Space, once the eye is known: each card in a panel of its own at its slot's pose, the row centred on the
     // line of sight to the anchored entity (pump B), and the main panel keeps only the status strip, under the cards.
@@ -260,6 +275,16 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
 }
 /** How long "Swap view in 2 s (test)" waits. */
 const val SwapDelayMs = 2_000L
+
+/**
+ * The rule profile a debug hook asks for: [id] (`IndustrialGlasses` or `ImmersiveVR`, any case), the other of the two
+ * from [current] when [id] is null, or null for an unknown ID.
+ */
+fun ruleProfileFor(id: String?, current: RuleProfile): RuleProfile? {
+    val both = listOf(RuleProfiles.IndustrialGlasses, RuleProfiles.ImmersiveVR)
+    if (id == null) return if (current.id == RuleProfiles.IndustrialGlasses.id) RuleProfiles.ImmersiveVR else RuleProfiles.IndustrialGlasses
+    return both.firstOrNull { it.id.equals(id, ignoreCase = true) }
+}
 
 /** The solvers' highlight style for a description's anchor highlight. */
 fun highlightStyle(h: XrUiHighlight): HighlightStyle = when (h) {

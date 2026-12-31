@@ -29,6 +29,8 @@ android {
             // The screenshot test writes PNGs here (or to -Pscreenshots=<dir>).
             test.systemProperty("screenshots.dir", project.findProperty("screenshots")?.toString()
                 ?: layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            // HotSpot's escape analysis hides allocations that ART makes; PumpArrowTest measures without it.
+            test.jvmArgs("-XX:-DoEscapeAnalysis")
         }
     }
 }

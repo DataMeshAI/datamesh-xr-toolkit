@@ -46,6 +46,20 @@ Before 1.0, minor versions may contain breaking API changes.
   now takes no far-ray or poke hits (before, it stopped a far ray as a disabled button).
 - **Godot plugin**: these are tested in `dotnet test` and headless with simulated hands and synthetic key events;
   expected to work on devices, not yet tested on one.
+- **toolkit-ui**: `XrDirectionalArrow(state, tone, ...)`, an overload that takes a `HighlightTone`: `ALERT` fills the
+  arrow with the theme's failure colour, for an entity in alarm, as `XrEntityHighlight` and the Godot plugin's
+  `XrDirectionalArrow.Tone` already do. The existing signature is unchanged and draws `NORMAL` (the accent).
+  `DirectionalArrowToneShotTest` renders both tones in the Additive and Passthrough themes.
+- **Examples**: the pump-alarm example draws the arrow toward pump B while it is out of view (device check D6):
+  `EntityIndicator` on pump B's fix, with the device's indicator half angles (`limits.directionalIndicatorConfig()`),
+  drawn by `XrDirectionalArrow` on a small head-locked panel at the view edge. It hides while pump B is in view and
+  while its fix is lost. It is in the accent colour until the next release, which brings the tone above.
+  `PumpArrowTest` turns the head away and back on the JVM and holds its per-frame allocations to a budget. Tested on
+  the emulator, whose head pose turns with its view; expected to work on a device, not yet tested on one.
+- **Examples**: debug builds of the pump-alarm example take two more adb hooks for device checks:
+  `com.example.pumpalarm.SWAP_LATER` runs "Swap view in 2 s (test)" (D5), and `com.example.pumpalarm.RULE_PROFILE`
+  switches the rule profile between `IndustrialGlasses` and `ImmersiveVR` (D9). A release build has neither; a test
+  checks it.
 
 ### Changed
 
