@@ -41,7 +41,7 @@ internal static class UiProbeSubject
                 "ANCHORED_ENTITY" => XrUiPlacementReference.AnchoredEntity,
                 var r => throw new FormatException($"unknown reference {r}"),
             });
-        XrUiProbeReport report = new XrUiProbe(limits, config).Probe(doc);
+        XrUiProbeReport report = new XrUiProbe(limits, config).Probe(doc, null, UiPlaceSubject.Registry(s));
         var lines = new List<string>
         {
             $"{{\"ok\":{(report.Ok ? "true" : "false")},\"issues\":{report.Issues.Count},\"notes\":{JsonSerializer.Serialize(report.Notes)}}}",

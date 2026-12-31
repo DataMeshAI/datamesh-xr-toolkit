@@ -33,6 +33,12 @@ internal static class XrUiMetrics
     public const double ButtonRing = 3.0;
     public const double ButtonInset = 16.0;
     public const double HoldBar = 12.0;
+
+    /// <summary>The gap between a button that needs a confirmation and its action's registered name, beside it.</summary>
+    public const double NameGap = 8.0;
+
+    /// <summary>The widest a registered name beside its button is drawn; a longer one is cut with an ellipsis.</summary>
+    public const double NameMaxWidth = 200.0;
     public const double ToggleHeight = 48.0;
     public const double ToggleInset = 12.0;
     public const double ToggleLabelGap = 16.0;
@@ -118,6 +124,37 @@ public static class XrUiLayout
         if (!(fontScale > 0.0)) throw new ArgumentException("fontScale must be positive");
         return new Estimator(fontScale, new HashSet<string>(installedKits ?? Array.Empty<string>(), StringComparer.Ordinal)).Size(node);
     }
+
+    /// <summary>
+    /// <see cref="SizeDp(XrUiNode, double, IReadOnlyCollection{string}?)"/> with the app's registered
+    /// <paramref name="actions"/> (their levels) and <paramref name="names"/> (the names it registered for them,
+    /// <c>XrAction.Name</c>): a button whose action needs a confirmation (the stronger of its registered level and its
+    /// <c>confirm</c> is <c>confirm</c> or <c>hold</c>) and has a registered name shows that name beside its face, on one
+    /// line, which makes it wider by the name (at most 200 dp, plus an 8 dp gap). In a row the faces still share the
+    /// width evenly and the name takes its own width on top. The other overload sizes every button as if nothing were
+    /// registered.
+    /// </summary>
+    public static XrUiSizeDp SizeDp(XrUiNode node, double fontScale, IReadOnlyCollection<string>? installedKits,
+        IReadOnlyDictionary<string, XrUiConfirm> actions, IReadOnlyDictionary<string, string> names)
+    {
+        if (!(fontScale > 0.0)) throw new ArgumentException("fontScale must be positive");
+        return new Estimator(fontScale, new HashSet<string>(installedKits ?? Array.Empty<string>(), StringComparer.Ordinal),
+            XrUiActionNames.Lookup(actions, names)).Size(node);
+    }
+}
+
+/// <summary>Which buttons show their action's registered name (docs/spec/validation.md, "Layout estimate").</summary>
+internal static class XrUiActionNames
+{
+    /// <summary>Nothing registered: no button shows a name.</summary>
+    public static readonly Func<XrUiButton, string?> None = _ => null;
+
+    public static bool Consequential(XrUiConfirm registered, XrUiConfirm? described) =>
+        registered != XrUiConfirm.None || (described != null && described != XrUiConfirm.None);
+
+    public static Func<XrUiButton, string?> Lookup(IReadOnlyDictionary<string, XrUiConfirm> actions, IReadOnlyDictionary<string, string> names) =>
+        names.Count == 0 ? None : b =>
+            actions.TryGetValue(b.ActionId, out XrUiConfirm c) && Consequential(c, b.Confirm) && names.TryGetValue(b.ActionId, out string? n) ? n : null;
 }
 
 /// <summary>The formulas of the layout estimate. <c>installedKits</c> holds kit names.</summary>
@@ -125,11 +162,13 @@ internal sealed class Estimator
 {
     private readonly double fontScale;
     private readonly HashSet<string> installedKits;
+    private readonly Func<XrUiButton, string?> nameLine;
 
-    public Estimator(double fontScale, HashSet<string> installedKits)
+    public Estimator(double fontScale, HashSet<string> installedKits, Func<XrUiButton, string?>? nameLine = null)
     {
         this.fontScale = fontScale;
         this.installedKits = installedKits;
+        this.nameLine = nameLine ?? XrUiActionNames.None;
     }
 
     private double Em(double sp) => sp * fontScale;
@@ -151,12 +190,13 @@ internal sealed class Estimator
                 return Stack(column.Children, XrUiMetrics.CardGap);
             case XrUiRow row:
             {
-                // Controls share the row's width evenly, so each is as wide as the widest.
+                // Controls share the row's width evenly, so each is as wide as the widest; a button's registered name,
+                // beside it, takes its own width on top.
                 double widest = 0;
                 foreach (XrUiNode child in row.Children)
                 {
                     XrUiNode? s = Shown(child);
-                    if (s != null && IsControl(s)) widest = Math.Max(widest, Size(s).Width);
+                    if (s != null && IsControl(s)) widest = Math.Max(widest, ControlWidth(s));
                 }
                 double w = 0, h = 0;
                 XrUiNode? prev = null;
@@ -166,7 +206,7 @@ internal sealed class Estimator
                     if (s == null) continue;
                     XrUiSizeDp z = Size(s);
                     if (prev != null) w += Gap(prev, s, XrUiMetrics.RowGap);
-                    w += IsControl(s) ? widest : z.Width;
+                    w += IsControl(s) ? widest + (s is XrUiButton nb ? NameWidth(nb) : 0.0) : z.Width;
                     h = Math.Max(h, z.Height);
                     prev = s;
                 }
@@ -204,10 +244,9 @@ internal sealed class Estimator
                 return new XrUiSizeDp(XrUiMetrics.Icon, XrUiMetrics.Icon);
             case XrUiButton b:
             {
-                double icon = b.Icon != null ? XrUiMetrics.Icon + XrUiMetrics.RowGap : 0.0;
-                // With an icon, a held button is taller by its hold bar.
-                double height = XrUiMetrics.ButtonHeight + (b.Icon != null ? XrUiMetrics.HoldBar : 0.0);
-                return new XrUiSizeDp(Math.Max(XrUiMetrics.ButtonHeight, 2 * XrUiMetrics.ButtonInset + icon + Width(b.Label, XrUiMetrics.BodySp)), height);
+                // A button that needs a confirmation shows its action's registered name beside its face, on one line.
+                double name = NameWidth(b);
+                return new XrUiSizeDp(FaceWidth(b) + name, name > 0.0 ? Math.Max(FaceHeight(b), Em(XrUiMetrics.CaptionLine)) : FaceHeight(b));
             }
             case XrUiToggle tg:
                 return new XrUiSizeDp(
@@ -250,12 +289,38 @@ internal sealed class Estimator
     /// </summary>
     public double TargetDp(XrUiNode node) => node switch
     {
-        XrUiButton => Math.Min(Size(node).Width, XrUiMetrics.ButtonHeight) - 2 * XrUiMetrics.ButtonRing,
+        XrUiButton b => Math.Min(FaceWidth(b), XrUiMetrics.ButtonHeight) - 2 * XrUiMetrics.ButtonRing,
         XrUiToggle => Math.Min(Size(node).Width, Size(node).Height),
         _ => 0.0,
     };
 
     private static bool IsControl(XrUiNode n) => n is XrUiButton or XrUiToggle;
+
+    /// <summary>A button's face: its label (and icon) inside its insets, at least as wide as it is tall.</summary>
+    public double FaceWidth(XrUiButton b)
+    {
+        double icon = b.Icon != null ? XrUiMetrics.Icon + XrUiMetrics.RowGap : 0.0;
+        return Math.Max(XrUiMetrics.ButtonHeight, 2 * XrUiMetrics.ButtonInset + icon + Width(b.Label, XrUiMetrics.BodySp));
+    }
+
+    /// <summary>A button's face height: with an icon, a held button is taller by its hold bar.</summary>
+    public static double FaceHeight(XrUiButton b) => XrUiMetrics.ButtonHeight + (b.Icon != null ? XrUiMetrics.HoldBar : 0.0);
+
+    /// <summary>
+    /// The width a button's registered name takes beside its face, gap included: one line of caption text, at most
+    /// <see cref="XrUiMetrics.NameMaxWidth"/>; 0 for a button that shows none.
+    /// </summary>
+    public double NameWidth(XrUiButton b)
+    {
+        string? name = nameLine(b);
+        return name == null ? 0.0 : XrUiMetrics.NameGap + Math.Min(Width(name, XrUiMetrics.CaptionSp), XrUiMetrics.NameMaxWidth);
+    }
+
+    /// <summary>The registered name <paramref name="b"/> shows beside it, or null.</summary>
+    public string? NameOf(XrUiButton b) => nameLine(b);
+
+    /// <summary>The part of a control that shares a row's width: a button's face, or a switch's whole row.</summary>
+    private double ControlWidth(XrUiNode n) => n is XrUiButton b ? FaceWidth(b) : Size(n).Width;
 
     /// <summary>The gap between two siblings: <see cref="XrUiMetrics.TargetGap"/> when both hold targets, else <paramref name="spacing"/>.</summary>
     public double Gap(XrUiNode a, XrUiNode b, double spacing) => HoldsTarget(a) && HoldsTarget(b) ? XrUiMetrics.TargetGap : spacing;

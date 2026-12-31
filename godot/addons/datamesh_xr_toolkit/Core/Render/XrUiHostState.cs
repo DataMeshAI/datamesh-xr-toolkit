@@ -87,7 +87,7 @@ public sealed class XrUiPreDisplayCheck
     private readonly Action<XrUiPreDisplayReport>? onReport;
 
     /// <summary>A check.</summary>
-    /// <param name="audit">Whether the app records consequential actions in an audit store (<c>IndustrialGlasses</c> refuses them without one).</param>
+    /// <param name="audit">Whether the app records consequential actions in an audit store (<c>IndustrialGlasses</c> refuses them without one). The validator also reads the names the app registered (<see cref="XrAction.Name"/>): <c>IndustrialGlasses</c> refuses a button for an action that needs a confirmation and has none (<c>V-ACT-004</c>).</param>
     /// <param name="lightFills">Whether the theme draws light fills (on an optical see-through display, <c>V-SEE-001</c>).</param>
     /// <param name="onReport">Receives each report, off the main thread.</param>
     /// <param name="probe">The geometry probe's settings (where the <c>below</c> row's top is, the entities); null for the defaults.</param>
@@ -109,9 +109,9 @@ public sealed class XrUiPreDisplayCheck
             return new[] { new XrUiIssue(XrUiSeverity.Error, "render.check", "", "the pre-display check needs layout limits: give the host LayoutLimits.Of(rule, device)", 0, 0) };
         IXrUiData data = host.Data;
         long t0 = Stopwatch.GetTimestamp();
-        ValidationReport validation = new XrUiValidator(limits, host.Actions.Levels, data.Has, audit, Array.Empty<string>(), lightFills).Validate(doc);
+        ValidationReport validation = new XrUiValidator(limits, host.Actions.Levels, host.Actions.Names, data.Has, audit, Array.Empty<string>(), lightFills).Validate(doc);
         long t1 = Stopwatch.GetTimestamp();
-        XrUiProbeReport? probeReport = validation.Ok ? new XrUiProbe(limits, probe).Probe(doc, host.DefaultSlot) : null;
+        XrUiProbeReport? probeReport = validation.Ok ? new XrUiProbe(limits, probe).Probe(doc, host.DefaultSlot, host.Actions) : null;
         long t2 = Stopwatch.GetTimestamp();
         double ns = 1e9 / Stopwatch.Frequency;
         var report = new XrUiPreDisplayReport(doc.Id, validation, probeReport, (long)((t1 - t0) * ns), probeReport != null ? (long)((t2 - t1) * ns) : 0L);
@@ -131,7 +131,7 @@ public sealed class XrUiVoiceConfirm
 
     /// <summary>Voice confirmation.</summary>
     /// <param name="phrases">The confirm words, for example <c>Confirm</c>; compared ignoring case, punctuation and spacing.</param>
-    /// <param name="prompt">The prompt shown while a button is armed, from its label.</param>
+    /// <param name="prompt">The prompt shown while a button is armed, from its action's registered name (its label when the action has none).</param>
     /// <param name="timeoutMs">How long an armed button waits for the confirm word.</param>
     /// <exception cref="ArgumentException">No confirm word, or a timeout that is not positive.</exception>
     public XrUiVoiceConfirm(IReadOnlyList<string> phrases, Func<string, string> prompt, long timeoutMs = 5_000)
@@ -169,10 +169,10 @@ public sealed class XrUiVoiceConfirm
 public sealed class XrUiAccessibilityConfirm
 {
     /// <summary>Screen-reader confirmation.</summary>
-    /// <param name="arm">The name of the first action, from the button's label.</param>
-    /// <param name="confirm">The name of the action that runs the armed button, from its label.</param>
+    /// <param name="arm">The name of the first action, from the button's action's registered name, or its label when the action has none.</param>
+    /// <param name="confirm">The name of the action that runs the armed button, from its action's registered name, or its label when the action has none.</param>
     /// <param name="cancel">The name of the action that disarms it.</param>
-    /// <param name="prompt">The text shown under the armed button and announced, from its label.</param>
+    /// <param name="prompt">The text shown under the armed button and announced, from its action's registered name, or its label when the action has none.</param>
     /// <param name="timeoutMs">How long the button stays armed, milliseconds. A starting point (10 s, to leave time to
     /// open the actions again); tune it with your users.</param>
     /// <exception cref="ArgumentException">A timeout that is not positive.</exception>
@@ -186,10 +186,10 @@ public sealed class XrUiAccessibilityConfirm
         TimeoutMs = timeoutMs;
     }
 
-    /// <summary>The name of the first action, from the button's label.</summary>
+    /// <summary>The name of the first action, from the button's action's registered name, or its label when the action has none.</summary>
     public Func<string, string> Arm { get; }
 
-    /// <summary>The name of the action that runs the armed button, from its label.</summary>
+    /// <summary>The name of the action that runs the armed button, from its action's registered name, or its label when the action has none.</summary>
     public Func<string, string> Confirm { get; }
 
     /// <summary>The name of the action that disarms it.</summary>
@@ -288,8 +288,11 @@ public sealed class XrUiHostState
     /// <summary>The app's words for confirming with a screen reader; null leaves it off.</summary>
     public XrUiAccessibilityConfirm? AccessibilityConfirm { get; set; }
 
-    /// <summary>The label of the button armed by voice or a screen reader, waiting for its second step, or null.</summary>
-    public string? AwaitingConfirmation => Live()?.Button.Label;
+    /// <summary>
+    /// What the button armed by voice or a screen reader and waiting for its second step does: its action's registered
+    /// name (<see cref="XrAction.Name"/>), or its label when the action has none; null when no button is armed.
+    /// </summary>
+    public string? AwaitingConfirmation => Live()?.Button is XrUiButton b ? ConfirmName(b) : null;
 
     /// <summary>The prompt of the armed button, or null.</summary>
     public string? Prompt => Live()?.Prompt;
@@ -351,6 +354,16 @@ public sealed class XrUiHostState
             ? Limits?.ConfirmationFor(c, button.Confirm) ?? XrActionRegistry.Strongest(c, button.Confirm)
             : null;
 
+    /// <summary>
+    /// The registered name <paramref name="button"/> shows beside it, or null: its action's name when the action is
+    /// registered, needs a confirmation and has a name. The layout estimate sizes the button with it.
+    /// </summary>
+    public string? NameOf(XrUiButton button) =>
+        ConfirmationOf(button) is XrUiConfirm c && c != XrUiConfirm.None ? Actions.NameOf(button.ActionId) : null;
+
+    /// <summary>The name every confirmation prompt of <paramref name="button"/> uses: its registered name, never the description's label, unless it has none.</summary>
+    public string ConfirmName(XrUiButton button) => NameOf(button) ?? button.Label;
+
     /// <summary>A press on <paramref name="button"/>: runs it only when it needs no confirmation.</summary>
     public bool Tap(XrUiButton button)
     {
@@ -380,8 +393,9 @@ public sealed class XrUiHostState
         if (c is null or XrUiConfirm.None || !v.Has(button)) return false;
         (string Prompt, long TimeoutMs)? words = input switch
         {
-            XrConfirmInput.Voice => VoiceConfirm is { } voice ? (voice.Prompt(button.Label), voice.TimeoutMs) : null,
-            XrConfirmInput.Accessibility => AccessibilityConfirm is { } a ? (a.Prompt(button.Label), a.TimeoutMs) : null,
+            // The prompts name the registered action, never the label alone, which the description writes.
+            XrConfirmInput.Voice => VoiceConfirm is { } voice ? (voice.Prompt(ConfirmName(button)), voice.TimeoutMs) : null,
+            XrConfirmInput.Accessibility => AccessibilityConfirm is { } a ? (a.Prompt(ConfirmName(button)), a.TimeoutMs) : null,
             _ => null,
         };
         if (words is not { } w) return false;
@@ -416,7 +430,7 @@ public sealed class XrUiHostState
             long token = p.Token;
             return new[]
             {
-                new XrUiAccessibilityAction(words.Confirm(button.Label), () => ConfirmPending(XrConfirmInput.Accessibility, token)),
+                new XrUiAccessibilityAction(words.Confirm(ConfirmName(button)), () => ConfirmPending(XrConfirmInput.Accessibility, token)),
                 // A cancel offered for one arming never disarms a later one.
                 new XrUiAccessibilityAction(words.Cancel, () =>
                 {
@@ -426,7 +440,7 @@ public sealed class XrUiHostState
                 }),
             };
         }
-        return new[] { new XrUiAccessibilityAction(words.Arm(button.Label), () => Arm(button, XrConfirmInput.Accessibility)) };
+        return new[] { new XrUiAccessibilityAction(words.Arm(ConfirmName(button)), () => Arm(button, XrConfirmInput.Accessibility)) };
     }
 
     /// <summary>

@@ -103,15 +103,23 @@ public sealed class XrUiProbe
     }
 
     /// <summary>Probes <paramref name="doc"/>; a card without a slot goes to <paramref name="defaultSlot"/> (the limits' default slot when null).</summary>
-    public XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot = null)
+    public XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot = null) => Probe(doc, defaultSlot, null);
+
+    /// <summary>
+    /// Probes <paramref name="doc"/> with the app's registered <paramref name="actions"/>: a button whose action needs a
+    /// confirmation is sized with its registered name beside it, as the host draws it.
+    /// </summary>
+    public XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot, XrActionRegistry? actions)
     {
+        IReadOnlyDictionary<string, XrUiConfirm> levels = actions?.Levels ?? new Dictionary<string, XrUiConfirm>();
+        IReadOnlyDictionary<string, string> names = actions?.Names ?? new Dictionary<string, string>();
         long start = Stopwatch.GetTimestamp();
         XrUiSlot slot = defaultSlot ?? limits.DefaultSlot;
         Pose3 head = config.Head ?? XrUiProbeConfig.DefaultHead;
         var placementConfig = XrUiPlacementConfig.Default with { RowTopDeg = config.BelowTopDeg, Reference = config.Reference };
-        XrUiPlacement placement = XrUiPlacement.Place(doc, limits, head, config.EntityPose, placementConfig, slot);
+        XrUiPlacement placement = XrUiPlacement.Place(doc, limits, head, config.EntityPose, placementConfig, slot, actions);
         Pose3 centre = placement.Reference == XrUiPlacementReference.AnchoredEntity ? placement.Head : head;
-        List<Card> cards = Cards(doc, slot);
+        List<Card> cards = Cards(doc, slot, levels, names);
         var placed = new List<Placed>();
         for (int i = 0; i < cards.Count; i++)
         {
@@ -138,12 +146,12 @@ public sealed class XrUiProbe
     private sealed record Placed(string Path, XrUiSlot Slot, Pose3 Panel, RectM Rect, XrUiCardPose Pose);
 
     /// <summary>The view's cards with their paths and sizes, as Kotlin's probe lists them.</summary>
-    private List<Card> Cards(XrUiDoc doc, XrUiSlot defaultSlot)
+    private List<Card> Cards(XrUiDoc doc, XrUiSlot defaultSlot, IReadOnlyDictionary<string, XrUiConfirm> levels, IReadOnlyDictionary<string, string> names)
     {
         double fontScale = limits.FontScale;
         Card Of(XrUiCard n, string path)
         {
-            XrUiSizeDp s = XrUiLayout.SizeDp(n, fontScale);
+            XrUiSizeDp s = XrUiLayout.SizeDp(n, fontScale, null, levels, names);
             return new Card(path, n.Slot ?? defaultSlot, s.Width, s.Height);
         }
         var list = new List<Card>();
@@ -165,7 +173,7 @@ public sealed class XrUiProbe
                     list.Add(Of(c, ReferenceEquals(c, child) ? path : path + ".fallback"));
                     break;
                 default:
-                    XrUiSizeDp s = XrUiLayout.SizeDp(shown, fontScale);
+                    XrUiSizeDp s = XrUiLayout.SizeDp(shown, fontScale, null, levels, names);
                     list.Add(new Card(path + ".fallback", defaultSlot, Math.Max(CardMin, s.Width + 2 * Pad), s.Height + 2 * Pad));
                     break;
             }

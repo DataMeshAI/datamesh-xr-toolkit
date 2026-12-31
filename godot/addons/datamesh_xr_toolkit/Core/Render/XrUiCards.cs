@@ -17,7 +17,7 @@ namespace DataMesh.Xr.Render;
 /// <param name="Children">The nodes on the card, in order.</param>
 public sealed record XrUiRenderCard(XrUiSlot Slot, string? AnchorId, IReadOnlyList<XrUiNode> Children)
 {
-    /// <summary>The card as a card node, for the layout estimate (<see cref="XrUiLayout.SizeDp"/>).</summary>
+    /// <summary>The card as a card node, for the layout estimate (<see cref="XrUiLayout.SizeDp(XrUiNode, double, IReadOnlyCollection{string}?)"/>).</summary>
     public XrUiCard AsNode() => new(Slot, AnchorId, Children);
 }
 

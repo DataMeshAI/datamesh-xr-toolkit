@@ -49,6 +49,30 @@ public sealed class XrAction
         OnInvoke = onInvoke;
     }
 
+    /// <summary>
+    /// An action with a wearer-facing <paramref name="name"/>, for example <c>"Submit record"</c>: one line, at most 64
+    /// characters, in your app's language. A button for an action that needs a confirmation shows the name beside it,
+    /// and every confirmation prompt names it instead of the button's label, which the description (a model) writes.
+    /// Register a name for every action that needs a confirmation: without one, <c>IndustrialGlasses</c> refuses a view
+    /// with its button (<c>V-ACT-004</c>).
+    /// </summary>
+    /// <param name="id">The ID descriptions name it by.</param>
+    /// <param name="consequence">How it must be confirmed.</param>
+    /// <param name="name">What the wearer confirms.</param>
+    /// <param name="onInvoke">What it does. Runs on the main thread.</param>
+    /// <exception cref="ArgumentException">The ID does not have the format's ID syntax, or the name is blank, too long or not one line.</exception>
+    public XrAction(string id, XrUiConfirm consequence, string name, Action<XrActionCall> onInvoke) : this(id, consequence, onInvoke)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.EnumerateRunes().Count() > MaxName || name.Any(char.IsControl))
+            throw new ArgumentException($"action \"{id}\": the name must be one non-blank line of at most {MaxName} characters");
+        Name = name;
+    }
+
+    private const int MaxName = 64;
+
+    /// <summary>The wearer-facing name the app registered for it, or null: shown beside its button and in its confirmation prompts.</summary>
+    public string? Name { get; }
+
     /// <summary>The ID descriptions name it by.</summary>
     public string Id { get; }
 
@@ -59,16 +83,16 @@ public sealed class XrAction
     public Action<XrActionCall> OnInvoke { get; }
 
     /// <inheritdoc/>
-    public override string ToString() => $"XrAction({Id}, {Consequence})";
+    public override string ToString() => Name == null ? $"XrAction({Id}, {Consequence})" : $"XrAction({Id}, {Consequence}, \"{Name}\")";
 }
 
 /// <summary>One invocation of an <see cref="XrAction"/>.</summary>
 /// <param name="ActionId">The action's ID.</param>
 /// <param name="ViewId">The ID of the view it was invoked from, or null.</param>
 /// <param name="On">The new state, for an action invoked by a switch; null otherwise.</param>
-/// <param name="ConfirmedBy"><see cref="XrUiConfirm.None"/> for a press or a phrase, <see cref="XrUiConfirm.Hold"/> for hold to confirm or a two-step confirmation.</param>
+/// <param name="ConfirmedBy">The strength of the confirmation it got, not the input that gave it: <see cref="XrUiConfirm.None"/> for a press or a phrase, <see cref="XrUiConfirm.Hold"/> for every confirmation. Record <paramref name="ConfirmedWith"/> for how it was confirmed.</param>
 /// <param name="Fields">The view's input fields by name. Empty for now: input fields are kit nodes and fall back to hints.</param>
-/// <param name="ConfirmedWith">The input that gave the confirmation, or null for an action run without one.</param>
+/// <param name="ConfirmedWith">How the wearer confirmed it: the input that gave the confirmation (a pointer hold or voice), or null for an action run without one. This is what an audit log should record.</param>
 public sealed record XrActionCall(string ActionId, string? ViewId, bool? On, XrUiConfirm ConfirmedBy,
     IReadOnlyDictionary<string, string> Fields, XrConfirmInput? ConfirmedWith);
 
@@ -117,6 +141,15 @@ public sealed class XrActionRegistry
 
     /// <summary>The registered consequence of <paramref name="id"/>, or null when it is not registered.</summary>
     public XrUiConfirm? ConsequenceOf(string id) => Get(id)?.Consequence;
+
+    /// <summary>The wearer-facing name registered for <paramref name="id"/>, or null when it has none or is not registered.</summary>
+    public string? NameOf(string id) => Get(id)?.Name;
+
+    /// <summary>Every registered name, by action ID, for the validator.</summary>
+    public IReadOnlyDictionary<string, string> Names
+    {
+        get { lock (gate) return actions.Where(e => e.Value.Name != null).ToDictionary(e => e.Key, e => e.Value.Name!, StringComparer.Ordinal); }
+    }
 
     /// <summary>Every registered action with its consequence, for the validator.</summary>
     public IReadOnlyDictionary<string, XrUiConfirm> Levels

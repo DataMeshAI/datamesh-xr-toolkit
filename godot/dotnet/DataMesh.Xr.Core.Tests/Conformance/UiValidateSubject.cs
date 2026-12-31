@@ -75,8 +75,11 @@ internal static class UiValidateSubject
         var actions = new Dictionary<string, XrUiConfirm>();
         foreach (JsonProperty p in s.GetProperty("actions").EnumerateObject())
             actions[p.Name] = (XrUiConfirm)Array.IndexOf(ConfirmJson, p.Value.GetString());
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (s.TryGetProperty("names", out JsonElement namesEl))
+            foreach (JsonProperty p in namesEl.EnumerateObject()) names[p.Name] = p.Value.GetString()!;
         var data = new HashSet<string>(s.GetProperty("data").EnumerateArray().Select(x => x.GetString()!), StringComparer.Ordinal);
-        var validator = new XrUiValidator(ok.Limits, actions, data.Contains, s.GetProperty("audit").GetBoolean(),
+        var validator = new XrUiValidator(ok.Limits, actions, names, data.Contains, s.GetProperty("audit").GetBoolean(),
             s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean());
         ValidationReport report = validator.Validate(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!)));
         var lines = new List<string> { report.Ok ? "{\"ok\":true}" : "{\"ok\":false}" };

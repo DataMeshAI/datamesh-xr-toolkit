@@ -29,6 +29,17 @@ public readonly record struct XrUiBox(XrUiNode Node, double X, double Y, double 
 /// </summary>
 public static class XrUiBoxes
 {
+    /// <summary>
+    /// The width the registered <paramref name="name"/> of a button takes beside its face, gap included, with text
+    /// scaled by <paramref name="fontScale"/>: one line of caption text, at most 200 dp. A renderer draws the face in the
+    /// rest of the button's box.
+    /// </summary>
+    public static double NameWidth(string name, double fontScale)
+    {
+        var e = new Estimator(fontScale, new HashSet<string>(StringComparer.Ordinal));
+        return XrUiMetrics.NameGap + Math.Min(e.Width(name, XrUiMetrics.CaptionSp), XrUiMetrics.NameMaxWidth);
+    }
+
     /// <summary>The boxes of <paramref name="card"/>, parents before children, in document order.</summary>
     /// <param name="card">The card.</param>
     /// <param name="fontScale">The device's text scale (the layout limits' <c>FontScale</c>).</param>
@@ -45,9 +56,25 @@ public static class XrUiBoxes
     /// <param name="fontScale">The device's text scale (the layout limits' <c>FontScale</c>).</param>
     /// <param name="allListItems">Whether to give every item of a list, not only those that fit its box.</param>
     /// <param name="size">The card's size, dp.</param>
-    public static List<XrUiBox> Layout(XrUiRenderCard card, double fontScale, bool allListItems, out XrUiSizeDp size)
+    public static List<XrUiBox> Layout(XrUiRenderCard card, double fontScale, bool allListItems, out XrUiSizeDp size) =>
+        Layout(card, fontScale, allListItems, new Dictionary<string, XrUiConfirm>(), new Dictionary<string, string>(), out size);
+
+    /// <summary>
+    /// The boxes of <paramref name="card"/> with the app's registered <paramref name="actions"/> and
+    /// <paramref name="names"/>: a button whose action needs a confirmation has a box that holds its face and, beside
+    /// it, its registered name (<see cref="NameWidth"/> of it is the name's). In a row the faces share the width evenly
+    /// and the names take their own width.
+    /// </summary>
+    /// <param name="card">The card.</param>
+    /// <param name="fontScale">The device's text scale.</param>
+    /// <param name="allListItems">Whether to give every item of a list, not only those that fit its box.</param>
+    /// <param name="actions">The registered actions and their levels.</param>
+    /// <param name="names">The names the app registered for them.</param>
+    /// <param name="size">The card's size, dp.</param>
+    public static List<XrUiBox> Layout(XrUiRenderCard card, double fontScale, bool allListItems, IReadOnlyDictionary<string, XrUiConfirm> actions,
+        IReadOnlyDictionary<string, string> names, out XrUiSizeDp size)
     {
-        var estimator = new Estimator(fontScale, new HashSet<string>(StringComparer.Ordinal));
+        var estimator = new Estimator(fontScale, new HashSet<string>(StringComparer.Ordinal), XrUiActionNames.Lookup(actions, names));
         size = estimator.Size(card.AsNode());
         var boxes = new List<XrUiBox>();
         double pad = XrUiMetrics.CardPadding;
@@ -109,7 +136,15 @@ public static class XrUiBoxes
         for (int i = 0; i < shown.Count; i++)
         {
             if (i > 0) fixedWidth += e.Gap(shown[i - 1].Node, shown[i].Node, XrUiMetrics.RowGap);
-            if (shown[i].Node is XrUiButton or XrUiToggle) { controls++; widest = Math.Max(widest, shown[i].Size.Width); }
+            if (shown[i].Node is XrUiButton nb)
+            {
+                // The face shares the row; the registered name beside it takes its own width.
+                double name = e.NameWidth(nb);
+                controls++;
+                widest = Math.Max(widest, shown[i].Size.Width - name);
+                fixedWidth += name;
+            }
+            else if (shown[i].Node is XrUiToggle) { controls++; widest = Math.Max(widest, shown[i].Size.Width); }
             else fixedWidth += shown[i].Size.Width;
         }
         double controlWidth = controls == 0 ? 0 : Math.Max(widest, (width - fixedWidth) / controls);
@@ -118,7 +153,7 @@ public static class XrUiBoxes
         {
             if (i > 0) at += e.Gap(shown[i - 1].Node, shown[i].Node, XrUiMetrics.RowGap);
             (XrUiNode n, XrUiSizeDp z) = shown[i];
-            double w = n is XrUiButton or XrUiToggle ? controlWidth : z.Width;
+            double w = n is XrUiButton bn ? controlWidth + e.NameWidth(bn) : n is XrUiToggle ? controlWidth : z.Width;
             Place(e, boxes, n, at, y + (height - z.Height) / 2, w, new XrUiSizeDp(w, z.Height), depth, allListItems);
             at += w;
         }

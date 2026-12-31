@@ -47,7 +47,8 @@ public class XrUiPlacementTest
             {
                 foreach (Pose3 head in new[] { Head(), Head(40f, -15f), Head(-120f, 25f) })
                 {
-                    XrUiPlacement p = XrUiPlacement.Place(Fixture(view), limits, head);
+                    // With the pump's registry: the held Submit is sized with its name beside it.
+                    XrUiPlacement p = XrUiPlacement.Place(Fixture(view), limits, head, null, null, null, PumpRegistry());
                     Assert.True(p.InBudget, $"{device.Id} {view}: {p}");
                     Assert.True(p.ClearOfKeepOut, $"{device.Id} {view}: {p}");
                     foreach (XrUiCardPose c in p.Cards)
@@ -215,5 +216,13 @@ public class XrUiPlacementTest
         Assert.Equal(new[] { XrUiSlot.Below, XrUiSlot.Dock, XrUiSlot.Below }, cards.Select(c => c.Slot));
         Assert.IsType<XrUiText>(Assert.Single(cards[0].Children));
         Assert.IsType<XrUiStatus>(XrUiCards.Shown(cards[2].Children[0]));
+    }
+
+    private static XrActionRegistry PumpRegistry()
+    {
+        var r = new XrActionRegistry();
+        foreach (string id in new[] { "view.sensor", "view.details", "view.note", "view.record", "view.overview" })
+            r.Register(new XrAction(id, XrUiConfirm.None, _ => { }));
+        return r.Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", _ => { }));
     }
 }

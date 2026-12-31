@@ -31,12 +31,15 @@ public class XrUiValidatorTest
 
     private static readonly HashSet<string> PumpData = new() { "pump-b.temp", "pump-b.temp.series" };
 
+    private static readonly Dictionary<string, string> PumpNames = new() { ["record.submit"] = "Submit record" };
+
     private static XrUiValidator Validator(RuleProfile? rule = null, DeviceProfile? device = null, bool noDevice = false,
-        Dictionary<string, XrUiConfirm>? actions = null, HashSet<string>? data = null, bool audit = true, string[]? kits = null, bool lightFills = false)
+        Dictionary<string, XrUiConfirm>? actions = null, HashSet<string>? data = null, bool audit = true, string[]? kits = null, bool lightFills = false,
+        Dictionary<string, string>? names = null)
     {
         LayoutLimits limits = LayoutLimits.Of(rule ?? RuleProfiles.IndustrialGlasses, noDevice ? null : device ?? ProfilesTest.Glasses).OrThrow();
         HashSet<string> d = data ?? PumpData;
-        return new XrUiValidator(limits, actions ?? PumpActions, d.Contains, audit, kits, lightFills);
+        return new XrUiValidator(limits, actions ?? PumpActions, names ?? PumpNames, d.Contains, audit, kits, lightFills);
     }
 
     private static byte[] Pump(string name) => File.ReadAllBytes(Path.Combine(UiConformanceTest.UiDir, name + ".json"));
@@ -191,5 +194,36 @@ public class XrUiValidatorTest
         Assert.True(cases >= 30, $"{cases} ui-validate cases");
         Assert.True(passing >= 10, $"{passing} passing cases");
         Assert.Equal(XrUiRules.All.OrderBy(x => x, StringComparer.Ordinal), seen.OrderBy(x => x, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ConsequentialButtonsNeedARegisteredName()
+    {
+        // The label is the model's; the wearer confirms by the registered name, so a consequential action needs one.
+        string doc = Card("{\"type\":\"button\",\"label\":\"View\",\"action\":\"record.submit\"}");
+        Assert.True(Validator().Validate(doc).Ok);
+        ValidationReport ind = Validator(names: new Dictionary<string, string>()).Validate(doc);
+        Assert.False(ind.Ok);
+        Assert.Equal(new[] { (XrUiRules.Act004, XrUiSeverity.Error, "root.children[0].action") },
+            ind.Findings.Select(f => (f.Rule, f.Severity, f.Path)).ToArray());
+        ValidationReport vr = Validator(RuleProfiles.ImmersiveVR, ProfilesTest.Headset, names: new Dictionary<string, string>()).Validate(doc);
+        Assert.True(vr.Ok);
+        Assert.Equal(new[] { (XrUiRules.Act004, XrUiSeverity.Warning) }, vr.Findings.Select(f => (f.Rule, f.Severity)).ToArray());
+        // The effective level counts: a NONE action a description asks to hold needs a name too.
+        Assert.Equal(new[] { XrUiRules.Act004 },
+            Validator().Validate(Card("{\"type\":\"button\",\"label\":\"Back\",\"action\":\"view.overview\",\"confirm\":\"hold\"}")).Findings.Select(f => f.Rule).ToArray());
+        Assert.NotEqual(Validator().Validate(doc).Hash, Validator(names: new() { ["record.submit"] = "Send" }).Validate(doc).Hash);
+    }
+
+    [Fact]
+    public void ARegisteredNameWidensItsButtonByTheNameBesideIt()
+    {
+        var b = (XrUiButton)XrUiDoc.Parse(Card("{\"type\":\"button\",\"label\":\"View\",\"action\":\"record.submit\"}")).OrThrow().Root.Children[0];
+        var actions = new Dictionary<string, XrUiConfirm> { ["record.submit"] = XrUiConfirm.Hold };
+        XrUiSizeDp plain = XrUiLayout.SizeDp(b, 1.3);
+        XrUiSizeDp named = XrUiLayout.SizeDp(b, 1.3, null, actions, PumpNames);
+        Assert.Equal(plain.Height, named.Height, 9);
+        Assert.Equal(plain.Width + 8.0 + 13 * 0.6 * 14.0 * 1.3, named.Width, 9);
+        Assert.Equal(plain, XrUiLayout.SizeDp(b, 1.3, null, actions, new Dictionary<string, string>()));
     }
 }

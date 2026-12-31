@@ -36,7 +36,7 @@ public class XrUiHostStateTest
         {
             foreach (string id in new[] { "view.sensor", "view.details", "view.note", "view.record", "view.overview" })
                 Actions.Register(new XrAction(id, XrUiConfirm.None, Calls.Add));
-            Actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, Calls.Add));
+            Actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", Calls.Add));
             Data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));
             Data.Set("pump-b.temp.series", new XrUiDatum("rising"));
         }
@@ -176,8 +176,8 @@ public class XrUiHostStateTest
         // The phrase arms, it does not run.
         Assert.True(host.VoiceCommands.Single(c => c.Label == "Submit").Run());
         Assert.Empty(pump.Calls);
-        Assert.Equal("Submit", host.AwaitingConfirmation);
-        Assert.Equal("Say \"Confirm\" to Submit", host.Prompt);
+        Assert.Equal("Submit record", host.AwaitingConfirmation);
+        Assert.Equal("Say \"Confirm\" to Submit record", host.Prompt);
         // The confirm word inside a longer phrase cancels.
         Assert.False(host.OnUnmatchedSpeech("submit confirm"));
         Assert.Null(host.AwaitingConfirmation);
@@ -364,5 +364,53 @@ public class XrUiHostStateTest
         Assert.Equal(size.Width - 24, buttons[2].X + buttons[2].Width, 6);
         // The kit node shows its fallback hint.
         Assert.Contains(boxes, b => b.Node is XrUiHint);
+    }
+
+    [Fact]
+    public void AMislabelledHeldButtonIsConfirmedByItsRegisteredName()
+    {
+        // A prompt-injected model labels the held submit "View": the prompt names what the app registered.
+        var pump = new Pump();
+        XrUiHostState host = pump.Host(Aura, new XrUiPreDisplayCheck(audit: true).Check);
+        host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, label => $"Say \"Confirm\" to {label}");
+        XrUiView v = Shown(host, "{\"schema\":\"datamesh-xr-ui/1.0\",\"id\":\"v\",\"root\":{\"type\":\"card\",\"children\":[" +
+            "{\"type\":\"button\",\"label\":\"View\",\"action\":\"record.submit\"}]}}");
+        XrUiButton view = Button(v, "View");
+        Assert.Equal("Submit record", host.NameOf(view));
+        Assert.True(host.VoiceCommands.Single(c => c.Label == "View").Run());
+        Assert.Equal("Submit record", host.AwaitingConfirmation);
+        Assert.Equal("Say \"Confirm\" to Submit record", host.Prompt);
+        Assert.DoesNotContain("View", host.Prompt);
+        Assert.True(host.OnUnmatchedSpeech("confirm"));
+        Assert.Equal(XrConfirmInput.Voice, Assert.Single(pump.Calls).ConfirmedWith);
+    }
+
+    [Fact]
+    public void EveryPathReportsHowItWasConfirmed()
+    {
+        // ConfirmedBy is the strength; ConfirmedWith how the wearer gave it: a pointer hold or voice here, none for a tap.
+        var pump = new Pump();
+        XrUiHostState host = pump.Host(Aura, new XrUiPreDisplayCheck(audit: true).Check);
+        host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, label => $"Say \"Confirm\" to {label}");
+        XrUiView v = Shown(host, Json("pump-record"));
+        Assert.True(host.Held(Button(v, "Submit")));
+        Assert.True(host.Arm(Button(v, "Submit")));
+        Assert.True(host.OnUnmatchedSpeech("confirm"));
+        Assert.True(host.Tap(Button(v, "Back")));
+        Assert.Equal(new XrConfirmInput?[] { XrConfirmInput.PointerHold, XrConfirmInput.Voice, null }, pump.Calls.Select(c => c.ConfirmedWith).ToArray());
+        Assert.Equal(new[] { XrUiConfirm.Hold, XrUiConfirm.Hold, XrUiConfirm.None }, pump.Calls.Select(c => c.ConfirmedBy).ToArray());
+    }
+
+    [Fact]
+    public void WithoutANameThePromptUsesTheLabel()
+    {
+        var actions = new XrActionRegistry().Register(new XrAction("record.submit", XrUiConfirm.Hold, _ => { }));
+        var host = new XrUiHostState(actions, new MutableXrUiData(), null, null, clockMs: () => 0);
+        host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, label => $"Say \"Confirm\" to {label}");
+        XrUiView v = Shown(host, "{\"schema\":\"datamesh-xr-ui/1.0\",\"id\":\"v\",\"root\":{\"type\":\"card\",\"children\":[" +
+            "{\"type\":\"button\",\"label\":\"Send\",\"action\":\"record.submit\"}]}}");
+        Assert.Null(host.NameOf(Button(v, "Send")));
+        Assert.True(host.Arm(Button(v, "Send")));
+        Assert.Equal("Say \"Confirm\" to Send", host.Prompt);
     }
 }

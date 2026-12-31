@@ -94,8 +94,9 @@ internal static class UiPlaceSubject
         LayoutLimits limits = LayoutLimits.Of(rules, Device(s.GetProperty("device"))).OrThrow();
         XrUiDoc doc = XrUiDoc.Parse(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!))).OrThrow();
         Dictionary<string, EntityFix> fixes = Fixes(s.GetProperty("entities"));
+        XrActionRegistry registry = Registry(s);
         XrUiPlacement p = XrUiPlacement.Place(doc, limits, Pose(s.GetProperty("head")),
-            a => fixes.TryGetValue(a.EntityId, out EntityFix? f) ? f : null, Config(s.GetProperty("config")));
+            a => fixes.TryGetValue(a.EntityId, out EntityFix? f) ? f : null, Config(s.GetProperty("config")), null, registry);
         string B(bool b) => b ? "true" : "false";
         var lines = new List<string>
         {
@@ -114,6 +115,22 @@ internal static class UiPlaceSubject
                 $"\"clearOfKeepOut\":{B(c.ClearOfKeepOut)},\"inRowInstead\":{B(c.InRowInstead)}}}");
         }
         return lines;
+    }
+
+    /// <summary>The registered actions and their names of a scenario, as in ui-validate (absent: none).</summary>
+    internal static XrActionRegistry Registry(JsonElement s)
+    {
+        var registry = new XrActionRegistry();
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (s.TryGetProperty("names", out JsonElement namesEl))
+            foreach (JsonProperty n in namesEl.EnumerateObject()) names[n.Name] = n.Value.GetString()!;
+        if (s.TryGetProperty("actions", out JsonElement actionsEl))
+            foreach (JsonProperty a in actionsEl.EnumerateObject())
+            {
+                var level = (XrUiConfirm)Array.IndexOf(new[] { "none", "confirm", "hold" }, a.Value.GetString());
+                registry.Register(names.TryGetValue(a.Name, out string? name) ? new XrAction(a.Name, level, name, _ => { }) : new XrAction(a.Name, level, _ => { }));
+            }
+        return registry;
     }
 
     /// <summary>JSON equality with numbers within <paramref name="tolerance"/>; the largest difference goes to <paramref name="max"/>.</summary>

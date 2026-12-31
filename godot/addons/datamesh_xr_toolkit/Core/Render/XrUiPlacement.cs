@@ -258,7 +258,7 @@ public sealed class XrUiPlacement
     /// <item><c>world</c>: when the limits allow it, a row ahead at <see cref="XrUiPlacementConfig.WorldDistanceM"/>,
     /// its bottom at the keep-out above the centre of view.</item>
     /// </list>
-    /// Sizes come from the layout estimate (<see cref="XrUiLayout.SizeDp"/> with the limits' <c>FontScale</c>).
+    /// Sizes come from the layout estimate (<see cref="XrUiLayout.SizeDp(XrUiNode, double, IReadOnlyCollection{string}?)"/> with the limits' <c>FontScale</c>).
     /// </summary>
     /// <param name="doc">The view.</param>
     /// <param name="limits">The effective layout limits.</param>
@@ -267,16 +267,35 @@ public sealed class XrUiPlacement
     /// <param name="config">The tuning; <see cref="XrUiPlacementConfig.Default"/> when null.</param>
     /// <param name="defaultSlot">The slot of cards without one; the limits' default slot when null.</param>
     public static XrUiPlacement Place(XrUiDoc doc, LayoutLimits limits, Pose3 head, Func<XrUiAnchor, EntityFix?>? entityPose = null,
-        XrUiPlacementConfig? config = null, XrUiSlot? defaultSlot = null)
+        XrUiPlacementConfig? config = null, XrUiSlot? defaultSlot = null) =>
+        Place(doc, limits, head, entityPose, config, defaultSlot, null);
+
+    /// <summary>
+    /// <see cref="Place(XrUiDoc, LayoutLimits, Pose3, Func{XrUiAnchor, EntityFix?}?, XrUiPlacementConfig?, XrUiSlot?)"/>
+    /// with the app's registered <paramref name="actions"/>: a button whose action needs a confirmation is sized with its
+    /// registered name beside it, as the host draws it. Without the registry, every button is sized as if nothing were
+    /// registered.
+    /// </summary>
+    /// <param name="doc">The view.</param>
+    /// <param name="limits">The effective layout limits.</param>
+    /// <param name="head">The head pose, taken once; never derived from a panel.</param>
+    /// <param name="entityPose">Where an anchor's entity is, or null when it is not known.</param>
+    /// <param name="config">The tuning; <see cref="XrUiPlacementConfig.Default"/> when null.</param>
+    /// <param name="defaultSlot">The slot of cards without one; the limits' default slot when null.</param>
+    /// <param name="actions">The app's registry, or null for none.</param>
+    public static XrUiPlacement Place(XrUiDoc doc, LayoutLimits limits, Pose3 head, Func<XrUiAnchor, EntityFix?>? entityPose,
+        XrUiPlacementConfig? config, XrUiSlot? defaultSlot, XrActionRegistry? actions)
     {
         config ??= XrUiPlacementConfig.Default;
+        IReadOnlyDictionary<string, XrUiConfirm> levels = actions?.Levels ?? new Dictionary<string, XrUiConfirm>();
+        IReadOnlyDictionary<string, string> names = actions?.Names ?? new Dictionary<string, string>();
         Func<XrUiAnchor, EntityFix?> locate = entityPose ?? (_ => null);
         List<XrUiRenderCard> cards = XrUiCards.Of(doc, defaultSlot ?? limits.DefaultSlot, new List<XrUiIssue>());
         var inputs = new List<SlotPlacer.Input>(cards.Count);
         for (int i = 0; i < cards.Count; i++)
         {
             XrUiRenderCard c = cards[i];
-            inputs.Add(new SlotPlacer.Input(i, c.Slot, c.AnchorId, XrUiLayout.SizeDp(c.AsNode(), limits.FontScale)));
+            inputs.Add(new SlotPlacer.Input(i, c.Slot, c.AnchorId, XrUiLayout.SizeDp(c.AsNode(), limits.FontScale, null, levels, names)));
         }
         EntityFix? referenceFix = null;
         if (config.Reference == XrUiPlacementReference.AnchoredEntity)
@@ -292,7 +311,7 @@ public sealed class XrUiPlacement
     }
 }
 
-/// <summary>The geometry of <see cref="XrUiPlacement.Place"/>: Kotlin's <c>SlotPlacer</c>, operation for operation.</summary>
+/// <summary>The geometry of <see cref="XrUiPlacement.Place(XrUiDoc, LayoutLimits, Pose3, Func{XrUiAnchor, EntityFix?}?, XrUiPlacementConfig?, XrUiSlot?)"/>: Kotlin's <c>SlotPlacer</c>, operation for operation.</summary>
 internal sealed class SlotPlacer
 {
     /// <summary><paramref name="InRow"/>: a <c>beside-anchor</c> card whose entity is not found or that fits beside it on neither side, placed in the row as <c>below</c>.</summary>

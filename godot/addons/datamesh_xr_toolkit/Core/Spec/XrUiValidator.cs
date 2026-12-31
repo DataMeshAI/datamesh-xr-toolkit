@@ -123,7 +123,26 @@ public sealed class XrUiValidator
     /// <param name="lightFills">Whether the renderer's theme draws light fills (on an optical see-through display, <c>V-SEE-001</c>).</param>
     public XrUiValidator(LayoutLimits limits, IReadOnlyDictionary<string, XrUiConfirm> actions, Func<string, bool> data, bool audit = false,
         IEnumerable<string>? kits = null, bool lightFills = false)
+        : this(limits, actions, new Dictionary<string, string>(StringComparer.Ordinal), data, audit, kits, lightFills)
     {
+    }
+
+    /// <summary>
+    /// A validator that also knows the <paramref name="names"/> the app registered for its actions, by action ID. A
+    /// button whose action needs a confirmation is sized with its name beside it, and is a <c>V-ACT-004</c> finding when
+    /// its action has none.
+    /// </summary>
+    /// <param name="limits">The effective limits (<see cref="LayoutLimits.Of"/>).</param>
+    /// <param name="actions">The registered actions, each with its registered confirmation level.</param>
+    /// <param name="names">The wearer-facing names the app registered for its actions, by action ID (<c>XrAction.Name</c>).</param>
+    /// <param name="data">Whether the app's data source has a data ID.</param>
+    /// <param name="audit">Whether an audit sink is configured.</param>
+    /// <param name="kits">The installed kits, as <c>&lt;kit&gt;/&lt;major&gt;.&lt;minor&gt;</c>.</param>
+    /// <param name="lightFills">Whether the renderer's theme draws light fills.</param>
+    public XrUiValidator(LayoutLimits limits, IReadOnlyDictionary<string, XrUiConfirm> actions, IReadOnlyDictionary<string, string> names,
+        Func<string, bool> data, bool audit = false, IEnumerable<string>? kits = null, bool lightFills = false)
+    {
+        Names = new Dictionary<string, string>(names, StringComparer.Ordinal);
         Limits = limits;
         Actions = actions;
         Data = data;
@@ -145,6 +164,9 @@ public sealed class XrUiValidator
 
     /// <summary>The registered actions, each with its registered confirmation level.</summary>
     public IReadOnlyDictionary<string, XrUiConfirm> Actions { get; }
+
+    /// <summary>The names the app registered for its actions, by action ID; empty unless the constructor that takes them set them.</summary>
+    public IReadOnlyDictionary<string, string> Names { get; }
 
     /// <summary>Whether the app's data source has a data ID.</summary>
     public Func<string, bool> Data { get; }
@@ -316,7 +338,7 @@ public sealed class XrUiValidator
             output = new List<Finding>(schema);
             installedNames = new HashSet<string>(doc.Kits.Where(k =>
                 v.installed.TryGetValue(k.Name, out XrUiVersion? iv) && iv.Major == k.Version.Major && iv.Minor >= k.Version.Minor).Select(k => k.Name), StringComparer.Ordinal);
-            est = new Estimator(limits.FontScale, installedNames);
+            est = new Estimator(limits.FontScale, installedNames, XrUiActionNames.Lookup(v.Actions, v.Names));
         }
 
         private bool InstalledKit(XrUiKitNode n) => n.Kit != null && installedNames.Contains(n.Kit);
@@ -362,6 +384,13 @@ public sealed class XrUiValidator
             return c;
         }
 
+        private string? Named(string id)
+        {
+            string? n = v.Names.TryGetValue(id, out string? r) ? r : null;
+            used["name:" + id] = n ?? "-";
+            return n;
+        }
+
         private bool HasData(string id)
         {
             bool has = v.Data(id);
@@ -392,6 +421,12 @@ public sealed class XrUiValidator
                                 $"\"{b.ActionId}\"; a description may only strengthen confirmation: remove \"confirm\" or use \"{c.Value.ToJson()}\"");
                         }
                         Consequential(c, path + ".action");
+                        if (c != null && XrUiActionNames.Consequential(c.Value, b.Confirm) && Named(b.ActionId) == null)
+                        {
+                            Add(XrUiRules.Act004, path + ".action",
+                                $"action \"{b.ActionId}\" needs a confirmation and the app registered no name for it, so the wearer " +
+                                "could not see what it does: use another action, or leave the button out");
+                        }
                         break;
                     }
                     case XrUiToggle t:

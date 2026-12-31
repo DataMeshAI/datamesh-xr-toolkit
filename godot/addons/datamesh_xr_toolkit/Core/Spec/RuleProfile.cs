@@ -41,6 +41,12 @@ public static class XrUiRules
     /// <summary>A consequential action while no audit sink is configured.</summary>
     public const string Act003 = "V-ACT-003";
 
+    /// <summary>
+    /// A button whose action needs a confirmation and has no registered name: the wearer would confirm it by the
+    /// description's label alone.
+    /// </summary>
+    public const string Act004 = "V-ACT-004";
+
     /// <summary>A data ID the data source does not have.</summary>
     public const string Data001 = "V-DATA-001";
 
@@ -80,7 +86,7 @@ public static class XrUiRules
 
     /// <summary>The rules a rule profile sets the level of, in a fixed order.</summary>
     public static IReadOnlyList<string> Configurable { get; } =
-        Array.AsReadOnly(new[] { Act003, Voice001, Layout001, Layout002, Layout003, Layout004, Text001, Tgt001, Tgt002, See001, Claim001 });
+        Array.AsReadOnly(new[] { Act003, Voice001, Layout001, Layout002, Layout003, Layout004, Text001, Tgt001, Tgt002, See001, Claim001, Act004 });
 
     /// <summary>Every rule, in a fixed order.</summary>
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly(Fixed.Concat(Configurable).ToArray());
@@ -260,8 +266,8 @@ public static class RuleProfiles
     /// <summary>
     /// <c>IndustrialGlasses@1</c>: work on optical see-through glasses. No full-view panels, opaque backgrounds or
     /// <c>world</c> slot; a 10 degree keep-out at the centre of view; cards go <c>below</c> (10 to 30 degrees below the
-    /// centre); at most 2 cards; consequential actions are held to confirm and need an audit sink. Every rule is an
-    /// error except <c>V-CLAIM-001</c>, a warning.
+    /// centre); at most 2 cards; consequential actions are held to confirm and need an audit sink and a registered
+    /// name. Every rule is an error except <c>V-CLAIM-001</c>, a warning.
     /// </summary>
     public static readonly RuleProfile IndustrialGlasses = new(
         "IndustrialGlasses", 1, null,
@@ -277,8 +283,8 @@ public static class RuleProfiles
     /// <summary>
     /// <c>ImmersiveVR@1</c>: headsets and immersive apps. Full-view panels, opaque backgrounds and the <c>world</c> slot
     /// are allowed (on an optical see-through device the intersection turns full-view panels and opaque backgrounds
-    /// off); at most 6 cards; consequential actions are at least confirmed; an audit sink is optional (<c>V-ACT-003</c>
-    /// a warning). The keep-out rule <c>V-LAYOUT-002</c> is off and the target gap rule <c>V-TGT-002</c> a warning.
+    /// off); at most 6 cards; consequential actions are at least confirmed; an audit sink and a registered name are
+    /// optional (<c>V-ACT-003</c> and <c>V-ACT-004</c> warnings). The keep-out rule <c>V-LAYOUT-002</c> is off and the target gap rule <c>V-TGT-002</c> a warning.
     /// </summary>
     public static readonly RuleProfile ImmersiveVR = new(
         "ImmersiveVR", 1, null,
@@ -291,6 +297,7 @@ public static class RuleProfiles
         consequentialConfirm: XrUiConfirm.Confirm,
         levels: Levels(
             (XrUiRules.Act003, RuleLevel.Warning),
+            (XrUiRules.Act004, RuleLevel.Warning),
             (XrUiRules.Layout002, RuleLevel.Off),
             (XrUiRules.Tgt002, RuleLevel.Warning),
             (XrUiRules.Claim001, RuleLevel.Warning)));
@@ -402,6 +409,8 @@ internal static class RuleProfileJson
             if (rule == XrUiRules.Claim001 && level == RuleLevel.Error) throw Bad($"\"rules\": {XrUiRules.Claim001} is a heuristic: warning or off");
             levels[rule] = level;
         }
+        // V-ACT-004 came after the profile format: a profile without "extends" that leaves it out gets an error.
+        if (!levels.ContainsKey(XrUiRules.Act004)) levels[XrUiRules.Act004] = RuleLevel.Error;
         foreach (string r in XrUiRules.Configurable)
             if (!levels.ContainsKey(r)) throw Bad($"\"rules\".{r} is required without \"extends\"");
 
