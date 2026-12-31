@@ -57,6 +57,12 @@ class PumpArrow(limits: LayoutLimits?) {
         return state.outOfView
     }
 
+    /** Hides the arrow and forgets the indicator's memory, as a lost fix does. */
+    fun reset() {
+        indicator.reset()
+        state = EntityIndicator.Hidden
+    }
+
     /**
      * The arrow panel's pose for [head]: head-locked, [DistanceM] ahead of the eye at the state's place on the view edge
      * (inside the indicator's half angles), facing the eye with the head's roll. Meaningful while [visible].
@@ -112,11 +118,15 @@ fun PumpArrowPanel(
     LaunchedEffect(panel, hands, arrow) {
         val e = panel ?: return@LaunchedEffect
         val source = hands ?: return@LaunchedEffect
+        // Start hidden: an arrow left showing by an earlier run (new limits after a rule profile switch) is not kept.
+        runCatching { e.setEnabled(false) }
+        shown = EntityIndicator.Hidden
         var enabled = false
         source.frames.collect { f ->
-            val h = f.head ?: return@collect
-            val visible = arrow.update(h, locator.fix(Pump.B.id))
-            if (visible) {
+            val h = f.head
+            // No head pose this frame: hide the arrow rather than leave it at a stale pose.
+            val visible = if (h == null) { arrow.reset(); false } else arrow.update(h, locator.fix(Pump.B.id))
+            if (visible && h != null) {
                 e.setPose(arrow.pose(h).toRuntime())
                 shown = arrow.state
             }

@@ -58,8 +58,8 @@ Before 1.0, minor versions may contain breaking API changes.
   the emulator, whose head pose turns with its view; expected to work on a device, not yet tested on one.
 - **Examples**: debug builds of the pump-alarm example take two more adb hooks for device checks:
   `com.example.pumpalarm.SWAP_LATER` runs "Swap view in 2 s (test)" (D5), and `com.example.pumpalarm.RULE_PROFILE`
-  switches the rule profile between `IndustrialGlasses` and `ImmersiveVR` (D9). A release build has neither; a test
-  checks it.
+  switches the rule profile between `IndustrialGlasses` and `ImmersiveVR` (D9): the new host shows the view again,
+  its cards in new panels. A release build has neither hook; a test checks it, and `PumpAppTest` runs both.
 
 ### Changed
 

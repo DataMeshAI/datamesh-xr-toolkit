@@ -60,7 +60,9 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   indicator half angles (`limits.directionalIndicatorConfig()`: 25 by 15 degrees on the XREAL Aura), drawn by
   `XrDirectionalArrow` on a small panel of its own, head-locked 1 m ahead at the view edge (`PumpArrow`). It shows
   only while pump B is outside those half angles, hides again about 3 degrees inside them (the indicator's
-  hysteresis), and hides while pump B's fix is lost. It only shows roughly which way the pump is. The arrow is in
+  hysteresis), and hides while pump B's fix is lost. Pump B's centre is about 13 degrees below a level gaze, so on
+  the Aura, back from a turn with the head level, the arrow stays at the bottom edge until the head tips down a
+  little toward the pump. It only shows roughly which way the pump is. The arrow is in
   the theme's accent for now. TODO: with the next toolkit release, switch it to `tone = HighlightTone.ALERT`, as pump
   B's outline is.
 - **Switching views.** The host's view transition has the app's `InputArbiter`. The cards are pressed with the
@@ -97,12 +99,16 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 On a headset, allow hand and head tracking when asked: the pumps are placed from the head pose. On the Android XR
-emulator, whose head pose is fixed and is not where its camera is, start it with an eye estimated in front of the main
-panel instead:
+emulator, whose head pose is not where its camera is, start it with an eye estimated in front of the main panel
+instead:
 
 ```bash
 adb shell am start -n com.example.pumpalarm/.MainActivity --ez eye_from_panel true
 ```
+
+The emulator's head pose does turn with its view, so the arrow toward pump B can be checked there: turn the view
+away from the pumps with the emulator's own view controls (or the head rotation input event of its gRPC API,
+`xr_head_rotation_event`), and back.
 
 `--es view pump-details` (or `pump-sensor`, `pump-record`, `pump-note`) starts on another view.
 
@@ -122,8 +128,9 @@ adb shell am broadcast -a com.example.pumpalarm.RULE_PROFILE --es profile Immers
 adb shell am broadcast -a com.example.pumpalarm.RULE_PROFILE                            # switch to the other one
 ```
 
-The rule profile switch makes new layout limits, so the view is checked and shown again under that profile, and the
-status strip says which one is in use.
+The rule profile switch makes new layout limits and a new host, so the current view is checked and shown again
+under that profile (the cards get new panels); the status strip says which profile was switched to until the next
+message, and logcat logs it under `PumpAlarm`.
 
 On the emulator the buttons are pressed with its pointer (`adb emu event mouse <x> <y> 0 1`, then `0 0` to let go; a
 hold is the two a second apart).
@@ -139,15 +146,14 @@ hold is the two a second apart).
 | `PumpDataTest` | Pump B is in alarm and rising at every minute of eight hours; A and C run steadily; the data is a pure function of the time |
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
 | `PumpKitTest` | The app with the kit on the JVM: every view shown; one highlight on the sensor (the cutaway's focus, dashed), the anchor's glow skipped there; pump B's cutaway shown with the sensor view only; a note dictated and confirmed, a reading confirmed digit by digit, and the record submitted only at the second step; an empty record refused; typed speech and the other adb hooks in debug builds only; the rule profile hook |
-| `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with hysteresis on the way back; looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
+| `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with hysteresis on the way back (also with a level head, where pump B is 13 degrees down); looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
 | `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline |
 | `PumpModelTest` | The pump, its cutaway and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB and the cutaway under 3 MB |
-| `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused. Writes `pump-alarm*.png` to `app/build/screenshots` |
+| `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused; the debug hooks swap the view and switch the rule profile, the kit's trend still drawn. Writes `pump-alarm*.png` to `app/build/screenshots` |
 
 ## Devices
 
-Run on the Android XR emulator: the alarm, the arrow toward pump B with the view turned away (its head pose follows
-the emulator's view turns), the sensor view with pump B's cutaway and the sensor highlighted, and a
+Run on the Android XR emulator: the alarm, the arrow toward pump B with the view turned away, the sensor view with pump B's cutaway and the sensor highlighted, and a
 record dictated and submitted with a hold. On XREAL Aura glasses, Samsung Galaxy XR and other Android XR devices it is
 expected to work, not yet tested ([support tiers](../../docs/spec/device-profiles.md#support-tiers)). What to look at on
 a device: the detected profile (the "Device" line under the card, and the evidence in logcat under `PumpAlarm`), the

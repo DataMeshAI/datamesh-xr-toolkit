@@ -124,6 +124,37 @@ class PumpAppTest {
         shoot("pump-alarm-note.png")
     }
 
+    /**
+     * The debug hook for device check D9: the rule profile switched to immersive VR and back. Each switch makes new
+     * limits and a new host, which checks and shows the current view again, with the kit's trend.
+     */
+    @Test fun theRuleProfileHookShowsTheViewAgain() {
+        showApp()
+        go("Details", "Outlet temperature")
+        rule.onAllNodes(hasText("Rising for 30 min")).assertCountEquals(0)
+        for (profile in listOf("ImmersiveVR", "IndustrialGlasses")) {
+            broadcast(android.content.Intent("com.example.pumpalarm.RULE_PROFILE").putExtra("profile", profile))
+            rule.waitUntil(10_000) { rule.onAllNodes(hasText("Rule profile: $profile", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(10_000) { rule.onAllNodes(hasText("Outlet temperature", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            rule.onAllNodes(hasText("Rising for 30 min")).assertCountEquals(0)
+        }
+    }
+
+    /** The debug hook for device check D5: the view swaps two seconds after the broadcast. */
+    @Test fun theSwapHookSwapsTheView() {
+        showApp()
+        broadcast(android.content.Intent("com.example.pumpalarm.SWAP_LATER"))
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Swapping the view in 2 s", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        rule.mainClock.advanceTimeBy(SwapDelayMs + 100)
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Outlet temperature", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun broadcast(intent: android.content.Intent) {
+        rule.activity.sendBroadcast(intent.setPackage(rule.activity.packageName))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        rule.waitForIdle()
+    }
+
     /** Presses the button labelled [label] and waits for a view that shows [expect]. */
     private fun go(label: String, expect: String) {
         rule.onNodeWithText(label).performClick()

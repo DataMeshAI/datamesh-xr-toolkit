@@ -76,6 +76,30 @@ class PumpArrowTest {
         assertFalse(arrow.update(head(0f), pumpB))
     }
 
+    /**
+     * Back with a level head: pump B's centre is about 13.2 degrees below a level gaze, inside the Aura's 15, but the
+     * indicator's 3 degree hysteresis keeps a shown arrow (at the bottom edge, pointing down) until pump B is within 12.
+     * Looking a little down at the pump hides it.
+     */
+    @Test fun backWithALevelHead() {
+        assertEquals(-13.2f, atB, 0.1f)
+        val arrow = PumpArrow(limits)
+        assertFalse(arrow.update(head(0f, pitchDeg = 0f), pumpB))
+        assertTrue(arrow.update(head(60f, pitchDeg = 0f), pumpB))
+        assertTrue(arrow.update(head(0f, pitchDeg = 0f), pumpB))
+        assertTrue("at the bottom: ${arrow.state.y}", arrow.state.y < -0.5f)
+        assertFalse(arrow.update(head(0f, pitchDeg = -2f), pumpB))
+    }
+
+    @Test fun resetHidesAndForgets() {
+        val arrow = PumpArrow(limits)
+        assertTrue(arrow.update(head(60f), pumpB))
+        arrow.reset()
+        assertSame(EntityIndicator.Hidden, arrow.state)
+        assertFalse(arrow.visible)
+        assertFalse(arrow.update(head(23f), pumpB))
+    }
+
     @Test fun lookingUpPointsDown() {
         val arrow = PumpArrow(limits)
         // Level, pump B is about 13 degrees below the gaze: inside the Aura's 15.
