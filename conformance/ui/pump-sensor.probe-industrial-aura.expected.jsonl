@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-sensor.json","rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],"belowTopDeg":null,"reference":"ANCHORED_ENTITY","entities":{}}
+{"ok":true,"issues":0,"notes":[]}

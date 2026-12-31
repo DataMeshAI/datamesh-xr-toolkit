@@ -84,7 +84,8 @@ internal static class ConformanceRunner
         if (subjectName == UiParseSubject.Name) return UiParseSubject.Run(name, dir, scenario, lines);
         if (subjectName == UiValidateSubject.Name) return UiValidateSubject.Run(name, dir, scenario, lines);
         if (subjectName == UiPlaceSubject.Name) return UiPlaceSubject.Run(name, dir, scenario, lines, tolerance);
-        if (ScriptSubject.Create(subjectName, scenario) is { } script) return RunScript(name, subjectName, scenario, script, lines);
+        if (subjectName == UiProbeSubject.Name) return UiProbeSubject.Run(name, dir, scenario, lines);
+        if (ScriptSubject.Create(subjectName, scenario, dir) is { } script) return RunScript(name, subjectName, scenario, script, lines);
         Subject? subject = Subject.Create(subjectName, scenario);
         if (subject == null) return new CaseResult(name, subjectName, true, 0, 0, Array.Empty<string>());
 

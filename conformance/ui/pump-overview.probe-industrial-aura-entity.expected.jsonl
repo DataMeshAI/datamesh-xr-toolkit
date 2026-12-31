@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],"belowTopDeg":null,"reference":"ANCHORED_ENTITY","entities":{"pump-b":{"pose":[0,399.999969,-5000,0,0,0,1],"extentM":[0.6,0.8,0.6],"confidence":"LOCKED"}}}
+{"ok":true,"issues":0,"notes":[]}

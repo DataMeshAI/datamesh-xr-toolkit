@@ -42,14 +42,16 @@ public sealed class XrUiRejection
     public override string ToString() => $"XrUiRejection({ViewId ?? "unparsed"}):\n" + string.Join("\n", Issues);
 }
 
-/// <summary>What the pre-display check found for a view, with the time it took.</summary>
+/// <summary>What the pre-display check found for a view, accepted or refused, with the time each stage took.</summary>
 public sealed class XrUiPreDisplayReport
 {
-    internal XrUiPreDisplayReport(string viewId, ValidationReport validation, long validateNanos)
+    internal XrUiPreDisplayReport(string viewId, ValidationReport validation, XrUiProbeReport? probe, long validateNanos, long probeNanos)
     {
         ViewId = viewId;
         Validation = validation;
+        Probe = probe;
         ValidateNanos = validateNanos;
+        ProbeNanos = probeNanos;
     }
 
     /// <summary>The view's ID.</summary>
@@ -58,32 +60,42 @@ public sealed class XrUiPreDisplayReport
     /// <summary>The validator's report.</summary>
     public ValidationReport Validation { get; }
 
+    /// <summary>The geometry probe's report, or null when the validator refused the view (the probe then does not run).</summary>
+    public XrUiProbeReport? Probe { get; }
+
     /// <summary>How long the validator took, nanoseconds.</summary>
     public long ValidateNanos { get; }
 
-    /// <summary>Whether the view may be shown.</summary>
-    public bool Ok => Validation.Ok;
+    /// <summary>How long the probe took, nanoseconds; 0 when it did not run.</summary>
+    public long ProbeNanos { get; }
+
+    /// <summary>Whether the view may be shown: no error from the validator or the probe.</summary>
+    public bool Ok => Validation.Ok && Probe?.Ok != false;
 }
 
 /// <summary>
 /// The default check of a host with layout limits: the <see cref="XrUiValidator"/> under the limits, with the
-/// registry's actions and the data source's IDs. Each finding becomes an issue whose code is its rule ID. Kotlin's
-/// second stage, the geometry probe, is not ported yet.
+/// registry's actions and the data source's IDs, then, when it passes, the geometry probe (<see cref="XrUiProbe"/>:
+/// the cards as placed against the field of view and the keep-out). Each finding becomes an issue whose code is its
+/// rule ID; the probe's issues keep their <c>probe.*</c> codes.
 /// </summary>
 public sealed class XrUiPreDisplayCheck
 {
     private readonly bool audit;
     private readonly bool lightFills;
+    private readonly XrUiProbeConfig? probe;
     private readonly Action<XrUiPreDisplayReport>? onReport;
 
     /// <summary>A check.</summary>
     /// <param name="audit">Whether the app records consequential actions in an audit store (<c>IndustrialGlasses</c> refuses them without one).</param>
     /// <param name="lightFills">Whether the theme draws light fills (on an optical see-through display, <c>V-SEE-001</c>).</param>
     /// <param name="onReport">Receives each report, off the main thread.</param>
-    public XrUiPreDisplayCheck(bool audit = false, bool lightFills = false, Action<XrUiPreDisplayReport>? onReport = null)
+    /// <param name="probe">The geometry probe's settings (where the <c>below</c> row's top is, the entities); null for the defaults.</param>
+    public XrUiPreDisplayCheck(bool audit = false, bool lightFills = false, Action<XrUiPreDisplayReport>? onReport = null, XrUiProbeConfig? probe = null)
     {
         this.audit = audit;
         this.lightFills = lightFills;
+        this.probe = probe;
         this.onReport = onReport;
     }
 
@@ -98,11 +110,17 @@ public sealed class XrUiPreDisplayCheck
         IXrUiData data = host.Data;
         long t0 = Stopwatch.GetTimestamp();
         ValidationReport validation = new XrUiValidator(limits, host.Actions.Levels, data.Has, audit, Array.Empty<string>(), lightFills).Validate(doc);
-        long nanos = (long)((Stopwatch.GetTimestamp() - t0) * (1e9 / Stopwatch.Frequency));
-        var report = new XrUiPreDisplayReport(doc.Id, validation, nanos);
+        long t1 = Stopwatch.GetTimestamp();
+        XrUiProbeReport? probeReport = validation.Ok ? new XrUiProbe(limits, probe).Probe(doc, host.DefaultSlot) : null;
+        long t2 = Stopwatch.GetTimestamp();
+        double ns = 1e9 / Stopwatch.Frequency;
+        var report = new XrUiPreDisplayReport(doc.Id, validation, probeReport, (long)((t1 - t0) * ns), probeReport != null ? (long)((t2 - t1) * ns) : 0L);
         Last = report;
         onReport?.Invoke(report);
-        return validation.Findings.Select(f => new XrUiIssue(f.Severity, f.Rule, f.Path, f.Message, 0, 0)).ToArray();
+        var issues = new List<XrUiIssue>(validation.Findings.Count + (probeReport?.Issues.Count ?? 0));
+        foreach (Finding f in validation.Findings) issues.Add(new XrUiIssue(f.Severity, f.Rule, f.Path, f.Message, 0, 0));
+        if (probeReport != null) issues.AddRange(probeReport.Issues);
+        return issues;
     }
 }
 

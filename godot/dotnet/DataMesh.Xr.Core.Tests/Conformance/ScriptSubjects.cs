@@ -31,8 +31,11 @@ internal abstract class ScriptSubject
     /// <summary>Runs one step at <paramref name="timeMs"/> and returns the output keys.</summary>
     public abstract Dictionary<string, object?> Step(JsonElement step, long timeMs);
 
-    /// <summary>The script subject named <paramref name="name"/>, or null when it is not one this plugin implements.</summary>
-    public static ScriptSubject? Create(string name, JsonElement scenario)
+    /// <summary>
+    /// The script subject named <paramref name="name"/>, or null when it is not one this plugin implements;
+    /// <paramref name="dir"/> is the expected file's directory, which steps that read inputs resolve against.
+    /// </summary>
+    public static ScriptSubject? Create(string name, JsonElement scenario, string dir)
     {
         JsonElement config = scenario.TryGetProperty("config", out JsonElement c) ? c : default;
         return name switch
@@ -41,6 +44,7 @@ internal abstract class ScriptSubject
             "input-arbiter" => new ArbiterSubject(config),
             "anchor-arrow" => new AnchorArrowSubject(config),
             "beside-anchor" => new BesideAnchorSubject(config),
+            ViewTransitionSubject.SubjectName => new ViewTransitionSubject(config, dir),
             _ => null,
         };
     }

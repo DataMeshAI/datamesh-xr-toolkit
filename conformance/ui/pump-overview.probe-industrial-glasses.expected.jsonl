@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":{"id":"glasses-stub","kind":"optical-see-through","viewBudgetHDeg":55,"viewBudgetVDeg":30,"minTargetDeg":2,"fontScale":1.3,"fullSpaceScale":1.75},"head":[0,1600,0,0,0,0,1],"belowTopDeg":null,"reference":"ANCHORED_ENTITY","entities":{}}
+{"ok":true,"issues":0,"notes":["fov unknown, used view budget"]}

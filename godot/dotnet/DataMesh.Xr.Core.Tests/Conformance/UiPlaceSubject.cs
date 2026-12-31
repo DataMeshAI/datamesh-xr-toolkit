@@ -33,7 +33,7 @@ internal static class UiPlaceSubject
     };
 
     /// <summary>A pose of seven numbers: the position in millimetres, then the rotation quaternion.</summary>
-    private static Pose3 Pose(JsonElement e)
+    internal static Pose3 Pose(JsonElement e)
     {
         float[] v = e.EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
         return new Pose3(new Vec3(v[0] / 1000f, v[1] / 1000f, v[2] / 1000f), new Quat(v[3], v[4], v[5], v[6]));
@@ -58,7 +58,7 @@ internal static class UiPlaceSubject
         return c;
     }
 
-    private static DeviceProfile? Device(JsonElement d) => d.ValueKind switch
+    internal static DeviceProfile? Device(JsonElement d) => d.ValueKind switch
     {
         JsonValueKind.Null => null,
         JsonValueKind.String => BuiltInDeviceProfiles.ById(d.GetString()!) ?? throw new FormatException($"no device {d.GetString()}"),
@@ -71,15 +71,11 @@ internal static class UiPlaceSubject
 
     private static string Reference(XrUiPlacementReference r) => r == XrUiPlacementReference.Heading ? "HEADING" : "ANCHORED_ENTITY";
 
-    /// <summary>The summary line and the card lines of a scenario, with the keys the Kotlin writer uses.</summary>
-    public static List<string> Lines(string dir, JsonElement s)
+    /// <summary>The entities' fixes of a scenario, by entity ID.</summary>
+    internal static Dictionary<string, EntityFix> Fixes(JsonElement entities)
     {
-        string ruleName = s.GetProperty("rules").GetString()!;
-        RuleProfile rules = RuleProfiles.ByName(ruleName) ?? throw new FormatException($"no rule profile {ruleName}");
-        LayoutLimits limits = LayoutLimits.Of(rules, Device(s.GetProperty("device"))).OrThrow();
-        XrUiDoc doc = XrUiDoc.Parse(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!))).OrThrow();
         var fixes = new Dictionary<string, EntityFix>(StringComparer.Ordinal);
-        foreach (JsonProperty e in s.GetProperty("entities").EnumerateObject())
+        foreach (JsonProperty e in entities.EnumerateObject())
         {
             JsonElement pose = e.Value.GetProperty("pose"), extent = e.Value.GetProperty("extentM");
             Vec3? ext = extent.ValueKind == JsonValueKind.Null ? null
@@ -87,6 +83,17 @@ internal static class UiPlaceSubject
             fixes[e.Name] = new EntityFix(pose.ValueKind == JsonValueKind.Null ? null : Pose(pose), ext,
                 Confidences[e.Value.GetProperty("confidence").GetString()!], 0L);
         }
+        return fixes;
+    }
+
+    /// <summary>The summary line and the card lines of a scenario, with the keys the Kotlin writer uses.</summary>
+    public static List<string> Lines(string dir, JsonElement s)
+    {
+        string ruleName = s.GetProperty("rules").GetString()!;
+        RuleProfile rules = RuleProfiles.ByName(ruleName) ?? throw new FormatException($"no rule profile {ruleName}");
+        LayoutLimits limits = LayoutLimits.Of(rules, Device(s.GetProperty("device"))).OrThrow();
+        XrUiDoc doc = XrUiDoc.Parse(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!))).OrThrow();
+        Dictionary<string, EntityFix> fixes = Fixes(s.GetProperty("entities"));
         XrUiPlacement p = XrUiPlacement.Place(doc, limits, Pose(s.GetProperty("head")),
             a => fixes.TryGetValue(a.EntityId, out EntityFix? f) ? f : null, Config(s.GetProperty("config")));
         string B(bool b) => b ? "true" : "false";

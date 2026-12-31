@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-overview.json","rules":"ImmersiveVR@1","device":"meta-quest-3","head":[0,1600,0,0,0,0,1],"belowTopDeg":4,"reference":"ANCHORED_ENTITY","entities":{}}
+{"ok":true,"issues":0,"notes":[]}
