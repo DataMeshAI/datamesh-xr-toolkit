@@ -29,7 +29,6 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.XrUiHost
 import com.datamesh.xr.toolkit.render.XrUiHostContent
-import com.datamesh.xr.toolkit.render.rememberXrUiHost
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.spec.LayoutLimits
 import com.datamesh.xr.toolkit.spec.RuleProfiles
@@ -127,7 +126,7 @@ class IndustrialShotTest {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         items.forEachIndexed { i, item ->
                             val kits = androidx.compose.runtime.remember { listOf(IndustrialKit(trends(i), Pump.Cutaways())) }
-                            item.host = rememberXrUiHost(limits, Pump.actions(), Pump.data(), check = audited, kits = kits)
+                            item.host = rememberTestHost(Pump.actions(), Pump.data(), limits, check = audited, kits = kits)
                             if (titles) Text(item.title, style = XrType.Meta, color = LocalXrTheme.current.colors.meta)
                             // At the card's estimated width, as a panel in the scene draws it.
                             val card = XrUiDoc.parse(item.json).orThrow().root
@@ -165,8 +164,8 @@ class IndustrialShotTest {
             """{"type": "industrial.highlight", "anchor": "a2", "tone": "alert", "label": "Temperature sensor",""")
         rule.setContent {
             val kits = androidx.compose.runtime.remember { listOf(IndustrialKit(Pump.trends(), Pump.Cutaways())) }
-            highlight = rememberXrUiHost(limits, Pump.actions(), Pump.data(), check = audited, kits = kits)
-            cutaway = rememberXrUiHost(limits, Pump.actions(), Pump.data(), check = audited, kits = kits)
+            highlight = rememberTestHost(Pump.actions(), Pump.data(), limits, check = audited, kits = kits)
+            cutaway = rememberTestHost(Pump.actions(), Pump.data(), limits, check = audited, kits = kits)
             XrThemeProvider(theme) {
                 Box(backdrop(theme).padding(24.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

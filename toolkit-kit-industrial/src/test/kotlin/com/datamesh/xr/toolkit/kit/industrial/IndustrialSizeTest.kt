@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.render.XrUiHost
 import com.datamesh.xr.toolkit.render.XrUiHostContent
-import com.datamesh.xr.toolkit.render.rememberXrUiHost
 import com.datamesh.xr.toolkit.spec.XrUiCard
 import com.datamesh.xr.toolkit.spec.XrUiDoc
 import com.datamesh.xr.toolkit.spec.XrUiLayout
@@ -70,7 +69,7 @@ class IndustrialSizeTest {
         lateinit var host: XrUiHost
         rule.setContent {
             val kits = remember { listOf(IndustrialKit(Pump.trends(), Pump.Cutaways())) }
-            host = rememberXrUiHost(Pump.actions(), Pump.data(), kits = kits)
+            host = rememberTestHost(Pump.actions(), Pump.data(), kits = kits)
             XrThemeProvider(XrThemes.Additive) { Box { XrUiHostContent(host, Modifier.width(estimate.width.dp)) } }
         }
         rule.runOnIdle { host.submit(doc) }

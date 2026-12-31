@@ -67,6 +67,13 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Fixed
 
+- **Tests**: `IndustrialShotTest` no longer fails now and then with `CalledFromWrongThreadException`. Under the
+  compose test rule, a host's submit coroutine does not hop back to the main thread after preparing a view on its
+  worker. It carried on on a `Dispatchers.Default` thread, and the frame that set off recomposed and laid out views
+  there. The kit's screenshot and size tests now use a test host that prepares views on the test's thread
+  (`rememberTestHost`). `ResumeThreadTest` checks that thread, and that an app's composition (main-dispatched) carries
+  on on the main thread with the default worker. The library is unchanged. toolkit-render's own compose-rule tests
+  build hosts the same way and have not flaked so far; they are unchanged.
 - **Tests**: `CardViewHostTest` no longer fails now and then on a busy machine. After the rule profile changed, it
   checked for the new host's view right after the UI was idle, but the host prepares a view off the main thread,
   which idle does not wait for. It now waits for the view, up to 5 s.
