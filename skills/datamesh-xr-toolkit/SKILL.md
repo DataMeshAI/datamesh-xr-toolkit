@@ -87,13 +87,38 @@ simulated hands and replay), each ending with a test that shows it works.
    (`XrSlate`) and panels sized to it. Only a fully immersive app on a headset (`RuleProfiles.ImmersiveVR`) may use
    full-view panels; a mixed-reality game (`RuleProfiles.MixedRealityGame`) may put UI in the scene but not over the
    centre of view. For generated views the validator enforces this (rules V-LAYOUT-002 and V-LAYOUT-003).
-   ([validation](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/validation.md#rules))
+   With passthrough or see-through, draw no sky, fog, floor or other full-view background either: keep scene
+   dressing for a fully virtual mode
+   ([validation](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/validation.md#rules),
+   [Godot game example](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/godot-game.md)).
 5. **No precision claims.** Hand tracking, solvers and anchors place things approximately. Do not present an overlay
    as a measuring or alignment tool, and do not write accuracy figures in UI text or docs.
-6. **Simulated hands stay out of release builds.** `toolkit-sim` is `debugImplementation`; code that uses it lives in
-   `src/debug`, with a release counterpart (for example `NoHandSource`).
+6. **Simulated hands and test hooks stay out of release builds.** `toolkit-sim` is `debugImplementation`; code that
+   uses it lives in `src/debug`, with a release counterpart (for example `NoHandSource`). So do adb receivers, typed
+   speech and test buttons, and a unit test proves that the release and main source sets have none (as the
+   [pump-alarm example](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/examples/pump-alarm) does).
 7. **Tune, don't assume.** Default thresholds (`PalmUpConfig`, `PokeConfig`, `PinchConfig`, `HandRayConfig`, ...) are
    starting points. Change them in your app, after checking on the device you ship on.
+8. **UI never covers what it refers to.** Cards, menus and HUDs stay off the equipment or targets they are about.
+   When the scene has entities, anchor every generated view to the entity it is about: an entry in the description's
+   `anchors`, and that entity's `EntityFix` from `entityPose`. Without a found fix the `below` row centres on the
+   level heading and can land on the equipment. In a row of similar assets, use a compact `below` card and the
+   entity's highlight rather than a `beside-anchor` card, which covers the neighbours. A large or near entity can
+   still reach into the row, so check it from the eye
+   ([slot poses](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#slot-poses),
+   [anchors](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/ui.md#anchors),
+   [check](references/verification.md#a-view-seen-from-the-eye)).
+9. **Name every consequential action.** Register a short name with each action that needs a confirmation:
+   `XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { }`, about 18 characters at most (a longer name is
+   cut on the XREAL Aura). The name, not the view's (often a model's) label, is shown beside the button and in every
+   confirmation prompt, so it is what the wearer confirms; without one, industrial glasses refuse the view
+   (V-ACT-004). ([names](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#names))
+10. **Never run a registered action by calling its handler.** Do not invoke `XrAction.onInvoke` (or the handler
+    behind it) from a menu, shortcut, gesture or other code: that skips the confirmation. A registered action runs
+    only from a view the host shows (its buttons, voice phrases, `host.commands` and TalkBack) or as an `XrCommand`
+    made by `XrActionRegistry.toCommand`. A radial menu, shortcut or hand menu runs on one press, so it takes only
+    `NONE` actions: `toCommand` refuses the others, which belong on a view the host holds to confirm
+    ([actions](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#actions)).
 
 ## On a real device
 
@@ -244,10 +269,17 @@ Do not ask a person to put on a headset to check a change you can check yourself
 
 1. **Unit tests** of the logic with `SimulatedHandSource` on a virtual clock (`clock = { now }`), or a
    `RecordedHandSource` stepped with `tick()`.
-2. **Robolectric screenshots** of the composables (`@GraphicsMode(NATIVE)`), opened and looked at.
+2. **Robolectric screenshots** of the composables (`@GraphicsMode(NATIVE)`), opened and looked at. They show
+   layout and colour, not readability: judge text and target sizes by angle on the target device (the validator and
+   the probe do), never by a desktop or emulator screenshot. A desktop window has about 8 px per degree, a headset 20
+   or more; for bigger text in a desktop window, use a desktop-only device profile with a larger `fontScale`, given
+   to the validator and the placement alike, and never ship it.
 3. **The emulator** with the debug build: drive the simulated hands with adb text commands (`SimCommand` grammar),
    replay a recording, take a screenshot.
 4. **A device** only for what needs real hands: thresholds, system gestures, comfort.
+
+For a scene with equipment or targets, also place each view on the JVM from a level head and from one looking down,
+and assert that no card covers them ([a view seen from the eye](references/verification.md#a-view-seen-from-the-eye)).
 
 Commands, file layouts and the emulator steps: [references/verification.md](references/verification.md).
 
@@ -260,8 +292,11 @@ slot to `XrUiInput.POKE` or `XrUiInput.FAR` only when the toolkit's engine, not 
 panel). Controls on system-input panels are reported as not probed: they are not tested by a press. In unit tests, run
 the full check with `SimTargetSweep` (toolkit-sim, test or debug scope only) over `XrUiTargetEngines`.
 ([pre-display checks](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#pre-display-checks))
-Register every action that needs a confirmation with a name: `XrAction("record.submit", XrUiConfirm.HOLD, "Submit
-record") { }`. The name, not the view's label, is shown beside the button and used in every confirmation prompt, so a
-view cannot make the wearer confirm a mislabelled button; without one, industrial glasses refuse the view
-(rule V-ACT-004). Keep names short: about 18 characters show on the XREAL Aura, and a longer name is cut.
-([names](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#names))
+Register a name for every consequential action (hard rule 9) and run actions only through the host (hard rule 10).
+**Voice with kit nodes:** run `VoiceCommands` on `host.voiceCommands` and send unmatched speech to
+`host.onUnmatchedSpeech`, with no command list of your own beside them. While a voice field listens, speech goes
+only to the field and no view command matches, so a remark such as "runs back to normal" is dictated, not taken as
+Back; a second list would match it. A phrase that contains a label runs it once the field is confirmed or stopped,
+and an empty number field does not capture, so give a view with a field no button labels or voice phrases the
+wearer could say in a note
+([dictation and commands](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/kit-industrial.md#dictation-and-commands)).

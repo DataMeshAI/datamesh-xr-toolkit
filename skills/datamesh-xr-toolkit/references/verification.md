@@ -66,6 +66,19 @@ Recordings are JSON lines: replay one with `RecordedHandSource(recording, clock 
 `HandRecording.frames` directly. Make a recording in a test by feeding `HandRecorder.add` from a simulated source.
 See [recording: in unit tests](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/recording.md#in-unit-tests).
 
+### A view seen from the eye
+
+When the scene has equipment or targets, check on the JVM that no card covers them. Place each view with
+`XrUiPlacement.place(doc, limits, head, entityPose, config, kits, actions)` on the target device's layout limits,
+from two heads: level and looking down at the entity. Take the equipment's corners as angles from `placement.head`
+and assert that no card's box (`leftDeg`, `rightDeg`, `topDeg`, `bottomDeg`) overlaps them (for a `below` row: every
+card's top below the equipment's lowest corner), and that the view has an anchor.
+Do the same for menus and HUDs you place yourself. The pump-alarm example's
+[PumpLayoutTest](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/examples/pump-alarm/app/src/test/kotlin/com/example/pumpalarm/PumpLayoutTest.kt)
+does this for every view; the [Godot game example](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/godot-game.md#running-and-testing)
+checks its HUD, bag and menu against the rings headless. The overlay is still approximate: this checks the layout,
+not how well it lines up with the real equipment.
+
 ## 2. Robolectric screenshots
 
 Render the composable on the JVM and write a PNG, then open the image and look at it. The pattern (from the sample's

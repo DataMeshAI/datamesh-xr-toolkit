@@ -6,6 +6,20 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Skill**: the agent skill (`skills/datamesh-xr-toolkit`) carries the practices of the last releases. New hard
+  rules: UI never covers the equipment or targets it refers to (anchor every generated view to its entity; in a row
+  of similar assets a compact `below` card, not a `beside-anchor` one); every consequential action has a short
+  registered name, which is what the wearer confirms (`V-ACT-004`); actions run only through the host and
+  `XrActionRegistry`, never by calling a handler, so a radial menu or shortcut takes only `NONE` actions. Sharpened:
+  no sky, fog, floor or full-view background with passthrough or see-through; adb receivers and test buttons are
+  debug-only, with a test that proves release has none; with kit voice fields, voice comes only from the host's
+  commands. New verification steps: judge readability by angle on the target device, not by a desktop or emulator
+  screenshot (a desktop-only preview profile for bigger text in the window), and place each view from a level head
+  and one looking down to check that no card covers the equipment. `references/docs.md` points at entity anchoring.
+  Overlays stay approximate: no precision claims. No API changed.
+
 ## [0.12.1] - 2026-12-31
 
 Safer confirmations, and the Godot plugin catches up with Kotlin. The wearer now confirms an action by the name the
