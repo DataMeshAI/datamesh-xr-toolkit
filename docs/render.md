@@ -38,6 +38,8 @@ current view on the main thread; if not, **none of it is shown**, the current vi
 the last one submitted is shown. `submit` also takes UTF-8 bytes, or an `XrUiDoc` (a template built with `XrUi`).
 None of this runs in the frame loop; [performance](performance.md#from-submit-to-swap) gives the time from submit to
 the swap.
+The swap and `onRejected` run on the dispatcher of the scope you give the host, so pass a main-dispatched scope
+(`rememberCoroutineScope()` in a composition, as `rememberXrUiHost` does).
 
 | Type | What it is |
 |---|---|
