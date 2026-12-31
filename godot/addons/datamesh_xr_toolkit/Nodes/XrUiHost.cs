@@ -539,12 +539,13 @@ public partial class XrUiHost : Node3D
         {
             case XrUiLevel.Warning:
             {
-                var tri = new SurfaceTool();
+                // The mesh instance keeps the mesh and material: the wrappers are dropped at the end of the block.
+                using var tri = new SurfaceTool();
                 tri.Begin(Mesh.PrimitiveType.Triangles);
                 tri.AddVertex(new Vector3(0, size / 2, 0));
                 tri.AddVertex(new Vector3(size / 2, -size / 2, 0));
                 tri.AddVertex(new Vector3(-size / 2, -size / 2, 0));
-                var mat = new StandardMaterial3D
+                using var mat = new StandardMaterial3D
                 {
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                     AlbedoColor = k,
@@ -552,7 +553,8 @@ public partial class XrUiHost : Node3D
                     CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                     Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 };
-                at.AddChild(new MeshInstance3D { Name = "Triangle", Mesh = tri.Commit(), MaterialOverride = mat });
+                using ArrayMesh mesh = tri.Commit();
+                at.AddChild(new MeshInstance3D { Name = "Triangle", Mesh = mesh, MaterialOverride = mat });
                 break;
             }
             case XrUiLevel.Alarm:

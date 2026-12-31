@@ -172,8 +172,10 @@ and not on every frame: 9 to 29 µs for these workloads. A submit allocates 832 
 the coroutine's resumption), against 144 KB for parsing the 64-node view alone; the test fails if parsing or a check
 runs on the main thread.
 
-The test fails only when a median goes over 5 ms. Wall-clock time on a shared CI runner is noisy, so this bound
-catches a large regression, not a small one.
+The test fails only when a median goes over 50 ms, about 100 times the figures above. Wall-clock time on a shared
+CI runner is noisy (a median there once went over an earlier 5 ms bound with no code change), so this bound catches
+a large regression, not a small one. The test that parsing and the checks run off the main thread is the one that
+matters.
 
 **No cache, no incremental validation.** We evaluated caching each verdict by the report's `hash` and checking again
 only the text and references when a template's text changes. We did not build either. The whole pipeline takes well
@@ -194,7 +196,9 @@ once `validateNanos` and `probeNanos` (and the time to the swap) have been measu
 
 The plugin's core library has the same guard: `AllocationTest` in `godot/dotnet/DataMesh.Xr.Core.Tests` replays the
 conformance recordings and counts the bytes the test thread allocates per frame with
-`GC.GetAllocatedBytesForCurrentThread()`. The maths types there are structs, so more paths reach 0.
+`GC.GetAllocatedBytesForCurrentThread()`. Like `perFrame`, it counts each pass of the recording on its own and
+reports the median pass, divided by the frames in a pass, so a one-off in one pass does not move the figure. The maths
+types there are structs, so more paths reach 0.
 
 | Path | Bytes/frame | Ceiling |
 |---|---:|---:|

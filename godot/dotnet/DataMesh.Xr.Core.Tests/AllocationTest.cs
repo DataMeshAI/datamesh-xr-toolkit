@@ -27,8 +27,9 @@ namespace DataMesh.Xr.Tests;
 /// <c>GC.GetAllocatedBytesForCurrentThread()</c>. Recognizers that return a primitive must allocate nothing; paths that
 /// return a new object by API (a result record, a list of visuals) have a ceiling of the measured value plus 10 %. Raise
 /// a ceiling only with a reason; lower it when a change makes the path cheaper.
-/// It runs alone, after the other tests: a garbage collection that another test's allocations start in the middle of
-/// a measurement can add a few bytes to the thread's count.
+/// Each pass of the recording is counted on its own and the median pass is reported (see <see cref="Measure"/>), the
+/// same method as the Kotlin harness. It also runs alone, after the other tests: a garbage collection that another
+/// test's allocations start in the middle of a pass can add a few bytes to the thread's count.
 /// </summary>
 [Collection(AllocationCollection.Name)]
 public class AllocationTest
@@ -50,19 +51,32 @@ public class AllocationTest
         return frames.ToArray();
     }
 
-    /// <summary>Bytes allocated per frame by <paramref name="step"/> over <paramref name="frames"/>, after a warm-up over the first pass.</summary>
+    /// <summary>
+    /// Bytes allocated per frame by <paramref name="step"/> over <paramref name="frames"/>: the first pass warms up, each
+    /// later pass is counted on its own, and the median pass is divided by the frames in a pass. The passes replay the
+    /// same frames, so most paths allocate the same bytes in each (one subject runs through all of them, so a path
+    /// whose state carries over from one pass to the next can vary a little from pass to pass). A one-off (a garbage
+    /// collection or the runtime loading a type on the test thread in the middle of a pass) lands in one pass and is
+    /// left out, where an average over all passes would spread it over every frame.
+    /// </summary>
     private double Measure(string name, HandsFrame[] frames, Action<HandsFrame> step)
     {
-        int warm = frames.Length / Passes;
-        for (int i = 0; i < warm; i++) step(frames[i]);
-        // Settle the heap first: a collection during the measurement can add a few bytes to the thread's count.
+        int perPass = frames.Length / Passes;
+        for (int i = 0; i < perPass; i++) step(frames[i]);
+        var bytes = new long[Passes - 1];
+        // Settle the heap first, so a collection is less likely to start in a measured pass.
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = warm; i < frames.Length; i++) step(frames[i]);
-        double perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)(frames.Length - warm);
-        output.WriteLine($"{name}: {perFrame:0.#} B/frame");
+        for (int pass = 1; pass < Passes; pass++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = pass * perPass; i < (pass + 1) * perPass; i++) step(frames[i]);
+            bytes[pass - 1] = GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Array.Sort(bytes);
+        double perFrame = (bytes[(bytes.Length - 1) / 2] + bytes[bytes.Length / 2]) / 2.0 / perPass;
+        output.WriteLine($"{name}: {perFrame:0.#} B/frame (median of {bytes.Length} passes; lowest {bytes[0] / (double)perPass:0.#}, highest {bytes[^1] / (double)perPass:0.#})");
         return perFrame;
     }
 
@@ -229,10 +243,10 @@ public class AllocationTest
     }
 
     /// <summary>
-    /// Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566 (two hands,
-    /// two constraints), 568 (visible bounds, the handle recording looped) and 566 (smoothing and ray padding, two hands)
-    /// B/frame: its state record plus the per-frame maps of rays
-    /// and ray hits; head-gaze dwell 232 B/frame (its result record and the dwelt target's visuals).
+    /// Measured on .NET 10 (Release), median pass, plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566
+    /// (two hands, two constraints), 569 (visible bounds, the handle recording looped; its passes range from 532 to 672)
+    /// and 566 (smoothing and ray padding, two hands) B/frame: its state record plus the per-frame maps of rays and ray
+    /// hits; head-gaze dwell 232 B/frame (its result record and the dwelt target's visuals).
     /// </summary>
     private static class Ceiling
     {

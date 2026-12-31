@@ -66,7 +66,7 @@ Before 1.0, minor versions may contain breaking API changes.
 
 - **Render**: [performance](docs/performance.md#from-submit-to-swap) gives the time from `XrUiHost.submit` to the
   swap, measured on the JVM: 0.1 to 0.4 ms for the pump views, a 64-node view and 16 poked buttons. New test
-  `SubmitLatencyTest` fails above 5 ms, and fails if parsing or a check runs on the main thread. Checked views are
+  `SubmitLatencyTest` fails above 50 ms, and fails if parsing or a check runs on the main thread. Checked views are
   not cached and text changes are not checked incrementally: the checks take far less than one frame, and a cache
   key would have to track every input of the verdict. The 100 ms (pipeline) and 20 ms (probe) figures stay targets
   until they are measured on a device. No API or behaviour changed.
@@ -92,6 +92,26 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Docs**: [Android XR gotchas](docs/android-xr-gotchas.md): the emulator's head rotation follows its view (and the
   `xr_head_rotation_event` input event); only its position does not follow the camera. It said the head pose was
   fixed.
+- **Godot plugin**: a scene could crash at exit (SIGSEGV or SIGABRT) after it had run normally; the headless tests
+  hit it now and then after printing PASS. The cause: when a node is freed, the C# wrapper of a mesh, material or
+  tracker it made in code can hold the last reference to it. Left to the garbage collector, its finalizer frees the
+  resource at some later time, on the finalizer thread, and at exit that can be after the rendering server is gone
+  (the log shows a "Leaked unsafe reference" for each). `XrPanel`, `XrBoundsControl`, `XrDirectionalArrow`,
+  `XrEntityHighlight`, `XrFarPointer`, `XrPinchStick`, `XrUiHost` and `XrHandSim` now dispose those wrappers
+  themselves, when the node is freed or as soon as the engine holds the resource, so it is freed on the main thread.
+  The demo does the same for its environment. A material that `XrPanel.Material` made is disposed when the panel is
+  freed. No API changed.
+  - The headless tests (`godot/tests/run.sh`) run collections from the end of each test to its exit, with the
+    finalizer thread kept busy, and fail a test whose log has a leaked reference. Before the fix nearly every scene
+    failed that way; after it none does.
+- **Tests**: the Godot plugin's `AllocationTest` reports the median pass, as the Kotlin helper has done since 0.12.0,
+  instead of the average of all passes, so a one-off in one pass no longer moves the figure. The figures and
+  ceilings are unchanged (the bounds case reads 569 B/frame, within its ceiling of 625).
+- **CI**: the workflows use the current major versions of the GitHub actions, which run on Node.js 24:
+  `actions/checkout@v7`, `actions/setup-java@v6`, `actions/setup-dotnet@v6`, `actions/cache@v6`,
+  `actions/upload-artifact@v7`, `actions/setup-python@v7`, `actions/upload-pages-artifact@v5` and
+  `actions/deploy-pages@v5`. `gradle/actions/setup-gradle` moves to v5, not v6: from v6 its caching component is
+  proprietary, under separate terms of use.
 
 ## [0.12.0] - 2026-12-31
 

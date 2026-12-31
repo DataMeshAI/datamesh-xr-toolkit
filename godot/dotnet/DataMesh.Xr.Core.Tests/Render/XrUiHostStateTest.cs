@@ -202,7 +202,7 @@ public class XrUiHostStateTest
         Assert.False(host.OnUnmatchedSpeech("Confirm"));
         // A button of a view no longer on show cannot be armed.
         Assert.False(host.Arm(submit));
-        Assert.Single(pump.Calls.Where(c => c.ActionId == "record.submit"));
+        Assert.Single(pump.Calls, c => c.ActionId == "record.submit");
     }
 
     [Fact]

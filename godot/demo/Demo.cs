@@ -84,7 +84,9 @@ public partial class Demo : Node3D
         var origin = new XROrigin3D();
         AddChild(origin);
         origin.AddChild(new XRCamera3D { Current = true, Fov = 60 });
-        AddChild(new WorldEnvironment { Environment = new Environment { BackgroundMode = Environment.BGMode.Color, BackgroundColor = Colors.Black } });
+        // The node keeps the environment: dispose its C# wrapper now, so it is not left to the garbage collector.
+        using var environment = new Environment { BackgroundMode = Environment.BGMode.Color, BackgroundColor = Colors.Black };
+        AddChild(new WorldEnvironment { Environment = environment });
         // tutorial:g1-hands begin
         sim = new XrHandSim { Name = "Sim" };
         AddChild(sim);
@@ -217,8 +219,10 @@ public partial class Demo : Node3D
         // A cube to grab (near, two hands or with the ray), with handles shown by its app bar's Adjust.
         Cube = new Node3D { Name = "Cube", Position = CubeHome, RotationDegrees = new Vector3(0, 35, 0) };
         AddChild(Cube);
-        var material = new StandardMaterial3D { AlbedoColor = new Color(0.35f, 0.55f, 0.75f), Roughness = 0.6f };
-        Cube.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.1f, 0.1f, 0.1f) }, MaterialOverride = material });
+        // The node keeps the mesh and material: their C# wrappers are disposed at the end of the method.
+        using var material = new StandardMaterial3D { AlbedoColor = new Color(0.35f, 0.55f, 0.75f), Roughness = 0.6f };
+        using var box = new BoxMesh { Size = new Vector3(0.1f, 0.1f, 0.1f) };
+        Cube.AddChild(new MeshInstance3D { Mesh = box, MaterialOverride = material });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-50, 30, 0) });
         Manipulator = new XrObjectManipulator { Name = "Manipulator", HalfExtents = new Vector3(0.05f, 0.05f, 0.05f) };
         Cube.AddChild(Manipulator);

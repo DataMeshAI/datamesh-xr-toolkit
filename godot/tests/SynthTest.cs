@@ -17,16 +17,16 @@ public partial class SynthTest : XrTest
     {
         const int rate = 48_000;
         double[] wave = XrSynth.LoopNoise(rate / 2, rate, 800, seed: 7);
-        AudioStreamWav loop = XrSynth.Stream(rate, true, wave);
+        using AudioStreamWav loop = XrSynth.Stream(rate, true, wave);
         Check("loop data carries the pad", loop.Data.Length == (wave.Length + XrSynth.LoopPad) * 2, loop.Data.Length);
         Check("loop ends at the wave's end", loop.LoopEnd == wave.Length && loop.LoopBegin == 0, loop.LoopEnd);
         Check("loop mode forward", loop.LoopMode == AudioStreamWav.LoopModeEnum.Forward);
         bool padRepeatsStart = true;
         for (int i = 0; i < XrSynth.LoopPad * 2; i++) padRepeatsStart &= loop.Data[wave.Length * 2 + i] == loop.Data[i];
         Check("pad repeats the first samples", padRepeatsStart);
-        AudioStreamWav stereo = XrSynth.Stream(rate, true, wave, wave);
+        using AudioStreamWav stereo = XrSynth.Stream(rate, true, wave, wave);
         Check("stereo pad", stereo.Stereo && stereo.Data.Length == (wave.Length + XrSynth.LoopPad) * 4);
-        AudioStreamWav once = XrSynth.Stream(rate, false, wave);
+        using AudioStreamWav once = XrSynth.Stream(rate, false, wave);
         Check("one-shot has no pad", once.Data.Length == wave.Length * 2 && once.LoopMode == AudioStreamWav.LoopModeEnum.Disabled);
 
         double power = 0, step = 0;

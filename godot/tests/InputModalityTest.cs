@@ -78,7 +78,7 @@ public partial class InputModalityTest : XrTest
         modality.ActiveChanged += m => changes.Add(m);
         Check("instance", XrInputModality.Instance == modality && modality.Active == null);
 
-        GetViewport().PushInput(new InputEventMouseMotion { Position = new Vector2(10, 10), Relative = new Vector2(3, 0) });
+        Use(new InputEventMouseMotion { Position = new Vector2(10, 10), Relative = new Vector2(3, 0) }, e => GetViewport().PushInput(e));
         Check("mouse first: active at once", modality.Active == InputModality.Mouse && changes.Count == 1 && changes[0] == (int)InputModality.Mouse, modality.Active);
 
         // Arrow keys every frame: Focus after 100 ms (seven 16 ms frames), not before.
@@ -86,7 +86,7 @@ public partial class InputModalityTest : XrTest
         long switchedAt = -1;
         for (int i = 0; i < 12 && switchedAt < 0; i++)
         {
-            GetViewport().PushInput(new InputEventKey { Keycode = Key.Down, PhysicalKeycode = Key.Down, Pressed = true });
+            Use(new InputEventKey { Keycode = Key.Down, PhysicalKeycode = Key.Down, Pressed = true }, e => GetViewport().PushInput(e));
             if (modality.Active == InputModality.Focus) switchedAt = XrHandSource.Clock() - start;
             await Frames(1);
         }
@@ -94,14 +94,14 @@ public partial class InputModalityTest : XrTest
         Check("one signal per change", changes.Count == 2 && changes[1] == (int)InputModality.Focus, string.Join(",", changes));
 
         // What each event means.
-        Check("touch", XrInputModality.ModalityOf(new InputEventScreenTouch { Pressed = true }) == InputModality.SurfaceTouch);
-        Check("drag", XrInputModality.ModalityOf(new InputEventScreenDrag()) == InputModality.SurfaceTouch);
-        Check("emulated mouse ignored", XrInputModality.ModalityOf(new InputEventMouseButton { Device = (int)InputEvent.DeviceIdEmulation, Pressed = true }) == null);
-        Check("key release ignored", XrInputModality.ModalityOf(new InputEventKey { Keycode = Key.Down, Pressed = false }) == null);
-        Check("a letter is not focus", XrInputModality.ModalityOf(new InputEventKey { Keycode = Key.A, Pressed = true }) == null);
-        Check("d-pad is focus", XrInputModality.ModalityOf(new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = true }) == InputModality.Focus);
-        Check("gamepad A is a controller", XrInputModality.ModalityOf(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true }) == InputModality.Controller);
-        Check("small stick motion ignored", XrInputModality.ModalityOf(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = 0.2f }) == null);
+        Check("touch", Use(new InputEventScreenTouch { Pressed = true }, XrInputModality.ModalityOf) == InputModality.SurfaceTouch);
+        Check("drag", Use(new InputEventScreenDrag(), XrInputModality.ModalityOf) == InputModality.SurfaceTouch);
+        Check("emulated mouse ignored", Use(new InputEventMouseButton { Device = (int)InputEvent.DeviceIdEmulation, Pressed = true }, XrInputModality.ModalityOf) == null);
+        Check("key release ignored", Use(new InputEventKey { Keycode = Key.Down, Pressed = false }, XrInputModality.ModalityOf) == null);
+        Check("a letter is not focus", Use(new InputEventKey { Keycode = Key.A, Pressed = true }, XrInputModality.ModalityOf) == null);
+        Check("d-pad is focus", Use(new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = true }, XrInputModality.ModalityOf) == InputModality.Focus);
+        Check("gamepad A is a controller", Use(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true }, XrInputModality.ModalityOf) == InputModality.Controller);
+        Check("small stick motion ignored", Use(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = 0.2f }, XrInputModality.ModalityOf) == null);
         Check("headset gamepad names", XrDevice.IsHeadsetGamepad("XREAL One Pro") && XrDevice.IsHeadsetGamepad("xreal") && !XrDevice.IsHeadsetGamepad("Xbox Controller") && !XrDevice.IsHeadsetGamepad(null));
 
         // A poke near a button reports HandPoke; a hand driven by a controller reports Controller.

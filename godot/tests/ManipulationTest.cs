@@ -36,7 +36,7 @@ public partial class ManipulationTest : XrTest
         Vector3 home = new(0, -0.05f, -0.5f);
         var cube = new Node3D { Name = "Cube", Position = home };
         AddChild(cube);
-        cube.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.1f, 0.1f, 0.1f) } });
+        Use(new BoxMesh { Size = new Vector3(0.1f, 0.1f, 0.1f) }, box => cube.AddChild(new MeshInstance3D { Mesh = box }));
         var manipulator = new XrObjectManipulator { HalfExtents = new Vector3(0.05f, 0.05f, 0.05f) };
         cube.AddChild(manipulator);
         var bounds = new XrBoundsControl();

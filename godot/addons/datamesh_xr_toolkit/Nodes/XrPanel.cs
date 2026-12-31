@@ -27,6 +27,8 @@ public partial class XrPanel : MeshInstance3D
     private float radius = 0.01f, borderWidth = 0.0015f, progress;
     private Color fill = new(0.04f, 0.05f, 0.07f, 0.8f), border = new(0.55f, 0.8f, 1f), progressColor = new(0.55f, 0.8f, 1f, 0.45f);
     private bool mirror;
+    private QuadMesh? ownMesh;
+    private ShaderMaterial? ownMaterial;
 
     /// <summary>Width and height, metres.</summary>
     [Export] public Vector2 Size { get => size; set { size = value; Apply(); } }
@@ -70,7 +72,7 @@ public partial class XrPanel : MeshInstance3D
         }
     }
 
-    /// <summary>The panel's material (created on first use).</summary>
+    /// <summary>The panel's material (created on first use; a material the panel made is disposed when the panel is freed).</summary>
     public ShaderMaterial Material
     {
         get
@@ -80,6 +82,7 @@ public partial class XrPanel : MeshInstance3D
             // Drawn before text and hand visuals that share its depth.
             var material = new ShaderMaterial { Shader = shader, RenderPriority = -1 };
             MaterialOverride = material;
+            ownMaterial = material;
             return material;
         }
     }
@@ -100,9 +103,24 @@ public partial class XrPanel : MeshInstance3D
     /// <inheritdoc />
     public override void _ExitTree() => Blockers.Remove(this);
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// When the panel is freed, it disposes the C# wrappers of the mesh and material it made. A wrapper that outlives
+    /// the node holds the last reference to the resource; left to the garbage collector, the finalizer thread frees
+    /// it at some later time, and at exit that can be after the rendering server is gone, which crashes the process.
+    /// Disposing drops the wrapper's reference now, so the resource goes with the node, on the main thread. The other
+    /// nodes that make resources in code do the same, and drop a wrapper at once when they do not need it again.
+    /// </remarks>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationPredelete) return;
+        ownMesh?.Dispose();
+        ownMaterial?.Dispose();
+    }
+
     private void Apply()
     {
-        if (Mesh is not QuadMesh quad) Mesh = quad = new QuadMesh();
+        if (Mesh is not QuadMesh quad) Mesh = quad = ownMesh = new QuadMesh();
         quad.Size = size;
         ShaderMaterial m = Material;
         m.SetShaderParameter("size", size);

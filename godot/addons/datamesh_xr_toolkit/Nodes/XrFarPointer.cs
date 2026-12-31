@@ -119,6 +119,9 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
         cursor = new MeshInstance3D { Name = "Cursor", TopLevel = true, Mesh = new SphereMesh { Radius = 0.005f, Height = 0.01f, RadialSegments = 12, Rings = 6 }, MaterialOverride = material, Visible = false };
         AddChild(beam);
         AddChild(cursor);
+        // The nodes keep their meshes: drop the wrappers now.
+        beam.Mesh.Dispose();
+        cursor.Mesh.Dispose();
     }
 
     /// <inheritdoc />
@@ -266,5 +269,12 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
         beam.Visible = true;
         cursor.Visible = r.Hit != null;
         if (r.Hit is FarHit hit) cursor.GlobalPosition = hit.Point.ToGodot();
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of what this node made in code while the engine is up (see XrPanel's _Notification).
+        if (what == NotificationPredelete) material?.Dispose();
     }
 }

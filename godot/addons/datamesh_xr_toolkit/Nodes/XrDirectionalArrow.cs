@@ -30,6 +30,7 @@ public partial class XrDirectionalArrow : Node3D
     private readonly EntityIndicator indicator = new();
     private MeshInstance3D? arrow;
     private StandardMaterial3D? material;
+    private ArrayMesh? mesh;
 
     /// <summary>The indicator's thresholds (the device's half angles; the defaults otherwise).</summary>
     public DirectionalIndicatorConfig Config { get => indicator.Indicator.Config; set => indicator.Indicator.Config = value; }
@@ -111,7 +112,7 @@ public partial class XrDirectionalArrow : Node3D
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts;
-        var mesh = new ArrayMesh();
+        mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         material = new StandardMaterial3D
         {
@@ -120,5 +121,14 @@ public partial class XrDirectionalArrow : Node3D
         };
         arrow = new MeshInstance3D { Name = "Arrow", Mesh = mesh, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         AddChild(arrow);
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of what this node made in code while the engine is up (see XrPanel's _Notification).
+        if (what != NotificationPredelete) return;
+        mesh?.Dispose();
+        material?.Dispose();
     }
 }

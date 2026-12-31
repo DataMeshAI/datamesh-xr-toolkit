@@ -111,6 +111,8 @@ public partial class XrHandSim : Node
         foreach (SimHand h in new[] { left, right })
         {
             StringName name = h.Left ? LeftName : RightName;
+            // Back in the tree: the tracker made on the last entry was removed on exit, and a new one is made.
+            if (h.Own) Release(h.Tracker);
             if (XRServer.GetTracker(name) is XRHandTracker existing && !ReplaceExisting)
             {
                 h.Tracker = existing;
@@ -141,11 +143,29 @@ public partial class XrHandSim : Node
     }
 
     /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of the trackers this node made while the engine is up (see XrPanel's _Notification).
+        if (what != NotificationPredelete) return;
+        if (left.Own) Release(left.Tracker);
+        if (right.Own) Release(right.Tracker);
+    }
+
+    /// <summary>Disposes the C# wrappers of a tracker this node made, and of its pose, once it is out of the server.</summary>
+    private static void Release(XRPositionalTracker? tracker)
+    {
+        if (tracker == null || !GodotObject.IsInstanceValid(tracker)) return;
+        tracker.GetPose("default")?.Dispose();
+        tracker.Dispose();
+    }
+
+    /// <inheritdoc />
     public override void _ExitTree()
     {
         foreach (SimHand h in new[] { left, right })
             if (h.Own && XRServer.GetTracker(h.Tracker.Name) == h.Tracker) XRServer.RemoveTracker(h.Tracker);
         if (head != null && XRServer.GetTracker(HeadName) == head) XRServer.RemoveTracker(head);
+        Release(head);
         head = null;
         Active = false;
         player = null;

@@ -75,6 +75,9 @@ public partial class XrBoundsControl : Node3D
         var ball = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 12, Rings = 6 };
         for (int i = 0; i < Edges; i++) edges[i] = Add($"Edge{i}", unit, edgeMaterial);
         for (int i = 0; i < handles.Length; i++) handles[i] = Add($"Handle{i}", i < Corners ? unit : ball, handleMaterial);
+        // The nodes keep the meshes: drop the wrappers now.
+        unit.Dispose();
+        ball.Dispose();
     }
 
     /// <inheritdoc />
@@ -149,4 +152,15 @@ public partial class XrBoundsControl : Node3D
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         AlbedoColor = color,
     };
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of what this node made in code while the engine is up (see XrPanel's _Notification).
+        if (what != NotificationPredelete) return;
+        edgeMaterial?.Dispose();
+        handleMaterial?.Dispose();
+        hoverMaterial?.Dispose();
+        activeMaterial?.Dispose();
+    }
 }

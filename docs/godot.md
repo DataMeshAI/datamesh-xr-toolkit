@@ -464,7 +464,12 @@ they are checked there, log `XrDeviceProfiles.Detected.Evidence` on your headset
 
 `godot/tests/run.sh <godot binary>` builds the project, imports it and runs every `godot/tests/test_*.tscn` headless.
 Each test prints one `XRTEST <name> PASS|FAIL` line and exits non-zero on failure; an exception or a hang (frame
-watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock:
+watchdog) also fails. From the end of each test to its exit, `run.sh` has a thread run garbage collections with the
+finalizer thread kept busy (`XRTEST_GC_STRESS=1`; set it to 0 to turn this off), and a test whose log shows a
+"Leaked unsafe reference" fails. Such a leak is a C# wrapper of a resource that nothing disposed. Its finalizer can
+free the resource after the rendering server is gone and crash the process at exit. A node that makes a mesh,
+material or tracker in code disposes the wrapper when the node is freed (`XrPanel._Notification`), or as soon as
+the engine holds the resource. The tests run on the simulated hands with a 16 ms virtual clock:
 
 | Test | Checks |
 |---|---|

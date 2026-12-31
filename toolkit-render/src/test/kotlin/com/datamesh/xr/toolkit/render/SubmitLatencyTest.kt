@@ -222,9 +222,11 @@ class SubmitLatencyTest {
         const val N = 300
 
         /**
-         * 5 ms on the JVM: every workload takes well under 1 ms, so only a large regression fails, not a busy CI
-         * runner.
+         * 50 ms on the JVM. Every workload takes well under 1 ms locally (about 0.3 ms), but a median on a shared CI
+         * runner once went over the earlier 5 ms bound with no code change. 50 ms, about 100 times the local figure,
+         * still fails a large regression and not a slow runner. The check that matters is the one that parsing and
+         * the checks run off the main thread.
          */
-        const val BOUND_NANOS = 5_000_000L
+        const val BOUND_NANOS = 50_000_000L
     }
 }

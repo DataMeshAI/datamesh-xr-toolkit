@@ -51,6 +51,7 @@ public partial class XrEntityHighlight : Node3D
     private static Shader? shader;
     private MeshInstance3D? quad;
     private ShaderMaterial? material;
+    private QuadMesh? quadMesh;
     private Label3D? caption;
 
     /// <summary>The style: an outline (the default on see-through glasses), a glow, or none.</summary>
@@ -230,7 +231,7 @@ public partial class XrEntityHighlight : Node3D
         if (quad != null) return;
         shader ??= GD.Load<Shader>(ShaderPath);
         material = new ShaderMaterial { Shader = shader };
-        quad = new MeshInstance3D { Name = "Outline", Mesh = new QuadMesh(), MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        quad = new MeshInstance3D { Name = "Outline", Mesh = quadMesh = new QuadMesh(), MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         AddChild(quad);
         caption = new Label3D
         {
@@ -238,5 +239,14 @@ public partial class XrEntityHighlight : Node3D
             VerticalAlignment = VerticalAlignment.Bottom, Visible = false,
         };
         AddChild(caption);
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of what this node made in code while the engine is up (see XrPanel's _Notification).
+        if (what != NotificationPredelete) return;
+        quadMesh?.Dispose();
+        material?.Dispose();
     }
 }

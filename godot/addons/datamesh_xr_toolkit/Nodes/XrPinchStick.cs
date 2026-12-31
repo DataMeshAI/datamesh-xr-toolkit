@@ -154,6 +154,8 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
         {
             var node = new MeshInstance3D { Name = name, Mesh = mesh, MaterialOverride = material, Visible = false, TopLevel = true };
             AddChild(node);
+            // The node keeps the mesh: drop the wrapper now.
+            mesh.Dispose();
             return node;
         }
         dot = Add("Dot", new SphereMesh { Radius = 0.006f, Height = 0.012f, RadialSegments = 12, Rings = 6 });
@@ -218,5 +220,12 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
         if (!pole.Visible) return;
         Vector3 up = d / length, side = Mathf.Abs(up.Y) < 0.9f ? up.Cross(Vector3.Up).Normalized() : up.Cross(Vector3.Right).Normalized();
         pole.GlobalTransform = new Transform3D(new Basis(side, up * length, side.Cross(up)), anchor + d / 2);
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Release the wrappers of what this node made in code while the engine is up (see XrPanel's _Notification).
+        if (what == NotificationPredelete) material?.Dispose();
     }
 }

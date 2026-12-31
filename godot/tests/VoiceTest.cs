@@ -71,9 +71,9 @@ public partial class VoiceTest : XrTest
         LineEdit? box = voice.TextBox;
         Check("text box shown", box != null && box.IsInsideTree());
         if (box == null) return;
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true });
+        Use(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true }, Godot.Input.ParseInputEvent);
         await Frames(1);
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = false });
+        Use(new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = false }, Godot.Input.ParseInputEvent);
         await Frames(1);
         Check("Tab does not move the focus into the box", GetViewport().GuiGetFocusOwner() != box);
         box.GrabFocus();
@@ -87,9 +87,9 @@ public partial class VoiceTest : XrTest
         box.GrabFocus();
         await Frames(1);
         Vector3 before = sim.HandPosition(false);
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = true });
+        Use(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = true }, Godot.Input.ParseInputEvent);
         await Frames(10);
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = false });
+        Use(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = false }, Godot.Input.ParseInputEvent);
         Check("the keyboard is the box's while it has the focus", sim.HandPosition(false) == before && GetViewport().GuiGetFocusOwner() == box,
             sim.HandPosition(false));
         box.ReleaseFocus();

@@ -49,15 +49,15 @@ public partial class SimTest : XrTest
 
         // Keyboard: the right hand is under control; D moves it right, Space pinches.
         sim.SetHand(false, at, XrHandSim.HandPose.Open);
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = true });
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Space, Keycode = Key.Space, Pressed = true });
+        Use(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = true }, Godot.Input.ParseInputEvent);
+        Use(new InputEventKey { PhysicalKeycode = Key.Space, Keycode = Key.Space, Pressed = true }, Godot.Input.ParseInputEvent);
         await Frames(10);
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = false });
+        Use(new InputEventKey { PhysicalKeycode = Key.D, Keycode = Key.D, Pressed = false }, Godot.Input.ParseInputEvent);
         Check("keyboard moves the hand", sim.HandPosition(false).X > at.X + 0.001f, sim.HandPosition(false));
         thumb = right.GetHandJointTransform(XRHandTracker.HandJoint.ThumbTip).Origin;
         index = right.GetHandJointTransform(XRHandTracker.HandJoint.IndexFingerTip).Origin;
         Check("space pinches", thumb.DistanceTo(index) < 0.01f, thumb.DistanceTo(index));
-        Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Space, Keycode = Key.Space, Pressed = false });
+        Use(new InputEventKey { PhysicalKeycode = Key.Space, Keycode = Key.Space, Pressed = false }, Godot.Input.ParseInputEvent);
         await Frames(2);
 
         RemoveChild(sim);
