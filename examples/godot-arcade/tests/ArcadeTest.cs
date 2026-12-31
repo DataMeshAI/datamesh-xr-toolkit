@@ -165,6 +165,16 @@ public partial class ArcadeTest : XrTest
         // The focus and the trigger take one out too.
         bag.MoveFocus(2, 0);
         Check("taking the focused gold ball", bag.TakeFocused() && game.Rules.InBag(BallKind.Gold) == 1 && game.Balls.Count == 2);
+        // A controller's trigger: one ball a pull, however long it is held.
+        bag.MoveFocus(-1, 0);
+        game.BagTrigger(true);
+        game.BagTrigger(true);
+        game.BagTrigger(true);
+        Check("a held trigger takes one ball", game.Rules.InBag(BallKind.Blue) == 1 && game.Balls.Count == 3, game.Rules.InBag(BallKind.Blue));
+        game.BagTrigger(false);
+        game.BagTrigger(true);
+        Check("the next pull takes the next", game.Rules.InBag(BallKind.Blue) == 0 && game.Balls.Count == 4);
+        game.BagTrigger(false);
     }
 
     private async Task Throw()

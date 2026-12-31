@@ -36,7 +36,7 @@ public partial class Bag : Node3D
     private ArcadeRules rules = null!;
     private readonly List<HandGripTracker> hands = new();
     private readonly XrPanel[] slots = new XrPanel[Columns * Rows];
-    private readonly MeshInstance3D[] balls = new MeshInstance3D[Columns * Rows];
+    private readonly XrPanel[] balls = new XrPanel[Columns * Rows];
     private MeshInstance3D? ghost;
     private HandGripTracker? dragging;
     private BallKind dragKind;
@@ -70,14 +70,19 @@ public partial class Bag : Node3D
         var back = XrPanel.Create(new Vector2(Columns * SlotM + 0.02f, Rows * SlotM + 0.02f), 0.012f, new Color(0.1f, 0.11f, 0.14f), new Color(0.3f, 0.32f, 0.38f));
         back.Position = new Vector3(0, 0, -0.004f);
         AddChild(back);
+        // Panels draw over the scene without a depth test: the order is set here, back, slots, balls.
+        back.Material.RenderPriority = -2;
         var sphere = new SphereMesh { Radius = 0.022f, Height = 0.044f };
         for (int i = 0; i < slots.Length; i++)
         {
             slots[i] = XrPanel.Create(new Vector2(SlotM - 0.008f, SlotM - 0.008f), 0.008f, new Color(0.17f, 0.18f, 0.22f), new Color(0.35f, 0.37f, 0.42f));
             slots[i].Position = SlotCentre(i);
             AddChild(slots[i]);
-            balls[i] = new MeshInstance3D { Mesh = sphere, MaterialOverride = Material(KindOf(i)), Position = SlotCentre(i) + new Vector3(0, 0, 0.022f) };
+            // Panels draw over the scene (no depth test), so a ball in a slot is a round panel drawn after its slot.
+            balls[i] = XrPanel.Create(new Vector2(0.044f, 0.044f), 0.022f, ColorOf(KindOf(i)), ColorOf(KindOf(i)).Lightened(0.4f));
+            balls[i].Position = SlotCentre(i) + new Vector3(0, 0, 0.002f);
             AddChild(balls[i]);
+            balls[i].Material.RenderPriority = 0;
         }
         ghost = new MeshInstance3D { Mesh = sphere, Visible = false, TopLevel = true };
         AddChild(ghost);
@@ -100,13 +105,13 @@ public partial class Bag : Node3D
         Refresh();
     }
 
-    /// <summary>Takes the focused slot's ball out, in front of the grid; false when the slot is empty.</summary>
+    /// <summary>Takes the focused slot's ball out, just above the grid; false when the slot is empty.</summary>
     public bool TakeFocused()
     {
         if (!Visible || !Full(Focus)) return false;
         BallKind kind = KindOf(Focus);
         if (!rules.Take(kind)) return false;
-        ItemOut?.Invoke(kind, ToGlobal(SlotCentre(Focus) + new Vector3(0, 0, DragOutM + 0.05f)));
+        ItemOut?.Invoke(kind, ToGlobal(new Vector3(SlotCentre(Focus).X, Rows * SlotM / 2 + DragOutM, 0.03f)));
         return true;
     }
 

@@ -23,6 +23,8 @@ REPO_URLS = (
 )
 SCANNED = ("docs", "examples", "skills", "templates")
 SKIP_DIRS = {"build", ".gradle", ".kotlin", ".git", ".idea", "node_modules"}
+# Git-ignored copies filled by a setup script (the godot-arcade example's add-ons), not sources.
+SKIP_PATHS = {os.path.join("examples", "godot-arcade", "addons")}
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`+[^`]*`+")
@@ -37,7 +39,7 @@ def markdown_files(root):
     out = [os.path.join(root, f) for f in sorted(os.listdir(root)) if f.endswith(".md")]
     for top in SCANNED:
         for d, ds, fs in os.walk(os.path.join(root, top)):
-            ds[:] = sorted(x for x in ds if x not in SKIP_DIRS)
+            ds[:] = sorted(x for x in ds if x not in SKIP_DIRS and os.path.relpath(os.path.join(d, x), root) not in SKIP_PATHS)
             out += [os.path.join(d, f) for f in sorted(fs) if f.endswith(".md")]
     return out
 

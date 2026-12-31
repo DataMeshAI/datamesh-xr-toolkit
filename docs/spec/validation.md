@@ -8,7 +8,7 @@ of **layout limits**, which the [validator](#the-validator), the renderer's slot
 The Kotlin implementation is in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain Kotlin/JVM): it runs in
 CI, on the command line and on a server as well as in an app.
 
-**Status: released in 0.12.0.**
+**Status: released in 0.12.0.** `MixedRealityGame@1` is new since then (unreleased).
 
 ## Rule profiles
 

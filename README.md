@@ -141,12 +141,12 @@ the follow-up prompts and the result; [run 2](examples/maintenance-app-run2/READ
 with the current skill. The [pump-alarm example](examples/pump-alarm/README.md) shows generated views: UI descriptions,
 checked for the device and drawn by `toolkit-render`, on synthetic data.
 
-| Example | What it shows | Where it runs |
+| Example | What it shows | Kind |
 |---|---|---|
-| [maintenance-app](examples/maintenance-app/README.md) | An app an AI coding agent built from the starter: procedure card, hand menu, voice, a model to grab | Android XR (emulator, glasses) |
-| [maintenance-app-run2](examples/maintenance-app-run2/README.md) | The same prompt at 0.10.1 with the current skill | Android XR (emulator) |
-| [pump-alarm](examples/pump-alarm/README.md) | Generated views on synthetic data, the industrial kit, `IndustrialGlasses@1` | Android XR (emulator, glasses) |
-| [godot-arcade](examples/godot-arcade/README.md) | A Godot target-toss game: radial menu, inventory, throwing with Godot XR Tools, a HUD under `MixedRealityGame@1` | Godot editor with simulated hands; Meta Quest 3 and Galaxy XR expected to work, not yet tested |
+| [maintenance-app](examples/maintenance-app/README.md) | An app an AI coding agent built from the starter: procedure card, hand menu, voice, a model to grab | Android XR app |
+| [maintenance-app-run2](examples/maintenance-app-run2/README.md) | The same prompt at 0.10.1 with the current skill | Android XR app |
+| [pump-alarm](examples/pump-alarm/README.md) | Generated views on synthetic data, the industrial kit, `IndustrialGlasses@1` | Android XR app |
+| [godot-arcade](examples/godot-arcade/README.md) | A target-toss game: radial menu, inventory, throwing with Godot XR Tools, a HUD under `MixedRealityGame@1`. Runs in the editor with simulated hands; on Meta Quest 3 and Galaxy XR expected to work, not yet tested | Godot 4.8 .NET game |
 
 Every release is also available from [JitPack](https://jitpack.io) as
 `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>` (add `maven("https://jitpack.io")` to your repositories).

@@ -708,7 +708,7 @@ findings follow). Each finding line is `{"severity":"error","rule":"V-ACT-003","
 in the validator's order. Lines are compared by value; messages and the hash are not compared.
 
 The cases cover every rule at least once failing and the rules' passing counterparts, the pump example's views
-under both built-in profiles, a custom profile, `MixedRealityGame` set apart from the other two (a `world` card
+under the first two built-in profiles, a custom profile, `MixedRealityGame` set apart from the other two (a `world` card
 passes, a full-view panel in the `world` slot, a fifth card and a card reaching into the keep-out are refused) with the
 game example's HUD (`game-hud`) under it and `ImmersiveVR`, `ImmersiveVR` on an optical see-through device (a full-view panel is
 refused, other views pass), empty intersections, and the pump views on an XREAL Aura-like device whose vertical field

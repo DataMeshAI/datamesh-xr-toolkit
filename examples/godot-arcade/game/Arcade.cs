@@ -32,6 +32,13 @@ public partial class Arcade : Node3D
     /// <summary>The head height of the simulated player, metres.</summary>
     public const float SimHeadHeightM = 1.6f;
 
+    /// <summary>How far the simulated player looks down, degrees: the bag, the hands and the near ring in view.</summary>
+    public const float SimHeadPitchDeg = 30f;
+
+    /// <summary>The simulated head: at <see cref="SimHeadHeightM"/>, looking ahead and down by <see cref="SimHeadPitchDeg"/>.</summary>
+    public static Transform3D SimHead =>
+        new(new Basis(Vector3.Right, Mathf.DegToRad(-SimHeadPitchDeg)), new Vector3(0, SimHeadHeightM, 0));
+
     /// <summary>The rings: centre on the floor, radius and points.</summary>
     public static readonly (Vector3 Centre, float RadiusM, int Points)[] RingLayout =
     {
@@ -44,7 +51,8 @@ public partial class Arcade : Node3D
     private readonly PalmUpRecognizer palmUp = new() { Sides = new HashSet<HandSide> { HandSide.Left } };
     private readonly List<RigidBody3D> balls = new();
     private readonly List<(XRController3D Controller, Node3D Pickup, bool IsHand, HandGripTracker? Grip)> grabbers = new();
-    private bool palmWasUp, menuButtonWasDown;
+    private bool palmWasUp, menuButtonWasDown, triggerWasDown;
+    private readonly MeshInstance3D[] handMarkers = new MeshInstance3D[2];
     private Vector2 lastStick;
 
     /// <summary>Use <c>ImmersiveVR@1</c> and an opaque sky instead of <c>MixedRealityGame@1</c> and passthrough.</summary>
@@ -99,12 +107,12 @@ public partial class Arcade : Node3D
     public override void _Ready()
     {
         bool xr = StartXr();
-        BuildWorld();
+        BuildWorld(xr);
         if (!xr)
         {
             Sim = new XrHandSim { Name = "SimulatedHands" };
             AddChild(Sim);
-            Sim.HeadTransform = new Transform3D(Basis.Identity, new Vector3(0, SimHeadHeightM, 0));
+            Sim.HeadTransform = SimHead;
             Sim.SetHand(true, new Vector3(-0.2f, 1.25f, -0.3f), XrHandSim.HandPose.Open);
             Sim.SetHand(false, new Vector3(0.2f, 1.25f, -0.3f), XrHandSim.HandPose.Open);
         }
@@ -140,16 +148,24 @@ public partial class Arcade : Node3D
         if (Limits != null)
         {
             Hud.Configure(Actions, hudData, Limits, audit: false);
-            var shown = new TaskCompletionSource<bool>();
-            HudShown = shown.Task;
-            GetTree().CreateTimer(0.1).Timeout += async () => shown.SetResult(await Hud.Submit(FileAccess.GetFileAsString(HudPath)));
+            hudPending = new TaskCompletionSource<bool>();
+            HudShown = hudPending.Task;
         }
     }
+
+    private TaskCompletionSource<bool>? hudPending;
+
+    private async void SubmitHud(TaskCompletionSource<bool> done) => done.SetResult(await Hud.Submit(FileAccess.GetFileAsString(HudPath)));
 
     /// <inheritdoc />
     public override void _Process(double delta)
     {
         long now = XrHandSource.Clock();
+        if (hudPending != null && XrHandSource.Shared.Head != null)
+        {
+            SubmitHud(hudPending);
+            hudPending = null;
+        }
         // Bare hands: the left palm up opens the menu there.
         PalmUpState palm = palmUp.Update(XrHandSource.Shared);
         if (palm.Shown && !palmWasUp && !Menu.IsOpen && palm.Palm is { } p)
@@ -184,12 +200,26 @@ public partial class Arcade : Node3D
                 {
                     if (stick.Length() > 0.7f && lastStick.Length() <= 0.7f)
                         Bag.MoveFocus(Mathf.RoundToInt(stick.X), -Mathf.RoundToInt(stick.Y));
-                    if (trigger && g.Controller.IsButtonPressed("trigger_click")) Bag.TakeFocused();
+                    BagTrigger(trigger);
                 }
                 lastStick = stick;
             }
         }
+        for (int i = 0; i < 2; i++)
+        {
+            HandGripTracker grip = i == 0 ? Grips.Left : Grips.Right;
+            handMarkers[i].Visible = grip.PinchPoint != null;
+            if (grip.PinchPoint is { } at) handMarkers[i].GlobalPosition = at;
+            handMarkers[i].Scale = grip.Pinching ? new Vector3(0.6f, 0.6f, 0.6f) : Vector3.One;
+        }
         CheckLandings();
+    }
+
+    /// <summary>A controller's trigger on the bag: each pull takes one ball out of the focused slot, however long it is held.</summary>
+    public void BagTrigger(bool down)
+    {
+        if (down && !triggerWasDown) Bag.TakeFocused();
+        triggerWasDown = down;
     }
 
     /// <summary>The ring (1 to 3) a point on the floor is in, or 0.</summary>
@@ -223,11 +253,13 @@ public partial class Arcade : Node3D
         return true;
     }
 
-    private void BuildWorld()
+    private void BuildWorld(bool xr)
     {
+        // Passthrough shows the room only on a headset; on a desktop the mixed-reality version gets the sky and floor too.
+        bool drawRoom = Immersive || !xr;
         var env = new Godot.Environment
         {
-            BackgroundMode = Immersive ? Godot.Environment.BGMode.Color : Godot.Environment.BGMode.ClearColor,
+            BackgroundMode = drawRoom ? Godot.Environment.BGMode.Color : Godot.Environment.BGMode.ClearColor,
             BackgroundColor = new Color(0.55f, 0.68f, 0.82f),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
             AmbientLightColor = new Color(0.6f, 0.62f, 0.68f),
@@ -237,10 +269,10 @@ public partial class Arcade : Node3D
         AddChild(new WorldEnvironment { Environment = env });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true, LightEnergy = 1.1f });
 
-        // The floor collides everywhere; it is drawn only in the immersive version (passthrough shows the real floor).
+        // The floor collides everywhere; with passthrough the real floor is seen instead of it.
         var floor = new StaticBody3D { Name = "Floor" };
         floor.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(20, 0.2f, 20) }, Position = new Vector3(0, -0.1f, 0) });
-        if (Immersive)
+        if (drawRoom)
             floor.AddChild(new MeshInstance3D
             {
                 Mesh = new PlaneMesh { Size = new Vector2(20, 20) },
@@ -278,7 +310,7 @@ public partial class Arcade : Node3D
         AddChild(origin);
         // Without a runtime, a plain camera at the simulated head (an XR camera would have no projections to draw with).
         if (xr) origin.AddChild(new XRCamera3D { Name = "XRCamera3D", Current = true });
-        else origin.AddChild(new Camera3D { Name = "Camera3D", Current = true, Position = new Vector3(0, SimHeadHeightM, 0) });
+        else origin.AddChild(new Camera3D { Name = "Camera3D", Current = true, Transform = SimHead, Fov = 90 });
         Grips = (new HandGripTracker { Name = "LeftGrip", Left = true }, new HandGripTracker { Name = "RightGrip", Left = false });
         AddChild(Grips.Left);
         AddChild(Grips.Right);
@@ -305,6 +337,17 @@ public partial class Arcade : Node3D
         Add("RightController", "right_hand", false, null);
         Feedback = new Feedback { Name = "Feedback" };
         AddChild(Feedback);
+        // A small marker at each hand's pinch point, so simulated (and tracked) hands can be seen.
+        for (int i = 0; i < 2; i++)
+        {
+            handMarkers[i] = new MeshInstance3D
+            {
+                Name = i == 0 ? "LeftHandMarker" : "RightHandMarker", TopLevel = true, Visible = false,
+                Mesh = new SphereMesh { Radius = 0.012f, Height = 0.024f },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 1f), EmissionEnabled = true, Emission = new Color(0.5f, 0.6f, 0.9f) },
+            };
+            AddChild(handMarkers[i]);
+        }
     }
 
     private void RegisterActions()
