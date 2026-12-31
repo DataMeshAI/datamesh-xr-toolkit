@@ -41,7 +41,15 @@ public sealed record FarPointerConfig(float MaxDistanceM = 10f, long DebounceMs 
 /// <param name="Button">The index of the button under the ray, or null when the ray hits the target's bounds between buttons.</param>
 /// <param name="Point">The hit point in tracking space (for drawing the ray's end or a cursor).</param>
 /// <param name="DistanceM">The distance from the ray's origin to <paramref name="Point"/>, metres.</param>
-public readonly record struct FarHit(int Target, int? Button, Vec3 Point, float DistanceM);
+public readonly record struct FarHit(int Target, int? Button, Vec3 Point, float DistanceM)
+{
+    /// <summary>
+    /// The opaque entity ID of the hit target, from <paramref name="entities"/> aligned with the targets passed to the
+    /// hit test (entry <see cref="Target"/> is this hit's entity). Null when that entry is null or the list is shorter.
+    /// Allocates nothing.
+    /// </summary>
+    public string? EntityIn(IReadOnlyList<string?> entities) => Target >= 0 && Target < entities.Count ? entities[Target] : null;
+}
 
 /// <summary>The result of one <see cref="FarPointer"/> update.</summary>
 /// <param name="Targets">What each target's buttons should draw and which was clicked, by target index (the same

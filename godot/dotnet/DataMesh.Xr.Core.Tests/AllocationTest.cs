@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DataMesh.Xr.Commands;
+using DataMesh.Xr.Context;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
@@ -115,6 +116,74 @@ public class AllocationTest
         output.WriteLine($"in grace on the last frame: {graceSink}");
     }
 
+    /// <summary>Bytes allocated per step by <paramref name="step"/> over <paramref name="count"/> steps, after a warm-up of the same length.</summary>
+    private double MeasureSteps(string name, int count, Action<int> step)
+    {
+        for (int i = 0; i < count; i++) step(i);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int pass = 1; pass <= Passes; pass++)
+            for (int i = 0; i < count; i++) step(pass * count + i);
+        double perStep = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)(count * Passes);
+        output.WriteLine($"{name}: {perStep:0.#} B/frame");
+        return perStep;
+    }
+
+    [Fact]
+    public void HeadGazeTargetSourceAllocatesNothing()
+    {
+        // The head turning to and fro across two entities and off them, 3 s at 30 Hz; the hits are the caller's,
+        // computed before measuring (as the Kotlin budget test does).
+        var eye = new Vec3(0f, 1.6f, 0f);
+        var bounds = new RectM(-0.3f, -0.3f, 0.3f, 0.3f);
+        FarTarget[] entityTargets =
+        {
+            new(new Pose3(new Vec3(-0.3f, 1.6f, -2f)), Array.Empty<PokeButton>(), bounds),
+            new(new Pose3(new Vec3(0.3f, 1.6f, -2f)), Array.Empty<PokeButton>(), bounds),
+        };
+        string?[] entities = { "entity:a", "entity:b" };
+        var hits = new FarHit?[90];
+        for (int k = 0; k < hits.Length; k++)
+        {
+            float x = -0.9f + 1.8f * (k < 45 ? k : 90 - k) / 45f;
+            hits[k] = FarPointer.HitTest(HeadGazeDwell.Ray(new Pose3(eye, Quat.LookRotation(new Vec3(x, 0f, -2f)))), entityTargets);
+        }
+        // The workload changes the target (on A, on B, on nothing), so the change path and the event are measured too.
+        Assert.Equal(new int?[] { null, 0, 1 }, hits.Select(h => h?.Target).Distinct().OrderBy(t => t ?? -1).ToArray());
+        var source = new HeadGazeTargetSource();
+        int changes = 0;
+        source.TargetChanged += _ => changes++;
+        Assert.Equal(0, MeasureSteps("HeadGazeTargetSource.Update", hits.Length, i => source.Update(hits[i % hits.Length], entities, i * 33L)));
+        Assert.True(changes > 2, $"{changes} changes");
+    }
+
+    [Fact]
+    public void DwellTimerAllocatesNothingAndHeadGazeDwellStaysWithinItsCeiling()
+    {
+        // Two seconds on one key, one second on nothing, as the Kotlin budget test.
+        var timer = new DwellTimer<int>();
+        Assert.Equal(0, MeasureSteps("DwellTimer.Update", 90, i => timer.Update(i % 90 < 60 ? 7 : null, i * 33L)));
+        // A head turning onto a panel's button and dwelling on it (the panel of the far-pointer case).
+        var head = new Vec3(0f, 1.6f, 0f);
+        FarTarget[] targets = { new(new Pose3(new Vec3(0.1958f, 1.2614f, -1.5291f), new Quat(-0.013774f, -0.028688f, -0.000395f, 0.999493f)), Buttons) };
+        var heads = new Pose3[90];
+        for (int k = 0; k < heads.Length; k++)
+        {
+            Vec3 aim = targets[0].Pose.TransformPoint(new Vec3(-0.055f + 0.11f * k / 89f, 0f, 0f));
+            heads[k] = new Pose3(head, Quat.LookRotation(aim - head));
+        }
+        var dwell = new HeadGazeDwell();
+        int dwelling = 0;
+        double dwellB = MeasureSteps("HeadGazeDwell.Update", heads.Length, i =>
+        {
+            if (dwell.Update(heads[i % heads.Length], targets, i * 33L).Dwelling != null) dwelling++;
+        });
+        Assert.True(dwelling > 0, "the workload never dwells");
+        Assert.InRange(dwellB, 0, Ceiling.HeadGazeDwell);
+    }
+
     /// <summary>The panel and buttons of the poke cases (conformance/README.md scene of poke-button).</summary>
     private static readonly Pose3 Panel = new(new Vec3(0.1f, 1.2f, -0.45f), new Quat(0f, 0.173648f, 0f, 0.984808f));
     private static readonly PokeButton[] Buttons =
@@ -163,7 +232,7 @@ public class AllocationTest
     /// Measured on .NET 10 (Release), plus 10 %: 96, 352, 216 and 296 B/frame; the object manipulator 566 (two hands,
     /// two constraints), 568 (visible bounds, the handle recording looped) and 566 (smoothing and ray padding, two hands)
     /// B/frame: its state record plus the per-frame maps of rays
-    /// and ray hits.
+    /// and ray hits; head-gaze dwell 232 B/frame (its result record and the dwelt target's visuals).
     /// </summary>
     private static class Ceiling
     {
@@ -174,6 +243,7 @@ public class AllocationTest
         public const double ObjectManipulator = 623;
         public const double ObjectManipulatorBounds = 625;
         public const double ObjectManipulatorSmoothed = 623;
+        public const double HeadGazeDwell = 255;
     }
 }
 

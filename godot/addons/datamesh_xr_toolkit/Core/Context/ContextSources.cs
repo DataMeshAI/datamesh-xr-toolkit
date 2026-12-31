@@ -4,6 +4,8 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using DataMesh.Xr.Input;
 
 // Context inputs for generated views (docs/context-inputs.md): what the wearer looks at, which part a recogniser
 // guesses, which task step is running. The C# port of the Kotlin toolkit-core package com.datamesh.xr.toolkit.context.
@@ -230,5 +232,79 @@ public sealed class FixedTaskStepSource : ITaskStepSource
             this.step = step;
         }
         if (old != step) StepChanged?.Invoke(step);
+    }
+}
+
+/// <summary>
+/// An <see cref="IGazeTargetSource"/> from head gaze: which entity the head's forward ray is on, from the hit the app
+/// already has each frame (<see cref="DwellResult.Hit"/> from <see cref="HeadGazeDwell"/>,
+/// or <see cref="FarPointer.HitTest"/> with <see cref="HeadGazeDwell.Ray"/>). Head gaze
+/// is approximate: it is where the head points, not where the eyes look.
+/// </summary>
+/// <remarks>
+/// <para>Entities are given as a list aligned with the hit test's targets (<see cref="FarHit.EntityIn"/>):
+/// a null entry, or a target past the end of the list, is no entity (a menu, a panel). An entity's target needs
+/// <c>Bounds</c>, or the hit test only reports its buttons.</para>
+/// <para>Hysteresis, from <see cref="DwellConfig.GraceMs"/>: a new entity (or none) replaces the target
+/// only after the look has stayed on it for that long. A glance across an entity, head jitter on the edge between two
+/// entities, or a short gap in tracking does not change the target. Leaving every entity sets it to null after the
+/// same time.</para>
+/// <para><see cref="Update"/> allocates nothing (the event's handlers may). Call it from one thread (the frame loop);
+/// <see cref="TargetChanged"/> is raised on that thread.</para>
+/// </remarks>
+public sealed class HeadGazeTargetSource : IGazeTargetSource
+{
+    private readonly DwellConfig config;
+    private string? pending;
+    private long pendingSinceMs;
+    private bool hasPending;
+
+    /// <summary>A source with <paramref name="config"/>; only its <c>GraceMs</c> is used. Starting points to tune on a device.</summary>
+    public HeadGazeTargetSource(DwellConfig? config = null) => this.config = config ?? new DwellConfig();
+
+    /// <summary>Always "head".</summary>
+    public string Kind => "head";
+
+    /// <inheritdoc />
+    public string? Target { get; private set; }
+
+    /// <inheritdoc />
+    public event Action<string?>? TargetChanged;
+
+    /// <summary>
+    /// Feeds this frame's <paramref name="hit"/> (null when the ray is on nothing or there is no head pose), the
+    /// <paramref name="entities"/> aligned with the targets of the hit test, and the time. Returns the target after this
+    /// update.
+    /// </summary>
+    public string? Update(FarHit? hit, IReadOnlyList<string?> entities, long timeMs)
+    {
+        string? on = hit is FarHit h ? h.EntityIn(entities) : null;
+        string? current = Target;
+        if (on == current)
+        {
+            hasPending = false;
+            return current;
+        }
+        if (!hasPending || on != pending)
+        {
+            pending = on;
+            pendingSinceMs = timeMs;
+            hasPending = true;
+        }
+        if (timeMs - pendingSinceMs < config.GraceMs) return current;
+        hasPending = false;
+        Target = on;
+        TargetChanged?.Invoke(on);
+        return on;
+    }
+
+    /// <summary>Sets the target to null at once and drops a pending change, for example when the entities hide.</summary>
+    public void Reset()
+    {
+        hasPending = false;
+        pending = null;
+        if (Target == null) return;
+        Target = null;
+        TargetChanged?.Invoke(null);
     }
 }
