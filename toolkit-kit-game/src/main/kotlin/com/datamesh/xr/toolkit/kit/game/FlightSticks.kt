@@ -4,15 +4,12 @@
 package com.datamesh.xr.toolkit.kit.game
 
 import com.datamesh.xr.toolkit.input.AdaptivePinchRelease
-import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.PinchDragStick
 import com.datamesh.xr.toolkit.input.PinchDragStickConfig
-import com.datamesh.xr.toolkit.input.HandJoint
 import com.datamesh.xr.toolkit.input.StickState
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
-import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -83,49 +80,92 @@ public class FlightAxes(
  *
  * Pure logic: time is [HandsFrame.timeMs], and the frames are the caller's (for example the head's level heading when
  * the pinch started, or the direction of a map for the right hand). The maths is the `flight-sticks` conformance
- * subject (conformance/README.md), which the Godot plugin's `FlightSticks` and `XrFlightSticks` follow.
+ * subject (conformance/README.md), which the Godot plugin's `FlightSticks` and `XrFlightSticks` follow. Each stick
+ * behaves as [PinchDragStick] does, bit for bit, with its state kept in scalars: [updateInto] allocates nothing.
  *
  * @property config the tuning; replacing it restarts both sticks.
  */
 public class FlightSticks(config: FlightSticksConfig = Mode2Hands) {
-    private var leftStick = PinchDragStick(config.left)
-    private var rightStick = PinchDragStick(config.right)
+    private var leftStick = FlightStick(config.left)
+    private var rightStick = FlightStick(config.right)
 
     /** The tuning; setting it restarts both sticks. */
     public var config: FlightSticksConfig = config
         set(value) {
             field = value
-            leftStick = PinchDragStick(value.left)
-            rightStick = PinchDragStick(value.right)
+            leftStick = FlightStick(value.left)
+            rightStick = FlightStick(value.right)
         }
 
-    /** The left stick's state after the latest [update]. */
-    public var left: StickState = INACTIVE
-        private set
+    /** The left stick's state after the latest [update] or [updateInto] (built when read). */
+    public val left: StickState get() = leftStick.state()
 
-    /** The right stick's state after the latest [update]. */
-    public var right: StickState = INACTIVE
-        private set
+    /** The right stick's state after the latest [update] or [updateInto] (built when read). */
+    public val right: StickState get() = rightStick.state()
+
+    /** Whether the left hand holds a stick after the latest [update] or [updateInto]. */
+    public val leftActive: Boolean get() = leftStick.active
+
+    /** Whether the right hand holds a stick after the latest [update] or [updateInto]. */
+    public val rightActive: Boolean get() = rightStick.active
 
     /**
      * Feeds both hands of [hands] and returns the axes. [leftFrame] and [rightFrame] are the reference orientations
-     * (only their rotations are used; x right, y up, z toward the user).
+     * (only their rotations are used; x right, y up, z toward the user). Allocates the result; [updateInto] does not.
      */
     public fun update(hands: HandsFrame, leftFrame: Pose3 = LEVEL, rightFrame: Pose3 = leftFrame): FlightAxes {
-        left = leftStick.update(hands.left, hands.timeMs, leftFrame)
-        right = rightStick.update(hands.right, hands.timeMs, rightFrame)
-        return axes(left, tracked(hands.left), leftFrame.rotation, right, tracked(hands.right), rightFrame.rotation, config)
+        if (!updateInto(hands, leftFrame, rightFrame, scratch)) return FlightAxes.NONE
+        return FlightAxes(scratch[0], scratch[1], scratch[2], scratch[3], leftStick.active, rightStick.active)
     }
+
+    /**
+     * [update], written into [out] (throttle, yaw, pitch and roll at indices 0 to 3): allocates nothing, for a game's
+     * frame loop. Returns whether either hand holds a stick; [leftActive] and [rightActive] tell which.
+     */
+    public fun updateInto(hands: HandsFrame, leftFrame: Pose3, rightFrame: Pose3, out: FloatArray): Boolean {
+        require(out.size >= 4) { "out needs 4 elements" }
+        val l = leftStick; val r = rightStick
+        l.step(hands.left, hands.timeMs, leftFrame.rotation)
+        r.step(hands.right, hands.timeMs, rightFrame.rotation)
+        out[0] = 0f; out[1] = 0f; out[2] = 0f; out[3] = 0f
+        if (!l.active && !r.active) return false
+        val c = config
+        // The same operations as axes(), on the sticks' scalars.
+        if (l.active && l.tracked) {
+            val q = leftFrame.rotation
+            val lx = StickShaping.localX(l.dragX, l.dragY, l.dragZ, q); val ly = StickShaping.localY(l.dragX, l.dragY, l.dragZ, q)
+            out[1] = StickShaping.axis(lx, abs(ly), c.yaw)
+            out[0] = StickShaping.axis(ly, abs(lx), c.throttle)
+        }
+        if (r.active && r.tracked) {
+            val q = rightFrame.rotation
+            val lx = StickShaping.localX(r.dragX, r.dragY, r.dragZ, q); val lz = StickShaping.localZ(r.dragX, r.dragY, r.dragZ, q)
+            val radial = c.rightRadial
+            if (radial != null) {
+                val length = sqrt(lx * lx + lz * lz)
+                val k = if (length > 0f) StickShaping.axis(length, 0f, radial) / length else 0f
+                out[3] = lx * k; out[2] = -(lz * k)
+            } else {
+                val ly = StickShaping.localY(r.dragX, r.dragY, r.dragZ, q)
+                out[3] = StickShaping.axis(lx, abs(ly), c.roll)
+                out[2] = -StickShaping.axis(lz, maxOf(abs(lx), abs(ly)), c.pitch)
+            }
+        }
+        return true
+    }
+
+    /** [updateInto] with the level frame for both hands. */
+    public fun updateInto(hands: HandsFrame, out: FloatArray): Boolean = updateInto(hands, LEVEL, LEVEL, out)
+
+    private val scratch = FloatArray(4)
 
     /** Ends both sticks now (for example on a pause or a reset); a hand still pinching must open before a new stick. */
     public fun release() {
         leftStick.release(); rightStick.release()
-        left = INACTIVE; right = INACTIVE
     }
 
     /** Presets and the shaping step on its own. */
     public companion object {
-        private val INACTIVE = StickState(false, null, Vec3.ZERO, Vec3.ZERO)
         private val LEVEL = Pose3()
 
         /**
@@ -172,9 +212,5 @@ public class FlightSticks(config: FlightSticksConfig = Mode2Hands) {
             }
             return FlightAxes(throttle, yaw, pitch, roll, left.active, right.active)
         }
-
-        /** The shared "tracked" (conformance/README.md): both tips present. Without PinchRecognizer.distance, which boxes. */
-        private fun tracked(hand: HandFrame?): Boolean =
-            hand != null && hand.tracked && hand[HandJoint.THUMB_TIP] != null && hand[HandJoint.INDEX_TIP] != null
     }
 }

@@ -144,11 +144,11 @@ class StickShapingTest {
     }
 
     @Test fun flightSticksUpdateBudget() {
-        // Two PinchDragStick updates (their StickStates) and the FlightAxes: measured plus 10 %.
+        // Only the FlightAxes, on frames where a stick is held: measured plus 10 %. updateInto allocates nothing (FlightStickTest).
         var sink: Any? = null
         val step = { f: FlightSticks, h: HandsFrame -> sink = f.update(h) }
         val m = Allocations.perFrame(Recordings.frames("flight-two-hands"), { FlightSticks() }, step = step)
-        Allocations.assertAtMost("FlightSticks.update", m, 352.0)
+        Allocations.assertAtMost("FlightSticks.update", m, 24.0)
         Allocations.assertAtMost("FlightSticks.update, no hand", Allocations.perFrame(List(90) { HandsFrame(timeMs = it * 33L) }, { FlightSticks() }, step = step), 0.0)
         assertTrue(sink != null)
     }

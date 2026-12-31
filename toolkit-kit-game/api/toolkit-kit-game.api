@@ -34,11 +34,15 @@ public final class com/datamesh/xr/toolkit/kit/game/FlightSticks {
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;
 	public final fun getLeft ()Lcom/datamesh/xr/toolkit/input/StickState;
+	public final fun getLeftActive ()Z
 	public final fun getRight ()Lcom/datamesh/xr/toolkit/input/StickState;
+	public final fun getRightActive ()Z
 	public final fun release ()V
 	public final fun setConfig (Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
 	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/kit/game/FlightSticks;Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
+	public final fun updateInto (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;[F)Z
+	public final fun updateInto (Lcom/datamesh/xr/toolkit/input/HandsFrame;[F)Z
 }
 
 public final class com/datamesh/xr/toolkit/kit/game/FlightSticks$Companion {

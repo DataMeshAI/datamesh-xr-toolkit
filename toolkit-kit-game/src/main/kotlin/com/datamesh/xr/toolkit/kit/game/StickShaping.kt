@@ -95,10 +95,13 @@ public object StickShaping {
     }
 
     // inverse(frame).rotate(offset), one component at a time (v' = v + w t + q x t with t = 2 (q x v), q conjugated).
-    private fun tx(o: Vec3, q: Quat) = (-q.y * o.z + q.z * o.y) * 2f
-    private fun ty(o: Vec3, q: Quat) = (-q.z * o.x + q.x * o.z) * 2f
-    private fun tz(o: Vec3, q: Quat) = (-q.x * o.y + q.y * o.x) * 2f
-    internal fun localX(o: Vec3, q: Quat) = o.x + tx(o, q) * q.w + (-q.y * tz(o, q) + q.z * ty(o, q))
-    internal fun localY(o: Vec3, q: Quat) = o.y + ty(o, q) * q.w + (-q.z * tx(o, q) + q.x * tz(o, q))
-    internal fun localZ(o: Vec3, q: Quat) = o.z + tz(o, q) * q.w + (-q.x * ty(o, q) + q.y * tx(o, q))
+    private fun tx(y: Float, z: Float, q: Quat) = (-q.y * z + q.z * y) * 2f
+    private fun ty(x: Float, z: Float, q: Quat) = (-q.z * x + q.x * z) * 2f
+    private fun tz(x: Float, y: Float, q: Quat) = (-q.x * y + q.y * x) * 2f
+    internal fun localX(x: Float, y: Float, z: Float, q: Quat) = x + tx(y, z, q) * q.w + (-q.y * tz(x, y, q) + q.z * ty(x, z, q))
+    internal fun localY(x: Float, y: Float, z: Float, q: Quat) = y + ty(x, z, q) * q.w + (-q.z * tx(y, z, q) + q.x * tz(x, y, q))
+    internal fun localZ(x: Float, y: Float, z: Float, q: Quat) = z + tz(x, y, q) * q.w + (-q.x * ty(x, z, q) + q.y * tx(y, z, q))
+    internal fun localX(o: Vec3, q: Quat) = localX(o.x, o.y, o.z, q)
+    internal fun localY(o: Vec3, q: Quat) = localY(o.x, o.y, o.z, q)
+    internal fun localZ(o: Vec3, q: Quat) = localZ(o.x, o.y, o.z, q)
 }
