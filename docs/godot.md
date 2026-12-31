@@ -342,7 +342,10 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   views](render.md#switching-views), and is on by default. *Wait for the hands*: a checked view waits while a finger
   or pinch holds one of the current view's controls down, and, with `new XrUiViewTransition(arbiter: arbiter)`, while
   a hand has an owner in the app's `InputArbiter` (a hand menu, a stick, an object being moved). Only the latest
-  waiting view is kept. It is swapped in when the hands are free, or after `deferMaxMs` (2000 ms) anyway
+  waiting view is kept. Waiting on the host's own held buttons without an arbiter is an intentional difference from
+  Kotlin, whose host without an arbiter never waits (the system pointer claims nothing there): here the buttons are
+  the toolkit's own engines, so a press on them counts as a busy hand. It is swapped in when the hands are free, or
+  after `deferMaxMs` (2000 ms) anyway
   (`Transition.Forced`). `Submit` returns true when the view is swapped in, false when a later view or `Clear`
   replaces it; `PendingViewId` names the waiting view, and `ViewShown` is emitted at the swap. *Release*: the swap
   releases every owner registered with `Transition.Own` from both hands (the host's own buttons claim nothing in the
