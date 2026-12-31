@@ -23,7 +23,6 @@ public final class com/datamesh/xr/toolkit/render/XrAction {
 	public final fun getConsequence ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
-	public final fun getOnInvoke ()Lkotlin/jvm/functions/Function1;
 	public fun toString ()Ljava/lang/String;
 }
 

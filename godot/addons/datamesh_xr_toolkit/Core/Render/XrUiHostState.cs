@@ -364,17 +364,18 @@ public sealed class XrUiHostState
     /// <summary>The name every confirmation prompt of <paramref name="button"/> uses: its registered name, never the description's label, unless it has none.</summary>
     public string ConfirmName(XrUiButton button) => NameOf(button) ?? button.Label;
 
-    /// <summary>A press on <paramref name="button"/>: runs it only when it needs no confirmation.</summary>
-    public bool Tap(XrUiButton button)
+    /// <summary>A press on <paramref name="button"/>: runs it only when it needs no confirmation. Internal: the host's controls call it.</summary>
+    internal bool Tap(XrUiButton button)
     {
         CancelConfirmation();
         return ConfirmationOf(button) == XrUiConfirm.None && Actions.Invoke(button.ActionId, View?.Doc.Id, null, XrUiConfirm.None);
     }
 
-    /// <summary>A completed hold on <paramref name="button"/>: runs it, confirmed.</summary>
-    public bool Held(XrUiButton button, XrConfirmInput input = XrConfirmInput.PointerHold)
+    /// <summary>A completed hold on <paramref name="button"/> of the shown view: runs it, confirmed. Internal: only the host's controls complete a hold.</summary>
+    internal bool Held(XrUiButton button, XrConfirmInput input = XrConfirmInput.PointerHold)
     {
         CancelConfirmation();
+        if (View?.Has(button) != true) return false;
         return ConfirmationOf(button) != null && Actions.Invoke(button.ActionId, View?.Doc.Id, null, XrUiConfirm.Hold, input);
     }
 
@@ -409,7 +410,7 @@ public sealed class XrUiHostState
     /// (<see cref="ArmedToken"/>): runs it if it is still armed by that input, still in the view it was armed in and
     /// within its timeout. Disarms it either way; a wrong input or token changes nothing.
     /// </summary>
-    public bool ConfirmPending(XrConfirmInput input, long token)
+    internal bool ConfirmPending(XrConfirmInput input, long token)
     {
         if (pending is not Pending p || p.Input != input || p.Token != token) return false;
         return RunPending(token);
@@ -421,7 +422,7 @@ public sealed class XrUiHostState
     /// reader has it armed (the confirm action is tied to that arming). Empty without the words, for a button that needs
     /// no confirmation or is not registered, and for a button not in the view on show.
     /// </summary>
-    public IReadOnlyList<XrUiAccessibilityAction> AccessibilityActions(XrUiButton button)
+    internal IReadOnlyList<XrUiAccessibilityAction> AccessibilityActions(XrUiButton button)
     {
         if (AccessibilityConfirm is not XrUiAccessibilityConfirm words || View is not XrUiView v || !v.Has(button)) return Array.Empty<XrUiAccessibilityAction>();
         if (ConfirmationOf(button) is null or XrUiConfirm.None) return Array.Empty<XrUiAccessibilityAction>();
@@ -482,7 +483,7 @@ public sealed class XrUiHostState
         toggle.DataId is string id ? Data.Get(id)?.On ?? false : localToggles.TryGetValue(toggle.ActionId, out bool on) && on;
 
     /// <summary>Sets a switch: runs its action with the new state.</summary>
-    public bool SetToggle(XrUiToggle toggle, bool on)
+    internal bool SetToggle(XrUiToggle toggle, bool on)
     {
         CancelConfirmation();
         if (!Usable(toggle)) return false;

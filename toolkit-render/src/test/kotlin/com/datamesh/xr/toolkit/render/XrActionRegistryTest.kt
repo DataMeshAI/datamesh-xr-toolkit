@@ -49,6 +49,12 @@ class XrActionRegistryTest {
         assertThrows(IllegalArgumentException::class.java) { registry.toCommand("view.nothing", "Nothing") }
     }
 
+    @Test fun appCodeCannotRunAnActionDirectly() {
+        val exposed = XrAction::class.java.methods.filter { kotlin.jvm.functions.Function1::class.java.isAssignableFrom(it.returnType) }
+            .filter { java.lang.reflect.Modifier.isPublic(it.modifiers) && !it.name.contains('$') }
+        assertTrue("no public member hands out what an action does: $exposed", exposed.isEmpty())
+    }
+
     @Test fun invokingNeverSkipsTheRegisteredConfirmation() {
         assertFalse(registry.invoke("record.submit", "v", null, XrUiConfirm.NONE))
         assertFalse(registry.invoke("record.submit", "v", null, XrUiConfirm.CONFIRM))

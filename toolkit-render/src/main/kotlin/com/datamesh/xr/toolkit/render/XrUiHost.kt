@@ -368,9 +368,10 @@ public class XrUiHost(
         return confirmationOf(button) == XrUiConfirm.NONE && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.NONE, fields = fields)
     }
 
-    /** A completed hold on [button], with a pointer or the confirm key ([input]). */
+    /** A completed hold on [button] of the current view, with a pointer or the confirm key ([input]). */
     internal fun held(button: XrUiButton, input: XrConfirmInput = XrConfirmInput.POINTER_HOLD): Boolean {
         cancelConfirmation()
+        if (view?.has(button) != true) return false
         return confirmationOf(button) != null && actions.invoke(button.actionId, view?.doc?.id, null, XrUiConfirm.HOLD, input, fields)
     }
 

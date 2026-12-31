@@ -93,6 +93,15 @@ A description names an action only by ID. The app registers each one, with the c
   an empty record.
 - `XrActionRegistry.toCommand(id, label, icon, style)` makes an `XrCommand` of a `NONE` action for code that shows
   commands itself. `XrCommand` is unchanged.
+- **Only the toolkit runs an action.** There are two ways: from a view the host shows (after the confirmation it
+  needs), or `toCommand` for a `NONE` action. What an action does (`XrAction`'s last argument) is internal, and so is
+  the constructor of `XrActionCall`, so app code cannot call an action itself or make up an `XrActionCall`. The one
+  input your code feeds in is speech: `host.onUnmatchedSpeech(text)` is how your recognizer delivers what was heard,
+  and a confirm word there runs a button only after its phrase armed it. Pass it only what the recognizer heard. A dock, a hand
+  menu or a radial menu of your own gets a `NONE` action through `toCommand`. An action that needs a confirmation
+  never goes on a control of your own: put it in a view. (Kotlin's `internal` is a compiler rule; Java and
+  reflection can still reach such members, so do not use them.) In this repository `scripts/check-action-calls.py`
+  (run by CI) refuses a direct call in the examples, the docs and the skill.
 - **How it was confirmed.** `XrActionCall.confirmedBy` is the strength of the confirmation (`NONE` for a tap or a
   phrase, `HOLD` for every confirmation), not the input that gave it. `confirmedWith` is the input: `POINTER_HOLD`,
   `KEY_HOLD`, `ACCESSIBILITY` or `VOICE`, or null without a confirmation. An audit log records `confirmedWith`.

@@ -24,12 +24,14 @@ import com.datamesh.xr.toolkit.spec.XrUiConfirm
  *   [XrUiConfirm.CONFIRM] and [XrUiConfirm.HOLD] need a confirmation, which this renderer asks for as hold to confirm
  *   (a pointer, or the confirm key on the focused button) or as a two-step confirmation by TalkBack or voice (see
  *   [XrUiHost]). The app decides it; a description can only make it stronger.
- * @property onInvoke what it does. Runs on the main thread.
+ * @param onInvoke what it does. Runs on the main thread, and only through the registry: from a view the host shows,
+ *   after the confirmation it needs, or from [XrActionRegistry.toCommand] for a [XrUiConfirm.NONE] action. App code
+ *   cannot run it directly (the function is internal), so a confirmation can never be skipped.
  */
 public class XrAction(
     public val id: String,
     public val consequence: XrUiConfirm,
-    public val onInvoke: (XrActionCall) -> Unit,
+    internal val onInvoke: (XrActionCall) -> Unit,
 ) {
     /**
      * An action with a wearer-facing [name], for example `"Submit record"`: one line, at most 64 characters, in your

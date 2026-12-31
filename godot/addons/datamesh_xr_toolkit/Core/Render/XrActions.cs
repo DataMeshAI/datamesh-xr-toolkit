@@ -79,22 +79,73 @@ public sealed class XrAction
     /// <summary>How it must be confirmed.</summary>
     public XrUiConfirm Consequence { get; }
 
-    /// <summary>What it does.</summary>
-    public Action<XrActionCall> OnInvoke { get; }
+    /// <summary>
+    /// What it does. Only the registry runs it: from a view the host shows, after the confirmation it needs, or from
+    /// <see cref="XrActionRegistry.ToCommand"/> for a <see cref="XrUiConfirm.None"/> action. Internal, so app code
+    /// cannot run it directly; in a Godot game the add-on compiles into the game's own assembly, where internal does
+    /// not stop app code, so do not call it (scripts/check-action-calls.py fails on it in this repository).
+    /// </summary>
+    internal Action<XrActionCall> OnInvoke { get; }
 
     /// <inheritdoc/>
     public override string ToString() => Name == null ? $"XrAction({Id}, {Consequence})" : $"XrAction({Id}, {Consequence}, \"{Name}\")";
 }
 
-/// <summary>One invocation of an <see cref="XrAction"/>.</summary>
-/// <param name="ActionId">The action's ID.</param>
-/// <param name="ViewId">The ID of the view it was invoked from, or null.</param>
-/// <param name="On">The new state, for an action invoked by a switch; null otherwise.</param>
-/// <param name="ConfirmedBy">The strength of the confirmation it got, not the input that gave it: <see cref="XrUiConfirm.None"/> for a press or a phrase, <see cref="XrUiConfirm.Hold"/> for every confirmation. Record <paramref name="ConfirmedWith"/> for how it was confirmed.</param>
-/// <param name="Fields">The view's input fields by name. Empty for now: input fields are kit nodes and fall back to hints.</param>
-/// <param name="ConfirmedWith">How the wearer confirmed it: the input that gave the confirmation (a pointer hold or voice), or null for an action run without one. This is what an audit log should record.</param>
-public sealed record XrActionCall(string ActionId, string? ViewId, bool? On, XrUiConfirm ConfirmedBy,
-    IReadOnlyDictionary<string, string> Fields, XrConfirmInput? ConfirmedWith);
+/// <summary>
+/// One invocation of an <see cref="XrAction"/>. Only the registry makes one, so its confirmation (<see cref="ConfirmedBy"/>,
+/// <see cref="ConfirmedWith"/>) is the one the toolkit saw: it cannot be constructed or copied with other values.
+/// </summary>
+public sealed class XrActionCall : IEquatable<XrActionCall>
+{
+    internal XrActionCall(string actionId, string? viewId, bool? on, XrUiConfirm confirmedBy,
+        IReadOnlyDictionary<string, string> fields, XrConfirmInput? confirmedWith)
+    {
+        ActionId = actionId;
+        ViewId = viewId;
+        On = on;
+        ConfirmedBy = confirmedBy;
+        Fields = fields;
+        ConfirmedWith = confirmedWith;
+    }
+
+    /// <summary>The action's ID.</summary>
+    public string ActionId { get; }
+
+    /// <summary>The ID of the view it was invoked from, or null.</summary>
+    public string? ViewId { get; }
+
+    /// <summary>The new state, for an action invoked by a switch; null otherwise.</summary>
+    public bool? On { get; }
+
+    /// <summary>The strength of the confirmation it got, not the input that gave it: <see cref="XrUiConfirm.None"/> for a press or a phrase, <see cref="XrUiConfirm.Hold"/> for every confirmation. Record <see cref="ConfirmedWith"/> for how it was confirmed.</summary>
+    public XrUiConfirm ConfirmedBy { get; }
+
+    /// <summary>The view's input fields by name. Empty for now: input fields are kit nodes and fall back to hints.</summary>
+    public IReadOnlyDictionary<string, string> Fields { get; }
+
+    /// <summary>How the wearer confirmed it: the input that gave the confirmation (a pointer hold or voice), or null for an action run without one. This is what an audit log should record.</summary>
+    public XrConfirmInput? ConfirmedWith { get; }
+
+    /// <inheritdoc/>
+    public bool Equals(XrActionCall? other) => other is not null && ActionId == other.ActionId && ViewId == other.ViewId &&
+        On == other.On && ConfirmedBy == other.ConfirmedBy && ReferenceEquals(Fields, other.Fields) && ConfirmedWith == other.ConfirmedWith;
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as XrActionCall);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(ActionId, ViewId, On, ConfirmedBy, Fields, ConfirmedWith);
+
+    /// <summary>Whether both are the same call (value equality, as a record compares).</summary>
+    public static bool operator ==(XrActionCall? a, XrActionCall? b) => a is null ? b is null : a.Equals(b);
+
+    /// <summary>Whether they are different calls.</summary>
+    public static bool operator !=(XrActionCall? a, XrActionCall? b) => !(a == b);
+
+    /// <inheritdoc/>
+    public override string ToString() =>
+        $"XrActionCall({ActionId}, view={ViewId}, on={On}, confirmedBy={ConfirmedBy}" + (ConfirmedWith is XrConfirmInput w ? $", with={w})" : ")");
+}
 
 /// <summary>
 /// The app's actions, by ID: the only code a description can run. Registering is thread-safe; every way the renderer

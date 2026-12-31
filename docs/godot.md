@@ -392,6 +392,17 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   `XrActionCall.ConfirmedBy` `Hold` (the strength) and `ConfirmedWith` saying how: `PointerHold`, `KeyHold`,
   `Accessibility` or `Voice`. Every path goes through `XrActionRegistry`, which refuses a weaker confirmation, and
   such an action is never in `host.Commands`.
+- **Only the toolkit runs an action.** As in Kotlin ([actions](render.md#actions)): code that shows its own controls
+  (a radial menu, a dock) runs a `None` action through `registry.ToCommand(id, label)`, and puts an action that
+  needs a confirmation in a view the host shows. `XrAction`'s `OnInvoke`, the `XrActionCall` constructor,
+  `XrActionRegistry.Invoke` and the host state's `Tap`, `Held`, `SetToggle`, `ConfirmPending` and
+  `AccessibilityActions` are internal, and a call cannot be copied with another confirmation. `Held` runs only a
+  button of the shown view. The one input your code feeds in is speech (`host.OnUnmatchedSpeech`, which the host
+  also calls with the unmatched speech of `XrVoiceCommands`): a confirm word runs a button only after its phrase
+  armed it, so pass it only what the recognizer heard. In a Godot game this is a rule, not a wall: the add-on is
+  compiled into the game's own assembly, so `internal` does not stop the game's code, and the compiler will not
+  refuse such a call. Do not make one. In this repository `scripts/check-action-calls.py` (run by CI) refuses it in
+  the examples, the demo, the docs and the skill.
 - **Names.** As in Kotlin ([names](render.md#names)): `new XrAction(id, consequence, name, onInvoke)` registers what
   the wearer confirms. A button that needs a confirmation shows the name beside its face (caption size in the body text colour, at most
   200 dp, outside the face), and the voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation`
@@ -422,8 +433,7 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   card, as voice does, and the button then offers `confirm` (tied to that arming) and `cancel`. `confirm` runs it
   (`ConfirmedWith` `Accessibility`); the timeout (10 s by default), `cancel`, any other control and a new view
   disarm it, and a voice confirm word does not run a button the screen reader armed. A plain activation (a click)
-  never arms or runs it. `host.AccessibilityActions(node)` lists the actions offered now, for an app's own
-  accessibility layer. Each control also gets a node (`Accessible`) that fills its element in Godot's accessibility
+  never arms or runs it. Each control also gets a node (`Accessible`) that fills its element in Godot's accessibility
   tree (`AccessibilityServer`) as a button with its label, its click and these actions as custom actions. That engine
   side is unverified: Godot 4.8's screen-reader support (AccessKit) is built around `Control` nodes, its Android
   support is new in 4.8, and whether a screen reader reaches a 3D scene's elements inside an XR session is not known.

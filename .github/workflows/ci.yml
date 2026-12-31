@@ -26,6 +26,10 @@ jobs:
       # The tutorials' code blocks against the marked regions they are copied from (no network).
       - name: Check tutorial snippets
         run: python3 scripts/check-snippets.py
+      # No example, doc, skill or template runs a registered action itself (only the registry runs one, after its
+      # confirmation), and the check's own test that each direct call is caught (no network).
+      - name: Check action calls
+        run: python3 scripts/check-action-calls.py && python3 scripts/check-action-calls.py --self-test
       # The API names, imports and versions in the agent skill against the api/ dumps and VERSION_NAME, and the
       # check's own test that a renamed symbol is caught (no network).
       - name: Check the agent skill

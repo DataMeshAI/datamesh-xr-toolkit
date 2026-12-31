@@ -19,6 +19,32 @@ Before 1.0, minor versions may contain breaking API changes.
   screenshot (a desktop-only preview profile for bigger text in the window), and place each view from a level head
   and one looking down to check that no card covers the equipment. `references/docs.md` points at entity anchoring.
   Overlays stay approximate: no precision claims. No API changed.
+- **Breaking:** **Render**: `XrAction.onInvoke` is internal. App code could read it and run an action itself, which
+  skips the registered consequence and its confirmation. An action now runs only through the registry: from a view the
+  host shows, or `XrActionRegistry.toCommand` for a `NONE` action. Migration: use `toCommand` for `NONE` actions, and
+  put `CONFIRM` and `HOLD` actions in a view. The `onInvoke` argument of `XrAction(...)` is unchanged. Speech stays
+  an input: `host.onUnmatchedSpeech` confirms a button only after its phrase armed it.
+- **Breaking:** **Godot plugin**: the same in C#. `XrAction.OnInvoke` is internal. `XrActionCall` is a sealed class
+  with an internal constructor and get-only properties instead of a positional record, so a call can no longer be
+  made, or copied with `with`, with another `ConfirmedBy` or `ConfirmedWith`. In `XrUiHostState`, `Tap`, `Held`,
+  `SetToggle`, `ConfirmPending` and `AccessibilityActions` are internal, and so is `XrUiHost.AccessibilityActions`.
+  The host's own controls and screen-reader nodes still use them. Equality still compares the values. Migration: the
+  same as in Kotlin. In a Godot game
+  the add-on compiles into the game's own assembly, where `internal` does not stop app code, so for Godot this is a
+  rule that the compiler does not check (see docs/godot.md, "Only the toolkit runs an action").
+
+### Security
+
+- **Render**, **Godot plugin**: a completed hold runs only a button of the view the host shows. Before, only the
+  action's registration was checked, so in C# any button passed to the then public `Held` ran its action, also one
+  from an earlier view or from a description the app parsed itself.
+
+### Added
+
+- `scripts/check-action-calls.py`, run by CI: fails when the examples, the docs, the skill or the templates run an
+  action directly (`onInvoke` / `OnInvoke`, a new `XrActionCall`, the registry's `invoke`, or the host state's `Held`,
+  `Tap`, `SetToggle`, `ConfirmPending` or `AccessibilityActions`), with `--self-test`.
+- Agent skill: hard rule 10 (actions run only through the host and `XrActionRegistry`) names this check.
 
 ## [0.12.1] - 2026-12-31
 

@@ -155,6 +155,19 @@ class XrUiHostTest {
         assertEquals(XrUiConfirm.HOLD, calls.last().confirmedBy)
     }
 
+    @Test fun aHoldRunsOnlyAButtonOfTheShownView() = runTest {
+        val host = host()
+        host.submit(Pump.json("pump-record")).join()
+        val submit = buttons(host).first()
+        host.submit(XrUi.doc("v", XrUi.card(XrUi.button("Back", action = "view.overview")))).join()
+        assertFalse("a button of a view no longer shown", host.held(submit))
+        val parsed = com.datamesh.xr.toolkit.spec.XrUiDoc.parse(Pump.json("pump-record")).doc!!
+        val notShown = generateSequence(listOf<com.datamesh.xr.toolkit.spec.XrUiNode>(parsed.root)) { level -> level.flatMap { it.children }.ifEmpty { null } }
+            .flatten().filterIsInstance<com.datamesh.xr.toolkit.spec.XrUiButton>().first { it.actionId == "record.submit" }
+        assertFalse("a button the app parsed itself", host.held(notShown))
+        assertTrue(calls.isEmpty())
+    }
+
     @Test fun aDescriptionCanOnlyStrengthenTheConfirmation() = runTest {
         val host = host()
         host.submit(XrUi.doc("v", XrUi.card(

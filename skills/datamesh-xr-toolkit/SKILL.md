@@ -113,12 +113,14 @@ simulated hands and replay), each ending with a test that shows it works.
    cut on the XREAL Aura). The name, not the view's (often a model's) label, is shown beside the button and in every
    confirmation prompt, so it is what the wearer confirms; without one, industrial glasses refuse the view
    (V-ACT-004). ([names](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#names))
-10. **Never run a registered action by calling its handler.** Do not invoke `XrAction.onInvoke` (or the handler
-    behind it) from a menu, shortcut, gesture or other code: that skips the confirmation. A registered action runs
-    only from a view the host shows (its buttons, voice phrases, `host.commands` and TalkBack) or as an `XrCommand`
-    made by `XrActionRegistry.toCommand`. A radial menu, shortcut or hand menu runs on one press, so it takes only
-    `NONE` actions: `toCommand` refuses the others, which belong on a view the host holds to confirm
-    ([actions](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#actions)).
+10. **Never run a registered action by calling its handler.** Do not call the handler you gave `XrAction` (or the
+    code behind it) from a menu, shortcut, gesture or other code: that skips the confirmation. It is internal, so the
+    Kotlin compiler refuses such a call, but in a Godot game the add-on compiles into the game's own assembly and the
+    compiler does not stop it; in this repository `scripts/check-action-calls.py` (run by CI) does. A registered
+    action runs only from a view the host shows (its buttons, voice phrases, `host.commands` and TalkBack) or as an
+    `XrCommand` made by `XrActionRegistry.toCommand` (C#: `ToCommand`). A radial menu, shortcut or hand menu runs on
+    one press, so it takes only `NONE` actions: `toCommand` refuses the others, which belong on a view the host holds
+    to confirm ([actions](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#actions)).
 
 ## On a real device
 

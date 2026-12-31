@@ -64,6 +64,34 @@ public class XrUiHostStateTest
     private static XrUiButton Button(XrUiView v, string label) => All(v).OfType<XrUiButton>().Single(b => b.Label == label);
 
     [Fact]
+    public void AHoldRunsOnlyAButtonOfTheShownView()
+    {
+        var pump = new Pump();
+        XrUiHostState host = pump.Host(Aura, new XrUiPreDisplayCheck(audit: true).Check);
+        XrUiButton submit = Button(Shown(host, Json("pump-record")), "Submit");
+        Shown(host, Json("pump-overview"));
+        Assert.False(host.Held(submit)); // a button of a view no longer shown
+        XrUiButton parsed = XrUiDoc.Parse(Json("pump-record")).Doc!.Root is XrUiNode root
+            ? new[] { root }.Concat(root.Children).Concat(root.Children.SelectMany(c => c.Children)).OfType<XrUiButton>().First(b => b.ActionId == "record.submit")
+            : throw new InvalidOperationException();
+        Assert.False(host.Held(parsed)); // a button the app parsed itself
+        Assert.Empty(pump.Calls);
+    }
+
+    [Fact]
+    public void AppCodeCannotRunOrForgeACall()
+    {
+        const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        Assert.Null(typeof(XrAction).GetProperty(nameof(XrAction.OnInvoke), Public));
+        Assert.Empty(typeof(XrActionCall).GetConstructors(Public));
+        Assert.All(typeof(XrActionCall).GetProperties(Public), p => Assert.Null(p.SetMethod));
+        foreach (string name in new[] { nameof(XrUiHostState.Tap), nameof(XrUiHostState.Held), nameof(XrUiHostState.SetToggle),
+                     nameof(XrUiHostState.ConfirmPending), nameof(XrUiHostState.AccessibilityActions) })
+            Assert.Null(typeof(XrUiHostState).GetMethod(name, Public));
+        Assert.Null(typeof(XrActionRegistry).GetMethod(nameof(XrActionRegistry.Invoke), Public));
+    }
+
+    [Fact]
     public void ThePumpViewsPassTheDefaultCheckOnTheAura()
     {
         var pump = new Pump();

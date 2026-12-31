@@ -35,8 +35,8 @@ public partial class XrUiHost
         }
     }
 
-    /// <summary>The actions a screen reader offers on <paramref name="button"/> now (see <see cref="XrUiHostState.AccessibilityActions"/>), for an app's own accessibility layer.</summary>
-    public IReadOnlyList<XrUiAccessibilityAction> AccessibilityActions(XrUiButton button) =>
+    /// <summary>The actions a screen reader offers on <paramref name="button"/> now (see <see cref="XrUiHostState.AccessibilityActions"/>), for the add-on's screen-reader layer.</summary>
+    internal IReadOnlyList<XrUiAccessibilityAction> AccessibilityActions(XrUiButton button) =>
         state?.AccessibilityActions(button) ?? Array.Empty<XrUiAccessibilityAction>();
 
     private void AttachAccessibility(XrButton3D control, XrUiButton? node)
