@@ -22,7 +22,7 @@ Two layers, both C#:
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
   `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, and `HeadGazeTargetSource`, see
-  [context inputs](context-inputs.md#godot)); since the next release also head-gaze dwell (`DwellConfig`,
+  [context inputs](context-inputs.md#godot)); not in a release yet, also head-gaze dwell (`DwellConfig`,
   `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`. Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
@@ -393,26 +393,32 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   (`ConfirmedWith` `KeyHold`); one press never runs it. Releasing early, any other key or game-pad button, a focus
   move, the window losing focus and a new view cancel the hold. Only a new press starts one: a key already down
   before the button had focus, or before the view was shown, repeats (echo events) and is ignored. Focus moving to a
-  list item scrolls it into view. Whether a device's D-pad centre reaches `ui_accept` depends on how Godot maps it on
-  that device; add it to `ui_accept` in the input map if it does not.
+  list item scrolls it into view. The host takes `ui_accept` only while one of its controls has focus, and a focus
+  key only when it moves the focus; with several hosts showing views, each moves its own focus on the same key, so
+  show one view with controls at a time. Whether a device's D-pad centre reaches `ui_accept` depends on how Godot
+  maps it on that device; add it to `ui_accept` in the input map if it does not. Tested headless with synthetic key
+  events; not yet tested with a device's D-pad.
 - **Screen reader.** With `host.AccessibilityConfirm` set (`XrUiAccessibilityConfirm(arm, confirm, cancel, prompt,
   timeoutMs)`, your words), a hold button offers the action `arm`; it arms the button and shows its prompt under the
   card, as voice does, and the button then offers `confirm` (tied to that arming) and `cancel`. `confirm` runs it
   (`ConfirmedWith` `Accessibility`); the timeout (10 s by default), `cancel`, any other control and a new view
   disarm it, and a voice confirm word does not run a button the screen reader armed. A plain activation (a click)
   never arms or runs it. `host.AccessibilityActions(node)` lists the actions offered now, for an app's own
-  accessibility layer. Each control also gets an element in Godot's accessibility tree (`AccessibilityServer`, a
-  button with its label, its click and these actions as custom actions). Godot 4.8's screen-reader support
-  (AccessKit) is built for `Control` nodes on desktop, and its Android support is new in 4.8; whether a screen
-  reader reaches a 3D scene's elements inside an XR session is not known. This path has not been tested with a
-  screen reader (`AccessibilityServer.IsSupported()` is false headless), so treat the engine side as unverified; the
-  two steps themselves are covered by `dotnet test` and the headless tests.
+  accessibility layer. Each control also gets a node (`Accessible`) that fills its element in Godot's accessibility
+  tree (`AccessibilityServer`) as a button with its label, its click and these actions as custom actions. That engine
+  side is unverified: Godot 4.8's screen-reader support (AccessKit) is built around `Control` nodes, its Android
+  support is new in 4.8, and whether a screen reader reaches a 3D scene's elements inside an XR session is not known.
+  In a windowed run on macOS with `--accessibility always` the elements exist, but Godot asks for their contents only
+  while a screen reader is running, so the code that fills them has not run yet; headless,
+  `AccessibilityServer.IsSupported()` is false. The two steps themselves are covered by `dotnet test` and the
+  headless tests.
 - **Lists.** A `list` taller than its 280 dp box scrolls, with an `XrFarPointer`'s hand ray and a pinch: a pinch that
   starts on the list and moves along it past `ScrollConfig.SlopDp` (8 dp) scrolls it, the content following the hand,
   and presses nothing until the pinch is released, even a hold button held still afterwards; a pinch that does not
   move is a press as before. While a pinch that began on the list is held, the hand is claimed, so it never starts a
   pinch stick. Label3D has no clip rectangle, so an item is drawn whole or hidden (a hidden item cannot be pressed),
-  and a thin bar beside the list shows where the box is. Poke and pinch-at-button do not scroll. `host.Scrolls` gives
+  and a thin bar beside the list shows where the box is. A hidden button takes no hits at all, so the items scrolled
+  out of the box never block the controls drawn where they would be. Poke and pinch-at-button do not scroll. `host.Scrolls` gives
   each list's `XrUiScroll` (`OffsetDp`, `Set`, `EnsureVisible`).
 - **Not ported yet**: the geometry probe's checks of each control (`probe.size` and the engine runs) and kit
   renderers. On Meta Quest, Pico and Android XR the renderer is expected to work and is untested on a device.

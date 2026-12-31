@@ -34,7 +34,8 @@ public partial class XrButton3D : Node3D
     private string text = "";
     private Vector2 size = new(0.11f, 0.05f);
     private float textHeightM = 0.014f;
-    private bool down, hovered;
+    private bool down, hovered, paintedFocus;
+    private float unfocusedBorder = 0.001f;
 
     /// <summary>The label: a translation key or finished text.</summary>
     [Export] public string Text { get => text; set { text = value; if (label != null) label.Content = value; } }
@@ -228,7 +229,13 @@ public partial class XrButton3D : Node3D
         // The border lights up as a finger or pinch comes near.
         // Key focus draws the full accent border, wider.
         f.Border = Dim(Focused ? c.Accent.ToGodot() : c.Edge.ToGodot().Lerp(c.Accent.ToGodot(), visual.Phase == PressPhase.Idle ? 0 : 0.35f + 0.65f * visual.Proximity));
-        f.BorderWidth = Focused ? 0.0025f : 0.001f;
+        if (Focused != paintedFocus)
+        {
+            // Only on a change, so a width set elsewhere is kept: wider while focused, then back.
+            if (Focused) unfocusedBorder = f.BorderWidth;
+            f.BorderWidth = Focused ? Mathf.Max(0.0025f, unfocusedBorder * 2.5f) : unfocusedBorder;
+            paintedFocus = Focused;
+        }
         f.ProgressColor = c.Accent.ToGodot() with { A = 0.45f * alpha };
         f.Progress = Progress;
         f.Mirror = XrText.IsRightToLeft(Label.EffectiveLocale);

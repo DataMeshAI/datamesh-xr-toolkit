@@ -28,6 +28,7 @@ public partial class UiFocusScrollTest : XrTest
     private const string View = """
         {"schema":"datamesh-xr-ui/1.0","id":"long","root":{"type":"card","children":[
           {"type":"text","role":"title","text":"Choose a pump"},
+          {"type":"button","label":"Top","action":"view.top"},
           {"type":"list","children":[
             {"type":"button","label":"Pump 0","action":"pick.0"},{"type":"button","label":"Pump 1","action":"pick.1"},
             {"type":"button","label":"Pump 2","action":"pick.2"},{"type":"button","label":"Pump 3","action":"pick.3"},
@@ -47,6 +48,7 @@ public partial class UiFocusScrollTest : XrTest
         var actions = new XrActionRegistry();
         for (int i = 0; i < 8; i++) actions.Register(new XrAction($"pick.{i}", XrUiConfirm.None, calls.Add));
         actions.Register(new XrAction("view.done", XrUiConfirm.None, calls.Add));
+        actions.Register(new XrAction("view.top", XrUiConfirm.None, calls.Add));
         actions.Register(new XrAction("line.stop", XrUiConfirm.Hold, calls.Add));
         actions.Register(new XrAction("line.discard", XrUiConfirm.Hold, calls.Add));
         var pointer = new XrFarPointer { Side = HandSide.Right };
@@ -70,6 +72,18 @@ public partial class UiFocusScrollTest : XrTest
         Check("the first items show, the last ones do not", B("Pump 0").IsVisibleInTree() && !B("Discard").IsVisibleInTree() && !B("Pump 7").IsVisibleInTree());
         Check("the scroll bar is drawn", host.Cards[0].FindChild("List0Scrollbar", true, false) != null);
         Check("controls outside the list show", B("Done").IsVisibleInTree() && B("Stop").IsVisibleInTree());
+
+        // Hidden items take no hits: at offset 0 the items below the box lie over the row under it, which still clicks
+        // by ray and by poke.
+        await Aim(B("Done").GlobalPosition, false, 6);
+        await Aim(B("Done").GlobalPosition, true, 4);
+        await Aim(B("Done").GlobalPosition, false, 3);
+        Check("a far pinch reaches the row under the hidden items", calls.Count == 1 && calls[0].ActionId == "view.done", string.Join(", ", calls));
+        await Aim(new Vector3(0.6f, 0.4f, -1f), false, 20);
+        await Poke(B("Done"));
+        Check("a poke reaches it too", calls.Count == 2 && calls[1].ActionId == "view.done", string.Join(", ", calls));
+        calls.Clear();
+        await Aim(new Vector3(0.6f, 0.4f, -1f), false, 20);
 
         // A pinch on an item without moving clicks it, as before.
         await Aim(B("Pump 1").GlobalPosition, false, 6);
@@ -100,7 +114,14 @@ public partial class UiFocusScrollTest : XrTest
         // A hold button in the list: a pinch on it that drags, then stays, runs nothing.
         scroll.Set(scroll.MaxOffsetDp);
         await Frames(2);
-        Check("a scroll set in code shows the last item", B("Discard").IsVisibleInTree());
+        Check("a scroll set in code shows the last item", B("Discard").IsVisibleInTree() && !B("Pump 0").IsVisibleInTree());
+        // The items scrolled out above the box lie over the button above the list, which still clicks.
+        await Aim(B("Top").GlobalPosition, false, 20);
+        await Aim(B("Top").GlobalPosition, true, 4);
+        await Aim(B("Top").GlobalPosition, false, 3);
+        Check("a far pinch reaches the button above the hidden items", calls.Count == 1 && calls[0].ActionId == "view.top", string.Join(", ", calls));
+        calls.Clear();
+        await Aim(new Vector3(0.6f, 0.4f, -1f), false, 20);
         Vector3 discard = B("Discard").GlobalPosition;
         await Aim(discard, false, 6);
         await Aim(discard, true, 3);
@@ -124,8 +145,10 @@ public partial class UiFocusScrollTest : XrTest
         Check("a new view has no focus", (await Reshow(host)).FocusedControl == null);
         scroll = host.Scrolls[0];
         Push(Action("ui_down"));
-        Check("the first focus key focuses the first control", host.FocusedControl == B("Pump 0") && B("Pump 0").Focused);
-        for (int i = 0; i < 8; i++) Push(Action("ui_down"));
+        Check("the first focus key focuses the first control", host.FocusedControl == B("Top") && B("Top").Focused);
+        await Frames(1);
+        Check("the focused border is wider", B("Top").Face.BorderWidth > B("Done").Face.BorderWidth);
+        for (int i = 0; i < 9; i++) Push(Action("ui_down"));
         await Frames(1);
         Check("focus moved to the last item scrolls it into view", host.FocusedControl == B("Discard") && B("Discard").IsVisibleInTree() && scroll.OffsetDp > 0, scroll.OffsetDp);
         Push(Action("ui_up"));
@@ -221,6 +244,15 @@ public partial class UiFocusScrollTest : XrTest
         Check("the view is shown again", await host.Submit(View));
         await Settle(host);
         return host;
+    }
+
+    private async Task Poke(XrButton3D b)
+    {
+        Transform3D t = b.GlobalTransform;
+        for (float z = 0.04f; z >= -0.012f; z -= 0.004f) { sim.SetHand(false, t * new Vector3(0, 0, z), Pose.Point); await Frames(1); }
+        for (float z = -0.012f; z <= 0.04f; z += 0.004f) { sim.SetHand(false, t * new Vector3(0, 0, z), Pose.Point); await Frames(1); }
+        sim.SetHand(false, new Vector3(0.4f, -0.5f, 0), Pose.Open);
+        await Frames(5);
     }
 
     private void Push(InputEvent e)

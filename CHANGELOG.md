@@ -42,7 +42,10 @@ Before 1.0, minor versions may contain breaking API changes.
   has not been tested with a screen reader. A voice confirm word runs only a button armed by voice.
 - **Godot plugin**: a `list` taller than its box scrolls with a far ray and a pinch past a slop (`XrUiScroll`,
   `XrUiScrollConfig`, `host.Scrolls`, `host.ScrollConfig`); a drag presses nothing. Items are shown whole or hidden.
-  `XrUiBoxes.Layout(card, fontScale, allListItems, out size)` gives every item.
+  `XrUiBoxes.Layout(card, fontScale, allListItems, out size)` gives every item. A hidden `XrButton3D` in a group
+  now takes no far-ray or poke hits (before, it stopped a far ray as a disabled button).
+- **Godot plugin**: these are tested in `dotnet test` and headless with simulated hands and synthetic key events;
+  expected to work on devices, not yet tested on one.
 
 ### Changed
 

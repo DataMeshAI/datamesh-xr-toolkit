@@ -94,6 +94,9 @@ internal sealed class ButtonPanel
     private readonly PokeResult?[] far = new PokeResult?[2];
     private readonly ulong[] farFrame = { ulong.MaxValue, ulong.MaxValue };
 
+    /// <summary>The rectangle of a hidden button: NaN, so it contains no point (and compares equal to itself, so the layout stays the same).</summary>
+    internal static readonly RectM Hidden = new(float.NaN, float.NaN, float.NaN, float.NaN);
+
     /// <summary>The buttons' rectangles in the panel's frame, as of the last <see cref="Prepare"/>.</summary>
     public IReadOnlyList<PokeButton> Rects => rects;
 
@@ -129,7 +132,10 @@ internal sealed class ButtonPanel
             // A non-3D or top-level node between them: fall back to global transforms.
             if (n != frame) c = frame.GlobalTransform.AffineInverse() * b.GlobalPosition;
             Vector2 half = b.Size / 2;
-            rects.Add(new PokeButton(new RectM(c.X - half.X, c.Y - half.Y, c.X + half.X, c.Y + half.Y), b.Enabled && b.IsVisibleInTree()));
+            // A hidden button (for example a list item scrolled out of its box) takes no hits: its rectangle contains
+            // no point, so it neither presses nor stops a ray meant for a control drawn where it would be.
+            if (!b.IsVisibleInTree()) { rects.Add(new PokeButton(Hidden, false)); continue; }
+            rects.Add(new PokeButton(new RectM(c.X - half.X, c.Y - half.Y, c.X + half.X, c.Y + half.Y), b.Enabled));
         }
     }
 

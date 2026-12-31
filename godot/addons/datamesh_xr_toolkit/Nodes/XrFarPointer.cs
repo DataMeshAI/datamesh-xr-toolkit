@@ -234,6 +234,7 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
             for (int k = 0; k < t.Buttons.Count; k++)
             {
                 RectM r = t.Buttons[k].Rect;
+                if (float.IsNaN(r.Left)) continue; // a hidden button (ButtonPanel.Hidden)
                 area = area is RectM a ? new RectM(Math.Min(a.Left, r.Left), Math.Min(a.Bottom, r.Bottom), Math.Max(a.Right, r.Right), Math.Max(a.Top, r.Top)) : r;
             }
             if (area is not RectM box) continue;

@@ -51,6 +51,8 @@ public partial class XrUiHost
         if (state?.View == null || focusOrder.Count == 0) return;
         if (e.IsAction("ui_accept"))
         {
+            // Taken only while a control has focus (or the key went down on one), so other nodes still get it.
+            if (FocusedControl == null && keyOn == null) return;
             OnAccept(e);
             GetViewport()?.SetInputAsHandled();
             return;
@@ -61,8 +63,7 @@ public partial class XrUiHost
         // Any other key or button cancels a confirm key held on the focused control.
         CancelKey();
         if (step == 0) return;
-        MoveFocus(step);
-        GetViewport()?.SetInputAsHandled();
+        if (MoveFocus(step) != null) GetViewport()?.SetInputAsHandled();
     }
 
     /// <inheritdoc />
