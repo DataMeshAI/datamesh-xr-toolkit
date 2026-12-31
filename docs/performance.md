@@ -205,6 +205,8 @@ conformance recordings and counts the bytes the test thread allocates per frame 
 | `HandMenuEngine` | 296 | 326 |
 | `ObjectManipulator` (two hands with two constraints; with `Smoothing` and `RayPaddingDeg`, the same) | 566 | 623 |
 | `ObjectManipulator.FarGrabGrace` | 0 | 0 |
+| `DwellTimer<int>.Update`, `HeadGazeTargetSource.Update` (the head turning across two entities, the target changing) | 0 | 0 |
+| `HeadGazeDwell.Update` (the head on a far panel's buttons) | 232 | 255 |
 
 The `HandMenuEngine` figure is an average over the sample's hand-menu recording: frames with the menu hidden allocate
 nothing, because the hidden state is cached.

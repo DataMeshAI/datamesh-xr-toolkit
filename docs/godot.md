@@ -21,9 +21,9 @@ Two layers, both C#:
   [UI descriptions](#ui-descriptions)), anchoring to an entity: the locator types (`Core/Entity`),
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
-  `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, see [context inputs](context-inputs.md#godot);
-  not ported yet: `HeadGazeTargetSource` and `FarHit.entityIn`, because `HeadGazeDwell` is not ported either).
-  Time is always the caller's millisecond timestamp.
+  `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, and `HeadGazeTargetSource`, see
+  [context inputs](context-inputs.md#godot)); since the next release also head-gaze dwell (`DwellConfig`,
+  `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`. Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
   subject the plugin does not implement yet is reported as skipped.
@@ -375,20 +375,50 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   changed never presses, or holds, the new view's button under it.
 - **Actions.** An unregistered action is drawn disabled and never runs. An action whose confirmation (the stronger of
   its registered consequence and the description's `confirm`, at least the rule profile's) is not `None` is an
-  `XrButton3D` with `Hold`: it runs only after the hold completes, with `XrActionCall.ConfirmedBy` `Hold`. Every path
+  `XrButton3D` with `Hold`: it runs only after the hold completes (by a hand, or the confirm key below), with
+  `XrActionCall.ConfirmedBy` `Hold` and `ConfirmedWith` `PointerHold` or `KeyHold`. Every path
   goes through `XrActionRegistry`, which refuses a weaker confirmation, and such an action is never in
   `host.Commands`.
 - **Voice.** Set `host.Voice` to an `XrVoiceCommands` node: the host gives it `VoiceCommands` (the buttons and
   switches that need no confirmation, and the description's `voice` phrases). With `host.VoiceConfirm` set, a
   button's phrase arms a button that needs a confirmation, its prompt shows in an `XrMessageBar` under its card, and a
   confirm word said on its own runs it (`ConfirmedWith` `Voice`); anything else, the timeout and a new view cancel.
-- **Not ported yet**: the confirm key held on a focused button (the add-on has no D-pad focus), the screen reader's
-  two steps, the geometry probe's checks of each control (`probe.size` and the engine runs), kit renderers, and
-  scrolling in a long `list` (it shows the items that fit). On Meta Quest, Pico and Android XR the renderer is expected to work and is
-  untested on a device.
+- **Focus and the confirm key.** Godot's UI focus belongs to `Control` nodes and the view's controls are 3D nodes, so
+  the host keeps its own key focus over the view's buttons and switches, in document order, from Godot's input
+  actions: `ui_down`, `ui_right` and `ui_focus_next` move it forward, `ui_up`, `ui_left` and `ui_focus_prev` back
+  (wrapping, skipping disabled controls). Nothing has focus until the first of these keys; a new view starts with
+  none. The focused control has a full, wider accent border (`host.FocusedControl`; `host.MoveFocus(step)` moves it
+  from code). `ui_accept` (Enter, the keypad's Enter and Space in Godot's default input map) clicks a control on its
+  release. On a hold button it holds the button down for the same `HoldMs`, with the same bar, and runs it once
+  (`ConfirmedWith` `KeyHold`); one press never runs it. Releasing early, any other key or game-pad button, a focus
+  move, the window losing focus and a new view cancel the hold. Only a new press starts one: a key already down
+  before the button had focus, or before the view was shown, repeats (echo events) and is ignored. Focus moving to a
+  list item scrolls it into view. Whether a device's D-pad centre reaches `ui_accept` depends on how Godot maps it on
+  that device; add it to `ui_accept` in the input map if it does not.
+- **Screen reader.** With `host.AccessibilityConfirm` set (`XrUiAccessibilityConfirm(arm, confirm, cancel, prompt,
+  timeoutMs)`, your words), a hold button offers the action `arm`; it arms the button and shows its prompt under the
+  card, as voice does, and the button then offers `confirm` (tied to that arming) and `cancel`. `confirm` runs it
+  (`ConfirmedWith` `Accessibility`); the timeout (10 s by default), `cancel`, any other control and a new view
+  disarm it, and a voice confirm word does not run a button the screen reader armed. A plain activation (a click)
+  never arms or runs it. `host.AccessibilityActions(node)` lists the actions offered now, for an app's own
+  accessibility layer. Each control also gets an element in Godot's accessibility tree (`AccessibilityServer`, a
+  button with its label, its click and these actions as custom actions). Godot 4.8's screen-reader support
+  (AccessKit) is built for `Control` nodes on desktop, and its Android support is new in 4.8; whether a screen
+  reader reaches a 3D scene's elements inside an XR session is not known. This path has not been tested with a
+  screen reader (`AccessibilityServer.IsSupported()` is false headless), so treat the engine side as unverified; the
+  two steps themselves are covered by `dotnet test` and the headless tests.
+- **Lists.** A `list` taller than its 280 dp box scrolls, with an `XrFarPointer`'s hand ray and a pinch: a pinch that
+  starts on the list and moves along it past `ScrollConfig.SlopDp` (8 dp) scrolls it, the content following the hand,
+  and presses nothing until the pinch is released, even a hold button held still afterwards; a pinch that does not
+  move is a press as before. While a pinch that began on the list is held, the hand is claimed, so it never starts a
+  pinch stick. Label3D has no clip rectangle, so an item is drawn whole or hidden (a hidden item cannot be pressed),
+  and a thin bar beside the list shows where the box is. Poke and pinch-at-button do not scroll. `host.Scrolls` gives
+  each list's `XrUiScroll` (`OffsetDp`, `Set`, `EnsureVisible`).
+- **Not ported yet**: the geometry probe's checks of each control (`probe.size` and the engine runs) and kit
+  renderers. On Meta Quest, Pico and Android XR the renderer is expected to work and is untested on a device.
 
-`XrUiHostState` holds the same logic without the engine (the checks, which actions run on what, commands and voice
-confirmation), so `dotnet test` covers it.
+`XrUiHostState` holds the same logic without the engine (the checks, which actions run on what, commands, voice and
+screen-reader confirmation), so `dotnet test` covers it, and `XrUiScroll` the scrolling.
 
 Kotlin's latency guard ([from submit to swap](performance.md#from-submit-to-swap): `SubmitLatencyTest`, the time
 from submit to the swap and a test that nothing of it runs on the main thread) is not ported yet. The plugin's
@@ -448,6 +478,7 @@ watchdog) also fails. They run on the simulated hands with a 16 ms virtual clock
 | `test_device_profiles` | Headless detection falls back to `generic-openxr`; an override wins; each family maps to its built-in profile (XREAL names to `xreal-aura`); the blend mode and a plausible field of view become runtime values; the field of view of symmetric, asymmetric two-eye and orthographic projections; limits and the hand menu profile from a detected profile |
 | `test_entity_anchoring` | The highlight sits at the entity's near side facing the eye, sized to its box; its line is 0.2 degrees as seen at 2.2 and 6 m; an approximate fix is dashed with a 0.5 degree caption; a glow doubles the line and keeps the stroke's dashes; the alert tone is the theme's failure colour; a lost fix, no fix and the `None` style draw nothing; a locator feeds it. The arrow hides in view, shows on the right edge pointing right when the head turns away, head-locked; a lost fix hides it, an approximate one keeps it, an entity behind on the left points left. A moved `XRServer.WorldOrigin` moves the highlight with the head |
 | `test_ui_host` | The pump views on the XREAL Aura's limits: the card at its slot pose, clear of the keep-out and drawn at the layout estimate's size, no text shrunk; a new view's controls wait for the arm delay, and a pinch held across a view change runs nothing; a poke runs a registered action once; a new value redraws its placeholder; a refused description keeps the view; only the last description submitted is shown; a held action: a short hold runs nothing, a full one runs it once, confirmed, and no command runs it; voice arms, prompts and a confirm word runs it; without limits the cards stand one above the other and an unregistered action is disabled; every core node (values with their unit or a dash, markers, switches bound to data, a held action); a moved and turned host puts the cards at their poses in its parent's space |
+| `test_ui_focus_scroll` | A long list shows the items that fit and a scroll bar; a pinch without a drag clicks an item; a pinch dragged along it scrolls (clamped to the content), clicks nothing and starts no stick; a drag on a hold button, also at the end of the list where nothing moves, never fires it, and a still pinch does; the focus keys focus the first control, move in document order and scroll the focused item into view; the confirm key clicks on release; on a hold button a short press runs nothing and a full hold runs it once (`KeyHold`); a key held across a focus move or a new view, another key and the window losing focus run nothing; the screen reader's arm and confirm run a hold button once (`Accessibility`), a click and a voice confirm word do not |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
 
 `tests/ui_shots.tscn` renders the pump views with `XrUiHost` (it needs a display:

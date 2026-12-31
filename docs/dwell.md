@@ -97,3 +97,11 @@ registry.report(GazeDwellInteractor, buttonKeys.zip(states[0]).toMap())
 over or around the button being looked at. It is decorative: the button carries the semantics.
 
 The sample's **Solvers** tab shows a ring filling on three buttons as a simulated gaze moves across them.
+
+## Godot
+
+The Godot plugin's C# core (`DataMesh.Xr.Input`) has `DwellConfig`, `DwellTimer<TKey>`, `HeadGazeDwell` and
+`DwellResult`, with the same rules and defaults. The timer's key is a value type (`DwellTimer<int>`, or the
+`(target, button)` pair `HeadGazeDwell` uses), so it allocates nothing; there is no node, no eye-gaze source and no
+dwell ring yet: draw `DwellResult.Progress` yourself. `HeadGazeDwellTest` in `godot/dotnet/DataMesh.Xr.Core.Tests`
+runs the Kotlin test's cases. See [the Godot plugin](godot.md).

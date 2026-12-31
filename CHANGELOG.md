@@ -28,6 +28,21 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Conformance**: `ui-probe` cases in `conformance/ui` (`<input>.probe-<suffix>.expected.jsonl`): the probe's card
   checks on the XREAL Aura, the Meta Quest 3 and inline devices, written by Kotlin's `UiProbeConformanceTest` and read
   by both runners. The spec version is unchanged.
+- **Godot plugin**: head-gaze dwell in the C# core: `DwellConfig`, `DwellTimer<TKey>`, `HeadGazeDwell` and
+  `DwellResult`, with Kotlin's rules, defaults and test cases, and `HeadGazeTargetSource` (the `graceMs` hysteresis)
+  with `FarHit.EntityIn`. `DwellTimer` and `HeadGazeTargetSource.Update` allocate nothing, as `AllocationTest`
+  checks; `HeadGazeDwell.Update` has a ceiling of 255 B/frame.
+- **Godot plugin**: key focus in `XrUiHost`. The view's buttons and switches take focus from Godot's `ui_*` input
+  actions, in document order; `ui_accept` clicks on its release and holds a button that needs a confirmation for the
+  same time and bar as a hand (`XrConfirmInput.KeyHold`). One press never runs it, and an echo, another key, a focus
+  move, the window losing focus and a new view cancel the hold. New: `FocusedControl`, `FocusOrder`, `MoveFocus`.
+- **Godot plugin**: the screen reader's two steps: `XrUiAccessibilityConfirm`, `host.AccessibilityConfirm`,
+  `AccessibilityActions`, and in `XrUiHostState` `Arm(button, input)`, `ConfirmPending(input, token)`, `ArmedBy` and
+  `ArmedToken`. Each control also gets an element in Godot's accessibility tree with these actions; that engine side
+  has not been tested with a screen reader. A voice confirm word runs only a button armed by voice.
+- **Godot plugin**: a `list` taller than its box scrolls with a far ray and a pinch past a slop (`XrUiScroll`,
+  `XrUiScrollConfig`, `host.Scrolls`, `host.ScrollConfig`); a drag presses nothing. Items are shown whole or hidden.
+  `XrUiBoxes.Layout(card, fontScale, allListItems, out size)` gives every item.
 
 ### Changed
 

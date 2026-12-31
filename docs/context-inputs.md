@@ -117,8 +117,18 @@ gaze.TargetChanged += entity => GD.Print($"looking at {entity ?? "nothing"}");
 gaze.Set("entity:unit-3");
 ```
 
-`HeadGazeTargetSource` and `FarHit.entityIn` are not ported: the C# core has `FarPointer` but not `HeadGazeDwell`.
-Until they are, set a `FixedGazeTargetSource` from your own hit test.
+`HeadGazeTargetSource` and `FarHit.EntityIn` are ported too, with `HeadGazeDwell` (in `DataMesh.Xr.Input`), and
+behave as in Kotlin: the same `DwellConfig.GraceMs` hysteresis, and `Update` allocates nothing. Feed it the hit you
+already have each frame, from `HeadGazeDwell.Update(...).Hit` or `FarPointer.HitTest(HeadGazeDwell.Ray(head), ...)`,
+with the entity IDs aligned with the targets (null for a target that is no entity):
+
+```csharp
+var gaze = new HeadGazeTargetSource();            // DwellConfig.GraceMs = 150 ms by default
+gaze.TargetChanged += entity => GD.Print($"looking at {entity ?? "nothing"}");
+// Each frame, with the targets of your hit test and their entities (an entity's target needs Bounds):
+FarHit? hit = FarPointer.HitTest(HeadGazeDwell.Ray(head), targets);
+gaze.Update(hit, entities, timeMs);
+```
 
 ## Tests
 
@@ -126,4 +136,6 @@ Until they are, set a `FixedGazeTargetSource` from your own hit test.
 the settable sources on a plain JVM and in `dotnet test`. `HeadGazeTargetSourceTest` (toolkit-core) simulates a head
 turning across three entities and off them all (the target ends null), jitter on the edge between two entities, a
 short gap, a fast glance, and the mapping of `FarHit.entityIn`; `AllocationBudgetTest` holds `update` to 0 B/frame.
+Its C# twin runs the same cases in `dotnet test`, and `AllocationTest` holds the C# `Update` to 0 B/frame on the same
+workload.
 The head-gaze source is expected to work on Android XR devices; it has not been tried on one yet.
