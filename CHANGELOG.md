@@ -11,6 +11,13 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Tests**: `CardViewHostTest` no longer fails now and then on a busy machine. After the rule profile changed, it
   checked for the new host's view right after the UI was idle, but the host prepares a view off the main thread,
   which idle does not wait for. It now waits for the view, up to 5 s.
+- **Tests**: the Godot plugin's zero-allocation checks for `InputArbiter`, `InputModalityTracker` and the
+  `HandJointMap` lookups no longer fail now and then on CI. `InputArbiterTest` once read 7800 B where it allocates
+  nothing. Each check warmed up with a single call and counted one long window while other tests ran alongside, so
+  a one-off on the test thread (most likely the runtime compiling the loop or a method it calls) landed in the
+  count. They now run in the allocation collection, warm up every path first, and report the median of 21 passes,
+  like `AllocationTest`. The budget is still 0: an allocation in every step is in every pass, and `FrameFor`
+  copying the frame on each call still fails the check (72 B per step).
 
 ## [0.13.0] - 2026-12-31
 

@@ -12,7 +12,11 @@ using static DataMesh.Xr.Input.InputModality;
 
 namespace DataMesh.Xr.Tests;
 
-/// <summary>InputModalityTracker on a virtual clock: first report, hold before switching, cancelling, disabled, override, events.</summary>
+/// <summary>
+/// InputModalityTracker on a virtual clock: first report, hold before switching, cancelling, disabled, override,
+/// events. In the allocation collection, for its zero-allocation check.
+/// </summary>
+[Collection(AllocationCollection.Name)]
 public class InputModalityTrackerTest
 {
     private long now;
@@ -206,13 +210,11 @@ public class InputModalityTrackerTest
         InputModalityTracker t = Tracker();
         t.ActiveChanged += _ => { };
         t.Report(HandPoke);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10_000; i++)
+        Assert.Equal(0, AllocationPasses.MedianPass(1000, i =>
         {
             now += 16;
             t.Report(HandPoke);
             t.Report(i % 200 < 100 ? HandPoke : Mouse);
-        }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }));
     }
 }

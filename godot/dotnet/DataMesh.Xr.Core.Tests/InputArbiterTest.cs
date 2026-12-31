@@ -12,7 +12,11 @@ using Xunit;
 
 namespace DataMesh.Xr.Tests;
 
-/// <summary>InputArbiter: priority then distance, engaged owners keep the hand, and the frames each owner gets.</summary>
+/// <summary>
+/// InputArbiter: priority then distance, engaged owners keep the hand, and the frames each owner gets. In the
+/// allocation collection, for its zero-allocation check.
+/// </summary>
+[Collection(AllocationCollection.Name)]
 public class InputArbiterTest
 {
     private const string Menu = "hand menu", Obj = "object", Near = "near panel", Far = "far panel";
@@ -118,9 +122,7 @@ public class InputArbiterTest
         var a = new InputArbiter();
         object pointer = new(), menu = new();
         a.Claim(HandSide.Right, pointer, 0, 1f);
-        a.FrameFor(pointer, frame);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10_000; i++)
+        Assert.Equal(0, AllocationPasses.MedianPass(1000, i =>
         {
             a.Claim(HandSide.Right, pointer, 0, 1f, engaged: i % 2 == 0);
             a.Claim(HandSide.Right, menu, i % 2 == 0 ? 10 : -10, 0.5f);
@@ -128,10 +130,9 @@ public class InputArbiterTest
             // The owner of the right hand, with the left free: nothing to drop.
             _ = a.FrameFor(a.Owner(HandSide.Right)!, frame);
             a.Release(HandSide.Right, menu);
-        }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }));
         // Taking a hand away copies the frame.
-        before = GC.GetAllocatedBytesForCurrentThread();
+        long before = GC.GetAllocatedBytesForCurrentThread();
         dropped = a.FrameFor(menu, frame);
         Assert.True(GC.GetAllocatedBytesForCurrentThread() - before > 0);
         Assert.Null(dropped.Right);

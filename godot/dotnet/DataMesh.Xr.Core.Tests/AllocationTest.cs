@@ -268,3 +268,31 @@ public class AllocationCollection
     /// <summary>The collection's name.</summary>
     public const string Name = "Allocation";
 }
+
+/// <summary>
+/// The median of the bytes the test thread allocates in each pass of <c>stepsPerPass</c> steps, for a zero-allocation
+/// check outside <see cref="AllocationTest"/>. Two passes warm up first, so every path in the step has run and been
+/// compiled before anything is counted. A one-off on the test thread (the runtime compiling or loading something in the
+/// middle of a pass) lands in one pass and is left out; an allocation in every step is in every pass. Use it from a
+/// class in the <see cref="AllocationCollection"/>, so no other test allocates alongside.
+/// </summary>
+internal static class AllocationPasses
+{
+    public static long MedianPass(int stepsPerPass, Action<int> step, int passes = 21)
+    {
+        for (int warm = 0; warm < 2; warm++)
+            for (int i = 0; i < stepsPerPass; i++) step(i);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        var bytes = new long[passes];
+        for (int pass = 0; pass < passes; pass++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < stepsPerPass; i++) step(i);
+            bytes[pass] = GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Array.Sort(bytes);
+        return bytes[passes / 2];
+    }
+}

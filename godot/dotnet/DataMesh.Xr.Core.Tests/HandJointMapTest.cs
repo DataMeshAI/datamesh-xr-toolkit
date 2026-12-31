@@ -12,7 +12,11 @@ using Xunit;
 
 namespace DataMesh.Xr.Tests;
 
-/// <summary>The joint-indexed map behind <c>XrHandSource</c>'s frames reads like the dictionary it replaces.</summary>
+/// <summary>
+/// The joint-indexed map behind <c>XrHandSource</c>'s frames reads like the dictionary it replaces. In the allocation
+/// collection, for its allocation checks.
+/// </summary>
+[Collection(AllocationCollection.Name)]
 public class HandJointMapTest
 {
     private static Pose3 PoseOf(int i) => new(new Vec3(i * 0.01f, -i * 0.02f, i * 0.003f), new Quat(0f, 0f, 0f, 1f));
@@ -100,10 +104,9 @@ public class HandJointMapTest
         var full = new HandJointMap();
         for (int i = 0; i < HandJointMap.JointCount; i++) full.Set((HandJoint)i, PoseOf(i));
         IReadOnlyDictionary<HandJoint, Pose3> view = full;
-        long lookups = Bytes(() =>
+        Assert.Equal(0, AllocationPasses.MedianPass(100, n =>
         {
             for (int i = 0; i < HandJointMap.JointCount; i++) view.TryGetValue((HandJoint)i, out _);
-        });
-        Assert.Equal(0, lookups);
+        }));
     }
 }
