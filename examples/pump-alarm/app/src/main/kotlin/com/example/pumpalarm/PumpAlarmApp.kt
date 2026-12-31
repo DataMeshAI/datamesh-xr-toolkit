@@ -14,7 +14,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -226,13 +225,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
 
     // In Full Space, once the eye is known: each card in a panel of its own at its slot's pose, the row centred on the
     // line of sight to the anchored entity (pump B), and the main panel keeps only the status strip, under the cards.
-    // Keyed on the host: a new host (after a rule profile switch) gets panels of its own. The panels of toolkit 0.12.0
-    // keep drawing with the host they were made with, which would show the new view's kit nodes as their fallbacks.
-    // TODO: remove the key once the example is on toolkit 0.12.1, which fixes it.
+    // The panels draw with the current host, so a new host (after a rule profile switch) needs nothing more.
     val placement = if (session != null && eye != null) {
-        key(host) {
-            XrUiSpatialPanels(host, session, eye, entityPose = { anchor -> locator.fix(anchor.entityId).takeIf { it.found } })
-        }
+        XrUiSpatialPanels(host, session, eye, entityPose = { anchor -> locator.fix(anchor.entityId).takeIf { it.found } })
     } else null
 
     // Until the cards have panels of their own the main panel shows them, sized once (no empty main panel). Then it is

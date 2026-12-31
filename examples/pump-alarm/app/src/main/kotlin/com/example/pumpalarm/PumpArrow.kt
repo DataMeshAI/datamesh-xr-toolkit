@@ -29,6 +29,7 @@ import com.datamesh.xr.toolkit.solvers.DirectionalIndicatorConfig
 import com.datamesh.xr.toolkit.solvers.EntityIndicator
 import com.datamesh.xr.toolkit.solvers.IndicatorState
 import com.datamesh.xr.toolkit.spec.LayoutLimits
+import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrDirectionalArrow
 import kotlin.math.tan
 
@@ -112,11 +113,11 @@ fun PumpArrowPanel(
     var shown by remember { mutableStateOf(EntityIndicator.Hidden) }
     val panel = remember(session) {
         composePanel(session, activity, parent, "Pump B direction", PumpArrow.SizeM to PumpArrow.SizeM) {
-            // The panel sits at the edge; the arrow is drawn at its centre, turned toward pump B. Default tone for now:
-            // with the next toolkit release it takes `tone = HighlightTone.ALERT`, as pump B's outline does.
+            // The panel sits at the edge; the arrow is drawn at its centre, turned toward pump B, in the alarm colour as
+            // pump B's outline is.
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 XrDirectionalArrow(
-                    shown.copy(x = 0f, y = 0f), Modifier.fillMaxSize(),
+                    shown.copy(x = 0f, y = 0f), tone = HighlightTone.ALERT, modifier = Modifier.fillMaxSize(),
                     contentDescription = "Pump B is out of view", size = maxWidth * 0.8f, fadeMs = 0,
                 )
             }

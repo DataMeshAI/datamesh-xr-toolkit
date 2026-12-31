@@ -6,6 +6,23 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-31
+
+Safer confirmations, and the Godot plugin catches up with Kotlin. The wearer now confirms an action by the name the
+app registered for it, not by a label the UI description wrote (see Security): under `IndustrialGlasses@1` a view
+with a consequential button whose action has no registered name is refused (`V-ACT-004`), so an app upgrading from
+0.12.0 adds one argument per consequential action, `XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { ... }`.
+Also new: the rule profile `MixedRealityGame@1`, an alert tone for `XrDirectionalArrow`, and the
+[godot-arcade example](examples/godot-arcade/README.md). Overlays only show roughly where an entity is: no precision
+claims. Tested on the emulator and in the JVM, .NET and Godot headless tests; expected to work on devices, not yet
+tested on one.
+
+Godot plugin 0.7.1 is released alongside (the **Godot plugin** entries below): the same action names and `V-ACT-004`,
+the view transition, the geometry probe's card checks, head-gaze dwell, key focus, the screen reader's two steps,
+scrolling lists, the agent tool schemas and a fix for a crash at exit. `XrUiHost` now swaps views with the transition
+and its default check runs the probe (see Changed); `XrUiHost.Transition = XrUiViewTransition.None` restores the swap
+at once.
+
 ### Security
 
 - **Render**, **Spec**: the wearer now confirms an action by the name the app registered for it, not by the button's
@@ -106,13 +123,13 @@ Before 1.0, minor versions may contain breaking API changes.
   `EntityIndicator` on pump B's fix, with the device's indicator half angles (`limits.directionalIndicatorConfig()`),
   drawn by `XrDirectionalArrow` on a small head-locked panel at the view edge. It hides while pump B is in view (1
   degree of hysteresis rather than the default 3, since pump B is about 13 degrees below a level gaze) and while its
-  fix is lost. It is in the accent colour until the next release, which brings the tone above.
+  fix is lost. It is in the alarm colour (`tone = HighlightTone.ALERT`, the tone above), as pump B's outline is.
   `PumpArrowTest` turns the head away and back on the JVM and holds its per-frame allocations to a budget. Tested on
   the emulator, whose head pose turns with its view; expected to work on a device, not yet tested on one.
 - **Examples**: debug builds of the pump-alarm example take two more adb hooks for device checks:
   `com.example.pumpalarm.SWAP_LATER` runs "Swap view in 2 s (test)" (D5), and `com.example.pumpalarm.RULE_PROFILE`
-  switches the rule profile between `IndustrialGlasses` and `ImmersiveVR` (D9): the new host shows the view again,
-  its cards in new panels. A release build has neither hook; a test checks it, and `PumpAppTest` runs both.
+  switches the rule profile between `IndustrialGlasses` and `ImmersiveVR` (D9): the new host checks the view and
+  shows it again. A release build has neither hook; a test checks it, and `PumpAppTest` runs both.
 - **Spec**: the rule profile `MixedRealityGame@1` (`RuleProfiles.MixedRealityGame`, also in the Godot plugin's C#
   core), for games that mix the scene with the room: UI in the scene (the `world` slot) and opaque backgrounds are
   allowed; full-view panels are refused in every slot (`V-LAYOUT-003`) and cards in the view must stay clear of the
@@ -1581,7 +1598,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.1...HEAD
+[0.12.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.0...0.12.1
 [0.12.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...0.12.0
 [0.10.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...0.10.0

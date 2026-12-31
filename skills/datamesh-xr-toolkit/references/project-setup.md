@@ -112,7 +112,7 @@ android {
 }
 
 dependencies {
-    val xrToolkit = "0.12.0"   // the same version for every com.datamesh.xr module
+    val xrToolkit = "0.12.1"   // the same version for every com.datamesh.xr module
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds

@@ -67,8 +67,7 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   hysteresis to 1 degree rather than the default 3: pump B's centre is about 13 degrees below a level gaze, close to
   the Aura's 15, and with 3 the arrow would stay while pump B is plainly in view), and hides while pump B's fix is
   lost. It only shows roughly which way the pump is. The arrow is in
-  the theme's accent for now. TODO: with the next toolkit release, switch it to `tone = HighlightTone.ALERT`, as pump
-  B's outline is.
+  the theme's alarm colour (`tone = HighlightTone.ALERT`), as pump B's outline is.
 - **Switching views.** The host's view transition has the app's `InputArbiter`. The cards are pressed with the
   system's pointer, which claims nothing in the arbiter, so views swap at once and fade in; a press that began on the
   old view never reaches the new one. "Swap view in 2 s (test)", in the status strip, swaps between the overview and
@@ -91,8 +90,7 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 
 The example needs `toolkit-render` and `toolkit-kit-industrial` from Maven Central (`xrToolkitVersion` in
 `gradle.properties`), at toolkit 0.12.1 or later: it registers the name of its held action (`XrAction(id,
-consequence, name) { }`), which 0.12.0 does not have. Until 0.12.1 is released, build it against a local build of
-the toolkit, as CI does:
+consequence, name) { }`), which 0.12.0 does not have. CI builds it against a local build of the toolkit instead:
 
 ```bash
 # In the repository root: publish the toolkit to the local Maven repository.
@@ -135,10 +133,9 @@ adb shell am broadcast -a com.example.pumpalarm.RULE_PROFILE                    
 ```
 
 The rule profile switch makes new layout limits and a new host, so the current view is checked and shown again
-under that profile (the cards get new panels); the status strip says which profile was switched to until the next
-message, and logcat logs it under `PumpAlarm`. The app keys `XrUiSpatialPanels` on the host, so the new host's cards
-get new panels: in toolkit 0.12.0 the panels keep drawing with the host they were made with, and the new view's kit
-nodes would show their fallbacks. TODO: remove the `key(host)` once the example is on toolkit 0.12.1, which fixes it.
+under that profile; the status strip says which profile was switched to until the next message, and logcat logs it
+under `PumpAlarm`. `XrUiSpatialPanels` draws each card with the current host, so the new view's kit nodes show
+with the new host.
 
 On the emulator the buttons are pressed with its pointer (`adb emu event mouse <x> <y> 0 1`, then `0 0` to let go; a
 hold is the two a second apart).

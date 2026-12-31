@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.12 (pre-release, 0.12.0); Godot plugin 0.7.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.12 (pre-release, 0.12.1); Godot plugin 0.7.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.12.0"
+    val xrToolkit = "0.12.1"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -401,6 +401,14 @@ Feedback decides the order.
 
 **New in 0.12** (see the [changelog](CHANGELOG.md)): generated views. 0.11 was never released.
 
+- 0.12.1: the wearer confirms an action by the name the app registered for it, not by a label the view wrote. Under
+  `IndustrialGlasses@1` a view with a consequential button whose action has no name is refused (`V-ACT-004`); when
+  upgrading, add one argument per consequential action: `XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { ... }`
+  ([toolkit-render](docs/render.md)). Also the rule profile `MixedRealityGame@1`, an alert tone for
+  `XrDirectionalArrow` and the [godot-arcade example](examples/godot-arcade/README.md). Godot plugin 0.7.1: the same
+  names and rule, the view transition, the probe's card checks, head-gaze dwell, key focus, the screen reader's two
+  steps, scrolling lists, the agent tool schemas and a fix for a crash at exit; expected to work, untested on a
+  device.
 - [UI descriptions](docs/spec/ui.md) (`toolkit-spec`): a view as JSON that an AI can write and a program can check
   before anything is shown, with [rule and device profiles](docs/spec/validation.md), a validator and five built-in
   [device profiles](docs/spec/device-profiles.md).
