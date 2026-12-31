@@ -12,7 +12,7 @@ counterpart yet ([Godot game kit](godot-game.md#console-cues-feedback-and-radial
 implementation("com.datamesh.xr:toolkit-kit-game:$xrToolkit")   // brings core
 ```
 
-Not in a release yet. It is tested in the JVM tests and in the shared [conformance](../conformance/README.md#flight-sticks)
+New in 0.14.0. It is tested in the JVM tests and in the shared [conformance](../conformance/README.md#flight-sticks)
 cases. It is expected to work on devices, but has not been tested on one yet. The axes are only approximate, like the
 hand tracking they come from. The kit makes no precision claims.
 

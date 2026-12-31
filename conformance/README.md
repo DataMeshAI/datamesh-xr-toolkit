@@ -79,8 +79,8 @@ failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
 `ui-parse`, `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` since 0.7 (0.6 was never
 released), and `view-transition` ([view transition cases](#view-transition-cases)) and `ui-probe`
-([UI probe cases](#ui-probe-cases)) since 0.7.1, and the game kit's `flight-sticks` ([flight sticks](#flight-sticks)),
-not in a release yet.
+([UI probe cases](#ui-probe-cases)) since 0.7.1, and the game kit's `flight-sticks` ([flight sticks](#flight-sticks))
+since 0.9.
 
 ## Shared definitions
 

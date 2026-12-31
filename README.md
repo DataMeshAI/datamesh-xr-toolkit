@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.13 (pre-release, 0.13.0); Godot plugin 0.8.** The API may change between 0.x versions: 0.13.0 makes running an action directly internal (see the [changelog](CHANGELOG.md)).
+> **Status: 0.14 (pre-release, 0.14.0); Godot plugin 0.9.** The API may change between 0.x versions (0.14.0 only adds API; see the [changelog](CHANGELOG.md)).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.13.0"
+    val xrToolkit = "0.14.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -160,7 +160,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
 | [`toolkit-render`](docs/render.md) | The renderer of UI descriptions: `XrUiHost` shows a parsed view with the toolkit's components, runs only actions registered in `XrActionRegistry` (an action that needs a confirmation only after a hold), reads values from the app's `XrUiData`, refuses a view that fails a check as a whole and keeps the last one. New in 0.12 | spec, ui |
 | [`toolkit-kit-industrial`](docs/kit-industrial.md) | Optional industrial kit (`industrial/1.0`) for `toolkit-render`: a trend readable on glasses (at most 2 lines, current value and threshold lines only), a part highlighted, the app's cutaway model, a voice field and a manually read number confirmed digit by digit; no precision claims. New in 0.12; tested on the emulator, not yet on a device | render, solvers, voice |
-| [`toolkit-kit-game`](docs/kit-game.md) | Optional game kit, for now the stick logic: `AxisShape` (travel, dead zone, cross cone and expo per axis), `StickShaping` (per axis or radial) and two-hand flight sticks (`FlightSticks`, preset `Mode2Hands`) on `PinchDragStick`. Not in a release yet; tested in the JVM tests, not yet on a device | core |
+| [`toolkit-kit-game`](docs/kit-game.md) | Optional game kit, for now the stick logic: `AxisShape` (travel, dead zone, cross cone and expo per axis), `StickShaping` (per axis or radial) and two-hand flight sticks (`FlightSticks`, preset `Mode2Hands`) on `PinchDragStick`. New in 0.14; tested in the JVM tests, not yet on a device | core |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
@@ -168,7 +168,7 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking, made for Android XR, Meta Quest and Pico, currently **0.8**. It has not been run on a device yet: on each
+hand tracking, made for Android XR, Meta Quest and Pico, currently **0.9**. It has not been run on a device yet: on each
 of them it is expected to work, untested (see [Devices](#devices)). It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
@@ -399,6 +399,21 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 ## Roadmap
 
 Feedback decides the order.
+
+**New in 0.14** (see the [changelog](CHANGELOG.md)): the game kit. No breaking changes.
+
+- The optional game kit (`toolkit-kit-game`, on `toolkit-core` only): each stick axis with its own travel, dead zone,
+  cross cone and expo (`AxisShape`, `StickShaping`), and two-hand "mode 2" flight sticks on `PinchDragStick`
+  (`FlightSticks`, preset `Mode2Hands`, starting points to tune on a device) that allocate nothing per frame
+  ([toolkit-kit-game](docs/kit-game.md)). The shared conformance subject `flight-sticks` holds Kotlin and C# to the
+  same results.
+- Godot plugin 0.9: the same stick logic in C# and the node `XrFlightSticks`, a console whose slots change role
+  (`XrConsole`), synthesised cues (`XrGameCues`), feedback by vibration or sound (`XrFeedback`) and the radial menu
+  (`XrRadialMenu`), moved from the godot-arcade example ([Godot game kit](docs/godot-game.md)). Also `XrSession` to set
+  up the XR session ([session set-up](docs/godot.md#session-set-up)), `XrText.MissingGlyphs` with the debug-only
+  `XrDeviceCheck`, and timed messages in `XrMessageBar`.
+- Tested in the JVM and .NET tests and in Godot headless on simulated hands; expected to work on devices, not yet
+  tested on one.
 
 **New in 0.13** (see the [changelog](CHANGELOG.md)): actions run only through the registry, and a rough cover check.
 

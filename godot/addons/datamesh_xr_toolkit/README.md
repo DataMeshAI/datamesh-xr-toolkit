@@ -8,7 +8,7 @@ voice commands from your recogniser's transcripts, see-through themes, spatial t
 simulated hands and recording replay. The interaction logic is the same as the DataMesh XR Toolkit's Android XR libraries (same type
 names, same thresholds, checked against shared conformance recordings).
 
-Version 0.8.0. Licence: Apache-2.0.
+Version 0.9.0. Licence: Apache-2.0.
 
 ## Requirements
 
@@ -102,7 +102,7 @@ claimed for that frame (`XrHandClaims`), and its stick lets go. To shape `State.
 
 ### XrFlightSticks (game kit)
 
-`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`; not in a release yet. Two-hand "mode 2" flight sticks: two
+`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`; since 0.9. Two-hand "mode 2" flight sticks: two
 `XrPinchStick` children (`Left`, upright ring; `Right`, flat), shaped by the core's `FlightSticks.Axes`. `Axes`
 (`FlightAxes`) gives `Throttle` (left hand up), `Yaw` (left hand right), `Pitch` (right hand forward) and `Roll` (right
 hand right), each -1..1, and `LeftActive`, `RightActive` and `Active`. While a hand is lost its axes are 0 at once;

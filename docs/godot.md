@@ -22,8 +22,8 @@ Two layers, both C#:
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
   `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, and `HeadGazeTargetSource`, see
-  [context inputs](context-inputs.md#godot)); not in a release yet, also head-gaze dwell (`DwellConfig`,
-  `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`, and the game kit's
+  [context inputs](context-inputs.md#godot)); since 0.7.1 also head-gaze dwell (`DwellConfig`,
+  `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`; since 0.9 the game kit's
   stick logic (`Core/Kit/Game`: `AxisShape`, `StickShaping`, `FlightSticks`, `FlightSticksConfig`, `FlightAxes`, see
   [flight sticks](godot-game.md#flight-sticks-game-kit)). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
@@ -37,7 +37,7 @@ Two layers, both C#:
   also `XrInputModality` (the active input modality) and object manipulation: `XrObjectManipulator`,
   `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); since 0.7
   also `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
-  the renderer of UI descriptions (see [Showing a view](#showing-a-view)); not in a release yet, the game kit's
+  the renderer of UI descriptions (see [Showing a view](#showing-a-view)); since 0.9 the game kit's
   `XrFlightSticks` (`Kit/Game/`, two-hand flight sticks on two `XrPinchStick`s, see
   [flight sticks](godot-game.md#flight-sticks-game-kit)) and its `XrConsole`, `XrGameCues`, `XrFeedback` and
   `XrRadialMenu` (see [console, cues, feedback and radial menu](godot-game.md#console-cues-feedback-and-radial-menu-game-kit)), and `XrSession` (blend mode, hand-tracking permission,

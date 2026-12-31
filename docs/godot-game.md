@@ -81,7 +81,7 @@ fixed 60 frames a second, because XR Tools measures the throw from frame times. 
 ## Flight sticks (game kit)
 
 The plugin's game kit (`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`) has two-hand flight sticks for games that are
-flown with bare hands. It is not in a release yet, and the arcade example does not use the sticks. `XrFlightSticks` gives "mode
+flown with bare hands. It is new in 0.9, and the arcade example does not use the sticks. `XrFlightSticks` gives "mode
 2" flight. The left hand gives throttle (up) and yaw (right), and the right hand gives pitch (forward, away from the
 user) and roll (right). It is built on two `XrPinchStick`s: pinch anywhere to place a stick, drag to deflect it, and
 open the fingers to let go.
@@ -133,7 +133,7 @@ Expected to work on devices, not yet tested on one.
 
 ## Console, cues, feedback and radial menu (game kit)
 
-The rest of the game kit, also in `Kit/Game/` and not in a release yet. Expected to work on devices, not yet tested
+The rest of the game kit, also in `Kit/Game/` and new in 0.9. Expected to work on devices, not yet tested
 on one.
 
 - **`XrConsole`**: a button console whose slots change role with the game's state, for example take off and land in

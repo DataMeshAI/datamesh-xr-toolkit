@@ -6,6 +6,20 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+The game kit. New: the optional module `toolkit-kit-game` (on `toolkit-core` only) with the stick logic for games
+flown with bare hands: each axis's own travel, dead zone, cross cone and expo (`AxisShape`, `StickShaping`), and
+two-hand "mode 2" flight sticks on `PinchDragStick` (`FlightSticks`, preset `Mode2Hands`) that allocate nothing per
+frame. The preset's values are starting points to tune on a device. The shared conformance subject `flight-sticks`
+holds Kotlin and C# to the same results. No breaking changes: this release only adds API. Tested in the JVM and .NET
+tests and in Godot headless on simulated hands; expected to work on devices, not yet tested on one.
+
+Godot plugin 0.9.0 is released alongside (the **Godot plugin** entries below): the same stick logic in C# and the
+node `XrFlightSticks`, and more of the game kit: `XrConsole`, `XrGameCues`, `XrFeedback` and `XrRadialMenu`. Also
+new: `XrSession` to set up the XR session, `XrText.MissingGlyphs` with the debug-only `XrDeviceCheck`, and timed
+messages in `XrMessageBar`.
+
 ### Added
 
 - **Game kit**: a new optional module, `toolkit-kit-game` (`com.datamesh.xr:toolkit-kit-game`, package
@@ -1764,7 +1778,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.13.0...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.14.0...HEAD
+[0.14.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.13.0...0.14.0
 [0.13.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.1...0.13.0
 [0.12.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.0...0.12.1
 [0.12.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...0.12.0
