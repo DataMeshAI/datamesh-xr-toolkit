@@ -34,12 +34,13 @@ import kotlin.math.tan
 
 /**
  * The arrow toward pump B while it is out of view (device check D6): an [EntityIndicator] fed with pump B's fix, with
- * the device's indicator half angles ([directionalIndicatorConfig]; the toolkit's defaults without limits). Pure: call
+ * the device's indicator half angles ([directionalIndicatorConfig]; the toolkit's defaults without limits) and 1 degree
+ * of hysteresis ([Base]). Pure: call
  * [update] once per frame with the head pose and the fix, then [pose] for where the arrow's panel goes while it shows.
  * A lost fix hides it. The arrow only shows roughly which way the pump is.
  */
 class PumpArrow(limits: LayoutLimits?) {
-    private val indicator = EntityIndicator(limits?.directionalIndicatorConfig() ?: DirectionalIndicatorConfig())
+    private val indicator = EntityIndicator(limits?.directionalIndicatorConfig(Base) ?: Base)
 
     /** The thresholds in use. */
     val config: DirectionalIndicatorConfig get() = indicator.indicator.config
@@ -76,6 +77,13 @@ class PumpArrow(limits: LayoutLimits?) {
     }
 
     companion object {
+        /**
+         * The toolkit's defaults with 1 degree of hysteresis instead of 3: pump B's centre is about 13.2 degrees below a
+         * level gaze, close to the Aura's 15-degree vertical half angle, and with 3 a shown arrow would stay (hiding
+         * only within 12) while pump B is plainly in view.
+         */
+        val Base: DirectionalIndicatorConfig = DirectionalIndicatorConfig(hysteresisDeg = 1f)
+
         /** The arrow's panel this far ahead of the eye, metres. */
         const val DistanceM = 1f
 

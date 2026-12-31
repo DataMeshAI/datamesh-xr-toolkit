@@ -59,10 +59,10 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   points back toward pump B: `EntityIndicator` on pump B's fix from the `FixedPoseLocator`, with the device's
   indicator half angles (`limits.directionalIndicatorConfig()`: 25 by 15 degrees on the XREAL Aura), drawn by
   `XrDirectionalArrow` on a small panel of its own, head-locked 1 m ahead at the view edge (`PumpArrow`). It shows
-  only while pump B is outside those half angles, hides again about 3 degrees inside them (the indicator's
-  hysteresis), and hides while pump B's fix is lost. Pump B's centre is about 13 degrees below a level gaze, so on
-  the Aura, back from a turn with the head level, the arrow stays at the bottom edge until the head tips down a
-  little toward the pump. It only shows roughly which way the pump is. The arrow is in
+  only while pump B is outside those half angles, hides again 1 degree inside them (the app sets the indicator's
+  hysteresis to 1 degree rather than the default 3: pump B's centre is about 13 degrees below a level gaze, close to
+  the Aura's 15, and with 3 the arrow would stay while pump B is plainly in view), and hides while pump B's fix is
+  lost. It only shows roughly which way the pump is. The arrow is in
   the theme's accent for now. TODO: with the next toolkit release, switch it to `tone = HighlightTone.ALERT`, as pump
   B's outline is.
 - **Switching views.** The host's view transition has the app's `InputArbiter`. The cards are pressed with the
@@ -130,7 +130,9 @@ adb shell am broadcast -a com.example.pumpalarm.RULE_PROFILE                    
 
 The rule profile switch makes new layout limits and a new host, so the current view is checked and shown again
 under that profile (the cards get new panels); the status strip says which profile was switched to until the next
-message, and logcat logs it under `PumpAlarm`.
+message, and logcat logs it under `PumpAlarm`. The app keys `XrUiSpatialPanels` on the host, so the new host's cards
+get new panels: in toolkit 0.12.0 the panels keep drawing with the host they were made with, and the new view's kit
+nodes would show their fallbacks. TODO: remove the `key(host)` once the example is on toolkit 0.12.1, which fixes it.
 
 On the emulator the buttons are pressed with its pointer (`adb emu event mouse <x> <y> 0 1`, then `0 0` to let go; a
 hold is the two a second apart).
@@ -146,7 +148,7 @@ hold is the two a second apart).
 | `PumpDataTest` | Pump B is in alarm and rising at every minute of eight hours; A and C run steadily; the data is a pure function of the time |
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
 | `PumpKitTest` | The app with the kit on the JVM: every view shown; one highlight on the sensor (the cutaway's focus, dashed), the anchor's glow skipped there; pump B's cutaway shown with the sensor view only; a note dictated and confirmed, a reading confirmed digit by digit, and the record submitted only at the second step; an empty record refused; typed speech and the other adb hooks in debug builds only; the rule profile hook |
-| `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with hysteresis on the way back (also with a level head, where pump B is 13 degrees down); looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
+| `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with 1 degree of hysteresis on the way back; hidden on a level-head return, with pump B 13.2 degrees down; looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
 | `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline |
 | `PumpModelTest` | The pump, its cutaway and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB and the cutaway under 3 MB |
 | `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused; the debug hooks swap the view and switch the rule profile, the kit's trend still drawn. Writes `pump-alarm*.png` to `app/build/screenshots` |

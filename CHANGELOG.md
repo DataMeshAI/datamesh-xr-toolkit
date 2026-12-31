@@ -52,8 +52,9 @@ Before 1.0, minor versions may contain breaking API changes.
   `DirectionalArrowToneShotTest` renders both tones in the Additive and Passthrough themes.
 - **Examples**: the pump-alarm example draws the arrow toward pump B while it is out of view (device check D6):
   `EntityIndicator` on pump B's fix, with the device's indicator half angles (`limits.directionalIndicatorConfig()`),
-  drawn by `XrDirectionalArrow` on a small head-locked panel at the view edge. It hides while pump B is in view and
-  while its fix is lost. It is in the accent colour until the next release, which brings the tone above.
+  drawn by `XrDirectionalArrow` on a small head-locked panel at the view edge. It hides while pump B is in view (1
+  degree of hysteresis rather than the default 3, since pump B is about 13 degrees below a level gaze) and while its
+  fix is lost. It is in the accent colour until the next release, which brings the tone above.
   `PumpArrowTest` turns the head away and back on the JVM and holds its per-frame allocations to a budget. Tested on
   the emulator, whose head pose turns with its view; expected to work on a device, not yet tested on one.
 - **Examples**: debug builds of the pump-alarm example take two more adb hooks for device checks:
@@ -82,6 +83,15 @@ Before 1.0, minor versions may contain breaking API changes.
   later one replaced while it waited; `ViewShown` comes at the swap. The default pre-display check now also refuses
   a view whose cards, as placed, reach past the field of view or into the keep-out (`probe.fov`, `probe.keep-out`).
   Set `host.Transition = XrUiViewTransition.None` for the previous swap at once.
+
+### Fixed
+
+- **Render**: `XrUiSpatialPanels` draws each card with the current host. Its card panels, made once, kept drawing with
+  the host they were made with, so after a host change (new layout limits, for example another rule profile) the new
+  view's kit nodes showed their fallbacks. `CardViewHostTest` checks a card panel's view across a host change.
+- **Docs**: [Android XR gotchas](docs/android-xr-gotchas.md): the emulator's head rotation follows its view (and the
+  `xr_head_rotation_event` input event); only its position does not follow the camera. It said the head pose was
+  fixed.
 
 ## [0.12.0] - 2026-12-31
 

@@ -228,6 +228,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // line of sight to the anchored entity (pump B), and the main panel keeps only the status strip, under the cards.
     // Keyed on the host: a new host (after a rule profile switch) gets panels of its own. The panels of toolkit 0.12.0
     // keep drawing with the host they were made with, which would show the new view's kit nodes as their fallbacks.
+    // TODO: remove the key once the example is on toolkit 0.12.1, which fixes it.
     val placement = if (session != null && eye != null) {
         key(host) {
             XrUiSpatialPanels(host, session, eye, entityPose = { anchor -> locator.fix(anchor.entityId).takeIf { it.found } })

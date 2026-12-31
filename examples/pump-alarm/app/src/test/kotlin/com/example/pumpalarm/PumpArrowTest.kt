@@ -65,9 +65,11 @@ class PumpArrowTest {
         assertTrue(arrow.update(head(60f), pumpB))
         assertTrue("on the right: ${arrow.state.x}", arrow.state.x > 0.5f)
         assertTrue("points right: ${arrow.state.rotationDeg}", abs(arrow.state.rotationDeg) < 30f)
-        // Back toward the row: it stays inside the 3 degree hysteresis, then hides once pump B is in view.
-        assertTrue(arrow.update(head(23f), pumpB))
-        assertFalse(arrow.update(head(21f), pumpB))
+        // Back toward the row: it stays inside the 1 degree hysteresis (24 to 25 degrees in the head's frame), then hides
+        // once pump B is in view.
+        assertTrue(arrow.update(head(25.5f), pumpB))
+        assertTrue("${arrow.state.offset}", abs(arrow.state.offset.yaw) in 24f..25f)
+        assertFalse(arrow.update(head(22f), pumpB))
         assertFalse(arrow.update(head(0f), pumpB))
         // Turned right: on the left edge, pointing left.
         assertTrue(arrow.update(head(-70f), pumpB))
@@ -77,18 +79,17 @@ class PumpArrowTest {
     }
 
     /**
-     * Back with a level head: pump B's centre is about 13.2 degrees below a level gaze, inside the Aura's 15, but the
-     * indicator's 3 degree hysteresis keeps a shown arrow (at the bottom edge, pointing down) until pump B is within 12.
-     * Looking a little down at the pump hides it.
+     * Back with a level head: pump B's centre is about 13.2 degrees below a level gaze, inside the Aura's 15. With the
+     * app's 1 degree of hysteresis the arrow hides within 14, so it is gone while pump B is plainly in view (with the
+     * toolkit's default 3 it would stay until 12).
      */
     @Test fun backWithALevelHead() {
         assertEquals(-13.2f, atB, 0.1f)
+        assertEquals(1f, PumpArrow(limits).config.hysteresisDeg)
         val arrow = PumpArrow(limits)
         assertFalse(arrow.update(head(0f, pitchDeg = 0f), pumpB))
         assertTrue(arrow.update(head(60f, pitchDeg = 0f), pumpB))
-        assertTrue(arrow.update(head(0f, pitchDeg = 0f), pumpB))
-        assertTrue("at the bottom: ${arrow.state.y}", arrow.state.y < -0.5f)
-        assertFalse(arrow.update(head(0f, pitchDeg = -2f), pumpB))
+        assertFalse(arrow.update(head(0f, pitchDeg = 0f), pumpB))
     }
 
     @Test fun resetHidesAndForgets() {
@@ -97,7 +98,7 @@ class PumpArrowTest {
         arrow.reset()
         assertSame(EntityIndicator.Hidden, arrow.state)
         assertFalse(arrow.visible)
-        assertFalse(arrow.update(head(23f), pumpB))
+        assertFalse(arrow.update(head(25.5f), pumpB))
     }
 
     @Test fun lookingUpPointsDown() {
@@ -116,7 +117,7 @@ class PumpArrowTest {
         assertSame(EntityIndicator.Hidden, arrow.state)
         assertFalse(arrow.update(head(60f), null))
         // Its memory is reset: inside the hysteresis band it does not come back as if it had been showing.
-        assertFalse(arrow.update(head(23f), pumpB))
+        assertFalse(arrow.update(head(25.5f), pumpB))
         // Before the pumps are placed, the locator has no fix: no arrow.
         assertFalse(PumpArrow(limits).update(head(60f), FixedPoseLocator().fix(Pump.B.id)))
     }
