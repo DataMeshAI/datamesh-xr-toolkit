@@ -23,7 +23,9 @@ Two layers, both C#:
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
   `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, and `HeadGazeTargetSource`, see
   [context inputs](context-inputs.md#godot)); not in a release yet, also head-gaze dwell (`DwellConfig`,
-  `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`. Time is always the caller's millisecond timestamp.
+  `DwellTimer<TKey>`, `HeadGazeDwell`, `DwellResult`, see [dwell](dwell.md)) and `FarHit.EntityIn`, and the game kit's
+  stick logic (`Core/Kit/Game`: `AxisShape`, `StickShaping`, `FlightSticks`, `FlightSticksConfig`, `FlightAxes`, see
+  [flight sticks](godot-game.md#flight-sticks-game-kit)). Time is always the caller's millisecond timestamp.
   `dotnet test godot/dotnet/DataMesh.Xr.Core.Tests` runs its unit tests and every case in
   [conformance/](../conformance/README.md), `conformance/ui` included, against the Kotlin results. A case whose
   subject the plugin does not implement yet is reported as skipped.
@@ -35,7 +37,9 @@ Two layers, both C#:
   also `XrInputModality` (the active input modality) and object manipulation: `XrObjectManipulator`,
   `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); since 0.7
   also `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
-  the renderer of UI descriptions (see [Showing a view](#showing-a-view)).
+  the renderer of UI descriptions (see [Showing a view](#showing-a-view)); not in a release yet, the game kit's
+  `XrFlightSticks` (`Kit/Game/`, two-hand flight sticks on two `XrPinchStick`s, see
+  [flight sticks](godot-game.md#flight-sticks-game-kit)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
 
@@ -509,6 +513,7 @@ the engine holds the resource. The tests run on the simulated hands with a 16 ms
 | Test | Checks |
 |---|---|
 | `test_button` | Poke click on release; pinch click; a pinch between neighbours presses one; aim grace and its expiry; disabled buttons; a short hold does nothing, a long one fires once while held and the release adds nothing; a button pinch never starts a stick |
+| `test_flight_sticks` | The game kit's flight sticks on simulated hands: slanted climbs and descents and a drifting hand do not yaw, a sideways push only yaws, letting go does not twist; a lost hand gives 0 at once, a short loss carries on, after a long one a new pinch is needed; a button pinch starts no stick; the right hand radial and per axis, and in the frame `RightFrame` gives; `Release()` |
 | `test_stick` | Axes while dragging; short loss keeps the stick, long loss releases it; a new stick needs the fingers to open; `Release()`; axes follow the stick's frame |
 | `test_replay` | A scripted click recorded, written as text, read back and replayed (frame by frame and timed) clicks on the same frame; the `poke-or-pinch`, `pinch-drag-stick`, `hand-menu` and `far-pointer` conformance cases replayed through the nodes give the Kotlin clicks, stick activity and axes, menu visibility and side, and far pinches |
 | `test_hand_menu` | Palm up shows the menu beside the palm after the dwell, facing the eye; a poke clicks once and runs the command; a pinch at a menu button and a disabled button do nothing; it hides after the grace; the system-gesture profile limits it to the left hand, ignores a pinching palm, hides on a pinch and waits 500 ms; eight buttons at most; device families and their profiles |
@@ -517,7 +522,7 @@ the engine holds the resource. The tests run on the simulated hands with a 16 ms
 | `test_voice` | A transcript runs the matching command once and shows the app's heard text, which clears after the heard time; aliases; unmatched and disabled commands; the desktop text box submits through the same path; the simulated hands ignore the keyboard while it has the focus |
 | `test_solvers` | Follow rests ahead and below the gaze, stays inside the view cone and catches up after a turn; a pinned near menu stays, unpinned it follows; a solver chain places content and follows the head; the hand constraint holds content beside a raised palm (not the other one), hides when the palm goes down, follows a tracked hand without the palm-up rule |
 | `test_theme` | Additive for an additive display, Passthrough for alpha blend and opaque, Additive without XR; override; buttons paint with the theme in effect |
-| `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit; panel progress |
+| `test_text` | Labels shrink to their width, right to left for Arabic and Hebrew, CJK variants, the CJK fallback hook (set when the system has a CJK font, cleared otherwise); the message bar's priorities and two-line limit, and its timed messages (gone at their time, the next one shows, a new post starts the time over, a post without a time keeps it); panel progress |
 | `test_synth` | Looping streams carry the 8-sample pad repeating the loop's start; loop noise is seamless with an RMS of 1; cue lengths and silent ends |
 | `test_sim` | The simulator registers and removes the hand and head trackers, poses them from code (including palm up) and the keyboard |
 | `test_input_modality` | Synthetic mouse and `ui_*` key events: the mouse is active at once, the keys take over after the hold, one `ActiveChanged` per change; touch, D-pad, gamepad, emulated and headset-gamepad events; a fingertip near a button is a poke, a controller-driven hand a controller, a far ray a ray, a transcript voice; override. An arbiter shared by a far pointer, a pinch stick and the app: the hovering pointer owns the hand, a stick placed off target holds it while dragged over a button, the pointer takes it back, the app takes it over with a higher priority, and unset arbiters behave as before; the hand menu owns the selecting hand over it, so a pinch there places no stick |
@@ -560,6 +565,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Pico export and hands on a device | Pending |
 | Input modality from real controllers, gamepads and touch screens; arbiter with real hands | Pending: headless with synthetic events and simulated hands only |
 | Thresholds per device (pinch, poke depth, aim margin, stick travel) | Pending: defaults are the shared starting points |
+| Flight sticks (`XrFlightSticks`, `Mode2Hands`) on a device | Pending: expected to work, untested; the preset's values are starting points |
 
 ## Devices
 
@@ -590,6 +596,9 @@ Notes:
   suppression, 300 ms). These are starting points to tune on each device; see the
   [add-on README](../godot/addons/datamesh_xr_toolkit/README.md#xrhandmenu). The far ray is hidden while the palm faces
   the user or up, so the menu hand never points.
+- **Pinch threshold on the XREAL Aura.** The plugin keeps the 20 mm default (`PinchConfig.PinchM`). A game on the
+  Aura starts its pinch at 25 mm; this is not yet confirmed on a device with the plugin, so the default stays until
+  recorded data says otherwise. To try it, pass `new PinchConfig(PinchM: 0.025f)` in the stick's config.
 - **Controllers.** Some headsets register themselves as a gamepad (XREAL devices show up in
   `Input.GetConnectedJoypads()` with "XREAL" in the name). When deciding whether a real controller is connected,
   skip such devices instead of counting joypads.

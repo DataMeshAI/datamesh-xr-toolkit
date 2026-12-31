@@ -11,7 +11,8 @@ import java.util.Locale
 
 /*
  * Allocation budgets for per-frame code (docs/performance.md). Test code only, never published: the Gradle build adds
- * this directory to the unit tests of toolkit-core, toolkit-solvers, toolkit-commands and toolkit-ui, and runs their
+ * this directory to the unit tests of toolkit-core, toolkit-solvers, toolkit-commands, toolkit-ui, toolkit-render and
+ * toolkit-kit-game, and runs their
  * test JVMs with -XX:-DoEscapeAnalysis. HotSpot's escape analysis removes short-lived objects that ART still allocates,
  * so without the flag the numbers would be too low.
  */

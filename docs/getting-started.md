@@ -30,6 +30,7 @@ as `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>`.
 | [`toolkit-render`](render.md) | The renderer of [UI descriptions](spec/ui.md): `XrUiHost`, `XrActionRegistry`, `XrUiData` | spec, ui |
 | [`toolkit-voice`](voice.md) | `SpeechEngine`, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations | commands |
 | [`toolkit-kit-industrial`](kit-industrial.md) | Optional industrial kit for `toolkit-render`: trend, part highlight, cutaway, voice field, manual number | render, solvers, voice |
+| [`toolkit-kit-game`](kit-game.md) | Optional game kit: per-axis stick shaping and two-hand flight sticks | core |
 | [`toolkit-voice-vosk`](voice.md#vosk-offline) | Optional Vosk offline recognizer | voice |
 | [`toolkit-sim`](sim.md) | Simulated hands, keyboard and adb control, recording and replay, debug overlay (**debug builds only**) | core |
 

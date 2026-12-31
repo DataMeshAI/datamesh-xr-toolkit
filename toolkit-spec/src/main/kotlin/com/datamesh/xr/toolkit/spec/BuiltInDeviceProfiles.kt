@@ -53,7 +53,9 @@ public object BuiltInDeviceProfiles {
      * vertical fields of view (about 61 x 41 degrees) are derived from it and the 16:10 panels, not measured. Its near
      * reach is left to the rule profile: models about 0.6 m from the eye were grabbed by hand, but the farthest
      * comfortable reach was not measured. Its view budget (55 x 30 degrees) is our layout budget, not the field
-     * of view: on the device we confirmed only that the sample's panels stay in view.
+     * of view: on the device we confirmed only that the sample's panels stay in view. The profile has no pinch
+     * threshold: the toolkit keeps its 20 mm default (`PinchConfig`); a game on the Aura starts its pinch at 25 mm, a
+     * value not yet confirmed on a device with the toolkit.
      */
     @JvmField
     public val XrealAura: DeviceProfile = DeviceProfile.Builder(XREAL_AURA_ID).apply {

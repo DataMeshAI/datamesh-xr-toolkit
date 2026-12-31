@@ -72,6 +72,59 @@ pinches entries, closes it with the palm turned down, drives the stick and trigg
 back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score, the cues and the hit effect. It runs at a
 fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.
 
+## Flight sticks (game kit)
+
+The plugin's game kit (`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`) has two-hand flight sticks for games that are
+flown with bare hands. It is not in a release yet, and the arcade example does not use it. `XrFlightSticks` gives "mode
+2" flight. The left hand gives throttle (up) and yaw (right), and the right hand gives pitch (forward, away from the
+user) and roll (right). It is built on two `XrPinchStick`s: pinch anywhere to place a stick, drag to deflect it, and
+open the fingers to let go.
+
+```csharp
+var sticks = new XrFlightSticks();   // FlightSticks.Mode2Hands
+AddChild(sticks);
+// Optional: the right hand steers in a map's direction instead of the heading.
+sticks.RightFrame = () => map.GlobalBasis;
+
+public override void _Process(double delta)
+{
+    FlightAxes a = sticks.Axes;
+    if (a.Active) drone.Command(a.Throttle, a.Yaw, a.Pitch, a.Roll);
+}
+// On a reset, a crash or a pause: a hand that still pinches must open before it gets a new stick.
+sticks.Release();
+```
+
+Each axis has its own shape (`AxisShape`: travel, dead zone, cross cone and expo), where `XrPinchStick` shapes all
+its axes alike. `StickShaping.Shape` (per axis) and `StickShaping.Radial` (by the drag's length, keeping its
+direction) are pure functions in the core. They allocate nothing, and the Kotlin game kit
+([toolkit-kit-game](kit-game.md)) gives the same results. The `Mode2Hands` preset holds the values a game uses on
+optical see-through glasses. They are starting points to tune on your device:
+
+| | Travel | Dead zone | Cross cone | Expo | Smoothing |
+|---|---|---|---|---|---|
+| Yaw (left x) | 7 cm | 15 mm | 0.45 | 0.5 | 3 Hz |
+| Throttle (left y) | 6 cm | 8 mm | 0.3 | 0 | 3 Hz |
+| Right hand, radial | 6 cm | 8 mm | | 0 | 6 Hz |
+
+- **What it guarantees.** These rules are checked in `test_flight_sticks` on simulated hands and in the shared
+  [conformance cases](../conformance/README.md#flight-sticks):
+  - A push 20 degrees off vertical climbs or descends without yawing.
+  - A hovering hand that drifts 14 mm moves nothing.
+  - A sideways push only yaws.
+  - Letting go while the pinch point slides does not twist the stick.
+  - While a hand is lost its axes are 0 at once. A short loss (up to 300 ms) carries on; after a longer one, a new
+    pinch is needed.
+  - A pinch that presses a button starts no stick (`XrHandClaims`).
+- **Pinch threshold.** Both sticks use the toolkit's 20 mm pinch start and the adaptive release. A game on the XREAL
+  Aura uses 25 mm, but that is not confirmed on a device with the plugin (see [Godot devices](godot.md#devices)).
+- **Visuals.** The left ring stands upright and shows the throttle's travel; the right one lies flat. The axes are
+  approximate, like the hand tracking they come from.
+- **Timed hints.** `XrMessageBar.Post(id, text, priority, durationMs)` shows a hint that goes away after its time,
+  for example "Crashed" for 2 s over the lower-priority control hints.
+
+Expected to work on devices, not yet tested on one.
+
 ## Devices
 
 Tested in the editor and headless with simulated hands. On Meta Quest 3 and Samsung Galaxy XR it is expected to work,

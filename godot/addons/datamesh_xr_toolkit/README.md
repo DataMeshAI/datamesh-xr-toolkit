@@ -97,7 +97,28 @@ z toward the user). A short tracking loss (`LostGraceMs`, 300) keeps the stick; 
 | `RingUpright`, `ShowVisuals` | false, true | Dot at the pinch point, ring of full travel, pole from the centre |
 
 All other settings: `Config` (`PinchDragStickConfig`). Signals `Started`, `Ended`. A hand that holds a button down is
-claimed for that frame (`XrHandClaims`), and its stick lets go.
+claimed for that frame (`XrHandClaims`), and its stick lets go. To shape `State.Offset` yourself, read `TrackedNow`
+(tracked on this frame, no grace) and `Frame` (the frame the stick measures in).
+
+### XrFlightSticks (game kit)
+
+`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`; not in a release yet. Two-hand "mode 2" flight sticks: two
+`XrPinchStick` children (`Left`, upright ring; `Right`, flat), shaped by the core's `FlightSticks.Axes`. `Axes`
+(`FlightAxes`) gives `Throttle` (left hand up), `Yaw` (left hand right), `Pitch` (right hand forward) and `Roll` (right
+hand right), each -1..1, and `LeftActive`, `RightActive` and `Active`. While a hand is lost its axes are 0 at once;
+a short loss keeps its stick. `Release()` ends both.
+
+| Property | Default (`FlightSticks.Mode2Hands`) | Meaning |
+|---|---|---|
+| `YawTravelM`, `YawDeadZoneM`, `YawCrossCone`, `YawExpo` | 0.07, 0.015, 0.45, 0.5 | The yaw axis's shape |
+| `ThrottleTravelM`, `ThrottleDeadZoneM`, `ThrottleCrossCone` | 0.06, 0.008, 0.3 | The throttle axis's shape |
+| `RightRadial` | true | The right hand shaped by its drag's length, keeping the direction; off: pitch and roll each on their own |
+| `LeftSmoothingHz`, `RightSmoothingHz` | 3, 6 | The sticks' smoothing |
+| `ShowVisuals` | true | The sticks' dots, rings and poles |
+
+`RightFrame` (`Func<Basis>?`) gives the right hand's reference, for example a map's direction; by default both
+sticks measure in the camera's heading when the pinch started. All settings: `Config` (`FlightSticksConfig`). The
+values are starting points to tune on your device; see [flight sticks](../../../docs/godot-game.md#flight-sticks-game-kit).
 
 ### XrHandMenu
 
@@ -348,7 +369,9 @@ See [Showing a view](../../../docs/godot.md#showing-a-view).
 ### XrMessageBar
 
 One hint at a time: `Post(id, text, priority)` and `Remove(id)`; the bar shows the highest priority (the latest among
-equals), at most two lines, and hides when empty.
+equals), at most two lines, and hides when empty. `Post(id, text, priority, durationMs)` removes the message after
+that many milliseconds (on `XrHandSource.Clock`), so the next one shows again; posting the same id again starts the
+time over, and posting it without a duration keeps it.
 
 ### XrSynth
 

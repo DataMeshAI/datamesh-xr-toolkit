@@ -6,6 +6,39 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Game kit**: a new optional module, `toolkit-kit-game` (`com.datamesh.xr:toolkit-kit-game`, package
+  `com.datamesh.xr.toolkit.kit.game`, on `toolkit-core` only), with the stick logic for games flown with bare hands
+  ([toolkit-kit-game](docs/kit-game.md)):
+  - `AxisShape` gives each stick axis its own travel, dead zone, cross cone and expo.
+  - `StickShaping` shapes a stick's drag per axis (`shape`) or by its length in the horizontal plane, keeping the
+    direction (`radial`). The forms that write into a caller's array (`shapeInto`, `radialInto`, `axis`) allocate
+    nothing, and the budget test holds them at 0 B a frame.
+  - `FlightSticks` gives two-hand "mode 2" flight sticks on two `PinchDragStick`s: throttle and yaw on the left,
+    pitch and roll on the right, 0 at once while a hand is lost. It reports `FlightAxes` and is tuned by
+    `FlightSticksConfig`.
+  - The preset `FlightSticks.Mode2Hands`: yaw 7 cm, 15 mm, cone 0.45, expo 0.5; throttle 6 cm, 8 mm, cone 0.3; the
+    right hand radial, 6 cm, 8 mm; smoothing 3 and 6 Hz. These are starting points to tune on a device.
+  - Tested in the JVM tests; expected to work on devices, not yet tested on one.
+- **Godot plugin**: the same game kit in C# (`DataMesh.Xr.Kit.Game`):
+  - `AxisShape`, `StickShaping`, `FlightSticks`, `FlightSticksConfig` and `FlightAxes` in the core. They allocate
+    nothing per frame (`AllocationTest`).
+  - The node `XrFlightSticks` (`Kit/Game/`) on two `XrPinchStick`s, with the `Mode2Hands` defaults and an optional
+    `RightFrame` (for example a map's direction). See
+    [flight sticks](docs/godot-game.md#flight-sticks-game-kit).
+  - `XrPinchStick.TrackedNow` (tracked on this frame, no grace) and `XrPinchStick.Frame`, for shaping its offset
+    yourself.
+  - Tested headless on simulated hands (`test_flight_sticks`); expected to work on devices, not yet tested on one.
+- **Godot plugin**: `XrMessageBar.Post(id, text, priority, durationMs)` removes the message after its time, so the
+  next one shows again; posting it again starts the time over. The three-argument `Post` is unchanged.
+- **Conformance**: the subject `flight-sticks`, with 15 cases that Kotlin writes and both runners pass. The cases
+  cover slanted pushes, drift, sideways pushes, letting go, tracking losses, and the right hand radial, per axis and
+  in a turned frame. `ArchitectureTest` now tells the kits' packages apart (`kit.industrial`, `kit.game`).
+- **Device profiles**: a note for the XREAL Aura's pinch threshold. The toolkit keeps its 20 mm default. A game on
+  the Aura starts at 25 mm, which is not yet confirmed on a device with the toolkit. No profile field was added
+  ([device profiles](docs/spec/device-profiles.md#the-built-in-profiles)).
+
 ### Fixed
 
 - **Tests**: `CardViewHostTest` no longer fails now and then on a busy machine. After the rule profile changed, it

@@ -79,7 +79,8 @@ failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
 `ui-parse`, `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` since 0.7 (0.6 was never
 released), and `view-transition` ([view transition cases](#view-transition-cases)) and `ui-probe`
-([UI probe cases](#ui-probe-cases)) since 0.7.1.
+([UI probe cases](#ui-probe-cases)) since 0.7.1, and the game kit's `flight-sticks` ([flight sticks](#flight-sticks)),
+not in a release yet.
 
 ## Shared definitions
 
@@ -185,6 +186,52 @@ axes  = [ shape(rest.x, max(deadZoneM, crossConeX * |local.y| * remaining(rest.x
 
 The frozen test reads: while the fingers open faster than `openingFreezeSpeed`, the drag holds still for at most
 `openingFreezeMs`, then follows again.
+
+### `flight-sticks`
+
+The game kit's `FlightSticks` (`toolkit-kit-game`; in the Godot plugin, `DataMesh.Xr.Kit.Game`): two `PinchDragStick`s,
+one per hand, shaped per axis or radially. It reads both hands (no `hand`). Config: the keys of `FlightSticksConfig`,
+over the defaults of `FlightSticks.Mode2Hands` (not of the plain types): `left` and `right` (`PinchDragStickConfig`
+objects over the preset's sticks: `smoothingHz` 3 and 6, `adaptive` on), `yaw` (`travelM` 0.07, `deadZoneM` 0.015,
+`crossCone` 0.45, `expo` 0.5), `throttle` (0.06, 0.008, 0.3, 0), `roll` and `pitch` (0.06, 0.008, 0, 0), and
+`rightRadial` (0.06, 0.008, 0, 0; `null` shapes the right hand per axis). Scene: `leftFrame` and `rightFrame` (poses;
+only their rotations are used; identity when absent).
+Output: `left`, `right` (discrete: whether that hand's stick is active), `throttle`, `yaw`, `pitch`, `roll`
+(continuous).
+
+```
+axis(along, across, s):  dead = max(s.deadZoneM, s.crossCone * across)
+                         v = shape(along, dead, s.travelM)
+                         return s.expo == 0 ? v : v * (1 - s.expo + s.expo * v * v)
+perAxis(offset, frame, x, y, z):
+  l = inverse(frame.rotation).rotate(offset)
+  return [ axis(l.x, |l.y|, x), axis(l.y, |l.x|, y), axis(l.z, max(|l.x|, |l.y|), z) ]
+radial(offset, frame, s):
+  l = inverse(frame.rotation).rotate(offset);  length = sqrt(l.x^2 + l.z^2)
+  k = length > 0 ? axis(length, 0, s) / length : 0
+  return [ l.x * k, 0, l.z * k ]
+
+update(frame):
+  L = left.update(frame.left, t, leftFrame);  R = right.update(frame.right, t, rightFrame)   // the pinch-drag-stick subject
+  throttle = yaw = pitch = roll = 0
+  if L.active and frame.left is tracked:
+      a = perAxis(L.offset, leftFrame, yaw, throttle, AxisShape());  yaw = a.x;  throttle = a.y
+  if R.active and frame.right is tracked:
+      a = rightRadial != null ? radial(R.offset, rightFrame, rightRadial) : perAxis(R.offset, rightFrame, roll, AxisShape(), pitch)
+      roll = a.x;  pitch = -a.z
+  return left = L.active, right = R.active, throttle, yaw, pitch, roll
+```
+
+"Tracked" is the shared definition, on this frame: during a stick's loss grace the stick stays active, but its axes
+are 0. `AxisShape()` is the plain default shape (its output is not used). With default shapes, `perAxis` equals the
+stick's own axes. The cases follow the rules a two-hand flight game checks with fake hands: `flight-slant-right`,
+`flight-slant-left` and `flight-slant-down` (a push 20 degrees off vertical climbs or descends without yaw),
+`flight-drift` (a drift of 14 mm moves nothing; `flight-drift-linear` is the same with yaw's dead zone at 8 mm and no
+cone, so it yaws), `flight-sideways` (only yaw, with the expo; `flight-sideways-no-expo` without),
+`flight-climb-yaw`, `flight-release` (letting go while the pinch point slides does not twist), `flight-lost-short`
+and `flight-lost-long` (0 at once while lost; carries on after 200 ms; after 500 ms a new pinch is needed),
+`flight-right-radial`, `flight-right-per-axis` and `flight-right-turned` (the right hand radial, per axis, and in a
+turned frame), and `flight-two-hands` (both at once, at irregular frame intervals).
 
 ### `tracking-grace`
 

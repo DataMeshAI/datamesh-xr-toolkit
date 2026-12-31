@@ -73,6 +73,9 @@ The main values, with their sources. `BuiltInDeviceProfiles` has all of them, wi
 | Smallest target | 2.0° (assumed) | 1.5° (assumed) | 1.5° (assumed) | 2.0° (assumed) | 2.0° (assumed) |
 | Other | Font scale 1.3, Full Space draws panels about 1.75x larger (measured); near reach left to the rule profile (grabbing at about 0.6 m worked, the limit was not measured) | | | | |
 
+- **Pinch threshold.** No profile carries one: the toolkit's default pinch start is 20 mm (`PinchConfig`) on every
+  device. A game on the XREAL Aura starts its pinch at 25 mm; that value is not yet confirmed on a device with the
+  toolkit, so the default stays 20 mm until recorded data says otherwise. To try it, pass `PinchConfig(pinchM = 0.025f)`.
 - **Generic Android XR**'s 40° budget scales the Aura's budget-to-view ratio (about 55/70) to 50°, the low end of
   the 50° to 70° that Android's documentation gives for wired XR glasses.
 - **Generic OpenXR** and the other generic values take the most conservative value of the built-in profiles.

@@ -19,13 +19,15 @@ API, so the tiers follow it:
 | Recognizers that return a `Boolean` (`PinchRecognizer`, `TrackingGrace`) | 0 B/frame in steady state |
 | No hand (tracking lost, idle) on paths that return a `Boolean` or null (`PinchRecognizer`, `HandRay`) | 0 B/frame |
 | Sources that keep a value and return it (`HeadGazeTargetSource`) | 0 B/frame |
+| The game kit's shaping into a caller's array (`StickShaping.shapeInto`, `radialInto`, `axis`) | 0 B/frame |
 | Paths that return a new object (`PalmUpState`, `PokeResult`, `PokeOrPinchResult`, `StickState`, `HoldState`, `DwellTimer.State`, `FarPointerResult`, `ManipulationState`, `HandMenuState`, a solver's `Pose3`, a `RenderedPanel`) | The measured value plus 10 % |
 | Hand sources (one new `HandFrame` per hand per frame) | None; recorded below |
 
 ### Writing a budget test
 
 New per-frame APIs come with a budget test. The helper is test code only (`toolkit-core/src/sharedTest`, compiled into
-the unit tests of toolkit-core, toolkit-solvers, toolkit-commands and toolkit-ui; never published):
+the unit tests of toolkit-core, toolkit-solvers, toolkit-commands, toolkit-ui, toolkit-render and toolkit-kit-game;
+never published):
 
 ```kotlin
 private var pinching = false
@@ -213,6 +215,7 @@ types there are structs, so more paths reach 0.
 | `ObjectManipulator` (two hands with two constraints; with `Smoothing` and `RayPaddingDeg`, the same) | 566 | 623 |
 | `ObjectManipulator.FarGrabGrace` | 0 | 0 |
 | `DwellTimer<int>.Update`, `HeadGazeTargetSource.Update` (the head turning across two entities, the target changing) | 0 | 0 |
+| `StickShaping.Shape`, `StickShaping.Radial`, `FlightSticks.Update` (per axis and radial) | 0 | 0 |
 | `HeadGazeDwell.Update` (the head on a far panel's buttons) | 232 | 255 |
 
 The `HandMenuEngine` figure is an average over the sample's hand-menu recording: frames with the menu hidden allocate
