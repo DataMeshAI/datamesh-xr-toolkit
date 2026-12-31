@@ -20,14 +20,19 @@ in an app, on the command line and on a server. The Godot plugin has a C# port t
 
 ```kotlin
 // The app's actions, as plain data: toolkit-spec does not depend on the renderer.
-val actions = registry.ids.map { id -> XrToolAction(id, registry.consequenceOf(id)!!, describe(id)) }
+// An action with a registered name (XrAction.name) exports it too, so the model can label its button to match.
+val actions = registry.ids.map { id ->
+    val name = registry.nameOf(id)
+    if (name != null) XrToolAction(id, registry.consequenceOf(id)!!, describe(id), name)
+    else XrToolAction(id, registry.consequenceOf(id)!!, describe(id))
+}
 val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device).orThrow()
 val tools: String = XrToolSchema.export(actions, XrNodeCatalog.core, limits)
 ```
 
 | Type | What it is |
 |---|---|
-| `XrToolAction(id, consequence, description)` | One registered action: its ID, its registered consequence (`NONE`, `CONFIRM`, `HOLD`) and a sentence for the model |
+| `XrToolAction(id, consequence, description)`, `XrToolAction(id, consequence, description, name)` | One registered action: its ID, its registered consequence (`NONE`, `CONFIRM`, `HOLD`), a sentence for the model and the wearer-facing name the app registered |
 | `XrNodeCatalog.core`, `catalog.plus(kit)`, `catalog.kitIds` | The nodes a view may use: the twelve core nodes, plus the nodes of installed kits |
 | `XrToolKit(kit, nodes)`, `XrToolKitNode(type, description, schema)` | The extension point for a kit: its `<kit>/<major>.<minor>` and, for each node, a description and a JSON Schema of its own properties |
 | `XrToolSchema.export(actions, catalog, limits)` | The export document as JSON. The same inputs always give the same text |
@@ -45,7 +50,7 @@ is the export for the [pump example's](../examples.md#pump-alarm) actions under 
 | `schema` | `"datamesh-xr-tools/1.0"` |
 | `format` | The UI description format, `"datamesh-xr-ui/1.0"` |
 | `nodes` | The catalog: each node's `type`, its `kit` for a kit node, and a `description` |
-| `actions` | Each action's `id`, `description`, `registered` consequence and the `confirmation` the renderer will use (`LayoutLimits.confirmationFor`: under `IndustrialGlasses` a `confirm` action is held) |
+| `actions` | Each action's `id`, `description`, `registered` consequence and the `confirmation` the renderer will use (`LayoutLimits.confirmationFor`: under `IndustrialGlasses` a `confirm` action is held), and its `name` when the app registered one: what the renderer shows beside the button and in every confirmation prompt, whatever the label says ([names](../render.md#names)) |
 | `kits` | The catalog's kits, `<kit>/<major>.<minor>` |
 | `limits` | The effective limits: rule and device profile, `maxCards`, `defaultSlot`, the allowed `slots`, the switches, the view budget, the central keep-out and the `below` band (degrees), the smallest text, target and gap, `fontScale`, `consequentialConfirm`, the limits whose values are `unverified` starting points, every rule's level, and the format's size, depth, node, text and ID limits |
 | `tools` | The tool definitions: `validate_ui` |
@@ -81,7 +86,8 @@ description.
 
 No action is exported as a tool a model can call. A model can only put a registered action in a view, where a person
 invokes it, and confirms it when it needs a confirmation (`HOLD` is held to confirm). This applies to every action,
-also one registered as `NONE`.
+also one registered as `NONE`. What the wearer is told they confirm is the app's registered name, not the model's
+label, so a model that labels a held submit "View" cannot make the wearer confirm it as something else.
 
 ## Kits
 

@@ -32,7 +32,7 @@
     },
     {
       "type": "button",
-      "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one"
+      "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one. A button whose action needs a confirmation shows the action's registered name beside it and in its confirmation prompts: label it to match that name"
     },
     {
       "type": "toggle",
@@ -86,7 +86,8 @@
       "id": "record.submit",
       "description": "Submits the record; refuses an empty one",
       "registered": "hold",
-      "confirmation": "hold"
+      "confirmation": "hold",
+      "name": "Submit record"
     }
   ],
   "kits": [],
@@ -125,6 +126,7 @@
       "V-ACT-001": "error",
       "V-ACT-002": "error",
       "V-ACT-003": "error",
+      "V-ACT-004": "error",
       "V-CLAIM-001": "warning",
       "V-DATA-001": "error",
       "V-KIT-001": "error",
@@ -560,7 +562,7 @@
             "additionalProperties": false
           },
           "button": {
-            "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one",
+            "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one. A button whose action needs a confirmation shows the action's registered name beside it and in its confirmation prompts: label it to match that name",
             "type": "object",
             "properties": {
               "type": {

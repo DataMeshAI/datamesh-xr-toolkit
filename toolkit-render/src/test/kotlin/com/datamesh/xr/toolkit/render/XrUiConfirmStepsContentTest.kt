@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.spec.XrUiConfirm
 import com.datamesh.xr.toolkit.spec.XrUiDoc
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -64,7 +66,7 @@ class XrUiConfirmStepsContentTest {
         override val isWindowFocused: Boolean get() = windowFocused
     }
 
-    private fun show(talkBack: Boolean = false, voice: Boolean = false): XrUiHost {
+    private fun show(talkBack: Boolean = false, voice: Boolean = false, json: String = Pump.json("pump-record")): XrUiHost {
         lateinit var host: XrUiHost
         rule.setContent {
             view = LocalView.current
@@ -83,7 +85,7 @@ class XrUiConfirmStepsContentTest {
                 androidx.compose.foundation.layout.Box(Modifier.size(48.dp).focusRequester(elsewhere).focusable())
             }
         }
-        rule.runOnIdle { host.submit(XrUiDoc.parse(Pump.json("pump-record")).orThrow()) }
+        rule.runOnIdle { host.submit(XrUiDoc.parse(json).orThrow()) }
         rule.waitUntil(5_000) { host.doc != null }
         rule.waitForIdle()
         return host
@@ -258,34 +260,34 @@ class XrUiConfirmStepsContentTest {
     @Test fun talkBackArmsThenConfirms() {
         show(talkBack = true)
         val submit = rule.onNodeWithText("Submit")
-        assertEquals(listOf("Submit, needs confirmation"), actions())
+        assertEquals(listOf("Submit record, needs confirmation"), actions())
         // A double tap is a click: it never arms or runs it.
         submit.performSemanticsAction(SemanticsActions.OnClick)
         rule.runOnIdle { assertTrue(calls.isEmpty()) }
-        run("Submit, needs confirmation")
-        rule.onNodeWithText("Choose Confirm Submit to finish").assertExists()
-        val prompt = rule.onNodeWithText("Choose Confirm Submit to finish").fetchSemanticsNode().config
+        run("Submit record, needs confirmation")
+        rule.onNodeWithText("Choose Confirm Submit record to finish").assertExists()
+        val prompt = rule.onNodeWithText("Choose Confirm Submit record to finish").fetchSemanticsNode().config
         assertTrue("announced", prompt.getOrNull(SemanticsProperties.LiveRegion) != null)
-        assertEquals(listOf("Confirm Submit", "Cancel confirmation"), actions())
+        assertEquals(listOf("Confirm Submit record", "Cancel confirmation"), actions())
         rule.runOnIdle { assertTrue("arming alone runs nothing", calls.isEmpty()) }
         submit.performSemanticsAction(SemanticsActions.OnClick)
         rule.runOnIdle { assertTrue("nor does a double tap while armed", calls.isEmpty()) }
-        run("Confirm Submit")
+        run("Confirm Submit record")
         rule.runOnIdle { assertEquals(listOf(XrConfirmInput.ACCESSIBILITY), calls.map { it.confirmedWith }) }
-        rule.onNodeWithText("Choose Confirm Submit to finish").assertDoesNotExist()
-        assertEquals(listOf("Submit, needs confirmation"), actions())
+        rule.onNodeWithText("Choose Confirm Submit record to finish").assertDoesNotExist()
+        assertEquals(listOf("Submit record, needs confirmation"), actions())
     }
 
     @Test fun talkBackCancelAndTimeout() {
         show(talkBack = true)
-        run("Submit, needs confirmation")
+        run("Submit record, needs confirmation")
         run("Cancel confirmation")
-        assertEquals(listOf("Submit, needs confirmation"), actions())
-        run("Submit, needs confirmation")
-        val confirm = action("Confirm Submit")
+        assertEquals(listOf("Submit record, needs confirmation"), actions())
+        run("Submit record, needs confirmation")
+        val confirm = action("Confirm Submit record")
         rule.mainClock.advanceTimeBy(10_100)
-        rule.onNodeWithText("Choose Confirm Submit to finish").assertDoesNotExist()
-        assertEquals(listOf("Submit, needs confirmation"), actions())
+        rule.onNodeWithText("Choose Confirm Submit record to finish").assertDoesNotExist()
+        assertEquals(listOf("Submit record, needs confirmation"), actions())
         rule.runOnIdle { confirm() }
         rule.runOnIdle { assertTrue("a confirm action kept past the timeout runs nothing", calls.isEmpty()) }
     }
@@ -293,11 +295,40 @@ class XrUiConfirmStepsContentTest {
     @Test fun theVoicePromptShowsWhileArmed() {
         val host = show(voice = true)
         rule.runOnIdle { host.voiceCommands.first { it.label == "Submit" }.onClick() }
-        rule.onNodeWithText("Say \"Confirm\" to Submit").assertExists()
+        rule.onNodeWithText("Say \"Confirm\" to Submit record").assertExists()
         rule.runOnIdle { assertTrue(calls.isEmpty()) }
         rule.runOnIdle { host.onUnmatchedSpeech("confirm") }
-        rule.onNodeWithText("Say \"Confirm\" to Submit").assertDoesNotExist()
+        rule.onNodeWithText("Say \"Confirm\" to Submit record").assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf(XrConfirmInput.VOICE), calls.map { it.confirmedWith }) }
+    }
+
+    /**
+     * A model labels the held submit "View": the registered name shows beside the button, in the secondary style and
+     * outside its face, and TalkBack's actions and prompt and the voice prompt name "Submit record", never "View".
+     */
+    @Test fun aMislabelledHeldButtonShowsAndSpeaksItsRegisteredName() {
+        val mislabelled = """{"schema":"datamesh-xr-ui/1.0","id":"v","root":{"type":"card","children":[""" +
+            """{"type":"button","label":"View","action":"record.submit"}]}}"""
+        val host = show(talkBack = true, voice = true, json = mislabelled)
+        val face = rule.onNodeWithText("View").fetchSemanticsNode().boundsInRoot
+        val name = rule.onNodeWithText("Submit record").fetchSemanticsNode().boundsInRoot
+        assertTrue("beside the face, not on it: $face, $name", name.left >= face.right)
+        // TalkBack reads the name with the button, as its state; the text beside it is not read a second time.
+        assertEquals("Submit record", rule.onNodeWithText("View").fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        val labels = rule.onNodeWithText("View").fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertEquals(listOf("Submit record, needs confirmation"), labels)
+        rule.onNodeWithText("View").fetchSemanticsNode().config[SemanticsActions.CustomActions].first().action()
+        rule.waitForIdle()
+        rule.onNodeWithText("Choose Confirm Submit record to finish").assertExists()
+        assertEquals(listOf("Confirm Submit record", "Cancel confirmation"),
+            rule.onNodeWithText("View").fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
+        rule.runOnIdle { host.cancelConfirmation(); host.voiceCommands.first { it.label == "View" }.onClick() }
+        rule.onNodeWithText("Say \"Confirm\" to Submit record").assertExists()
+        rule.runOnIdle { assertEquals("Submit record", host.awaitingConfirmation) }
+        rule.onAllNodesWithText("View", substring = true).fetchSemanticsNodes().forEach { n ->
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: ""
+            assertFalse("no prompt names the model's label: $text", text.contains("Confirm") || text.contains("confirm"))
+        }
     }
 
     private fun actions(): List<String> =

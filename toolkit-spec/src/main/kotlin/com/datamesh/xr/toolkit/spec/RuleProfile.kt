@@ -32,6 +32,12 @@ public object XrUiRules {
     /** A consequential action while no audit sink is configured. */
     public const val ACT_003: String = "V-ACT-003"
 
+    /**
+     * A button whose action needs a confirmation and has no registered name: the wearer would confirm it by the
+     * description's label alone.
+     */
+    public const val ACT_004: String = "V-ACT-004"
+
     /** A data ID the data source does not have. */
     public const val DATA_001: String = "V-DATA-001"
 
@@ -71,6 +77,7 @@ public object XrUiRules {
     /** The rules a rule profile sets the level of, in a fixed order. */
     public val configurable: List<String> = listOf(
         ACT_003, VOICE_001, LAYOUT_001, LAYOUT_002, LAYOUT_003, LAYOUT_004, TEXT_001, TGT_001, TGT_002, SEE_001, CLAIM_001,
+        ACT_004,
     )
 
     /** Every rule, in a fixed order. */
@@ -182,8 +189,8 @@ public object RuleProfiles {
     /**
      * `IndustrialGlasses@1`: work on optical see-through glasses. No full-view panels, opaque backgrounds or `world`
      * slot; a 10 degree keep-out at the centre of view; cards go `below` (10 to 30 degrees below the centre); at most 2
-     * cards; consequential actions are held to confirm and need an audit sink. Every rule is an error except
-     * `V-CLAIM-001`, a warning.
+     * cards; consequential actions are held to confirm and need an audit sink and a registered name. Every rule is an
+     * error except `V-CLAIM-001`, a warning.
      */
     @JvmField
     public val IndustrialGlasses: RuleProfile = RuleProfile(
@@ -201,7 +208,8 @@ public object RuleProfiles {
     /**
      * `ImmersiveVR@1`: headsets and immersive apps. Full-view panels, opaque backgrounds and the `world` slot are
      * allowed (on an optical see-through device the intersection turns full-view panels and opaque backgrounds off); at
-     * most 6 cards; consequential actions are at least confirmed; an audit sink is optional (`V-ACT-003` a warning). The
+     * most 6 cards; consequential actions are at least confirmed; an audit sink and a registered name are optional
+     * (`V-ACT-003` and `V-ACT-004` warnings). The
      * keep-out rule `V-LAYOUT-002` is off and the target gap rule `V-TGT-002` a warning.
      */
     @JvmField
@@ -216,6 +224,7 @@ public object RuleProfiles {
         consequentialConfirm = XrUiConfirm.CONFIRM,
         levels = XrUiRules.configurable.associateWith { RuleLevel.ERROR } + mapOf(
             XrUiRules.ACT_003 to RuleLevel.WARNING,
+            XrUiRules.ACT_004 to RuleLevel.WARNING,
             XrUiRules.LAYOUT_002 to RuleLevel.OFF,
             XrUiRules.TGT_002 to RuleLevel.WARNING,
             XrUiRules.CLAIM_001 to RuleLevel.WARNING,
@@ -300,6 +309,8 @@ internal object RuleProfileJson {
             if (rule == XrUiRules.CLAIM_001 && level == RuleLevel.ERROR) bad("\"rules\": ${XrUiRules.CLAIM_001} is a heuristic: warning or off")
             levels[rule] = level
         }
+        // V-ACT-004 came after the profile format: a profile without "extends" that leaves it out gets an error.
+        if (XrUiRules.ACT_004 !in levels) levels[XrUiRules.ACT_004] = RuleLevel.ERROR
         for (r in XrUiRules.configurable) if (r !in levels) bad("\"rules\".$r is required without \"extends\"")
 
         val p = RuleProfile(

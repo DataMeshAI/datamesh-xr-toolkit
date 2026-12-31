@@ -363,9 +363,11 @@ public final class com/datamesh/xr/toolkit/spec/XrStack : java/lang/Enum {
 
 public final class com/datamesh/xr/toolkit/spec/XrToolAction {
 	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getConsequence ()Lcom/datamesh/xr/toolkit/spec/XrUiConfirm;
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -576,6 +578,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiLayout {
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;D)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
+	public static final fun sizeDp (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;Ljava/util/Map;Ljava/util/Map;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 	public static synthetic fun sizeDp$default (Lcom/datamesh/xr/toolkit/spec/XrUiNode;DLjava/util/Set;Lcom/datamesh/xr/toolkit/spec/XrUiKitSizes;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/spec/XrUiSizeDp;
 }
 
@@ -632,6 +635,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiRules {
 	public static final field ACT_001 Ljava/lang/String;
 	public static final field ACT_002 Ljava/lang/String;
 	public static final field ACT_003 Ljava/lang/String;
+	public static final field ACT_004 Ljava/lang/String;
 	public static final field CLAIM_001 Ljava/lang/String;
 	public static final field DATA_001 Ljava/lang/String;
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiRules;
@@ -713,6 +717,12 @@ public final class com/datamesh/xr/toolkit/spec/XrUiToggle : com/datamesh/xr/too
 }
 
 public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Z)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;Z)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Z)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;)V
@@ -726,6 +736,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
 	public final fun getKits ()Ljava/util/Collection;
 	public final fun getLightFills ()Z
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun getNames ()Ljava/util/Map;
 	public final fun validate (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
 	public final fun validate (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
 	public final fun validate ([B)Lcom/datamesh/xr/toolkit/spec/ValidationReport;

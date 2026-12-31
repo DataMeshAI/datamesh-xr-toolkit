@@ -209,6 +209,22 @@ public class XrUiPlacement internal constructor(
         ): XrUiPlacement = place(doc, limits, head, entityPose, config, limits.defaultSlot, kitSet = XrUiKitSet.from(kits))
 
         /**
+         * [place] with the app's registered [actions]: a button whose action needs a confirmation is sized with its
+         * registered name beside it, as the host draws it. Without the registry, every button is sized as if nothing
+         * were registered (drawn disabled, without a name).
+         */
+        @JvmStatic
+        public fun place(
+            doc: XrUiDoc,
+            limits: LayoutLimits,
+            head: Pose3,
+            entityPose: (XrUiAnchor) -> EntityFix?,
+            config: XrUiPlacementConfig,
+            kits: List<XrUiKitRenderer>,
+            actions: XrActionRegistry,
+        ): XrUiPlacement = place(doc, limits, head, entityPose, config, limits.defaultSlot, kitSet = XrUiKitSet.from(kits), actions = actions)
+
+        /**
          * [place] with the host's [defaultSlot]. [exactRowDistance]: the row is at [XrUiPlacementConfig.distanceM] even
          * outside `panelDistanceM`, for a probe told where an app puts it.
          */
@@ -221,8 +237,9 @@ public class XrUiPlacement internal constructor(
             defaultSlot: XrUiSlot,
             exactRowDistance: Boolean = false,
             kitSet: XrUiKitSet = XrUiKitSet.NONE,
+            actions: XrActionRegistry? = null,
         ): XrUiPlacement {
-            val kits = kitSet.of(doc)
+            val kits = kitSet.of(doc, actions)
             val cards = XrUiPipeline.layout(doc, defaultSlot, ArrayList<XrUiIssue>(), kits)
             val inputs = cards.mapIndexed { i, c ->
                 val node = XrUi.card(*c.children.toTypedArray(), slot = c.slot, anchor = c.anchorId)
@@ -254,7 +271,7 @@ public fun XrUiHost.placement(
 ): XrUiPlacement? {
     val doc = doc ?: return null
     val limits = limits ?: return null
-    return XrUiPlacement.place(doc, limits, head, entityPose, config, defaultSlot, kitSet = kitSet)
+    return XrUiPlacement.place(doc, limits, head, entityPose, config, defaultSlot, kitSet = kitSet, actions = actions)
 }
 
 /**

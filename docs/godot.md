@@ -322,7 +322,8 @@ using DataMesh.Xr.Render;
 
 var actions = new XrActionRegistry()
     .Register(new XrAction("view.sensor", XrUiConfirm.None, _ => ShowSensorView()))
-    .Register(new XrAction("record.submit", XrUiConfirm.Hold, call => SubmitRecord(call)));
+    // The name is what the wearer confirms: shown beside the button and in the prompt, whatever the label says.
+    .Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", call => SubmitRecord(call)));
 var data = new MutableXrUiData();
 var host = new XrUiHost();
 AddChild(host);
@@ -386,9 +387,15 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
 - **Actions.** An unregistered action is drawn disabled and never runs. An action whose confirmation (the stronger of
   its registered consequence and the description's `confirm`, at least the rule profile's) is not `None` is an
   `XrButton3D` with `Hold`: it runs only after the hold completes (by a hand, or the confirm key below), with
-  `XrActionCall.ConfirmedBy` `Hold` and `ConfirmedWith` `PointerHold` or `KeyHold`. Every path
-  goes through `XrActionRegistry`, which refuses a weaker confirmation, and such an action is never in
-  `host.Commands`.
+  `XrActionCall.ConfirmedBy` `Hold` (the strength) and `ConfirmedWith` saying how: `PointerHold`, `KeyHold`,
+  `Accessibility` or `Voice`. Every path goes through `XrActionRegistry`, which refuses a weaker confirmation, and
+  such an action is never in `host.Commands`.
+- **Names.** As in Kotlin ([names](render.md#names)): `new XrAction(id, consequence, name, onInvoke)` registers what
+  the wearer confirms. A button that needs a confirmation shows the name beside its face (caption text, at most
+  200 dp, outside the face), and the voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation`
+  use it instead of the label. Without one,
+  `IndustrialGlasses` refuses the view (`V-ACT-004`). `XrUiBoxes.Layout` and `XrUiPlacement.Place` take the registry's
+  levels and names, and size the button with its name.
 - **Voice.** Set `host.Voice` to an `XrVoiceCommands` node: the host gives it `VoiceCommands` (the buttons and
   switches that need no confirmation, and the description's `voice` phrases). With `host.VoiceConfirm` set, a
   button's phrase arms a button that needs a confirmation, its prompt shows in an `XrMessageBar` under its card, and a
@@ -499,7 +506,7 @@ the engine holds the resource. The tests run on the simulated hands with a 16 ms
 | `test_spec` | In the engine's .NET runtime, the pump example's three UI descriptions parse without issues to the fixtures' canonical forms; a card inside a card is refused with its line and column |
 | `test_device_profiles` | Headless detection falls back to `generic-openxr`; an override wins; each family maps to its built-in profile (XREAL names to `xreal-aura`); the blend mode and a plausible field of view become runtime values; the field of view of symmetric, asymmetric two-eye and orthographic projections; limits and the hand menu profile from a detected profile |
 | `test_entity_anchoring` | The highlight sits at the entity's near side facing the eye, sized to its box; its line is 0.2 degrees as seen at 2.2 and 6 m; an approximate fix is dashed with a 0.5 degree caption; a glow doubles the line and keeps the stroke's dashes; the alert tone is the theme's failure colour; a lost fix, no fix and the `None` style draw nothing; a locator feeds it. The arrow hides in view, shows on the right edge pointing right when the head turns away, head-locked; a lost fix hides it, an approximate one keeps it, an entity behind on the left points left. A moved `XRServer.WorldOrigin` moves the highlight with the head |
-| `test_ui_host` | The pump views on the XREAL Aura's limits: the card at its slot pose, clear of the keep-out and drawn at the layout estimate's size, no text shrunk; a new view's controls wait for the arm delay, and a pinch held across a view change runs nothing; a poke runs a registered action once; a new value redraws its placeholder; a refused description keeps the view; only the last description submitted is shown; a held action: a short hold runs nothing, a full one runs it once, confirmed, and no command runs it; voice arms, prompts and a confirm word runs it; without limits the cards stand one above the other and an unregistered action is disabled; every core node (values with their unit or a dash, markers, switches bound to data, a held action); a moved and turned host puts the cards at their poses in its parent's space |
+| `test_ui_host` | The pump views on the XREAL Aura's limits: the card at its slot pose, clear of the keep-out and drawn at the layout estimate's size, no text shrunk; a new view's controls wait for the arm delay, and a pinch held across a view change runs nothing; a poke runs a registered action once; a new value redraws its placeholder; a refused description keeps the view; only the last description submitted is shown; a held action: its registered name beside it, a short hold runs nothing, a full one runs it once, confirmed, and no command runs it; voice arms, prompts with the registered name and a confirm word runs it; without limits the cards stand one above the other and an unregistered action is disabled; every core node (values with their unit or a dash, markers, switches bound to data, a held action); a moved and turned host puts the cards at their poses in its parent's space |
 | `test_ui_focus_scroll` | A long list shows the items that fit and a scroll bar; a pinch without a drag clicks an item; a pinch dragged along it scrolls (clamped to the content), clicks nothing and starts no stick; a drag on a hold button, also at the end of the list where nothing moves, never fires it, and a still pinch does; the focus keys focus the first control, move in document order and scroll the focused item into view; the confirm key clicks on release; on a hold button a short press runs nothing and a full hold runs it once (`KeyHold`); a key held across a focus move or a new view, another key and the window losing focus run nothing; the screen reader's arm and confirm run a hold button once (`Accessibility`), a click and a voice confirm word do not; hidden items never block a far pinch or a poke on the controls under or above them; a card kept across a view change keeps its pose, and its list is back at the top with no focus |
 | `test_demo` | The demo scene loads and its scripted hands press a button, use the stick, complete the hold, poke the hand menu and click the far panel, and a transcript runs a command; then they grab the cube near, press Adjust, scale it by a corner, press Done and pull it with the ray (and nothing grabs it before); the second loop repeats the first |
 

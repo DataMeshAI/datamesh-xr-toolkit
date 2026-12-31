@@ -18,10 +18,11 @@ class XrUiKitSizesTest {
     private val aura = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
     private val actions = mapOf("record.submit" to XrUiConfirm.HOLD, "view.note" to XrUiConfirm.NONE, "view.overview" to XrUiConfirm.NONE,
         "view.record" to XrUiConfirm.NONE, "view.sensor" to XrUiConfirm.NONE, "view.details" to XrUiConfirm.NONE)
+    private val names = mapOf("record.submit" to "Submit record")
     private val small = XrUiKitSizes { n, _ -> if (n.type == "industrial.numberConfirm") XrUiSizeDp(300.0, 64.0) else null }
 
     private fun validator(sizes: XrUiKitSizes?, kits: List<String> = listOf("industrial/1.0")) =
-        XrUiValidator(aura, actions, { true }, audit = true, kits = kits, kitSizes = sizes)
+        XrUiValidator(aura, actions, names, { true }, audit = true, kits = kits, kitSizes = sizes)
 
     @Test fun aKitNodeIsItsKitsSizeOrTheNominalOne() {
         val node = (doc("pump-record").root as XrUiCard).children[0]
@@ -39,7 +40,7 @@ class XrUiKitSizesTest {
 
     @Test fun theSizesAreAnInputOfTheHashButNotWithoutThem() {
         val d = doc("pump-record")
-        assertEquals(XrUiValidator(aura, actions, { true }, true, listOf("industrial/1.0")).validate(d).hash, validator(null).validate(d).hash)
+        assertEquals(XrUiValidator(aura, actions, names, { true }, true, listOf("industrial/1.0")).validate(d).hash, validator(null).validate(d).hash)
         assertNotEquals(validator(null).validate(d).hash, validator(small).validate(d).hash)
         // Without the kit installed the sizes are not used at all.
         assertEquals(validator(null, emptyList()).validate(d).hash, validator(small, emptyList()).validate(d).hash)

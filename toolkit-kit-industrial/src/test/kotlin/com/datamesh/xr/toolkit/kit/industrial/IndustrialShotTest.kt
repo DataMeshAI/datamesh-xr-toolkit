@@ -131,7 +131,10 @@ class IndustrialShotTest {
                             if (titles) Text(item.title, style = XrType.Meta, color = LocalXrTheme.current.colors.meta)
                             // At the card's estimated width, as a panel in the scene draws it.
                             val card = XrUiDoc.parse(item.json).orThrow().root
-                            val width = com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(card, 1.0, setOf(IndustrialKit.NAME), kits[0].sizes).width
+                            val actions = Pump.actions()
+                            val width = com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(card, 1.0, setOf(IndustrialKit.NAME), kits[0].sizes,
+                                actions.ids.associateWith { actions.consequenceOf(it)!! },
+                                actions.ids.mapNotNull { id -> actions.nameOf(id)?.let { id to it } }.toMap()).width
                             XrUiHostContent(item.host, Modifier.width(width.dp))
                         }
                     }

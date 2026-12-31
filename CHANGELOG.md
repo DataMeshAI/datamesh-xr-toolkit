@@ -6,6 +6,49 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Security
+
+- **Render**, **Spec**: the wearer now confirms an action by the name the app registered for it, not by the button's
+  label. The risk: a button's `label` is text the UI description writes, often a model, and it is also the button's
+  voice phrase and was the name every confirmation prompt used. A model given misleading input (an injected
+  instruction in a work order or a note, say) could label a held `record.submit` button "View", and the wearer would
+  hold to confirm, or say "Confirm" to, a submit they took for something harmless.
+  - New: `XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry.nameOf(id)`, and `XrAction.name`. A button whose
+    confirmation (the stronger of the registered consequence and its `confirm`) is `CONFIRM` or `HOLD` shows the name
+    beside its face, on one line in the secondary text style, outside the face. The TalkBack actions and prompt, the
+    voice prompt and `host.awaitingConfirmation` use the name instead of the label (`awaitingConfirmation` was the
+    label). The label stays the voice phrase that arms the button. `NONE` buttons are unchanged.
+  - New validator rule `V-ACT-004`: a button for an action that needs a confirmation and has no registered name. It
+    is an error under `IndustrialGlasses@1`, so the view is refused, and a warning under `ImmersiveVR@1`. The validator
+    takes the names with a new constructor, `XrUiValidator(limits, actions, names, data, ...)`, and the pre-display
+    check reads them from the host's registry.
+  - The layout estimate counts the name: the button is wider by an 8 dp gap and the name in caption text, at most
+    200 dp (a longer name is cut with an ellipsis). In a row the faces still share the width evenly, so no target gets
+    smaller; the card gets wider, and a view that then exceeds the budget is refused. New overloads
+    `XrUiLayout.sizeDp(node, fontScale, installedKits, kitSizes, actions, names)` and
+    `XrUiPlacement.place(doc, limits, head, entityPose, config, kits, actions)`. The probe sizes buttons the same way.
+  - The agent tool export writes each action's `name` (`XrToolAction(id, consequence, description, name)`), so a
+    model can label its buttons to match.
+  - **Upgrading:** an app that registers no names has every view with a consequential button refused under
+    `IndustrialGlasses@1` (`V-ACT-004`). The fix is one argument per consequential action:
+    `XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { ... }`. `V-ACT-004` is a new configurable rule
+    (`XrUiRules.ACT_004`, appended to `XrUiRules.configurable`); a custom profile without `extends` that does not list
+    it gets `error`. The format and rule profile versions are unchanged.
+  - Conformance: `ui-validate` scenarios take an optional `names`, and `ui-place` scenarios optional `actions` and
+    `names`. The pump cases register "Submit record"; new cases `pump-record.industrial-no-name` (refused) and
+    `pump-record.immersive-no-name` (a warning). The pump record view's cards are wider on every device.
+  - **Godot plugin**: the same in C#: `new XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry.NameOf` and
+    `Names`, the validator overload with `names` and `V-ACT-004`, the estimate, `XrUiBoxes.Layout` and
+    `XrUiPlacement.Place` overloads that take the registry, the name beside the button, and the voice prompt and
+    `AwaitingConfirmation` with the name. The C# runner passes the new cases.
+  - Tested on the emulator and in the JVM, .NET and Godot headless tests; expected to work on devices, not yet tested
+    on one.
+- **Render**: `XrActionCall.confirmedBy` is documented as what it is, the strength of the confirmation (`HOLD` for
+  every confirmation, a hold or a two-step one), not how it was given. `confirmedWith` says how (`POINTER_HOLD`,
+  `KEY_HOLD`, `ACCESSIBILITY`, `VOICE`). An audit log that recorded only `confirmedBy` showed a voice confirmation as a
+  hold. The pump example's audit log now records both; new tests check `confirmedWith` on every path, in Kotlin and C#.
+  No behaviour changed.
+
 ### Added
 
 - **Godot plugin**: the view transition of Kotlin's [switching views](docs/render.md#switching-views).

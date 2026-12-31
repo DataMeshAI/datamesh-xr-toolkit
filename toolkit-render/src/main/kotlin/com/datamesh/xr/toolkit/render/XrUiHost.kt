@@ -207,10 +207,11 @@ public class XrUiHost(
     internal var clockMs: () -> Long = { System.nanoTime() / 1_000_000 }
 
     /**
-     * The label of the button armed by TalkBack or voice and waiting for its second step, or null. It is cleared when
-     * the button runs, on [cancelConfirmation], on any other control or command, on a new view and after the timeout.
+     * What the button armed by TalkBack or voice and waiting for its second step does: its action's registered name
+     * ([XrAction.name]), or its label when the action has none; null when no button is armed. It is cleared when the
+     * button runs, on [cancelConfirmation], on any other control or command, on a new view and after the timeout.
      */
-    public val awaitingConfirmation: String? get() = pendingConfirm?.button?.label
+    public val awaitingConfirmation: String? get() = pendingConfirm?.button?.let { confirmName(it) }
 
     /** Disarms the button waiting for its second step, if any: nothing runs. */
     public fun cancelConfirmation() {
@@ -346,6 +347,21 @@ public class XrUiHost(
         limits?.confirmationFor(it, button.confirm) ?: strongest(it, button.confirm)
     }
 
+    /**
+     * The registered name [button] shows beside it, or null: its action's name ([XrAction.name]) when the action is
+     * registered, needs a confirmation and has a name. The layout estimate sizes the button with it.
+     */
+    internal fun nameOf(button: XrUiButton): String? {
+        val c = confirmationOf(button) ?: return null
+        return if (c == XrUiConfirm.NONE) null else actions.nameOf(button.actionId)
+    }
+
+    /**
+     * The name every confirmation prompt of [button] uses: its registered name, never the description's label, which
+     * a model wrote; the label only when the action has no name (a view the rule profile let through with `V-ACT-004`).
+     */
+    internal fun confirmName(button: XrUiButton): String = nameOf(button) ?: button.label
+
     /** A tap on [button]: runs its action only when it needs no confirmation. Disarms any armed button. */
     internal fun tap(button: XrUiButton): Boolean {
         cancelConfirmation()
@@ -370,8 +386,8 @@ public class XrUiHost(
         val c = confirmationOf(button)
         if (c == null || c == XrUiConfirm.NONE || !v.has(button)) return false
         val words: Pair<String, Long> = when (input) {
-            XrConfirmInput.VOICE -> voiceConfirm?.let { it.prompt(button.label) to it.timeoutMs }
-            XrConfirmInput.ACCESSIBILITY -> accessibilityConfirm?.let { it.prompt(button.label) to it.timeoutMs }
+            XrConfirmInput.VOICE -> voiceConfirm?.let { it.prompt(confirmName(button)) to it.timeoutMs }
+            XrConfirmInput.ACCESSIBILITY -> accessibilityConfirm?.let { it.prompt(confirmName(button)) to it.timeoutMs }
             XrConfirmInput.POINTER_HOLD, XrConfirmInput.KEY_HOLD -> null
         } ?: return false
         cancelConfirmation()
@@ -562,7 +578,7 @@ internal object XrUiPipeline {
     fun prepare(parsed: Parsed, host: XrUiHost): Any {
         val doc = parsed.doc ?: return XrUiRejection(null, parsed.issues)
         val issues = ArrayList<XrUiIssue>()
-        val kits = host.kitSet.of(doc)
+        val kits = host.kitSet.of(doc, host.actions)
         val drawnByKit = ArrayList<Pair<XrUiKitNode, String>>()
         val cards = layout(doc, host.defaultSlot, issues, kits, drawnByKit)
         if (issues.isEmpty()) {

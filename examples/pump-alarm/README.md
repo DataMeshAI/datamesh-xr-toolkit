@@ -14,7 +14,7 @@ on it), then an inspection record, the reading and a note spoken and confirmed, 
 | Overview (`pump-overview`) | Pump B's alarm and temperature, in one row below the line of sight | Details, Fill in record |
 | Details (`pump-details`) | The temperature and its trend (`industrial.trend`: the last 30 minutes and the alarm line) | Sensor location, Back |
 | Sensor (`pump-sensor`) | Pump B cut open (`industrial.cutaway`), the temperature sensor highlighted on it, and a compact card: "Temp sensor", "Shown on the pump; indicative" | Back |
-| Record (`pump-record`) | The gauge reading, said and confirmed digit by digit (`industrial.numberConfirm`), tagged as a manual reading | Submit (held to confirm), Add note, Back |
+| Record (`pump-record`) | The gauge reading, said and confirmed digit by digit (`industrial.numberConfirm`), tagged as a manual reading | Submit (held to confirm, "Submit record" beside it), Add note, Back |
 | Note (`pump-note`) | An observation, dictated, read back and confirmed by "Done" (`industrial.voiceField`) | Save note |
 
 The kit draws its nodes in place of their fallbacks; a host without it (the Godot plugin's renderer, an older app)
@@ -37,9 +37,13 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   Aura's profile off Android XR). A view that fails is not shown at all. On the glasses the cards' buttons are
   pressed with the system's pointer, which the probe reports as not probed.
 - **The app owns actions and data.** `PumpActions` registers the navigation actions without a confirmation and
-  `record.submit` as held to confirm; a description can make a confirmation stronger, never weaker. Submit refuses a
+  `record.submit` as held to confirm, with the name "Submit record"; a description can make a confirmation stronger,
+  never weaker. The name is the app's: it shows beside the held button and in every confirmation prompt ("Say
+  "Confirm" to Submit record"), whatever the view labels the button, and industrial glasses refuse a view with a held
+  button whose action has no name (`V-ACT-004`). Submit refuses a
   record with no confirmed field; a record submitted clears the fields and goes back to the overview, so the next
-  record starts empty. Hands-free, Submit is confirmed in two steps: say "Submit", then "Confirm". `PumpAudit` logs every action (industrial
+  record starts empty. Hands-free, Submit is confirmed in two steps: say "Submit", then "Confirm". `PumpAudit` logs
+  every action with how it was confirmed (`confirmedWith`: a pointer or key hold, TalkBack or voice; industrial
   glasses allow consequential actions only with an audit store). `FakeDataSource` supplies each pump's temperature and
   its 30 minutes of points as a pure function of the time; the overview's text takes the value through a
   `{data:pump-b.temp}` placeholder.
@@ -85,8 +89,10 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 
 ## Build and run
 
-The example needs `toolkit-render` and `toolkit-kit-industrial`, first released with toolkit 0.12.0, from Maven
-Central (`xrToolkitVersion` in `gradle.properties`). CI builds it against a local build of the toolkit instead:
+The example needs `toolkit-render` and `toolkit-kit-industrial` from Maven Central (`xrToolkitVersion` in
+`gradle.properties`), at toolkit 0.12.1 or later: it registers the name of its held action (`XrAction(id,
+consequence, name) { }`), which 0.12.0 does not have. Until 0.12.1 is released, build it against a local build of
+the toolkit, as CI does:
 
 ```bash
 # In the repository root: publish the toolkit to the local Maven repository.

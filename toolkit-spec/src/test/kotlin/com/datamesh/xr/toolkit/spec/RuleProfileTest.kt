@@ -94,7 +94,7 @@ class RuleProfileTest {
     }
 
     @Test fun rulesAreClosed() {
-        assertEquals(19, XrUiRules.all.size)
+        assertEquals(20, XrUiRules.all.size)
         assertEquals(XrUiRules.all.toSet().size, XrUiRules.all.size)
         try {
             RuleProfiles.IndustrialGlasses.levelOf("V-NEW-001")

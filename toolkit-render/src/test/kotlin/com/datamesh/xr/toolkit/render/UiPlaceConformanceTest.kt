@@ -65,7 +65,16 @@ class UiPlaceConformanceTest {
         val pitchDeg: Float = 0f,
         val config: String = "{}",
         val entities: List<Entity> = emptyList(),
+        /** The registered actions and their levels, as in `ui-validate`, or null for none (every button disabled). */
+        val actions: String? = null,
+        /** The names registered for them, or null for none. */
+        val names: String? = null,
     )
+
+    // The pump example's actions and names: a button for one that needs a confirmation shows its name under it.
+    private val pumpActions = """{"record.submit":"hold","view.details":"none","view.note":"none","view.overview":"none",""" +
+        """"view.record":"none","view.sensor":"none"}"""
+    private val pumpNames = """{"record.submit":"Submit record"}"""
 
     /** An entity's fix: [offset] from the eye, metres; no pose when [confidence] is LOST. */
     private class Entity(val id: String, val offset: Vec3, val extentM: Vec3?, val confidence: FixConfidence = FixConfidence.LOCKED)
@@ -84,23 +93,25 @@ class UiPlaceConformanceTest {
         Case("pump-overview", "industrial-aura", ind, aura),
         Case("pump-details", "industrial-aura", ind, aura),
         Case("pump-sensor", "industrial-aura", ind, aura),
-        Case("pump-record", "industrial-aura", ind, aura),
+        Case("pump-record", "industrial-aura", ind, aura, actions = pumpActions, names = pumpNames),
         Case("pump-note", "industrial-aura", ind, aura),
         Case("pump-overview", "industrial-quest", ind, quest),
         Case("pump-overview", "industrial-galaxy", ind, galaxy),
         Case("pump-overview", "industrial-openxr", ind, openxr),
         Case("pump-sensor", "immersive-quest", vr, quest),
-        Case("pump-record", "industrial-no-device", ind, null),
+        Case("pump-record", "industrial-no-device", ind, null, actions = pumpActions, names = pumpNames),
         // The head turned and tilted: the row follows the heading, level.
         Case("pump-overview", "industrial-aura-turned", ind, aura, yawDeg = 35f, pitchDeg = -20f),
         Case("pump-sensor", "industrial-aura-looking-down", ind, aura, yawDeg = -60f, pitchDeg = -85f),
         // The config: within reach, a row of the app's own, another distance.
-        Case("pump-record", "industrial-quest-reach", ind, quest, config = """{"withinReach":true}"""),
+        Case("pump-record", "industrial-quest-reach", ind, quest, config = """{"withinReach":true}""", actions = pumpActions,
+            names = pumpNames),
         Case("pump-overview", "industrial-aura-row-top", ind, aura, config = """{"rowTopDeg":14.5}"""),
         Case("pump-overview", "industrial-quest-far", ind, quest, config = """{"distanceM":1.8}"""),
         // Every slot, every node, cards side by side, world.
         Case("slots", "industrial-glasses", ind, glasses),
-        Case("all-nodes", "industrial-quest", ind, quest),
+        Case("all-nodes", "industrial-quest", ind, quest, actions = """{"alarm.ack":"confirm","fan.set":"none","lights.set":"none",""" +
+            """"line.stop":"hold","step.open":"none","view.close":"none"}""", names = """{"alarm.ack":"Acknowledge alarm","line.stop":"Stop the line"}"""),
         Case("validate-cards", "immersive-glasses", vr, glasses),
         Case("validate-world", "immersive-quest", vr, quest, config = """{"worldDistanceM":2.2}"""),
         Case("validate-world", "industrial-quest", ind, quest),
@@ -131,6 +142,10 @@ class UiPlaceConformanceTest {
             entities = listOf(Entity(gauge.id, Vec3(0f, -0.2f, -1.0f), Vec3(1.2f, 0.4f, 0.4f)))),
     )
 
+    /** A flat JSON object of strings, as the cases' `actions` and `names` are. */
+    private fun read(json: String): Map<String, Any?> =
+        Regex("\"([^\"]+)\":\"([^\"]*)\"").findAll(json).associate { it.groupValues[1] to it.groupValues[2] }
+
     private fun head(c: Case): Pose3 =
         Pose3(eye, Quat.axisAngle(Vec3.UP, rad(c.yawDeg)) * Quat.axisAngle(Vec3.RIGHT, rad(c.pitchDeg)))
 
@@ -150,7 +165,8 @@ class UiPlaceConformanceTest {
     private fun scenario(c: Case): String =
         """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-place",""" +
             """"input":"${c.input}.json","rules":${q(c.rules)},"device":${c.device ?: "null"},""" +
-            """"head":${pose(head(c))},"entities":${entities(c)},"config":${c.config},"tolerance":0.001}"""
+            """"head":${pose(head(c))},"entities":${entities(c)},"config":${c.config},""" +
+            (c.actions?.let { """"actions":$it,""" } ?: "") + (c.names?.let { """"names":$it,""" } ?: "") + """"tolerance":0.001}"""
 
     private fun fix(e: Entity): EntityFix =
         if (e.confidence == FixConfidence.LOST) EntityFix.lost(0L) else EntityFix(Pose3(eye + e.offset), e.extentM, e.confidence, 0L)
@@ -214,7 +230,14 @@ class UiPlaceConformanceTest {
         }
         val doc = XrUiDoc.parse(File(dir, "${c.input}.json").readBytes()).doc ?: throw AssertionError("${c.input} does not parse")
         val fixes = c.entities.associate { it.id to fix(it) }
-        val p = XrUiPlacement.place(doc, limits, head(c), entityPose = { fixes[it.entityId] }, config = config(c.config))
+        val registry = XrActionRegistry()
+        val names = c.names?.let { read(it) } ?: emptyMap<String, Any?>()
+        c.actions?.let { read(it) }?.forEach { (id, level) ->
+            val confirm = com.datamesh.xr.toolkit.spec.XrUiConfirm.entries.first { it.json == level }
+            val name = names[id] as String?
+            registry.register(if (name != null) XrAction(id, confirm, name) {} else XrAction(id, confirm) {})
+        }
+        val p = XrUiPlacement.place(doc, limits, head(c), { fixes[it.entityId] }, config(c.config), emptyList(), registry)
         guard(c, p, limits)
         val lines = mutableListOf(
             """{"reference":${q(p.reference.name)},"spanHDeg":${num(p.spanHDeg)},"spanVDeg":${num(p.spanVDeg)},"inBudget":${p.inBudget},""" +

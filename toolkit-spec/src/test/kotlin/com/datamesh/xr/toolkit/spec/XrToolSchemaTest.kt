@@ -27,7 +27,7 @@ class XrToolSchemaTest {
         XrToolAction("view.sensor", XrUiConfirm.NONE, "Shows where the temperature sensor is"),
         XrToolAction("view.record", XrUiConfirm.NONE, "Shows the record card for the gauge reading"),
         XrToolAction("view.note", XrUiConfirm.NONE, "Shows the card for a spoken observation"),
-        XrToolAction("record.submit", XrUiConfirm.HOLD, "Submits the record; refuses an empty one"),
+        XrToolAction("record.submit", XrUiConfirm.HOLD, "Submits the record; refuses an empty one", "Submit record"),
     )
 
     private val auraLimits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
@@ -128,6 +128,7 @@ class XrToolSchemaTest {
     private val validator = XrUiValidator(
         auraLimits,
         actions = pumpActions.associate { it.id to it.consequence },
+        names = pumpActions.mapNotNull { a -> a.name?.let { a.id to it } }.toMap(),
         data = { true },
         audit = true,
     )

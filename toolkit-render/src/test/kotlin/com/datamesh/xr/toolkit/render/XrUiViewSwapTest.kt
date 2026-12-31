@@ -205,15 +205,15 @@ class XrUiViewSwapTest {
 
     private fun talkBackArmedAcross(sameDoc: Boolean) {
         val host = show(talkBack = true)
-        actionOf("Submit, needs confirmation").let { rule.runOnIdle { it() } }
+        actionOf("Submit record, needs confirmation").let { rule.runOnIdle { it() } }
         rule.waitForIdle()
-        val staleConfirm = actionOf("Confirm Submit")
+        val staleConfirm = actionOf("Confirm Submit record")
         rule.mainClock.autoAdvance = false
         swap(host, if (sameDoc) again(host) else record())
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        rule.onNodeWithText("Choose Confirm Submit to finish").assertDoesNotExist()
-        assertEquals(listOf("Submit, needs confirmation"), actions())
+        rule.onNodeWithText("Choose Confirm Submit record to finish").assertDoesNotExist()
+        assertEquals(listOf("Submit record, needs confirmation"), actions())
         rule.runOnIdle { assertTrue("the old view's confirm action runs nothing", !staleConfirm()) }
         rule.runOnIdle { assertTrue(calls.isEmpty()) }
     }
@@ -225,12 +225,12 @@ class XrUiViewSwapTest {
     private fun voiceArmedAcross(sameDoc: Boolean) {
         val host = show(voice = true)
         rule.runOnIdle { host.voiceCommands.first { it.label == "Submit" }.onClick() }
-        rule.onNodeWithText("Say \"Confirm\" to Submit").assertExists()
+        rule.onNodeWithText("Say \"Confirm\" to Submit record").assertExists()
         rule.mainClock.autoAdvance = false
         swap(host, if (sameDoc) again(host) else record())
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        rule.onNodeWithText("Say \"Confirm\" to Submit").assertDoesNotExist()
+        rule.onNodeWithText("Say \"Confirm\" to Submit record").assertDoesNotExist()
         rule.runOnIdle { assertTrue("disarmed", host.awaitingConfirmation == null && !host.onUnmatchedSpeech("confirm")) }
         rule.runOnIdle { assertTrue(calls.isEmpty()) }
     }

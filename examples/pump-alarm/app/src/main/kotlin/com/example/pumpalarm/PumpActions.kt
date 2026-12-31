@@ -19,6 +19,13 @@ object PumpActions {
     /** Submits the inspection record. It has a consequence, so the app registers it as held to confirm. */
     const val RecordSubmit = "record.submit"
 
+    /**
+     * What the wearer confirms when holding Submit: the app's name for [RecordSubmit], shown beside the button and in
+     * every confirmation prompt. A view's label is written by whoever made the view (a model, here a file); this name
+     * is the app's, so a view cannot make the wearer confirm a submit labelled as something else.
+     */
+    const val RecordSubmitName = "Submit record"
+
     /** The view each navigation action shows. */
     val views: Map<String, String> = mapOf(
         ViewOverview to PumpViews.Overview,
@@ -30,8 +37,8 @@ object PumpActions {
 
     /**
      * The registry. Moving between views changes only what is shown, so it runs without a confirmation
-     * ([XrUiConfirm.NONE]); submitting the record is held to confirm ([XrUiConfirm.HOLD]). The app decides that, not
-     * the description, which can only make a confirmation stronger. [onInvoke] gets every call (for the audit log);
+     * ([XrUiConfirm.NONE]); submitting the record is held to confirm ([XrUiConfirm.HOLD]), with its name
+     * ([RecordSubmitName]). The app decides that, not the description, which can only make a confirmation stronger. [onInvoke] gets every call (for the audit log);
      * [navigate] the view to show; [submit] the record's fields (it decides, with [submittable], whether to keep them).
      */
     fun registry(
@@ -41,7 +48,7 @@ object PumpActions {
     ): XrActionRegistry {
         val registry = XrActionRegistry()
         for ((id, view) in views) registry.register(XrAction(id, XrUiConfirm.NONE) { call -> onInvoke(call); navigate(view) })
-        registry.register(XrAction(RecordSubmit, XrUiConfirm.HOLD) { call -> onInvoke(call); submit(call.fields) })
+        registry.register(XrAction(RecordSubmit, XrUiConfirm.HOLD, RecordSubmitName) { call -> onInvoke(call); submit(call.fields) })
         return registry
     }
 

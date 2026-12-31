@@ -46,8 +46,8 @@ the swap.
 | `rememberXrUiHost(limits, actions, data, check, onRejected)` | The same with the effective [layout limits](spec/validation.md) (`LayoutLimits.of(rule, device)`): the rule profile's default slot and least confirmation apply, and every description must pass the [pre-display checks](#pre-display-checks) |
 | `XrUiHostContent(host, modifier)` | Draws every card of the current view, one above the other, as wide as `modifier` allows |
 | `XrUiHostContent(host, slot, modifier)` | Draws only the cards of one [slot](#slots), for an app that puts each slot in its own place |
-| `XrAction(id, consequence, onInvoke)`, `XrActionRegistry` | The app's actions, by ID |
-| `XrActionCall` | One invocation: `actionId`, `viewId`, `on` (a switch's new state), `confirmedBy`, `confirmedWith`, `fields` |
+| `XrAction(id, consequence, onInvoke)`, `XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry` (`nameOf(id)`) | The app's actions, by ID; `name` is what the wearer confirms ([names](#names)) |
+| `XrActionCall` | One invocation: `actionId`, `viewId`, `on` (a switch's new state), `confirmedBy` (the strength), `confirmedWith` (how it was confirmed), `fields` |
 | `XrUiVoiceConfirm(phrases, prompt, timeoutMs)`, `XrUiAccessibilityConfirm(arm, confirm, cancel, prompt, timeoutMs)` | The app's words for [confirming by voice and with TalkBack](#confirming-without-a-pointer) |
 | `XrConfirmInput` | How a confirmation was given: `POINTER_HOLD`, `KEY_HOLD`, `ACCESSIBILITY`, `VOICE` |
 | `XrUiData`, `MutableXrUiData`, `XrUiDatum(text, level, on)` | Where values come from, by data ID |
@@ -56,7 +56,7 @@ the swap.
 | `XrUiProbe(limits, config)`, `XrUiProbeConfig`, `XrUiInput` | The geometry probe, and which input handles each slot's controls |
 | `XrUiPreDisplayReport`, `XrUiProbeReport`, `XrUiProbedTarget` | What the checks found for a view, with the time each took |
 | `XrUiRejection` | Why a description was refused: `viewId`, `issues`, `errors` |
-| `XrUiPlacement.place(doc, limits, head, entityPose, config)`, `host.placement(head, entityPose, config)` | Each card's pose from its slot and the layout limits ([slot poses](#slot-poses)) |
+| `XrUiPlacement.place(doc, limits, head, entityPose, config)`, `place(doc, limits, head, entityPose, config, kits, actions)`, `host.placement(head, entityPose, config)` | Each card's pose from its slot and the layout limits ([slot poses](#slot-poses)) |
 | `XrUiSpatialPanels(host, session, head, entityPose, config)` | Shows the current view in Full Space, one panel per card at its slot's pose |
 | `XrUiHeadLatch` | Takes the head pose once, for placing |
 | `XrUiKitRenderer`, `XrUiKitBinding` | A [kit's renderer](#kits): draws its nodes in place of their fallbacks |
@@ -93,6 +93,35 @@ A description names an action only by ID. The app registers each one, with the c
   an empty record.
 - `XrActionRegistry.toCommand(id, label, icon, style)` makes an `XrCommand` of a `NONE` action for code that shows
   commands itself. `XrCommand` is unchanged.
+- **How it was confirmed.** `XrActionCall.confirmedBy` is the strength of the confirmation (`NONE` for a tap or a
+  phrase, `HOLD` for every confirmation), not the input that gave it. `confirmedWith` is the input: `POINTER_HOLD`,
+  `KEY_HOLD`, `ACCESSIBILITY` or `VOICE`, or null without a confirmation. An audit log records `confirmedWith`.
+
+### Names
+
+A button's `label` is text the description writes, which may be a model's, and it is also the button's voice phrase.
+A model given misleading input (an injected instruction in a work order, say) could label a held `record.submit`
+button "View". So the app registers a **name** for each action that needs a confirmation, and the renderer uses it
+wherever the wearer confirms:
+
+```kotlin
+XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { call -> submitRecord(call.fields) }
+```
+
+- **Beside the button.** A button whose confirmation (the stronger of the registered consequence and its `confirm`)
+  is `CONFIRM` or `HOLD` shows the name beside its face, on one line, in the secondary text style (`XrType.Meta`),
+  outside the face. It is at most 200 dp wide; a longer name is cut with an ellipsis, so keep it short (about 18
+  characters show on the XREAL Aura). In a row the faces still share the width evenly and the name takes its own width, so the
+  card is wider rather than a face smaller. The layout estimate counts it ([validation](spec/validation.md#layout-estimate)).
+- **In every confirmation prompt.** The TalkBack actions (`arm`, `confirm`) and `prompt`, the voice `prompt` and
+  `host.awaitingConfirmation` are given the name, not the label: with the words above, "Say "Confirm" to Submit
+  record". The label stays the voice phrase that arms the button. With `accessibilityConfirm` set, TalkBack reads the
+  name with the button, as its state ("View, Submit record"); without it, right after the button. There is no other text: the always-visible name is
+  what the wearer sees while holding, by pointer or by key.
+- **Required on glasses.** A button for an action that needs a confirmation and has no name is `V-ACT-004`: an error
+  under `IndustrialGlasses` (the view is refused), a warning under `ImmersiveVR`. Without a name the prompts fall back
+  to the label, and nothing is drawn beside the button.
+- A `NONE` button is unchanged. Kit nodes draw their own controls: a kit's `action` property is not given a name.
 
 ## Confirming without a pointer
 
@@ -122,7 +151,7 @@ LaunchedEffect(voice) {
 ```
 
 - **The prompt.** While a button is armed by TalkBack or voice it is drawn heard and its `prompt` is shown under it,
-  in the accent colour, as a polite live region that TalkBack announces. `host.awaitingConfirmation` is its label, for
+  in the accent colour, as a polite live region that TalkBack announces. `host.awaitingConfirmation` is its action's registered name ([names](#names); its label without one), for
   an app that also shows or speaks the prompt elsewhere; `host.cancelConfirmation()` disarms it.
 - **One at a time.** Arming another button replaces the first, and the prompt names the one that is armed. The second
   step runs only the armed button, only in the view it was armed in, and only before its timeout (checked again when

@@ -11,6 +11,7 @@ import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.render.XrUiPlacement
+import com.datamesh.xr.toolkit.render.XrUiPlacementConfig
 import com.datamesh.xr.toolkit.render.XrUiPlacementReference
 import com.datamesh.xr.toolkit.spec.LayoutLimits
 import com.datamesh.xr.toolkit.spec.RuleProfiles
@@ -90,14 +91,14 @@ class PumpLayoutTest {
             (PumpLayout.SensorEntity to PumpLayout.sensorFix(poses[1], 0L))
         for (view in PumpViews.all) {
             val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
-            val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] })
+            val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] }, XrUiPlacementConfig.DEFAULT, emptyList(), PumpActions.registry())
             assertTrue("$view in budget", placement.inBudget)
             assertTrue("$view clear of the keep-out", placement.clearOfKeepOut)
             if (doc.anchors.isNotEmpty()) assertEquals(view, XrUiPlacementReference.ANCHORED_ENTITY, placement.reference)
         }
         // The overview's row is below pump B: every card's top under pump B's lowest corner, seen from the eye.
         val doc = XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow()
-        val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] })
+        val placement = XrUiPlacement.place(doc, limits, eye, { a -> fixes[a.entityId] }, XrUiPlacementConfig.DEFAULT, emptyList(), PumpActions.registry())
         val head = placement.head
         fun pitchDeg(p: Vec3): Double {
             val l = head.rotation.inverse().rotate(p - head.position)
@@ -139,7 +140,7 @@ class PumpLayoutTest {
             for (view in PumpViews.all) {
                 val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
                 assertTrue("$view is anchored", doc.anchors.isNotEmpty())
-                val placement = XrUiPlacement.place(doc, limits, from, { a -> fixes[a.entityId] }, kits = kits)
+                val placement = XrUiPlacement.place(doc, limits, from, { a -> fixes[a.entityId] }, XrUiPlacementConfig.DEFAULT, kits, PumpActions.registry())
                 val head = placement.head
                 fun pitchDeg(p: Vec3): Double {
                     val l = head.rotation.inverse().rotate(p - head.position)

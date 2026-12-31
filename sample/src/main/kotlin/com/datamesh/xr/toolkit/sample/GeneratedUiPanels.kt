@@ -60,8 +60,9 @@ internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: B
             .register(XrAction("view.note", XrUiConfirm.NONE) { shown = "pump-note" })
             .register(XrAction("view.record", XrUiConfirm.NONE) { shown = "pump-record" })
             .register(XrAction("view.overview", XrUiConfirm.NONE) { shown = "pump-overview" })
-            // The sample's audit store is the log: every consequential action is written there.
-            .register(XrAction("record.submit", XrUiConfirm.HOLD) { Log.i(ArCoreHandSource.TAG, "audit: $it"); shown = "pump-overview" })
+            // The sample's audit store is the log: every consequential action is written there. Its name, beside the
+            // held button and in every confirmation prompt, is the app's, not the view's label.
+            .register(XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { Log.i(ArCoreHandSource.TAG, "audit: $it"); shown = "pump-overview" })
     }
     val data = remember {
         MutableXrUiData().apply {

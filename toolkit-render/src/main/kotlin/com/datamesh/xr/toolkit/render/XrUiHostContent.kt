@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,11 +63,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
@@ -203,7 +207,14 @@ private fun Node(host: XrUiHost, node: XrUiNode, modifier: Modifier) {
                 val shown = (if (child is XrUiKitNode && host.current?.bindings?.get(child) == null) child.fallback else child) ?: continue
                 val control = shown is XrUiButton || shown is XrUiToggle
                 if (prev != null) Spacer(Modifier.width(if (holdsTarget(host, shown) && holdsTarget(host, prev)) 12.dp else 8.dp))
-                Node(host, child, if (control) Modifier.weight(1f) else Modifier)
+                // A button's registered name takes its own width beside it: the faces still share the rest evenly.
+                val name = (shown as? XrUiButton)?.let { host.nameOf(it) }
+                if (name != null) {
+                    ButtonFace(host, shown as XrUiButton, Modifier.weight(1f))
+                    ActionName(name, readWithButton = host.accessibilityConfirm != null)
+                } else {
+                    Node(host, child, if (control) Modifier.weight(1f) else Modifier)
+                }
                 prev = shown
             }
         }
@@ -259,8 +270,25 @@ private fun IconNode(node: XrUiIcon, modifier: Modifier) {
     Icon(glyph, contentDescription = node.label, tint = LocalXrTheme.current.colors.meta, modifier = modifier.size(24.dp))
 }
 
+/**
+ * A button: its face, and for one that needs a confirmation the registered name of its action beside it ([ActionName]).
+ * In a row the face takes the control's share of the width and the name its own width ([Node]).
+ */
 @Composable
 private fun ButtonNode(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
+    val name = host.nameOf(node)
+    if (name == null) {
+        ButtonFace(host, node, modifier)
+        return
+    }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ButtonFace(host, node, Modifier.weight(1f))
+        ActionName(name, readWithButton = host.accessibilityConfirm != null)
+    }
+}
+
+@Composable
+private fun ButtonFace(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
     val confirm = host.confirmationOf(node)
     val icon = node.icon?.let(XrUiGlyphs::of)
     // A button armed by TalkBack or voice is drawn heard until its second step.
@@ -314,6 +342,7 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
     }
     val pending = host.pending?.takeIf { it.button === node }
     val words = host.accessibilityConfirm
+    val name = host.nameOf(node)
     Box(
         Modifier
             .onFocusChanged { focused = it.hasFocus; if (!it.hasFocus) keyHeld = false }
@@ -332,19 +361,22 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
             }
             .then(if (words == null) Modifier else Modifier.clearAndSetSemantics {
                 // The button's own semantics, plus TalkBack's two steps as custom actions. A double tap (a click) does
-                // what the button's click does: nothing.
+                // what the button's click does: nothing. TalkBack reads the registered name with the label, as the
+                // button's state, so what the wearer confirms is said with the button, not only as the text beside it.
+                // (Without TalkBack's words the button keeps its own semantics and TalkBack reads the name beside it.)
                 role = Role.Button
                 text = AnnotatedString(node.label)
+                if (name != null) stateDescription = name
                 this.focused = focused
                 onClick { true }
                 customActions = if (pending != null && pending.input == XrConfirmInput.ACCESSIBILITY) {
                     val token = pending.token
                     listOf(
-                        CustomAccessibilityAction(words.confirm(node.label)) { host.confirmPending(XrConfirmInput.ACCESSIBILITY, token) },
+                        CustomAccessibilityAction(words.confirm(host.confirmName(node))) { host.confirmPending(XrConfirmInput.ACCESSIBILITY, token) },
                         CustomAccessibilityAction(words.cancel) { host.cancelConfirmation(); true },
                     )
                 } else {
-                    listOf(CustomAccessibilityAction(words.arm(node.label)) { host.arm(node, XrConfirmInput.ACCESSIBILITY) })
+                    listOf(CustomAccessibilityAction(words.arm(host.confirmName(node))) { host.arm(node, XrConfirmInput.ACCESSIBILITY) })
                 }
             })
             // Watches the press without taking it, so the button below still draws it.
@@ -381,6 +413,20 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
     ) {
         DockButton(node.label, icon, CommandStyle.TONAL, enabled = true, heard = heard, width = width, height = height) { }
     }
+}
+
+/**
+ * The registered name of the action of a button that needs a confirmation ([XrAction.name]), beside its face on one
+ * line, in the secondary text style: what the wearer confirms, whatever the description's label says. At most 200 dp
+ * wide, cut with an ellipsis beyond (the layout estimate's width). Not a control. With [XrUiHost.accessibilityConfirm]
+ * set, TalkBack reads it with the button (as its state); without, right after it.
+ */
+@Composable
+private fun ActionName(name: String, readWithButton: Boolean) {
+    Spacer(Modifier.width(8.dp))
+    // With TalkBack's words the button reads the name as its state, so it is not read a second time on its own.
+    Text(name, Modifier.widthIn(max = 200.dp).then(if (readWithButton) Modifier.semantics { hideFromAccessibility() } else Modifier), style = XrType.Meta, color = LocalXrTheme.current.colors.meta,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** The prompt for an armed button's second step: shown under it, and announced by TalkBack. Not a control. */

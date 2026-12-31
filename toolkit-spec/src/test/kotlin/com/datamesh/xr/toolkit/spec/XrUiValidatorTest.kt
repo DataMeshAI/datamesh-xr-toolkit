@@ -29,6 +29,7 @@ class XrUiValidatorTest {
         "view.sensor" to XrUiConfirm.NONE, "view.record" to XrUiConfirm.NONE, "view.details" to XrUiConfirm.NONE,
         "view.note" to XrUiConfirm.NONE, "view.overview" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD,
     )
+    private val pumpNames = mapOf("record.submit" to "Submit record")
     private val pumpData = setOf("pump-b.temp", "pump-b.temp.series")
 
     private fun limits(rule: RuleProfile = RuleProfiles.IndustrialGlasses, device: DeviceProfile? = glasses) =
@@ -42,7 +43,8 @@ class XrUiValidatorTest {
         audit: Boolean = true,
         kits: List<String> = emptyList(),
         lightFills: Boolean = false,
-    ) = XrUiValidator(limits(rule, device), actions, { it in data }, audit, kits, lightFills)
+        names: Map<String, String> = pumpNames,
+    ) = XrUiValidator(limits(rule, device), actions, names, { it in data }, audit, kits, lightFills)
 
     private fun rules(r: ValidationReport) = r.findings.map { it.rule }.toSet()
 
@@ -65,7 +67,7 @@ class XrUiValidatorTest {
         assertEquals(10.0, r.limits.belowBandDeg.start, 0.0)
         assertTrue(r.notes.any { it.startsWith("band clamped to the device FOV") })
         assertTrue("belowBandDeg" in r.limits.unverified)
-        val v = XrUiValidator(r.limits, pumpActions, { it in pumpData }, true, emptyList(), false)
+        val v = XrUiValidator(r.limits, pumpActions, pumpNames, { it in pumpData }, true, emptyList(), false)
         for (view in listOf("pump-overview", "pump-sensor", "pump-record")) {
             val report = v.validate(pump(view))
             assertTrue("$view: ${report.findings}", report.ok)
@@ -120,12 +122,58 @@ class XrUiValidatorTest {
 
     @Test fun aDescriptionMayStrengthenButNotWeakenConfirmation() {
         val actions = pumpActions + ("alarm.ack" to XrUiConfirm.CONFIRM)
-        val v = validator(actions = actions)
+        val v = validator(actions = actions, names = pumpNames + ("alarm.ack" to "Acknowledge alarm") + ("view.overview" to "Overview"))
         assertTrue(v.validate(card(XrUi.button("Acknowledge", action = "alarm.ack", confirm = XrUiConfirm.HOLD))).ok)
         assertTrue(v.validate(card(XrUi.button("Back", action = "view.overview", confirm = XrUiConfirm.CONFIRM))).ok)
         assertTrue(v.validate(card(XrUi.button("Submit", action = "record.submit"))).ok)
         assertEquals(setOf(XrUiRules.ACT_002), rules(v.validate(card(XrUi.button("Acknowledge", action = "alarm.ack", confirm = XrUiConfirm.NONE)))))
         assertEquals(setOf(XrUiRules.ACT_002), rules(v.validate(card(XrUi.button("Submit", action = "record.submit", confirm = XrUiConfirm.CONFIRM)))))
+    }
+
+    @Test fun consequentialButtonsNeedARegisteredName() {
+        // The label is the model's; the wearer confirms by the registered name, so a consequential action needs one.
+        val doc = card(XrUi.button("View", action = "record.submit"))
+        assertTrue(validator().validate(doc).ok)
+        val ind = validator(names = emptyMap()).validate(doc)
+        assertFalse(ind.ok)
+        assertEquals(listOf(Triple(XrUiRules.ACT_004, XrUiSeverity.ERROR, "root.children[0].action")),
+            ind.findings.map { Triple(it.rule, it.severity, it.path) })
+        val vr = validator(RuleProfiles.ImmersiveVR, headset, names = emptyMap()).validate(doc)
+        assertTrue(vr.ok)
+        assertEquals(listOf(XrUiRules.ACT_004 to XrUiSeverity.WARNING), vr.findings.map { it.rule to it.severity })
+        // The effective level counts: a NONE action a description asks to hold needs a name too; one without does not.
+        assertEquals(setOf(XrUiRules.ACT_004),
+            rules(validator().validate(card(XrUi.button("Back", action = "view.overview", confirm = XrUiConfirm.HOLD)))))
+        assertTrue(validator(names = emptyMap()).validate(card(XrUi.button("Back", action = "view.overview"))).ok)
+        // The names are an input of the hash.
+        assertNotEquals(validator().validate(doc).hash, validator(names = mapOf("record.submit" to "Send")).validate(doc).hash)
+    }
+
+    @Test fun aRegisteredNameWidensItsButtonByTheNameBesideIt() {
+        val b = XrUi.button("View", action = "record.submit")
+        val actions = mapOf("record.submit" to XrUiConfirm.HOLD)
+        val names = mapOf("record.submit" to "Submit record")
+        val plain = XrUiLayout.sizeDp(b, 1.3)
+        val named = XrUiLayout.sizeDp(b, 1.3, emptySet(), null, actions, names)
+        // Beside the face: as tall as before, wider by the 8 dp gap and the name in caption text.
+        assertEquals(plain.height, named.height, 1e-9)
+        assertEquals(plain.width + 8.0 + 13 * 0.6 * 14.0 * 1.3, named.width, 1e-9)
+        // A longer name is cut at 200 dp.
+        val long = XrUiLayout.sizeDp(b, 1.3, emptySet(), null, actions, mapOf("record.submit" to "Submit the inspection record now"))
+        assertEquals(plain.width + 8.0 + 200.0, long.width, 1e-9)
+        // In a row the faces still share the width evenly; the name is added on top, so no face shrinks.
+        val row = XrUi.row(b, XrUi.button("Add note", action = "view.note"), XrUi.button("Back", action = "view.overview"))
+        val rowActions = actions + ("view.note" to XrUiConfirm.NONE) + ("view.overview" to XrUiConfirm.NONE)
+        val plainRow = XrUiLayout.sizeDp(row, 1.3, emptySet(), null, rowActions, emptyMap())
+        val namedRow = XrUiLayout.sizeDp(row, 1.3, emptySet(), null, rowActions, names)
+        assertEquals(plainRow.width + 8.0 + 13 * 0.6 * 14.0 * 1.3, namedRow.width, 1e-9)
+        assertEquals(plainRow.height, namedRow.height, 1e-9)
+        // Not consequential, not registered or not named: no name.
+        val back = XrUi.button("Back", action = "view.overview")
+        assertEquals(XrUiLayout.sizeDp(back, 1.3), XrUiLayout.sizeDp(back, 1.3, emptySet(), null,
+            mapOf("view.overview" to XrUiConfirm.NONE), mapOf("view.overview" to "Overview")))
+        assertEquals(plain, XrUiLayout.sizeDp(b, 1.3, emptySet(), null, emptyMap(), names))
+        assertEquals(plain, XrUiLayout.sizeDp(b, 1.3, emptySet(), null, actions, emptyMap()))
     }
 
     @Test fun consequentialActionsNeedAnAuditSinkUnderIndustrialGlasses() {

@@ -24,7 +24,7 @@ internal object Pump {
         .register(XrAction("view.note", XrUiConfirm.NONE) { calls += it })
         .register(XrAction("view.record", XrUiConfirm.NONE) { calls += it })
         .register(XrAction("view.overview", XrUiConfirm.NONE) { calls += it })
-        .register(XrAction("record.submit", XrUiConfirm.HOLD) { calls += it })
+        .register(XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { calls += it })
 
     fun data(): MutableXrUiData = MutableXrUiData().apply {
         set("pump-b.temp", XrUiDatum("86.4", XrUiLevel.ALARM))

@@ -45,7 +45,9 @@ public class XrUiPreDisplayReport internal constructor(
  * are not probed.
  *
  * @param audit whether the app records consequential actions (an audit store): without one, `IndustrialGlasses`
- *   refuses any view with a consequential action (`V-ACT-003`).
+ *   refuses any view with a consequential action (`V-ACT-003`). The validator also reads the names the app registered
+ *   ([XrAction.name]): `IndustrialGlasses` refuses a button for an action that needs a confirmation and has none
+ *   (`V-ACT-004`).
  * @param lightFills whether the theme draws light fills (refused on optical see-through, `V-SEE-001`).
  * @param probe the geometry probe's settings: which input handles each slot, where the panels are.
  * @param onReport receives the report of every description checked, accepted or refused, on the worker thread: the
@@ -70,7 +72,7 @@ public class XrUiPreDisplayCheck(
         val data = host.data
         val t0 = System.nanoTime()
         val kits = host.kitSet
-        val validation = XrUiValidator(limits, actions, { data.has(it) }, audit, kits.ids, lightFills, kits.sizes).validate(doc)
+        val validation = XrUiValidator(limits, actions, host.actions.names(), { data.has(it) }, audit, kits.ids, lightFills, kits.sizes).validate(doc)
         val t1 = System.nanoTime()
         val probeReport = if (validation.ok) XrUiProbe(limits, probe).probe(doc, host.actions, host.defaultSlot, kits) else null
         val t2 = System.nanoTime()

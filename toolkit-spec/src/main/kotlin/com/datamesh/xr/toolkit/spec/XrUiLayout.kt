@@ -48,6 +48,42 @@ public object XrUiLayout {
         require(fontScale > 0.0) { "fontScale must be positive" }
         return Estimator(fontScale, installedKits, kitSizes).size(node)
     }
+
+    /**
+     * [sizeDp] with the app's registered [actions] (their levels) and [names] (the names it registered for them,
+     * `XrAction.name`): a button whose action needs a confirmation (the stronger of its registered level and the
+     * button's `confirm` is `confirm` or `hold`) and has a registered name shows that name beside its face, on one line,
+     * which makes it wider by the name (at most 200 dp, plus an 8 dp gap). In a row the faces still share the width
+     * evenly and the name takes its own width on top, so no face is narrower than without it. The other overload sizes
+     * every button as if nothing were registered.
+     */
+    @JvmStatic
+    public fun sizeDp(
+        node: XrUiNode,
+        fontScale: Double,
+        installedKits: Set<String>,
+        kitSizes: XrUiKitSizes?,
+        actions: Map<String, XrUiConfirm>,
+        names: Map<String, String>,
+    ): XrUiSizeDp {
+        require(fontScale > 0.0) { "fontScale must be positive" }
+        return Estimator(fontScale, installedKits, kitSizes, XrUiActionNames.lookup(actions, names)).size(node)
+    }
+}
+
+/** Which buttons show their action's registered name (docs/spec/validation.md, "Layout estimate"). */
+internal object XrUiActionNames {
+    /** Nothing registered: no button shows a name. */
+    val NONE: (XrUiButton) -> String? = { null }
+
+    fun consequential(registered: XrUiConfirm, described: XrUiConfirm?): Boolean =
+        registered != XrUiConfirm.NONE || (described != null && described != XrUiConfirm.NONE)
+
+    fun lookup(actions: Map<String, XrUiConfirm>, names: Map<String, String>): (XrUiButton) -> String? =
+        if (names.isEmpty()) NONE else { b ->
+            val c = actions[b.actionId]
+            if (c != null && consequential(c, b.confirm)) names[b.actionId] else null
+        }
 }
 
 /**
@@ -68,6 +104,7 @@ internal class Estimator(
     private val fontScale: Double,
     private val installedKits: Set<String>,
     private val kitSizes: XrUiKitSizes? = null,
+    private val nameLine: (XrUiButton) -> String? = XrUiActionNames.NONE,
 ) {
     private fun em(sp: Double) = sp * fontScale
 
@@ -82,11 +119,12 @@ internal class Estimator(
         }
         is XrUiColumn -> stack(node.children, XrUiMetrics.CARD_GAP)
         is XrUiRow -> {
-            // Controls share the row's width evenly, so each is as wide as the widest.
+            // Controls share the row's width evenly, so each is as wide as the widest; a button's registered name,
+            // beside it, takes its own width on top.
             var widest = 0.0
             for (child in node.children) {
                 val s = shown(child) ?: continue
-                if (isControl(s)) widest = max(widest, size(s).width)
+                if (isControl(s)) widest = max(widest, controlWidth(s))
             }
             var w = 0.0
             var h = 0.0
@@ -95,7 +133,7 @@ internal class Estimator(
                 val s = shown(child) ?: continue
                 val z = size(s)
                 if (prev != null) w += gap(prev, s, XrUiMetrics.ROW_GAP)
-                w += if (isControl(s)) widest else z.width
+                w += if (isControl(s)) widest + (if (s is XrUiButton) nameWidth(s) else 0.0) else z.width
                 h = max(h, z.height)
                 prev = s
             }
@@ -126,10 +164,10 @@ internal class Estimator(
         }
         is XrUiIcon -> XrUiSizeDp(XrUiMetrics.ICON, XrUiMetrics.ICON)
         is XrUiButton -> {
-            val icon = if (node.icon != null) XrUiMetrics.ICON + XrUiMetrics.ROW_GAP else 0.0
-            // With an icon, a held button is taller by its hold bar.
-            val height = XrUiMetrics.BUTTON_HEIGHT + if (node.icon != null) XrUiMetrics.HOLD_BAR else 0.0
-            XrUiSizeDp(max(XrUiMetrics.BUTTON_HEIGHT, 2 * XrUiMetrics.BUTTON_INSET + icon + width(node.label, XrUiMetrics.BODY_SP)), height)
+            // A button that needs a confirmation shows its action's registered name beside its face, on one line.
+            val face = faceWidth(node)
+            val name = nameWidth(node)
+            XrUiSizeDp(face + name, if (name > 0.0) max(faceHeight(node), em(XrUiMetrics.CAPTION_LINE)) else faceHeight(node))
         }
         is XrUiToggle -> XrUiSizeDp(
             2 * XrUiMetrics.TOGGLE_INSET + width(node.label, XrUiMetrics.BODY_SP) + XrUiMetrics.TOGGLE_LABEL_GAP + XrUiMetrics.SWITCH,
@@ -152,12 +190,33 @@ internal class Estimator(
      * row; 0 for other nodes.
      */
     fun targetDp(node: XrUiNode): Double = when (node) {
-        is XrUiButton -> size(node).let { min(it.width, XrUiMetrics.BUTTON_HEIGHT) - 2 * XrUiMetrics.BUTTON_RING }
+        is XrUiButton -> min(faceWidth(node), XrUiMetrics.BUTTON_HEIGHT) - 2 * XrUiMetrics.BUTTON_RING
         is XrUiToggle -> size(node).let { min(it.width, it.height) }
         else -> 0.0
     }
 
     private fun isControl(n: XrUiNode) = n is XrUiButton || n is XrUiToggle
+
+    /** A button's face: its label (and icon) inside its insets, at least as wide as it is tall. */
+    fun faceWidth(b: XrUiButton): Double {
+        val icon = if (b.icon != null) XrUiMetrics.ICON + XrUiMetrics.ROW_GAP else 0.0
+        return max(XrUiMetrics.BUTTON_HEIGHT, 2 * XrUiMetrics.BUTTON_INSET + icon + width(b.label, XrUiMetrics.BODY_SP))
+    }
+
+    /** A button's face height: with an icon, a held button is taller by its hold bar. */
+    private fun faceHeight(b: XrUiButton): Double = XrUiMetrics.BUTTON_HEIGHT + if (b.icon != null) XrUiMetrics.HOLD_BAR else 0.0
+
+    /**
+     * The width a button's registered name takes beside its face, gap included: one line of caption text, at most
+     * [XrUiMetrics.NAME_MAX_WIDTH] (a longer name is cut with an ellipsis); 0 for a button that shows none.
+     */
+    fun nameWidth(b: XrUiButton): Double {
+        val name = nameLine(b) ?: return 0.0
+        return XrUiMetrics.NAME_GAP + min(width(name, XrUiMetrics.CAPTION_SP), XrUiMetrics.NAME_MAX_WIDTH)
+    }
+
+    /** The part of a control that shares a row's width: a button's face, or a switch's whole row. */
+    private fun controlWidth(n: XrUiNode): Double = if (n is XrUiButton) faceWidth(n) else size(n).width
 
     /** Children one above the other. */
     private fun stack(children: List<XrUiNode>, spacing: Double, listGaps: Boolean = false): XrUiSizeDp {

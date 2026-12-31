@@ -65,7 +65,7 @@ Every node is an object with a `type`. The core set is closed: these twelve type
 | `value` | A label, a bound value and a unit; the value and its status come from the app's data source | **`label`**, **`bind`**, `unit` |
 | `status` | A status dot and a line of text | **`level`**: `normal`, `warning` or `alarm`; **`text`** (may hold placeholders) |
 | `icon` | An icon from the [icon set](#icons) | **`name`**, `label` (for screen readers; without it the icon is decoration) |
-| `button` | A button for an [action](#actions). Its label is also its voice phrase | **`label`**, **`action`**, `confirm`: `none`, `confirm` or `hold`; `icon` |
+| `button` | A button for an [action](#actions). Its label is also its voice phrase; one for an action that needs a confirmation shows the action's registered name beside it | **`label`**, **`action`**, `confirm`: `none`, `confirm` or `hold`; `icon` |
 | `toggle` | A switch for an on/off action. Its label is also its voice phrase | **`label`**, **`action`**, `bind` (the current state; without it the app keeps the state) |
 | `list` | A scrolling, focusable list | **`children`**: `text`, `value` or `button` nodes |
 | `hint` | A "say X" hint | **`text`** (may hold placeholders) |
@@ -134,6 +134,13 @@ its consequence (`NONE`, `CONFIRM` or `HOLD`), before it shows a description. `b
 confirmation than the registered one, never a weaker one: the validator refuses `"confirm": "none"` on an action
 registered as `HOLD`. Without `confirm` the registered level applies. A description cannot create an action or change
 what it does.
+
+A button's `label` is the description's text, and it is the button's voice phrase. It does not decide what the wearer
+is told they confirm: for an action that needs a confirmation (the stronger of its registered level and `confirm` is
+`confirm` or `hold`), the app registers a **name**, and the renderer shows it beside the button and uses it in every
+confirmation prompt ([names](../render.md#names)). A description cannot set or change it. Label such a button to match
+its name; a view with one whose action has no name is refused under `IndustrialGlasses`
+([`V-ACT-004`](validation.md#rules)).
 
 ## Anchors
 

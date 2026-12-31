@@ -6,6 +6,7 @@ package com.datamesh.xr.toolkit.render
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.datamesh.xr.toolkit.commands.XrCommand
+import com.datamesh.xr.toolkit.spec.XrUiConfirm
 import com.datamesh.xr.toolkit.spec.XrUiDoc
 import com.datamesh.xr.toolkit.spec.XrUiIssue
 import com.datamesh.xr.toolkit.spec.XrUiKitNode
@@ -101,15 +102,22 @@ internal class XrUiKitSet(val renderers: List<XrUiKitRenderer>) {
     /** The kits' sizes, or null without kits (the nominal size: the estimate as before). */
     val sizes: XrUiKitSizes? = if (renderers.isEmpty()) null else XrUiKitSizes { n, f -> byName[n.kit]?.sizes?.sizeDp(n, f) }
 
-    /** The kits [doc] declares that this set draws: same major version, at least the declared minor. */
-    fun of(doc: XrUiDoc): XrUiDocKits {
-        if (renderers.isEmpty()) return XrUiDocKits.NONE
+    /**
+     * The kits [doc] declares that this set draws: same major version, at least the declared minor. With [actions],
+     * buttons whose action needs a confirmation are sized with its registered name under them.
+     */
+    fun of(doc: XrUiDoc, actions: XrActionRegistry? = null): XrUiDocKits {
+        val levels = actions?.levels() ?: emptyMap()
+        val names = actions?.names() ?: emptyMap()
         val installed = HashMap<String, XrUiKitRenderer>()
-        for (k in doc.kits) {
-            val r = byName[k.name] ?: continue
-            if (r.version.major == k.version.major && r.version.minor >= k.version.minor) installed[k.name] = r
+        if (renderers.isNotEmpty()) {
+            for (k in doc.kits) {
+                val r = byName[k.name] ?: continue
+                if (r.version.major == k.version.major && r.version.minor >= k.version.minor) installed[k.name] = r
+            }
         }
-        return if (installed.isEmpty()) XrUiDocKits.NONE else XrUiDocKits(installed, sizes)
+        if (names.isEmpty()) return if (installed.isEmpty()) XrUiDocKits.NONE else XrUiDocKits(installed, sizes)
+        return XrUiDocKits(if (installed.isEmpty()) emptyMap() else installed, if (installed.isEmpty()) null else sizes, levels, names)
     }
 
     companion object {
@@ -120,7 +128,12 @@ internal class XrUiKitSet(val renderers: List<XrUiKitRenderer>) {
 }
 
 /** For one description: which kit nodes a kit draws, and what shows for each node. */
-internal class XrUiDocKits(private val installed: Map<String, XrUiKitRenderer>, val sizes: XrUiKitSizes?) {
+internal class XrUiDocKits(
+    private val installed: Map<String, XrUiKitRenderer>,
+    val sizes: XrUiKitSizes?,
+    private val levels: Map<String, XrUiConfirm> = emptyMap(),
+    private val actionNames: Map<String, String> = emptyMap(),
+) {
     /** The names of the installed kits the description declares, for the layout estimate. */
     val names: Set<String> = installed.keys
 
@@ -134,7 +147,9 @@ internal class XrUiDocKits(private val installed: Map<String, XrUiKitRenderer>, 
     fun shown(n: XrUiNode): XrUiNode? = if (n is XrUiKitNode && !drawn(n)) n.fallback else n
 
     /** [n]'s layout estimate with text scaled by [fontScale]. */
-    fun sizeDp(n: XrUiNode, fontScale: Double): XrUiSizeDp = com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(n, fontScale, names, sizes)
+    fun sizeDp(n: XrUiNode, fontScale: Double): XrUiSizeDp =
+        if (actionNames.isEmpty()) com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(n, fontScale, names, sizes)
+        else com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(n, fontScale, names, sizes, levels, actionNames)
 
     companion object {
         val NONE = XrUiDocKits(emptyMap(), null)

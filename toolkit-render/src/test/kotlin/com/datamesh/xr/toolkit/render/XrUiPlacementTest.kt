@@ -68,7 +68,8 @@ class XrUiPlacementTest {
         listOf(BuiltInDeviceProfiles.XrealAura, BuiltInDeviceProfiles.GenericAndroidXr, BuiltInDeviceProfiles.GalaxyXr, null)
 
     private fun validator(limits: LayoutLimits) =
-        XrUiValidator(limits, Pump.actions().ids.associateWith { Pump.actions().consequenceOf(it)!! }, { Pump.data().has(it) }, audit = true)
+        XrUiValidator(limits, Pump.actions().ids.associateWith { Pump.actions().consequenceOf(it)!! },
+            Pump.actions().ids.mapNotNull { id -> Pump.actions().nameOf(id)?.let { id to it } }.toMap(), { Pump.data().has(it) }, audit = true)
 
     /** The angle between the eye's lines to the points (-x, -y) and (x, y) of a card at [pose], degrees. */
     private fun subtended(pose: Pose3, x: Float, y: Float): Double {
@@ -124,7 +125,7 @@ class XrUiPlacementTest {
             // The pump stands on the floor ahead of the wearer's heading, wherever the head looks.
             val heading = Pose3(eye, SlotPlacer.heading(h).rotation)
             val entity = fix(heading.compose(Pose3(Vec3(0f, -0.5f, -1.6f))), 0.25f)
-            val p = XrUiPlacement.place(d, limits, h, { entity })
+            val p = XrUiPlacement.place(d, limits, h, { entity }, XrUiPlacementConfig.DEFAULT, emptyList(), Pump.actions())
             assertSound(p, limits, what)
             assertTrue("$what: in budget, $p", p.inBudget)
             assertTrue("$what: clear of the keep-out, $p", p.clearOfKeepOut)
@@ -305,7 +306,7 @@ class XrUiPlacementTest {
             assertTrue("$name: ${validator(limits).validate(d).errors}", validator(limits).validate(d).ok)
             val probe = XrUiProbe(limits, XrUiProbeConfig(head = Pose3(eye), entityPose = { pumpB })).probe(d, Pump.actions())
             assertTrue("$name: $probe", probe.ok && probe.issues.isEmpty())
-            val p = XrUiPlacement.place(d, limits, Pose3(eye), { pumpB })
+            val p = XrUiPlacement.place(d, limits, Pose3(eye), { pumpB }, XrUiPlacementConfig.DEFAULT, emptyList(), Pump.actions())
             assertSound(p, limits, name)
             assertTrue("$name: $p", p.inBudget && p.clearOfKeepOut && p.notes.isEmpty())
             for (c in p.cards) {

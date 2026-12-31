@@ -30,6 +30,12 @@ internal object XrUiMetrics {
     const val BUTTON_RING = 3.0
     const val BUTTON_INSET = 16.0
     const val HOLD_BAR = 12.0
+
+    /** The gap between a button that needs a confirmation and its action's registered name, beside it. */
+    const val NAME_GAP = 8.0
+
+    /** The widest a registered name beside its button is drawn; a longer one is cut with an ellipsis. */
+    const val NAME_MAX_WIDTH = 200.0
     const val TOGGLE_HEIGHT = 48.0
     const val TOGGLE_INSET = 12.0
     const val TOGGLE_LABEL_GAP = 16.0

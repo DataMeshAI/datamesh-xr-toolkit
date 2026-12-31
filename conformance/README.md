@@ -686,7 +686,8 @@ line holds everything the validator needs, so a runner needs no other data:
 ```json
 {"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-record.json",
  "rules":"IndustrialGlasses@1","device":{"id":"glasses-stub","kind":"optical-see-through","viewBudgetHDeg":55},
- "actions":{"record.submit":"hold","view.overview":"none"},"data":["pump-b.temp"],"kits":[],"audit":true,"lightFills":false}
+ "actions":{"record.submit":"hold","view.overview":"none"},"names":{"record.submit":"Submit record"},"data":["pump-b.temp"],
+ "kits":[],"audit":true,"lightFills":false}
 ```
 
 | Key | Value |
@@ -695,6 +696,7 @@ line holds everything the validator needs, so a runner needs no other data:
 | `rules` | A built-in rule profile's name, or a custom profile as a JSON object (its `extends` names a built-in one) |
 | `device` | `null` (the rule profile alone), or an inline device: `id`, `kind` (`optical-see-through`, `video-passthrough` or `opaque-vr`) and any of `viewBudgetHDeg`, `viewBudgetVDeg`, `minTargetDeg`, `minTargetGapDeg`, `minTextArcmin`, `minStrokeArcmin`, `nearReachM`, `fontScale`, `fullSpaceScale`, `fovHDeg`, `fovVDeg` (numbers) and `panelDistanceM` (`[min, max]`). Values the device leaves out are unknown |
 | `actions` | The registered actions and their levels (`none`, `confirm`, `hold`) |
+| `names` | Optional: the wearer-facing names registered for them, by action ID ([names](../docs/render.md#names)). Absent means none: a button that needs a confirmation is then a `V-ACT-004` finding, and no button is sized with a name |
 | `data` | The data IDs the data source has |
 | `kits` | The installed kits, `<kit>/<major>.<minor>` |
 | `audit` | Whether an audit sink is configured |
@@ -733,6 +735,7 @@ of `XrUiPlacement`: where each card of a view goes. They share the inputs of the
 | `head` | The head pose, as a scene pose: millimetres, then the rotation quaternion |
 | `entities` | The entities' fixes by entity ID (an anchor's `entity` without the `entity:` prefix): `pose` (a scene pose, or `null`), `extentM` (`[x, y, z]` metres, or `null`) and `confidence` (`LOCKED`, `APPROXIMATE`, `LOST`). An entity not listed has no fix |
 | `config` | Overrides of `XrUiPlacementConfig` by property name: `distanceM`, `worldDistanceM`, `withinReach`, `anchorGapDeg`, `rowTopDeg`, `reference` (`HEADING` or `ANCHORED_ENTITY`) |
+| `actions`, `names` | Optional, as in `ui-validate`: the registered actions and their names. A button that needs a confirmation and has a name is sized with the name beside it. Absent means no action is registered (every button drawn disabled, without a name) |
 | `tolerance` | Absolute tolerance for numbers |
 
 A runner intersects the profiles, parses the input, places it (the profile's default slot, no other host settings) and

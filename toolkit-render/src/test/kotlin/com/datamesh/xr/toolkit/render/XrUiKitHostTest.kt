@@ -177,7 +177,7 @@ class XrUiKitHostTest {
         val field = host.kitBindings.single() as FakeKit.FakeBinding
         // "Submit" arms the held button; "Confirm" then runs it, and is not dictated into the field.
         host.voiceCommands.first { it.label == "Submit" }.onClick()
-        assertEquals("Submit", host.awaitingConfirmation)
+        assertEquals("Submit record", host.awaitingConfirmation)
         assertTrue(host.onUnmatchedSpeech("Confirm"))
         assertEquals("record.submit", calls.single().actionId)
         assertTrue(field.speech.isEmpty())

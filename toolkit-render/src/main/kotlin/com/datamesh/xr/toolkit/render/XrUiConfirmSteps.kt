@@ -50,13 +50,14 @@ public enum class XrConfirmInput {
  *
  * @property phrases the confirm words, for example `listOf("Confirm")`. Compared whole, ignoring case, punctuation and
  *   spacing.
- * @property prompt the text shown under the armed button, from its label, for example `{ "Say \"Confirm\" to $it" }`.
+ * @property prompt the text shown under the armed button, from its action's registered name ([XrAction.name]), or its label when the action has none, for example
+ *   `{ "Say \"Confirm\" to $it" }`: never from the label alone, which the description writes.
  *   It is also announced by TalkBack.
  * @property timeoutMs how long the button stays armed, milliseconds. A starting point (5 s); tune it with your users.
  */
 public class XrUiVoiceConfirm(
     public val phrases: List<String>,
-    public val prompt: (label: String) -> String,
+    public val prompt: (name: String) -> String,
     public val timeoutMs: Long = 5_000,
 ) {
     init {
@@ -83,18 +84,18 @@ public class XrUiVoiceConfirm(
  * )
  * ```
  *
- * @property arm the name of the first custom action, from the button's label.
- * @property confirm the name of the custom action that runs the armed button, from its label.
+ * @property arm the name of the first custom action, from the button's action's registered name ([XrAction.name]), or its label when the action has none.
+ * @property confirm the name of the custom action that runs the armed button, from its action's registered name ([XrAction.name]), or its label when the action has none.
  * @property cancel the name of the custom action that disarms it.
- * @property prompt the text shown under the armed button and announced, from its label.
+ * @property prompt the text shown under the armed button and announced, from its action's registered name ([XrAction.name]), or its label when the action has none.
  * @property timeoutMs how long the button stays armed, milliseconds. A starting point (10 s, to leave time to open the
  *   actions menu again); tune it with your users.
  */
 public class XrUiAccessibilityConfirm(
-    public val arm: (label: String) -> String,
-    public val confirm: (label: String) -> String,
+    public val arm: (name: String) -> String,
+    public val confirm: (name: String) -> String,
     public val cancel: String,
-    public val prompt: (label: String) -> String,
+    public val prompt: (name: String) -> String,
     public val timeoutMs: Long = 10_000,
 ) {
     init {

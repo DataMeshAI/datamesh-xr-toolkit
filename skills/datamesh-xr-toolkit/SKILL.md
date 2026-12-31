@@ -259,3 +259,8 @@ slot to `XrUiInput.POKE` or `XrUiInput.FAR` only when the toolkit's engine, not 
 panel). Controls on system-input panels are reported as not probed: they are not tested by a press. In unit tests, run
 the full check with `SimTargetSweep` (toolkit-sim, test or debug scope only) over `XrUiTargetEngines`.
 ([pre-display checks](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#pre-display-checks))
+Register every action that needs a confirmation with a name: `XrAction("record.submit", XrUiConfirm.HOLD, "Submit
+record") { }`. The name, not the view's label, is shown beside the button and used in every confirmation prompt, so a
+view cannot make the wearer confirm a mislabelled button; without one, industrial glasses refuse the view
+(rule V-ACT-004). Keep names short: about 18 characters show on the XREAL Aura, and a longer name is cut.
+([names](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#names))

@@ -72,8 +72,8 @@ class XrUiConfirmStepsTest {
         assertEquals(listOf("Submit", "Add note", "Back"), host.voiceCommands.map { it.label })
         host.say(voice, "submit")
         assertTrue("the phrase alone only arms", calls.isEmpty())
-        assertEquals("Submit", host.awaitingConfirmation)
-        assertEquals("Say \"Confirm\" to Submit", host.pending?.prompt)
+        assertEquals("Submit record", host.awaitingConfirmation)
+        assertEquals("Say \"Confirm\" to Submit record", host.pending?.prompt)
         advanceTimeBy(4_000)
         host.say(voice, "Confirm.")
         val call = calls.single()
@@ -110,7 +110,7 @@ class XrUiConfirmStepsTest {
         host.submit(Pump.json("pump-record")).join()
         host.say(voice, "submit")
         now = 5_000
-        assertEquals("the timer has not run yet", "Submit", host.awaitingConfirmation)
+        assertEquals("the timer has not run yet", "Submit record", host.awaitingConfirmation)
         host.say(voice, "confirm")
         assertTrue(calls.isEmpty())
         assertNull(host.awaitingConfirmation)
@@ -133,7 +133,7 @@ class XrUiConfirmStepsTest {
         host.submit(Pump.json("pump-record")).join()
         host.say(voice, "submit confirm")
         assertTrue(calls.isEmpty())
-        assertEquals("Submit", host.awaitingConfirmation)
+        assertEquals("Submit record", host.awaitingConfirmation)
     }
 
     @Test fun anotherCommandDisarms() = runTest {
@@ -186,7 +186,7 @@ class XrUiConfirmStepsTest {
         host.submit(XrUi.doc("v", XrUi.card(XrUi.button("Submit", action = "record.submit")), voice = listOf(XrUi.voice("Send it", "record.submit")))).join()
         host.say(voice, "send it")
         assertTrue(calls.isEmpty())
-        assertEquals("Submit", host.awaitingConfirmation)
+        assertEquals("Submit record", host.awaitingConfirmation)
         host.say(voice, "confirm")
         assertEquals(listOf("record.submit"), calls.map { it.actionId })
     }
@@ -212,7 +212,7 @@ class XrUiConfirmStepsTest {
         val submit = button(host, "Submit")
         assertTrue(host.arm(submit, XrConfirmInput.ACCESSIBILITY))
         assertTrue(calls.isEmpty())
-        assertEquals("Choose Confirm Submit to finish", host.pending?.prompt)
+        assertEquals("Choose Confirm Submit record to finish", host.pending?.prompt)
         val token = host.pending!!.token
         assertFalse("voice cannot finish what TalkBack armed", host.onUnmatchedSpeech("confirm"))
         assertFalse("nor a stale action", host.confirmPending(XrConfirmInput.ACCESSIBILITY, token - 1))
@@ -248,6 +248,60 @@ class XrUiConfirmStepsTest {
         assertFalse(host.arm(button(host, "Submit"), XrConfirmInput.KEY_HOLD))
         val unregistered = XrUi.button("Launch", action = "not.registered")
         assertFalse(host.arm(unregistered, XrConfirmInput.VOICE))
+    }
+
+    /**
+     * A prompt-injected model labels the held submit "View". Every confirmation prompt names what the app registered,
+     * "Submit record", never the model's label, so the wearer confirms knowing what runs.
+     */
+    @Test fun aMislabelledHeldButtonIsConfirmedByItsRegisteredName() = runTest {
+        val host = host()
+        host.submit(XrUi.doc("v", XrUi.card(XrUi.button("View", action = "record.submit")))).join()
+        val view = button(host, "View")
+        assertEquals("Submit record", host.nameOf(view))
+        // Voice: the label still arms it (it is the phrase), and the prompt names the registered action.
+        host.say(voice, "view")
+        assertEquals("Submit record", host.awaitingConfirmation)
+        assertEquals("Say \"Confirm\" to Submit record", host.pending?.prompt)
+        assertFalse("View" in host.pending!!.prompt)
+        host.cancelConfirmation()
+        // TalkBack: the prompt as well.
+        assertTrue(host.arm(view, XrConfirmInput.ACCESSIBILITY))
+        assertEquals("Choose Confirm Submit record to finish", host.pending?.prompt)
+        assertEquals("Submit record", host.awaitingConfirmation)
+        assertTrue(host.confirmPending(XrConfirmInput.ACCESSIBILITY, host.pending!!.token))
+        assertEquals(listOf("record.submit"), calls.map { it.actionId })
+    }
+
+    /** Without a registered name (a rule profile that lets it through), the prompts fall back to the label. */
+    @Test fun withoutANameThePromptsUseTheLabel() = runTest {
+        val actions = XrActionRegistry().register(XrAction("record.submit", XrUiConfirm.HOLD) { calls += it })
+        val host = host(actions = actions)
+        host.submit(XrUi.doc("v", XrUi.card(XrUi.button("Send", action = "record.submit")))).join()
+        assertNull(host.nameOf(button(host, "Send")))
+        host.say(voice, "send")
+        assertEquals("Send", host.awaitingConfirmation)
+        assertEquals("Say \"Confirm\" to Send", host.pending?.prompt)
+    }
+
+    /**
+     * `confirmedBy` is the strength of the confirmation; `confirmedWith` says how the wearer gave it, on every path: a
+     * pointer hold, a key hold, TalkBack and voice. A tap has none.
+     */
+    @Test fun everyPathReportsHowItWasConfirmed() = runTest {
+        val host = host()
+        host.submit(Pump.json("pump-record")).join()
+        host.held(button(host, "Submit"), XrConfirmInput.POINTER_HOLD)
+        host.held(button(host, "Submit"), XrConfirmInput.KEY_HOLD)
+        host.arm(button(host, "Submit"), XrConfirmInput.ACCESSIBILITY)
+        host.confirmPending(XrConfirmInput.ACCESSIBILITY, host.pending!!.token)
+        host.say(voice, "submit")
+        host.say(voice, "confirm")
+        host.tap(button(host, "Back"))
+        assertEquals(listOf(XrConfirmInput.POINTER_HOLD, XrConfirmInput.KEY_HOLD, XrConfirmInput.ACCESSIBILITY, XrConfirmInput.VOICE, null),
+            calls.map { it.confirmedWith })
+        assertEquals(listOf(XrUiConfirm.HOLD, XrUiConfirm.HOLD, XrUiConfirm.HOLD, XrUiConfirm.HOLD, XrUiConfirm.NONE),
+            calls.map { it.confirmedBy })
     }
 
     private fun button(host: XrUiHost, label: String): XrUiButton {

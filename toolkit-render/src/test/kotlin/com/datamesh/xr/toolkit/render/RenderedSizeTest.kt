@@ -57,7 +57,10 @@ class RenderedSizeTest {
         val doc = XrUiDoc.parse(Pump.json(view)).orThrow()
         val cards = cards(doc)
         val actions = XrActionRegistry()
-        for (id in doc.actionIds()) actions.register(XrAction(id, consequence(id)) {})
+        for (id in doc.actionIds()) {
+            val c = consequence(id)
+            actions.register(if (c == com.datamesh.xr.toolkit.spec.XrUiConfirm.NONE) XrAction(id, c) {} else XrAction(id, c, name(id)) {})
+        }
         val data = Pump.data()
         lateinit var host: XrUiHost
         val rejected = ArrayList<XrUiRejection>()
@@ -75,7 +78,8 @@ class RenderedSizeTest {
         val density = rule.activity.resources.displayMetrics.density
         for ((i, sc) in cards.withIndex()) {
             val (s, card) = sc
-            val estimate = XrUiLayout.sizeDp(card)
+            val estimate = XrUiLayout.sizeDp(card, 1.0, emptySet(), null, actions.ids.associateWith { actions.consequenceOf(it)!! },
+                actions.ids.mapNotNull { id -> actions.nameOf(id)?.let { id to it } }.toMap())
             // One card at a time: a slot may hold more than one (the pump-sensor view's kit fallback and its card).
             val one = XrUi.doc("${doc.id}.$i", card, doc.kits, doc.anchors)
             rule.runOnIdle { host.submit(one); slot = s; width = estimate.width }
@@ -99,6 +103,13 @@ class RenderedSizeTest {
                 assertTrue("$view $s: controls ${gap} dp apart in a row", gap >= 12f - 0.5f)
             }
         }
+    }
+
+    // Names as long as the ones an app would register, so the line under each held button is measured.
+    private fun name(id: String) = when (id) {
+        "record.submit" -> "Submit record"
+        "line.stop" -> "Stop the line"
+        else -> "Acknowledge alarm"
     }
 
     private fun consequence(id: String) = when (id) {

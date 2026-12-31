@@ -31,6 +31,8 @@ class UiValidateConformanceTest {
         """"minTargetDeg":2,"fontScale":1.3,"fullSpaceScale":1.75,"fovHDeg":61.4,"fovVDeg":40.7}"""
     private val pumpActions = """{"record.submit":"hold","view.details":"none","view.note":"none","view.overview":"none",""" +
         """"view.record":"none","view.sensor":"none"}"""
+    // The wearer-facing names the app registered: every action that needs a confirmation has one.
+    private val pumpNames = """{"record.submit":"Submit record"}"""
     private val pumpData = """["pump-b.temp","pump-b.temp.series"]"""
     private val ind = "\"IndustrialGlasses@1\""
     private val vr = "\"ImmersiveVR@1\""
@@ -46,7 +48,11 @@ class UiValidateConformanceTest {
         val kits: String = "[]",
         val audit: Boolean = true,
         val lightFills: Boolean = false,
+        /** The registered names: null for the pump example's when [actions] are its actions, "{}" for none. */
+        val names: String? = null,
     )
+
+    private fun namesOf(c: Case): String? = (c.names ?: if (c.actions == pumpActions) pumpNames else null)?.takeIf { it != "{}" }
 
     private fun pickActions(vararg ids: String) = ids.joinToString(",", "{", "}") { "\"$it\":\"none\"" }
 
@@ -91,6 +97,9 @@ class UiValidateConformanceTest {
         Case("validate-confirm-none", "industrial-glasses", ind, glasses, pumpActions, pumpData),
         Case("pump-record", "industrial-no-audit", ind, glasses, pumpActions, pumpData, audit = false),
         Case("pump-record", "immersive-no-audit", vr, headset, pumpActions, pumpData, audit = false),
+        // A button whose action needs a confirmation and has no registered name: refused on glasses, a warning in VR.
+        Case("pump-record", "industrial-no-name", ind, glasses, pumpActions, pumpData, names = "{}"),
+        Case("pump-record", "immersive-no-name", vr, headset, pumpActions, pumpData, names = "{}"),
         // Rules.
         Case("validate-voice", "industrial-glasses", ind, glasses, pickActions("pump.stop", "pump.stop-all"), "[]"),
         Case("validate-wide", "industrial-glasses", ind, glasses, pickActions("pick.inlet-valve", "pick.outlet-valve",
@@ -135,6 +144,7 @@ class UiValidateConformanceTest {
     private fun scenario(c: Case): String =
         """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate",""" +
             """"input":"${c.input}.json","rules":${c.rules},"device":${c.device ?: "null"},"actions":${c.actions},""" +
+            (namesOf(c)?.let { """"names":$it,""" } ?: "") +
             """"data":${c.data},"kits":${c.kits},"audit":${c.audit},"lightFills":${c.lightFills}}"""
 
     private fun quote(s: String) = StringBuilder().also { StrictJson.writeString(it, s) }.toString()
@@ -179,8 +189,9 @@ class UiValidateConformanceTest {
         val actions = (s["actions"] as Map<*, *>).entries.associate { (k, v) ->
             k as String to XrUiConfirm.entries.first { it.json == v }
         }
+        val names = (s["names"] as Map<*, *>?)?.entries?.associate { (k, v) -> k as String to v as String } ?: emptyMap()
         val data = (s["data"] as List<*>).map { it as String }.toSet()
-        val v = XrUiValidator(limits, actions, { it in data }, s["audit"] as Boolean, (s["kits"] as List<*>).map { it as String },
+        val v = XrUiValidator(limits, actions, names, { it in data }, s["audit"] as Boolean, (s["kits"] as List<*>).map { it as String },
             s["lightFills"] as Boolean)
         val report = v.validate(File(dir, s["input"] as String).readBytes())
         return listOf("""{"ok":${report.ok}}""") + report.findings.map {

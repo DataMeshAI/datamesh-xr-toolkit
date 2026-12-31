@@ -63,7 +63,10 @@ class IndustrialSizeTest {
         val card = doc.root as XrUiCard
         val fontScale = rule.activity.resources.configuration.fontScale.toDouble()
         assertTrue("font scale $fontScale", kotlin.math.abs(fontScale - expectedFontScale) < 1e-3)
-        val estimate = XrUiLayout.sizeDp(card, fontScale, setOf(IndustrialKit.NAME), IndustrialKit().sizes)
+        // With the registry's names: a held button is as wide as its face and the name beside it.
+        val actions = Pump.actions()
+        val estimate = XrUiLayout.sizeDp(card, fontScale, setOf(IndustrialKit.NAME), IndustrialKit().sizes,
+            actions.ids.associateWith { actions.consequenceOf(it)!! }, actions.ids.mapNotNull { id -> actions.nameOf(id)?.let { id to it } }.toMap())
         lateinit var host: XrUiHost
         rule.setContent {
             val kits = remember { listOf(IndustrialKit(Pump.trends(), Pump.Cutaways())) }

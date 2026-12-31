@@ -61,6 +61,7 @@ lists; without `extends` every key is required.
 - The rule set is closed: a profile cannot add a rule, and an unknown key or rule is an error.
 - The structure, reference and confirmation rules (`V-SCHEMA-*`, `V-KIT-001`, `V-ACT-001`, `V-ACT-002`,
   `V-DATA-001`) are always errors and cannot be listed. `V-CLAIM-001` is a heuristic: `warning` or `off`, never `error`.
+- `V-ACT-004` came after the format: a profile without `extends` that does not list it gets `error`.
 - `id` is a letter, then letters and digits, and cannot be the name of a built-in profile.
 - `maxCards` is at least 1, `consequentialConfirm` is `confirm` or `hold`, and `defaultSlot` is not `beside-anchor`.
 
@@ -140,6 +141,7 @@ val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device).orThrow()
 val validator = XrUiValidator(
     limits,
     actions = mapOf("view.sensor" to XrUiConfirm.NONE, "record.submit" to XrUiConfirm.HOLD),   // the app's registry
+    names = mapOf("record.submit" to "Submit record"),   // the names the app registered (XrAction.name)
     data = { id -> dataSource.has(id) },
     audit = true,                       // an audit sink is configured
     kits = listOf("industrial/1.0"),    // installed kits
@@ -181,6 +183,7 @@ validation used. The same inputs always give the same hash, so a verdict can be 
 | `V-ACT-001` | An action that is not registered (buttons, toggles, kit `action` properties, voice aliases) | error | error |
 | `V-ACT-002` | A button's `confirm` weaker than the action's registered level | error | error |
 | `V-ACT-003` | A consequential action (registered `CONFIRM` or `HOLD`) and no audit sink; one finding, at the first | error | warning |
+| `V-ACT-004` | A button whose confirmation (the stronger of its action's registered level and its `confirm`) is `confirm` or `hold`, and whose action has no registered name (`XrAction.name`); one finding per button, at its `action` | error | warning |
 | `V-DATA-001` | A `bind` or `{data:<id>}` placeholder the data source does not have | error | error |
 | `V-VOICE-001` | Two voice phrases (button and toggle labels, voice aliases) of one view, for different actions, that are the same or one edit apart (see below) | error | error |
 | `V-LAYOUT-001` | The view spans more than `viewBudgetHDeg` or `viewBudgetVDeg` (path `root`) | error | error |
@@ -205,6 +208,10 @@ The first eight rules are fixed: a rule profile cannot change them.
   Passing it does not mean a view makes no claim; overlays are approximate whatever the wording
   ([anchor to an entity](../entity-anchoring.md)).
 - **`V-SEE-001`** checks only the theme, because a description cannot hold colours.
+- **`V-ACT-004`**: a button's label is the description's (a model's) text. The wearer confirms a consequential button
+  by the name the app registered for its action, shown beside the button and used in every confirmation prompt
+  ([names](../render.md#names)); without one, the wearer would confirm by the label alone. The validator constructor
+  that takes `names` sets them; the one without them has none, so every consequential button is a finding.
 
 ## Layout estimate
 
@@ -230,10 +237,10 @@ semibold face), a `value`'s label is caption text and its value title text.
 | `status` | 12 (dot) + 10 + body text wrapped at 298 | The larger of 12 and the text |
 | `hint` | 24 + caption text on one line, at most 320 (a longer text is cut with an ellipsis, never wrapped) | 12 + a caption line |
 | `icon` | 24 | 24 |
-| `button` | The larger of 64 and 32 + the label on one line as body text (+ 32 with an icon) | 64, and 76 with an icon (room for the hold bar) |
+| `button` | Its face: the larger of 64 and 32 + the label on one line as body text (+ 32 with an icon); and, beside a button that shows its action's registered name, 8 + the name as caption text, at most 200 | 64, and 76 with an icon (room for the hold bar); with a name, at least a caption line |
 | `toggle` | 24 + the label + 16 + 44 (switch) | 48 |
 | `divider` | 0 | 1 |
-| `row` | The children's widths plus the gaps; its buttons and toggles share the width evenly, so each counts as the widest of them | The tallest child |
+| `row` | The children's widths plus the gaps; its buttons' faces and its toggles share the width evenly, so each counts as the widest of them, and a button's name beside it adds its own width | The tallest child |
 | `column` (in a card) | The widest child | The children's heights plus 12 between them |
 | `list` | The widest item | The items plus 8 between them, at most 280 (it scrolls) |
 | `card` | The larger of 120 and its children as a column, plus 24 on each side | Its children as a column, plus 24 above and below |
@@ -249,8 +256,13 @@ semibold face), a `value`'s label is caption text and its value title text.
   U+3FFFD). A `{data:<id>}` placeholder counts as eight code points.
 - **Gaps** between the children of a card or column are 12. In a row they are 8, and 12 when both neighbours hold a
   target (a button, a toggle, or a row, column or card with one). List items are 8 apart.
-- **Targets.** A button's target is its face, inside a 3 dp glow ring: the smaller of its width and 64, less 6. A
-  toggle's target is the smaller side of its row.
+- **Targets.** A button's target is its face, inside a 3 dp glow ring: the smaller of its face's width and 64, less 6.
+  A toggle's target is the smaller side of its row.
+- **Names.** A button shows its action's registered name when the action is registered, its confirmation (the
+  stronger of the registered level and the button's `confirm`) is `confirm` or `hold`, and the app registered a name.
+  The estimate knows the names only from the validator's `names` (or `XrUiLayout.sizeDp` with `actions` and `names`);
+  without them no button has one. The name sits beside the face, so it never makes a face narrower: a row with a name
+  is wider, and when that makes the view too wide the view is refused (`V-LAYOUT-001`), never shown without the name.
 - **Cards.** A root `card` is one card. In a root `column`, each card is one; a kit node whose kit is installed is 3D
   content and no card; any other child shows its fallback as a card in the default slot.
 

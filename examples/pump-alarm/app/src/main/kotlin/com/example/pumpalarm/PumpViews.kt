@@ -26,7 +26,7 @@ object PumpViews {
     /** Where the temperature sensor is: the cutaway (or its fallback) and a card beside the sensor. */
     const val Sensor = "views/pump-sensor.json"
 
-    /** The inspection record: the gauge reading, then Submit (held to confirm), Add note or Back. */
+    /** The inspection record: the gauge reading, then Submit (held to confirm, the app's name beside it), Add note or Back. */
     const val Record = "views/pump-record.json"
 
     /** A note to the record, spoken: Save note goes back to the record. */
@@ -56,6 +56,7 @@ object PumpViews {
     fun validator(limits: LayoutLimits, actions: XrActionRegistry, data: XrUiData, withKit: Boolean = true): XrUiValidator = XrUiValidator(
         limits,
         actions = actions.ids.mapNotNull { id -> actions.consequenceOf(id)?.let { id to it } }.toMap(),
+        names = actions.ids.mapNotNull { id -> actions.nameOf(id)?.let { id to it } }.toMap(),
         data = { id -> data.has(id) },
         audit = true,
         kits = if (withKit) listOf(Kit) else emptyList(),

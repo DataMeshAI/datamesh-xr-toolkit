@@ -562,7 +562,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         private val kitSet: XrUiKitSet,
     ) {
         private val fontScale = limits.fontScale
-        private val kits = kitSet.of(doc)
+        private val kits = kitSet.of(doc, actions)
         val out = ArrayList<XrUiPlacedTarget>()
         val placed = ArrayList<PlacedCard>()
         private var menuCount = 0
@@ -592,7 +592,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                 reference = config.reference,
             )
             val placement = XrUiPlacement.place(doc, limits, config.head, config.entityPose, placementConfig, defaultSlot,
-                exactRowDistance = config.distanceM != null, kitSet = kitSet)
+                exactRowDistance = config.distanceM != null, kitSet = kitSet, actions = actions)
             if (placement.reference == XrUiPlacementReference.ANCHORED_ENTITY) centre = placement.head
             for ((i, c) in cards.withIndex()) {
                 val p = placement.cards.getOrNull(i)
@@ -641,10 +641,13 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         private fun node(n: XrUiNode, path: String, x: Double, y: Double, w: Double, ctx: Ctx, scrolled: Boolean): Double {
             when (n) {
                 is XrUiButton, is XrUiToggle -> {
-                    // A button's target is its face, inside its glow ring; a switch's is its whole row.
+                    // A button's target is its face, inside its glow ring; a switch's is its whole row. The registered
+                    // name beside a button that needs a confirmation is not part of its face.
                     val h = kits.sizeDp(n, fontScale).height
+                    val faceH = if (n is XrUiButton) com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(n, fontScale).height else h
+                    val faceW = w - nameWidth(n)
                     val ring = if (n is XrUiButton) RING else 0.0
-                    target(n, path, RectDp((x + ring).toFloat(), (y + ring).toFloat(), (x + w - ring).toFloat(), (y + h - ring).toFloat()), ctx, scrolled)
+                    target(n, path, RectDp((x + ring).toFloat(), (y + ring).toFloat(), (x + faceW - ring).toFloat(), (y + faceH - ring).toFloat()), ctx, scrolled)
                     return h
                 }
                 is XrUiRow -> {
@@ -655,7 +658,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     var h = 0.0
                     for ((i, s) in shown.withIndex()) {
                         if (i > 0) gaps += gap(shown[i - 1], s)
-                        if (s is XrUiButton || s is XrUiToggle) controls++ else fixed += kits.sizeDp(s, fontScale).width
+                        if (s is XrUiButton || s is XrUiToggle) { controls++; fixed += nameWidth(s) } else fixed += kits.sizeDp(s, fontScale).width
                         h = max(h, kits.sizeDp(s, fontScale).height)
                     }
                     val share = if (controls > 0) max(0.0, (w - fixed - gaps) / controls) else 0.0
@@ -664,7 +667,7 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                     for ((i, child) in n.children.withIndex()) {
                         val s = shown(child) ?: continue
                         if (k > 0) cx += gap(shown[k - 1], s)
-                        val sw = if (s is XrUiButton || s is XrUiToggle) share else kits.sizeDp(s, fontScale).width
+                        val sw = if (s is XrUiButton || s is XrUiToggle) share + nameWidth(s) else kits.sizeDp(s, fontScale).width
                         val sh = kits.sizeDp(s, fontScale).height
                         node(s, childPath(path, i, s, child), cx, y + (h - sh) / 2, sw, ctx, scrolled)
                         cx += sw
@@ -699,6 +702,10 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
                 else -> return kits.sizeDp(n, fontScale).height
             }
         }
+
+        /** The width a button's registered name takes beside its face (with its gap); 0 for any other node. */
+        private fun nameWidth(n: XrUiNode): Double =
+            if (n is XrUiButton) kits.sizeDp(n, fontScale).width - com.datamesh.xr.toolkit.spec.XrUiLayout.sizeDp(n, fontScale).width else 0.0
 
         private fun childPath(path: String, i: Int, shown: XrUiNode, child: XrUiNode) =
             if (shown === child) "$path.children[$i]" else "$path.children[$i].fallback"

@@ -31,16 +31,42 @@ public class XrAction(
     public val consequence: XrUiConfirm,
     public val onInvoke: (XrActionCall) -> Unit,
 ) {
+    /**
+     * An action with a wearer-facing [name], for example `"Submit record"`: one line, at most 64 characters, in your
+     * app's language. A button for an action that needs a confirmation shows the name beside it, and every
+     * confirmation prompt names it instead of the button's label, which the description (a model) writes. Register a
+     * name for every action that needs a confirmation: without one, `IndustrialGlasses` refuses a view with its button
+     * (`V-ACT-004`). Keep it short (about 18 characters show on the XREAL Aura): a longer name is cut at 200 dp.
+     */
+    public constructor(id: String, consequence: XrUiConfirm, name: String, onInvoke: (XrActionCall) -> Unit) :
+        this(id, consequence, onInvoke) {
+        require(name.isNotBlank() && name.codePointCount(0, name.length) <= MAX_NAME && name.none { Character.isISOControl(it) }) {
+            "action \"$id\": the name must be one non-blank line of at most $MAX_NAME characters"
+        }
+        nameValue = name
+    }
+
+    private var nameValue: String? = null
+
+    /**
+     * The wearer-facing name the app registered for it, or null. A button for an action that needs a confirmation
+     * shows it beside the button and in its confirmation prompts ([XrUiVoiceConfirm.prompt], [XrUiAccessibilityConfirm]).
+     */
+    public val name: String? get() = nameValue
+
     init {
         require(ID.matches(id)) { "\"$id\" is not an action ID: [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}" }
     }
 
-    override fun toString(): String = "XrAction($id, $consequence)"
+    override fun toString(): String = "XrAction($id, $consequence" + (nameValue?.let { ", \"$it\"" } ?: "") + ")"
 
     private companion object {
         val ID = Regex("[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
     }
 }
+
+/** The longest wearer-facing action name, in code points. */
+private const val MAX_NAME = 64
 
 /**
  * One invocation of an [XrAction].
@@ -48,13 +74,14 @@ public class XrAction(
  * @property actionId the action's ID.
  * @property viewId the ID of the view it was invoked from, or null when it was not invoked from a view.
  * @property on the new state, for an action invoked by a switch (`toggle`); null otherwise.
- * @property confirmedBy how the wearer confirmed it: [XrUiConfirm.NONE] for a tap or a voice phrase,
- *   [XrUiConfirm.HOLD] for hold to confirm or a two-step confirmation by TalkBack or voice ([confirmedWith] says which).
+ * @property confirmedBy the strength of the confirmation it got, not the input that gave it: [XrUiConfirm.NONE] for a
+ *   tap or a voice phrase, [XrUiConfirm.HOLD] for every confirmation (a pointer or key hold, or a two-step
+ *   confirmation by TalkBack or voice). Record [confirmedWith] for how it was confirmed.
  * @property fields the confirmed values of the host's input fields, by field name ([XrUiHost.fields]): kit nodes
  *   such as a voice field set them once the wearer confirmed a value. Without the kit they fall back to hints and set
  *   nothing, so an action must handle missing fields (for example refuse an empty record).
- * @property confirmedWith the input that gave the confirmation (a pointer hold, a key hold, TalkBack or voice), or null
- *   for an action run without one.
+ * @property confirmedWith how the wearer confirmed it: the input that gave the confirmation (a pointer hold, a key
+ *   hold, TalkBack or voice), or null for an action run without one. This is what an audit log should record.
  */
 public class XrActionCall internal constructor(
     public val actionId: String,
@@ -75,7 +102,7 @@ public class XrActionCall internal constructor(
  * ```kotlin
  * val actions = XrActionRegistry()
  *     .register(XrAction("view.sensor", XrUiConfirm.NONE) { host.submit(sensorViewJson) })
- *     .register(XrAction("record.submit", XrUiConfirm.HOLD) { call -> submitRecord(call.fields) })
+ *     .register(XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { call -> submitRecord(call.fields) })
  * ```
  *
  * Safe to read from any thread (a pre-display check runs off the main thread).
@@ -104,6 +131,21 @@ public class XrActionRegistry {
 
     /** The registered consequence of [id], or null when it is not registered. */
     public fun consequenceOf(id: String): XrUiConfirm? = get(id)?.consequence
+
+    /** The wearer-facing name registered for [id] ([XrAction.name]), or null when it has none or is not registered. */
+    public fun nameOf(id: String): String? = get(id)?.name
+
+    /** Every registered action's consequence, by ID (a copy), as the validator takes them. */
+    @Synchronized
+    internal fun levels(): Map<String, XrUiConfirm> = actions.mapValues { it.value.consequence }
+
+    /** Every registered name, by action ID (a copy), as the validator takes them. */
+    @Synchronized
+    internal fun names(): Map<String, String> {
+        val m = HashMap<String, String>()
+        for ((id, a) in actions) a.name?.let { m[id] = it }
+        return m
+    }
 
     /**
      * The action [id] as an [XrCommand] with [label], [icon] and [style], for code that shows commands itself (a dock,

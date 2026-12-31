@@ -1,4 +1,4 @@
-{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":{"id":"large-target-stub","kind":"optical-see-through","minTargetDeg":3},"actions":{"record.submit":"hold","view.details":"none","view.note":"none","view.overview":"none","view.record":"none","view.sensor":"none"},"data":["pump-b.temp","pump-b.temp.series"],"kits":[],"audit":true,"lightFills":false}
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":{"id":"large-target-stub","kind":"optical-see-through","minTargetDeg":3},"actions":{"record.submit":"hold","view.details":"none","view.note":"none","view.overview":"none","view.record":"none","view.sensor":"none"},"names":{"record.submit":"Submit record"},"data":["pump-b.temp","pump-b.temp.series"],"kits":[],"audit":true,"lightFills":false}
 {"ok":false}
 {"severity":"error","rule":"V-TGT-001","path":"root.children[0].children[1]"}
 {"severity":"error","rule":"V-TGT-001","path":"root.children[0].children[2]"}

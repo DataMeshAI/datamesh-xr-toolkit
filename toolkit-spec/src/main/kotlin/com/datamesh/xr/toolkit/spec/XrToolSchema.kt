@@ -16,12 +16,26 @@ package com.datamesh.xr.toolkit.spec
  * @property id the action ID (`[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}`).
  * @property consequence its registered consequence.
  * @property description what it does, in a sentence for the model; plain text, at most 200 characters.
+ * @property name the wearer-facing name the app registered for it (`XrAction.name`), or null. A button for an action
+ *   that needs a confirmation shows this name beside it and in its confirmation prompts, so the model can label the
+ *   button to match it.
  */
 public class XrToolAction(
     public val id: String,
     public val consequence: XrUiConfirm,
     public val description: String,
 ) {
+    /** An action with the wearer-facing [name] the app registered for it: one line, at most 64 characters. */
+    public constructor(id: String, consequence: XrUiConfirm, description: String, name: String) : this(id, consequence, description) {
+        require(validActionName(name)) { "action \"$id\": the name must be one non-blank line of at most $MAX_ACTION_NAME characters" }
+        nameValue = name
+    }
+
+    private var nameValue: String? = null
+
+    /** The wearer-facing name the app registered, or null. */
+    public val name: String? get() = nameValue
+
     init {
         require(ID.matches(id)) { "\"$id\" is not an action ID: [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}" }
         require(description.isNotBlank() && description.codePointCount(0, description.length) <= XrUiFormat.MAX_TEXT) {
@@ -35,6 +49,13 @@ public class XrToolAction(
         val ID = Regex("[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
     }
 }
+
+/** The longest wearer-facing action name, in code points. */
+internal const val MAX_ACTION_NAME: Int = 64
+
+/** Whether [name] is a valid wearer-facing action name: non-blank, at most [MAX_ACTION_NAME] code points, no control characters. */
+internal fun validActionName(name: String): Boolean =
+    name.isNotBlank() && name.codePointCount(0, name.length) <= MAX_ACTION_NAME && name.none { Character.isISOControl(it) }
 
 /**
  * One node of a kit, for the catalog: the extension point by which a kit tells a program that generates views about its
@@ -193,7 +214,7 @@ public object XrToolSchema {
                     "description" to it.description,
                     "registered" to it.consequence.json,
                     "confirmation" to limits.confirmationFor(it.consequence, null).json,
-                )
+                ).also { m -> it.name?.let { n -> m["name"] = n } }
             },
             "kits" to catalog.kitIds,
             "limits" to limits(limits),

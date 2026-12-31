@@ -56,7 +56,9 @@ class PumpShotTest {
     private fun shoot(view: String, theme: XrTheme) {
         val doc = XrUiDoc.parse(Pump.json(view)).orThrow()
         val actions = XrActionRegistry()
-        for (id in doc.actionIds()) actions.register(XrAction(id, if (id == "record.submit") XrUiConfirm.HOLD else XrUiConfirm.NONE) {})
+        for (id in doc.actionIds()) {
+            actions.register(if (id == "record.submit") XrAction(id, XrUiConfirm.HOLD, "Submit record") {} else XrAction(id, XrUiConfirm.NONE) {})
+        }
         val data = Pump.data().apply {
             set("line.updated", "09:41")
             set("filter.level", "82 %")

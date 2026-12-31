@@ -75,6 +75,9 @@ public class ValidationReport internal constructor(public val findings: List<Fin
  * @property lightFills whether the renderer's theme draws light fills (on an optical see-through display, `V-SEE-001`).
  * @property kitSizes the layout estimate of the installed kits' nodes ([XrUiKitSizes]), or null for the nominal
  * 320 x 160 dp of each.
+ * @property names the wearer-facing names the app registered for its actions, by action ID (`XrAction.name`): a button
+ * whose action needs a confirmation shows its name beside it and in every confirmation prompt, and one without a name is
+ * a `V-ACT-004` finding. Empty unless set with the constructor that takes it.
  */
 public class XrUiValidator @JvmOverloads constructor(
     public val limits: LayoutLimits,
@@ -85,6 +88,29 @@ public class XrUiValidator @JvmOverloads constructor(
     public val lightFills: Boolean = false,
     public val kitSizes: XrUiKitSizes? = null,
 ) {
+    /**
+     * A validator that also knows the [names] the app registered for its actions, by action ID. A button whose action
+     * needs a confirmation is sized with its name beside it, and is a `V-ACT-004` finding when its action has none.
+     */
+    @JvmOverloads
+    public constructor(
+        limits: LayoutLimits,
+        actions: Map<String, XrUiConfirm>,
+        names: Map<String, String>,
+        data: (String) -> Boolean,
+        audit: Boolean = false,
+        kits: Collection<String> = emptyList(),
+        lightFills: Boolean = false,
+        kitSizes: XrUiKitSizes? = null,
+    ) : this(limits, actions, data, audit, kits, lightFills, kitSizes) {
+        namesValue = names.toMap()
+    }
+
+    private var namesValue: Map<String, String> = emptyMap()
+
+    /** The names the app registered for its actions, by action ID; empty unless the constructor that takes them set them. */
+    public val names: Map<String, String> get() = namesValue
+
     private val installed: Map<String, XrUiVersion> = kits.associate { k ->
         val m = KIT.matchEntire(k) ?: throw IllegalArgumentException("kits: \"$k\" is not <kit>/<major>.<minor>")
         m.groupValues[1] to XrUiVersion(m.groupValues[2].toInt(), m.groupValues[3].toInt())
@@ -115,7 +141,7 @@ public class XrUiValidator @JvmOverloads constructor(
             val v = installed[k.name]
             v != null && v.major == k.version.major && v.minor >= k.version.minor
         }.map { it.name }.toSet()
-        private val est = Estimator(limits.fontScale, installedNames, kitSizes)
+        private val est = Estimator(limits.fontScale, installedNames, kitSizes, XrUiActionNames.lookup(actions, namesValue))
 
         private fun installedKit(n: XrUiKitNode): Boolean = n.kit != null && n.kit in installedNames
 
@@ -155,6 +181,12 @@ public class XrUiValidator @JvmOverloads constructor(
             return c
         }
 
+        private fun named(id: String): String? {
+            val n = namesValue[id]
+            used["name:$id"] = n ?: "-"
+            return n
+        }
+
         private fun hasData(id: String): Boolean {
             val has = data(id)
             used["data:$id"] = if (has) "1" else "0"
@@ -175,6 +207,11 @@ public class XrUiValidator @JvmOverloads constructor(
                                     "\"${n.actionId}\"; a description may only strengthen confirmation: remove \"confirm\" or use \"${c.json}\"")
                         }
                         if (c != null && c != XrUiConfirm.NONE && consequential == null) consequential = "$path.action"
+                        if (c != null && XrUiActionNames.consequential(c, n.confirm) && named(n.actionId) == null) {
+                            add(XrUiRules.ACT_004, "$path.action",
+                                "action \"${n.actionId}\" needs a confirmation and the app registered no name for it, so the wearer " +
+                                    "could not see what it does: use another action, or leave the button out")
+                        }
                     }
                     is XrUiToggle -> {
                         val c = action(n.actionId, "$path.action")

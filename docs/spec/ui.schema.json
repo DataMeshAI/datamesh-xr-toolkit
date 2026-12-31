@@ -447,7 +447,7 @@
       "additionalProperties": false
     },
     "button": {
-      "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one",
+      "description": "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one. A button whose action needs a confirmation shows the action's registered name beside it and in its confirmation prompts: label it to match that name",
       "type": "object",
       "properties": {
         "type": {
