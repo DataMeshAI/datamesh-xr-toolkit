@@ -85,7 +85,8 @@ simulated hands and replay), each ending with a test that shows it works.
    profile `RuleProfiles.IndustrialGlasses`, do not cover the whole view with an opaque or black layer (or a camera
    preview): it hides the room on passthrough and is pointless on additive displays. Put content on small cards
    (`XrSlate`) and panels sized to it. Only a fully immersive app on a headset (`RuleProfiles.ImmersiveVR`) may use
-   full-view panels; for generated views the validator enforces this (rule V-LAYOUT-003).
+   full-view panels; a mixed-reality game (`RuleProfiles.MixedRealityGame`) may put UI in the scene but not over the
+   centre of view. For generated views the validator enforces this (rules V-LAYOUT-002 and V-LAYOUT-003).
    ([validation](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/validation.md#rules))
 5. **No precision claims.** Hand tracking, solvers and anchors place things approximately. Do not present an overlay
    as a measuring or alignment tool, and do not write accuracy figures in UI text or docs.

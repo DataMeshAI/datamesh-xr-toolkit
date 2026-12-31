@@ -255,8 +255,10 @@ same canonical form (numbers that are not whole are compared by value, as the sp
 
 ### Validation
 
+A game uses the same checks: the [Godot game example](godot-game.md) shows its HUD under `MixedRealityGame@1`.
+
 The [validator](spec/validation.md) is ported too, with the rule profiles, device profiles and their intersection:
-`RuleProfiles.IndustrialGlasses` and `RuleProfiles.ImmersiveVR`, custom profiles from JSON (`RuleProfile.FromJson`),
+`RuleProfiles.IndustrialGlasses`, `RuleProfiles.ImmersiveVR` and `RuleProfiles.MixedRealityGame`, custom profiles from JSON (`RuleProfile.FromJson`),
 `DeviceProfile.Builder`, `LayoutLimits.Of(rule, device)` and `XrUiValidator`. A view gets the same findings (rule,
 severity, path and message), in the same order, and the same report hash as on Kotlin:
 

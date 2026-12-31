@@ -1,0 +1,61 @@
+# Godot game example
+
+[examples/godot-arcade](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/examples/godot-arcade) is a small
+mixed-reality game made with the [Godot plugin](godot.md): target toss. Take a ball out of the bag, throw it into one of
+three rings on the floor; the near ring scores 1, the others 2 and 3, gold balls double. It shows that the same core
+that serves industrial glasses also serves a game: the same hand input, simulated hands, UI descriptions, validator
+and renderer, with a rule profile made for games.
+
+Everything in it is drawn from Godot primitives; it has no imported models, textures or sounds.
+
+## What it uses
+
+- **A radial menu** (`game/RadialMenu.cs`): a ring of buttons, each entry an `XrAction` from the app's
+  `XrActionRegistry`. The left palm turned up opens it beside the palm; on the left controller, the Y button. Poke or
+  pinch an entry, or point the right stick at it and pull the trigger. An entry whose action needs a confirmation
+  (its registered level, raised to the rule profile's least with `LayoutLimits.ConfirmationFor`) runs only after hold
+  to confirm, with a hand or the trigger. In the example that is "New round", which throws the score away.
+- **An inventory** (`game/Bag.cs`): a grid with one slot per ball and a focused slot. A controller's stick moves the
+  focus and the trigger takes the ball out. A bare hand pinches a ball and drags it out; let go close to the grid and
+  it goes back.
+- **Throwing with Godot XR Tools.** Grabbing, carrying and throwing are XR Tools' `function_pickup` and `pickable`,
+  unchanged. Controllers use them as they are. For bare hands, simulated or tracked, the example registers a
+  controller tracker of its own (`game/HandGripTracker.cs`) whose pose follows the toolkit's pinch point and whose
+  `grip` input is on while the hand pinches; an `XRController3D` bound to it carries the pickup, so the release
+  velocity is XR Tools' own. A controller's pickup rests while the same hand is tracked bare.
+- **Haptics** (`game/Feedback.cs`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
+  hears a synthesised cue (`XrSynth`) where it is.
+- **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: the score card in the scene
+  (`world` slot) and a row of buttons below the line of sight, "New round" held to confirm.
+
+These pieces live in the example, not in the plugin.
+
+## Rule profiles
+
+The game checks and places its HUD under [`MixedRealityGame@1`](spec/validation.md#rule-profiles): UI in the scene is
+allowed, no full-view panel and no card in the view over the centre of view (the player has to see the way), at most 4
+cards, consequential actions at least confirmed. With `Immersive` set on the `Arcade` node it uses `ImmersiveVR@1` and
+an opaque sky instead. The HUD is the [conformance](../conformance/README.md#ui-validation-cases) case `game-hud`, which passes
+both profiles in Kotlin and C#.
+
+## Running and testing
+
+```sh
+cd examples/godot-arcade
+./setup.sh                 # the toolkit add-on from ../../godot/addons, Godot XR Tools 4.5.2 (SHA-256 checked)
+tests/run.sh <path to the Godot 4.8 .NET binary>
+```
+
+Open the folder in the Godot 4.8 .NET editor and press Play: without an OpenXR runtime the game starts simulated hands,
+moved with the keyboard (see `XrHandSim`). The headless test opens the radial menu with the palm, pokes an entry, holds
+"New round" (a short pinch runs nothing), drives the stick and trigger, moves the bag's focus, drags a ball out and one
+back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score and the cues. It runs at a
+fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.
+
+## Devices
+
+Tested in the editor and headless with simulated hands. On Meta Quest 3 and Samsung Galaxy XR it is expected to work,
+not yet tested on a device.
+
+Godot XR Tools 4.5.2 is MIT licensed (Copyright (c) 2018-2023 Bastiaan Olij and Contributors). The repository does not
+include it: `setup.sh` downloads it.

@@ -62,3 +62,11 @@ jobs:
           unzip -q "$zip" -d ~/godot
       - name: Build and run the headless tests
         run: godot/tests/run.sh ~/godot/Godot_v${GODOT_VERSION}_mono_linux_x86_64/Godot_v${GODOT_VERSION}_mono_linux.x86_64
+      # The game example: Godot XR Tools comes from its pinned release (setup.sh checks the SHA-256 before unpacking).
+      - name: Cache Godot XR Tools
+        uses: actions/cache@v4
+        with:
+          path: ~/xr-tools-cache
+          key: godot-xr-tools-4.5.2
+      - name: Run the godot-arcade example's headless tests
+        run: examples/godot-arcade/tests/run.sh ~/godot/Godot_v${GODOT_VERSION}_mono_linux_x86_64/Godot_v${GODOT_VERSION}_mono_linux.x86_64 ~/xr-tools-cache

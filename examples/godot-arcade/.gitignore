@@ -1,0 +1,8 @@
+# Filled by setup.sh: the toolkit add-on (copied from godot/addons) and Godot XR Tools (downloaded, hash checked).
+addons/
+.cache/
+# Godot editor cache and .NET build output
+.godot/
+bin/
+obj/
+*.user

@@ -118,6 +118,7 @@ nav:
       - G3 Hand menu (Godot): tutorials/g3-hand-menu.md
   - Example apps: examples.md
   - Godot plugin: godot.md
+  - Godot game example: godot-game.md
   - Conformance:
       - Fixtures: conformance.md
       - Specification: spec/README.md

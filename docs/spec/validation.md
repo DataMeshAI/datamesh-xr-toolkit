@@ -15,28 +15,38 @@ CI, on the command line and on a server as well as in an app.
 A rule profile is a name with a version (`IndustrialGlasses@1`), parameters, three switches and a level for each
 configurable rule. Angles are degrees unless a name says arcminutes; distances are metres.
 
-| Parameter | Kind | `IndustrialGlasses@1` | `ImmersiveVR@1` |
-|---|---|---|---|
-| `viewBudgetHDeg`, `viewBudgetVDeg` | Upper limits: the widest and tallest one view may span | 60, 35 | 100, 80 |
-| `maxCards` | Upper limit: cards one view shows at once | 2 | 6 |
-| `minTargetDeg` | Lower limit: the smallest target | 2.0 | 1.5 |
-| `minTargetGapDeg` | Lower limit: the smallest gap between two targets | 0.5 | 0.25 |
-| `minTextArcmin` | Lower limit: the smallest text (em height) | 30 | 24 |
-| `minStrokeArcmin` | Lower limit: the thinnest stroke | 2.0 | 1.5 |
-| `panelDistanceM` | Range: where panels may be | 0.6 to 2.5 | 0.5 to 3.0 |
-| `nearReachM` | Upper limit: the farthest comfortable reach | 0.65 | 0.7 |
-| `centralKeepOutDeg` | Rule only: radius of the keep-out at the centre of view | 10 | 10 (its rule is off) |
-| `belowBandDeg` | Rule only: the `below` slot's band, degrees below the centre of view | 10 to 30 | 10 to 30 |
-| `largePanelFraction` | Rule only: a card wider *and* taller than this fraction of the budget is a full-view panel | 0.5 | 0.5 |
-| `defaultSlot` | Rule only: where a card without a slot goes | `below` | `below` |
-| `allowFullscreen` | Switch: full-view panels | no | yes |
-| `allowOpaque` | Switch: opaque backgrounds | no | yes |
-| `allowWorld` | Switch: the `world` slot (UI in the scene) | no | yes |
-| `consequentialConfirm` | Rule only: the least confirmation of a consequential action | `hold` | `confirm` |
+| Parameter | Kind | `IndustrialGlasses@1` | `ImmersiveVR@1` | `MixedRealityGame@1` |
+|---|---|---|---|---|
+| `viewBudgetHDeg`, `viewBudgetVDeg` | Upper limits: the widest and tallest one view may span | 60, 35 | 100, 80 | 100, 80 |
+| `maxCards` | Upper limit: cards one view shows at once | 2 | 6 | 4 |
+| `minTargetDeg` | Lower limit: the smallest target | 2.0 | 1.5 | 1.5 |
+| `minTargetGapDeg` | Lower limit: the smallest gap between two targets | 0.5 | 0.25 | 0.25 |
+| `minTextArcmin` | Lower limit: the smallest text (em height) | 30 | 24 | 24 |
+| `minStrokeArcmin` | Lower limit: the thinnest stroke | 2.0 | 1.5 | 1.5 |
+| `panelDistanceM` | Range: where panels may be | 0.6 to 2.5 | 0.5 to 3.0 | 0.5 to 3.0 |
+| `nearReachM` | Upper limit: the farthest comfortable reach | 0.65 | 0.7 | 0.7 |
+| `centralKeepOutDeg` | Rule only: radius of the keep-out at the centre of view | 10 | 10 (its rule is off) | 10 |
+| `belowBandDeg` | Rule only: the `below` slot's band, degrees below the centre of view | 10 to 30 | 10 to 30 | 10 to 30 |
+| `largePanelFraction` | Rule only: a card wider *and* taller than this fraction of the budget is a full-view panel | 0.5 | 0.5 | 0.5 |
+| `defaultSlot` | Rule only: where a card without a slot goes | `below` | `below` | `below` |
+| `allowFullscreen` | Switch: full-view panels | no | yes | no |
+| `allowOpaque` | Switch: opaque backgrounds | no | yes | yes |
+| `allowWorld` | Switch: the `world` slot (UI in the scene) | no | yes | yes |
+| `consequentialConfirm` | Rule only: the least confirmation of a consequential action | `hold` | `confirm` | `confirm` |
 
 An action is consequential when the app registers it as `CONFIRM` or `HOLD`. The renderer gives it the strongest of
 its registered level, the description's `confirm` and `consequentialConfirm` (`LayoutLimits.confirmationFor`): under
 `IndustrialGlasses` every consequential action is held to confirm.
+
+`MixedRealityGame@1` is for games that mix the scene with the room on a video-passthrough headset: the player moves
+and has to see the way. UI in the scene (the `world` slot) and opaque backgrounds are allowed, as in `ImmersiveVR`;
+unlike it, full-view panels are refused in every slot, the `world` slot included (`V-LAYOUT-003`), cards in the view
+must stay clear of the keep-out at the centre (`V-LAYOUT-002` is an error), and a view shows at most 4 cards. Its
+comfort values are those of `ImmersiveVR`. The validator does not check a `world` card against the keep-out: the card
+is in the scene and the player walks around it, so where it ends up in view is not known when the view is checked.
+The renderer places `world` cards above the keep-out from the head pose at the moment the view is shown
+([slot poses](../render.md#slot-poses)); after that they stay where they are in the scene. The
+[godot-arcade example](../godot-game.md) uses it.
 
 The values are starting points the toolkit chose, not measurements. The built-in profiles are never relaxed: a looser
 policy is a custom profile with its own name.
@@ -173,28 +183,28 @@ validation used. The same inputs always give the same hash, so a verdict can be 
 
 ## Rules
 
-| Rule | Checks | `IndustrialGlasses@1` | `ImmersiveVR@1` |
-|---|---|---|---|
-| `V-SCHEMA-001` | Not a description of the format: JSON, `schema`, fields, values, nodes, kits, anchors (parse codes `json.*`, `schema.name`, `field.*`, `value.*`, `node.*`, `kit.undeclared`, `ref.anchor`) | error | error |
-| `V-SCHEMA-002` | Another major version (`schema.major`) | error | error |
-| `V-SCHEMA-003` | Over the size, depth or node limit (`limit.size`, `limit.depth`, `limit.nodes`) | error | error |
-| `V-SCHEMA-004` | A string over 200 code points (`limit.text`) | error | error |
-| `V-KIT-001` | A kit node whose kit is not installed and that has no `fallback` | error | error |
-| `V-ACT-001` | An action that is not registered (buttons, toggles, kit `action` properties, voice aliases) | error | error |
-| `V-ACT-002` | A button's `confirm` weaker than the action's registered level | error | error |
-| `V-ACT-003` | A consequential action (registered `CONFIRM` or `HOLD`) and no audit sink; one finding, at the first | error | warning |
-| `V-ACT-004` | A button whose confirmation (the stronger of its action's registered level and its `confirm`) is `confirm` or `hold`, and whose action has no registered name (`XrAction.name`); one finding per button, at its `action` | error | warning |
-| `V-DATA-001` | A `bind` or `{data:<id>}` placeholder the data source does not have | error | error |
-| `V-VOICE-001` | Two voice phrases (button and toggle labels, voice aliases) of one view, for different actions, that are the same or one edit apart (see below) | error | error |
-| `V-LAYOUT-001` | The view spans more than `viewBudgetHDeg` or `viewBudgetVDeg` (path `root`) | error | error |
-| `V-LAYOUT-002` | A `below`, `dock` or `beside-anchor` card too tall for the band below the keep-out (`centralKeepOutDeg`) | error | off |
-| `V-LAYOUT-003` | A full-view panel where `allowFullscreen` is off, or the `world` slot where `allowWorld` is off | error | error (only on optical see-through, where full-view panels are off) |
-| `V-LAYOUT-004` | More cards than `maxCards` (path `root`) | error | error |
-| `V-TEXT-001` | Text whose em height is below `minTextArcmin` | error | error |
-| `V-TGT-001` | A button or toggle smaller than `minTargetDeg` | error | error |
-| `V-TGT-002` | Two neighbouring targets closer than `minTargetGapDeg` | error | warning |
-| `V-SEE-001` | A theme with light fills on an optical see-through display | error | error |
-| `V-CLAIM-001` | Text that sounds like a measurement or precision claim | warning | warning |
+| Rule | Checks | `IndustrialGlasses@1` | `ImmersiveVR@1` | `MixedRealityGame@1` |
+|---|---|---|---|---|
+| `V-SCHEMA-001` | Not a description of the format: JSON, `schema`, fields, values, nodes, kits, anchors (parse codes `json.*`, `schema.name`, `field.*`, `value.*`, `node.*`, `kit.undeclared`, `ref.anchor`) | error | error | error |
+| `V-SCHEMA-002` | Another major version (`schema.major`) | error | error | error |
+| `V-SCHEMA-003` | Over the size, depth or node limit (`limit.size`, `limit.depth`, `limit.nodes`) | error | error | error |
+| `V-SCHEMA-004` | A string over 200 code points (`limit.text`) | error | error | error |
+| `V-KIT-001` | A kit node whose kit is not installed and that has no `fallback` | error | error | error |
+| `V-ACT-001` | An action that is not registered (buttons, toggles, kit `action` properties, voice aliases) | error | error | error |
+| `V-ACT-002` | A button's `confirm` weaker than the action's registered level | error | error | error |
+| `V-ACT-003` | A consequential action (registered `CONFIRM` or `HOLD`) and no audit sink; one finding, at the first | error | warning | warning |
+| `V-ACT-004` | A button whose confirmation (the stronger of its action's registered level and its `confirm`) is `confirm` or `hold`, and whose action has no registered name (`XrAction.name`); one finding per button, at its `action` | error | warning | warning |
+| `V-DATA-001` | A `bind` or `{data:<id>}` placeholder the data source does not have | error | error | error |
+| `V-VOICE-001` | Two voice phrases (button and toggle labels, voice aliases) of one view, for different actions, that are the same or one edit apart (see below) | error | error | error |
+| `V-LAYOUT-001` | The view spans more than `viewBudgetHDeg` or `viewBudgetVDeg` (path `root`) | error | error | error |
+| `V-LAYOUT-002` | A `below`, `dock` or `beside-anchor` card too tall for the band below the keep-out (`centralKeepOutDeg`) | error | off | error |
+| `V-LAYOUT-003` | A full-view panel where `allowFullscreen` is off, or the `world` slot where `allowWorld` is off | error | error (only on optical see-through, where full-view panels are off) | error (full-view panels are off everywhere) |
+| `V-LAYOUT-004` | More cards than `maxCards` (path `root`) | error | error | error |
+| `V-TEXT-001` | Text whose em height is below `minTextArcmin` | error | error | error |
+| `V-TGT-001` | A button or toggle smaller than `minTargetDeg` | error | error | error |
+| `V-TGT-002` | Two neighbouring targets closer than `minTargetGapDeg` | error | warning | warning |
+| `V-SEE-001` | A theme with light fills on an optical see-through display | error | error | error |
+| `V-CLAIM-001` | Text that sounds like a measurement or precision claim | warning | warning | warning |
 
 The first eight rules are fixed: a rule profile cannot change them.
 

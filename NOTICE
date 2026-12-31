@@ -184,3 +184,14 @@ https://ambientcg.com
       roughness and metalness maps packed together and the maps reduced to at
       most 1024 px. No attribution is required; it is given here as a
       courtesy.
+
+-------------------------------------------------------------------------------
+Godot XR Tools (examples/godot-arcade only)
+https://github.com/GodotVR/godot-xr-tools
+-------------------------------------------------------------------------------
+
+The examples/godot-arcade example depends on (but does not include) Godot XR
+Tools 4.5.2, Copyright (c) 2018-2023 Bastiaan Olij and Contributors, licensed
+under the MIT License. Its setup.sh downloads the release archive and checks
+its SHA-256 before unpacking it into the example's addons/ folder, which git
+ignores. The example uses XR Tools' function_pickup and pickable unchanged.
