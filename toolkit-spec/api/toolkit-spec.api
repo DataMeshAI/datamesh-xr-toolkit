@@ -288,6 +288,7 @@ public final class com/datamesh/xr/toolkit/spec/RuleProfiles {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/RuleProfiles;
 	public static final field ImmersiveVR Lcom/datamesh/xr/toolkit/spec/RuleProfile;
 	public static final field IndustrialGlasses Lcom/datamesh/xr/toolkit/spec/RuleProfile;
+	public static final field MixedRealityGame Lcom/datamesh/xr/toolkit/spec/RuleProfile;
 	public static final field all Ljava/util/List;
 	public static final fun byName (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/RuleProfile;
 }

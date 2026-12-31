@@ -302,8 +302,17 @@ public static class RuleProfiles
             (XrUiRules.Tgt002, RuleLevel.Warning),
             (XrUiRules.Claim001, RuleLevel.Warning)));
 
+    /// <summary>
+    /// <c>MixedRealityGame@1</c>: games that mix the scene with the room (video passthrough). UI in the scene (the
+    /// <c>world</c> slot) and opaque backgrounds are allowed, full-view panels are not, and cards in the view keep out of
+    /// the 10 degree keep-out at the centre of view (<c>V-LAYOUT-002</c> an error), so the player can see the way; at
+    /// most 4 cards; consequential actions are at least confirmed; an audit sink is optional (<c>V-ACT-003</c> a
+    /// warning). Its comfort values are those of <see cref="ImmersiveVR"/>.
+    /// </summary>
+    public static readonly RuleProfile MixedRealityGame = MixedRealityGameProfile.Create();
+
     /// <summary>Every built-in profile.</summary>
-    public static IReadOnlyList<RuleProfile> All { get; } = Array.AsReadOnly(new[] { IndustrialGlasses, ImmersiveVR });
+    public static IReadOnlyList<RuleProfile> All { get; } = Array.AsReadOnly(new[] { IndustrialGlasses, ImmersiveVR, MixedRealityGame });
 
     /// <summary>The built-in profile named <paramref name="name"/> (<c>id@version</c>), or null.</summary>
     public static RuleProfile? ByName(string name) => All.FirstOrDefault(p => p.Name == name);

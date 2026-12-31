@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"validate-large-panel.json","rules":"MixedRealityGame@1","device":{"id":"headset-stub","kind":"video-passthrough","viewBudgetHDeg":80,"minTargetDeg":1.5},"actions":{"pick.pressure":"none","pick.flow-rate":"none","pick.vibration":"none","pick.noise":"none","pick.leakage":"none","pick.heat":"none"},"data":[],"kits":[],"audit":true,"lightFills":false}
+{"ok":true}

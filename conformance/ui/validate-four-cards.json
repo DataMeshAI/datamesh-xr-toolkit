@@ -1,0 +1,53 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "validate.four-cards",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "card",
+        "slot": "world",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Red ring"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "world",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Blue ring"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "world",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Green ring"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "slot": "world",
+        "children": [
+          {
+            "type": "text",
+            "role": "title",
+            "text": "Gold ring"
+          }
+        ]
+      }
+    ]
+  }
+}

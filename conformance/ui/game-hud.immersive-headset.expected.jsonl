@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate","input":"game-hud.json","rules":"ImmersiveVR@1","device":{"id":"headset-stub","kind":"video-passthrough","viewBudgetHDeg":80,"minTargetDeg":1.5},"actions":{"round.new":"confirm","bag.toggle":"none"},"data":["score","balls"],"kits":[],"audit":true,"lightFills":false}
+{"ok":true}

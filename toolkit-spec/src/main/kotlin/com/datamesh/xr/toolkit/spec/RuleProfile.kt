@@ -231,9 +231,19 @@ public object RuleProfiles {
         ),
     )
 
+    /**
+     * `MixedRealityGame@1`: games that mix the scene with the room (video passthrough). UI in the scene (the `world`
+     * slot) and opaque backgrounds are allowed, full-view panels are not, and cards in the view keep out of the 10
+     * degree keep-out at the centre of view (`V-LAYOUT-002` an error), so the player can see the way; at most 4 cards;
+     * consequential actions are at least confirmed; an audit sink is optional (`V-ACT-003` a warning). Its comfort
+     * values are those of [ImmersiveVR].
+     */
+    @JvmField
+    public val MixedRealityGame: RuleProfile = mixedRealityGame()
+
     /** Every built-in profile. */
     @JvmField
-    public val all: List<RuleProfile> = listOf(IndustrialGlasses, ImmersiveVR)
+    public val all: List<RuleProfile> = listOf(IndustrialGlasses, ImmersiveVR, MixedRealityGame)
 
     /** The built-in profile named [name] (`id@version`), or null. */
     @JvmStatic

@@ -1,0 +1,141 @@
+{
+  "schema": "datamesh-xr-ui/1.0",
+  "id": "validate.world-panel",
+  "root": {
+    "type": "card",
+    "slot": "world",
+    "children": [
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "label": "Throw the red ball",
+            "action": "ball.red"
+          },
+          {
+            "type": "button",
+            "label": "Throw the blue ball",
+            "action": "ball.blue"
+          },
+          {
+            "type": "button",
+            "label": "Throw the gold ball",
+            "action": "ball.gold"
+          },
+          {
+            "type": "button",
+            "label": "Throw the green ball",
+            "action": "ball.green"
+          },
+          {
+            "type": "button",
+            "label": "Throw the white ball",
+            "action": "ball.white"
+          },
+          {
+            "type": "button",
+            "label": "Throw the black ball",
+            "action": "ball.black"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "Round 1 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 2 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 3 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 4 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 5 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 6 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 7 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 8 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 9 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 10 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 11 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 12 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 13 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 14 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 15 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 16 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 17 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 18 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 19 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 20 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 21 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 22 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 23 rules: hit a ring to score"
+      },
+      {
+        "type": "text",
+        "text": "Round 24 rules: hit a ring to score"
+      }
+    ]
+  }
+}
