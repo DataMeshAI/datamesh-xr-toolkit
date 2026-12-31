@@ -53,9 +53,10 @@ public partial class ArcadeTest : XrTest
         Check("the HUD is the conformance case game-hud", hud == fixture);
         foreach (RuleProfile p in new[] { RuleProfiles.MixedRealityGame, RuleProfiles.ImmersiveVR })
         {
-            var v = new XrUiValidator(LayoutLimits.Of(p, null).OrThrow(), game.Actions.Levels, id => id is "score" or "balls");
+            var v = new XrUiValidator(LayoutLimits.Of(p, null).OrThrow(), game.Actions.Levels, game.Actions.Names, id => id is "score" or "balls");
             ValidationReport r = v.Validate(hud);
-            Check($"the HUD passes {p.Name}", r.Ok, string.Join("; ", r.Findings));
+            // The game keeps no audit log (V-ACT-003, a warning here); its consequential action has a name (no V-ACT-004).
+            Check($"the HUD passes {p.Name}", r.Ok && r.Findings.All(f => f.Rule == XrUiRules.Act003), string.Join("; ", r.Findings));
         }
         Check("the game uses MixedRealityGame@1", game.Limits?.Rule == RuleProfiles.MixedRealityGame, game.Limits?.Rule);
         bool shown = await game.HudShown;

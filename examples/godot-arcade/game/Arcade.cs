@@ -350,7 +350,7 @@ public partial class Arcade : Node3D
 
     private void RegisterActions()
     {
-        Actions.Register(new XrAction("round.new", XrUiConfirm.Confirm, _ => NewRound()));
+        Actions.Register(new XrAction("round.new", XrUiConfirm.Confirm, "Start a new round", _ => NewRound()));
         Actions.Register(new XrAction("bag.toggle", XrUiConfirm.None, _ => Bag.Visible = !Bag.Visible));
         Actions.Register(new XrAction("balls.recall", XrUiConfirm.None, _ => Recall()));
         Actions.Register(new XrAction("sound.toggle", XrUiConfirm.None, _ => Hud.Sounds = Feedback.Sounds = !Feedback.Sounds));

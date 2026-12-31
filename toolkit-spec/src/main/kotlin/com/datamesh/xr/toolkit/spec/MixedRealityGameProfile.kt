@@ -17,5 +17,6 @@ internal fun mixedRealityGame(): RuleProfile = RuleProfile(
         XrUiRules.ACT_003 to RuleLevel.WARNING,
         XrUiRules.TGT_002 to RuleLevel.WARNING,
         XrUiRules.CLAIM_001 to RuleLevel.WARNING,
+        XrUiRules.ACT_004 to RuleLevel.WARNING,
     ),
 )

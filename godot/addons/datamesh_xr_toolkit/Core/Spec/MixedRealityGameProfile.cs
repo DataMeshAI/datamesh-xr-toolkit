@@ -19,6 +19,7 @@ internal static class MixedRealityGameProfile
         levels[XrUiRules.Act003] = RuleLevel.Warning;
         levels[XrUiRules.Tgt002] = RuleLevel.Warning;
         levels[XrUiRules.Claim001] = RuleLevel.Warning;
+        levels[XrUiRules.Act004] = RuleLevel.Warning;
         return new RuleProfile(
             "MixedRealityGame", 1, null,
             viewBudgetHDeg: 100.0, viewBudgetVDeg: 80.0, maxCards: 4,

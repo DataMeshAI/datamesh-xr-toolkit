@@ -23,6 +23,7 @@ class MixedRealityGameProfileTest {
         assertEquals(RuleLevel.WARNING, mr.levelOf(XrUiRules.ACT_003))
         assertEquals(RuleLevel.WARNING, mr.levelOf(XrUiRules.TGT_002))
         assertEquals(RuleLevel.WARNING, mr.levelOf(XrUiRules.CLAIM_001))
+        assertEquals(RuleLevel.WARNING, mr.levelOf(XrUiRules.ACT_004))
         for (r in XrUiRules.fixed) assertEquals(RuleLevel.ERROR, mr.levelOf(r))
     }
 
@@ -56,6 +57,6 @@ class MixedRealityGameProfileTest {
             "\"defaultSlot\":\"below\",\"allowFullscreen\":false,\"allowOpaque\":true,\"allowWorld\":true,\"consequentialConfirm\":\"confirm\"," +
             "\"rules\":{\"V-ACT-003\":\"warning\",\"V-VOICE-001\":\"error\",\"V-LAYOUT-001\":\"error\",\"V-LAYOUT-002\":\"error\"," +
             "\"V-LAYOUT-003\":\"error\",\"V-LAYOUT-004\":\"error\",\"V-TEXT-001\":\"error\",\"V-TGT-001\":\"error\",\"V-TGT-002\":\"warning\"," +
-            "\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\"}}"
+            "\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\",\"V-ACT-004\":\"warning\"}}"
     }
 }

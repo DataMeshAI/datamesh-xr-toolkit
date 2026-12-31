@@ -40,6 +40,7 @@ class UiValidateConformanceTest {
     private val gameActions = """{"round.new":"confirm","bag.toggle":"none"}"""
     private val ballActions = pickActions("ball.red", "ball.blue", "ball.gold", "ball.green", "ball.white", "ball.black")
     private val gameData = """["score","balls"]"""
+    private val gameNames = """{"round.new":"Start a new round"}"""
 
     /** One case: [suffix] names it after its profiles and what it checks. */
     private class Case(
@@ -141,10 +142,11 @@ class UiValidateConformanceTest {
             """"extends":"IndustrialGlasses@1","rules":{"V-TGT-002":"warning"}}""", glasses,
             pickActions("pick.north-pump", "pick.south-pump", "pick.spare-pump"), "[]"),
         // MixedRealityGame: UI in the scene, at most 4 cards, nothing over the centre of view.
-        Case("game-hud", "mixed-headset", mr, headset, gameActions, gameData),
-        Case("game-hud", "immersive-headset", vr, headset, gameActions, gameData),
-        Case("game-hud", "mixed-glasses", mr, glasses, gameActions, gameData),
-        Case("game-hud", "mixed-no-audit", mr, headset, gameActions, gameData, audit = false),
+        Case("game-hud", "mixed-headset", mr, headset, gameActions, gameData, names = gameNames),
+        Case("game-hud", "immersive-headset", vr, headset, gameActions, gameData, names = gameNames),
+        Case("game-hud", "mixed-glasses", mr, glasses, gameActions, gameData, names = gameNames),
+        Case("game-hud", "mixed-no-audit", mr, headset, gameActions, gameData, audit = false, names = gameNames),
+        Case("game-hud", "mixed-no-name", mr, headset, gameActions, gameData, names = "{}"),
         Case("validate-world", "mixed-headset", mr, headset, pumpActions, "[]"),
         Case("validate-four-cards", "mixed-headset", mr, headset, "{}", "[]"),
         Case("validate-five-cards", "mixed-headset", mr, headset, "{}", "[]"),

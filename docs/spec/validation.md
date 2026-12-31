@@ -41,8 +41,8 @@ its registered level, the description's `confirm` and `consequentialConfirm` (`L
 `MixedRealityGame@1` is for games that mix the scene with the room on a video-passthrough headset: the player moves
 and has to see the way. UI in the scene (the `world` slot) and opaque backgrounds are allowed, as in `ImmersiveVR`;
 unlike it, full-view panels are refused in every slot, the `world` slot included (`V-LAYOUT-003`), cards in the view
-must stay clear of the keep-out at the centre (`V-LAYOUT-002` is an error), and a view shows at most 4 cards. Its
-comfort values are those of `ImmersiveVR`. The validator does not check a `world` card against the keep-out: the card
+must stay clear of the keep-out at the centre (`V-LAYOUT-002` is an error), and a view shows at most 4 cards. As in `ImmersiveVR`, an audit sink and registered action names are optional (`V-ACT-003` and
+`V-ACT-004` are warnings). Its comfort values are those of `ImmersiveVR`. The validator does not check a `world` card against the keep-out: the card
 is in the scene and the player walks around it, so where it ends up in view is not known when the view is checked.
 The renderer places `world` cards above the keep-out from the head pose at the moment the view is shown
 ([slot poses](../render.md#slot-poses)); after that they stay where they are in the scene. The

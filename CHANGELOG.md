@@ -117,7 +117,8 @@ Before 1.0, minor versions may contain breaking API changes.
   core), for games that mix the scene with the room: UI in the scene (the `world` slot) and opaque backgrounds are
   allowed; full-view panels are refused in every slot (`V-LAYOUT-003`) and cards in the view must stay clear of the
   keep-out at the centre of view (`V-LAYOUT-002` an error), so the player can see the way; at most 4 cards;
-  consequential actions at least confirmed; an audit sink is optional. The validator does not check `world` cards
+  consequential actions at least confirmed; an audit sink is optional and so is a registered action name (`V-ACT-003`
+  and `V-ACT-004` warnings). The validator does not check `world` cards
   against the keep-out (they are in the scene); the renderer places them above it when a view is shown. New
   `ui-validate` cases set it apart from the other two profiles (`game-hud`, `validate-world-panel`,
   `validate-four-cards`, `validate-five-cards` and existing inputs under it); both runners pass them. `RuleProfiles.all`
