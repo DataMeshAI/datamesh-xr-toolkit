@@ -6,13 +6,19 @@ three rings on the floor; the near ring scores 1, the others 2 and 3, gold balls
 that serves industrial glasses also serves a game: the same hand input, simulated hands, UI descriptions, validator
 and renderer, with a rule profile made for games.
 
-Everything in it is drawn from Godot primitives; it has no imported models, textures or sounds.
+Everything in it is drawn from Godot primitives; it has no imported models, textures or sounds. On a desktop or in
+the immersive version, the room is a Godot `ProceduralSkyMaterial` sky with light depth fog, and a ground drawn by a
+small shader of its own (`game/ground.gdshader`: tiles and a lighter play area, no textures). One directional light
+casts short, soft shadows, and there is no post-processing, so it stays light for a standalone headset. With
+passthrough the background stays clear: no sky, fog or ground.
 
 ## What it uses
 
 - **A radial menu** (`game/RadialMenu.cs`): a ring of buttons, each entry an `XrAction` from the app's
   `XrActionRegistry`. The left palm turned up opens it beside the palm; on the left controller, the Y button. Poke or
-  pinch an entry, or point the right stick at it and pull the trigger. Entries run through the registry
+  pinch an entry, or point the right stick at it and pull the trigger. It opens on the hand's outer side, away from the
+  line of sight, so from the player's head it covers neither the rings nor the HUD, and it closes when the palm turns
+  down. Entries run through the registry
   (`XrActionRegistry.ToCommand`) on one press, so the menu takes only actions that need no confirmation: it refuses
   one registered as `CONFIRM` or `HOLD`, or raised to it by the rule profile (`LayoutLimits.ConfirmationFor`).
   "New round", which throws the score away, is consequential, so it is on the HUD, where `XrUiHost` holds it to
@@ -27,9 +33,13 @@ Everything in it is drawn from Godot primitives; it has no imported models, text
   velocity is XR Tools' own. A controller's pickup rests while the same hand is tracked bare.
 - **Haptics** (`game/Feedback.cs`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
   hears a synthesised cue (`XrSynth`) where it is.
-- **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: the score card in the scene
-  (`world` slot) and a row of buttons below the line of sight: "New round" (registered `CONFIRM`, so held to confirm)
-  and "Bag".
+- **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: one card in the `below`
+  slot, which `XrUiPlacement` puts below the line of sight at its default 1 m, clear of the centre of view. It holds
+  the score, the balls left, and "New round" (registered `CONFIRM`, so held to confirm). The menu's actions are not
+  repeated on it.
+- **Targets and hits**: each ring's number stands above its far rim, so it is above the ring from the player's side.
+  A faint disc fills each ring. A ball that scores makes its ring glow, sends out a ripple and shows the points
+  rising.
 
 These pieces live in the example, not in the plugin.
 
@@ -51,9 +61,10 @@ tests/run.sh <path to the Godot 4.8 .NET binary>
 
 Open the folder in the Godot 4.8 .NET editor and press Play: without an OpenXR runtime the game starts simulated hands,
 moved with the keyboard (see `XrHandSim`). The headless test holds the HUD's "New round" (a short pinch runs
-nothing), checks that the radial menu refuses a consequential action, opens it with the palm, pokes and pinches entries,
-drives the stick and trigger, moves the bag's focus, drags a ball out and one
-back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score and the cues. It runs at a
+nothing), and checks from the simulated head that the HUD is in view, and that neither the HUD nor a menu entry covers
+a ring or its number. It checks that the radial menu refuses a consequential action, opens it with the palm, pokes and
+pinches entries, closes it with the palm turned down, drives the stick and trigger, moves the bag's focus, drags a ball out and one
+back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score, the cues and the hit effect. It runs at a
 fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.
 
 ## Devices

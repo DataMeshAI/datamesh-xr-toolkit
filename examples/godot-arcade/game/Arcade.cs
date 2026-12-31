@@ -51,7 +51,7 @@ public partial class Arcade : Node3D
     private readonly PalmUpRecognizer palmUp = new() { Sides = new HashSet<HandSide> { HandSide.Left } };
     private readonly List<RigidBody3D> balls = new();
     private readonly List<(XRController3D Controller, Node3D Pickup, bool IsHand, HandGripTracker? Grip)> grabbers = new();
-    private bool palmWasUp, menuButtonWasDown, triggerWasDown;
+    private bool palmWasUp, menuButtonWasDown, triggerWasDown, menuByPalm;
     private readonly MeshInstance3D[] handMarkers = new MeshInstance3D[2];
     private Vector2 lastStick;
 
@@ -164,10 +164,14 @@ public partial class Arcade : Node3D
             SubmitHud(hudPending);
             hudPending = null;
         }
-        // Bare hands: the left palm up opens the menu there.
+        // Bare hands: the left palm up opens the menu beside it, on its outer side; the palm turned down closes it.
         PalmUpState palm = palmUp.Update(XrHandSource.Shared);
         if (palm.Shown && !palmWasUp && !Menu.IsOpen && palm.Palm is { } p)
-            Menu.Open(p.Position.ToGodot() + new Vector3(0.12f, 0.06f, 0), HeadPosition());
+        {
+            Menu.Open(MenuCentre(p.Position.ToGodot(), HeadPosition()), HeadPosition());
+            menuByPalm = true;
+        }
+        else if (!palm.Shown && palmWasUp && menuByPalm && Menu.IsOpen) Menu.Close();
         palmWasUp = palm.Shown;
 
         foreach (var g in grabbers)
@@ -181,7 +185,11 @@ public partial class Arcade : Node3D
                 if (menuDown && !menuButtonWasDown)
                 {
                     if (Menu.IsOpen) Menu.Close();
-                    else Menu.Open(g.Controller.GlobalPosition + new Vector3(0, 0.1f, -0.05f), HeadPosition());
+                    else
+                    {
+                        Menu.Open(MenuCentre(g.Controller.GlobalPosition, HeadPosition()), HeadPosition());
+                        menuByPalm = false;
+                    }
                 }
                 menuButtonWasDown = menuDown;
             }
@@ -231,6 +239,21 @@ public partial class Arcade : Node3D
         return 0;
     }
 
+    /// <summary>How far the radial menu's centre is from the left hand, outwards and up, metres.</summary>
+    public static readonly Vector2 MenuOffsetM = new(0.15f, 0.1f);
+
+    /// <summary>
+    /// Where the radial menu opens for a left hand at <paramref name="hand"/>: beside it on the outer side (away from the
+    /// line of sight, seen from <paramref name="eye"/>) and a little up, so it stands beside the hand, not between the eye
+    /// and the rings.
+    /// </summary>
+    public static Vector3 MenuCentre(Vector3 hand, Vector3 eye)
+    {
+        Vector3 ahead = (hand - eye) with { Y = 0 };
+        Vector3 right = ahead.LengthSquared() > 1e-6f ? ahead.Cross(Vector3.Up).Normalized() : Vector3.Right;
+        return hand - right * MenuOffsetM.X + Vector3.Up * MenuOffsetM.Y;
+    }
+
     private Vector3 HeadPosition() =>
         XrHandSource.Shared.Head is { } h ? h.Position.ToGodot() : new Vector3(0, SimHeadHeightM, 0);
 
@@ -251,21 +274,65 @@ public partial class Arcade : Node3D
         return true;
     }
 
+    /// <summary>The colour of each ring, near to far.</summary>
+    public static readonly Color[] RingColors = { new(0.3f, 0.8f, 0.5f), new(0.95f, 0.55f, 0.2f), new(0.8f, 0.3f, 0.85f) };
+
+    /// <summary>How high above a ring's far rim its number stands, metres.</summary>
+    public const float LabelLiftM = 0.12f;
+
+    /// <summary>The rings' numbers, near to far.</summary>
+    public IReadOnlyList<Label3D> RingLabels => ringLabels;
+
+    /// <summary>The hit effects playing now (a ripple and the points rising over the ring).</summary>
+    public int HitEffects { get; private set; }
+
+    private readonly List<MeshInstance3D> rings = new();
+    private readonly List<Label3D> ringLabels = new();
+
     private void BuildWorld(bool xr)
     {
         // Passthrough shows the room only on a headset; on a desktop the mixed-reality version gets the sky and floor too.
+        // With passthrough the background stays clear: no sky, no fog, no floor.
         bool drawRoom = Immersive || !xr;
         var env = new Godot.Environment
         {
-            BackgroundMode = drawRoom ? Godot.Environment.BGMode.Color : Godot.Environment.BGMode.ClearColor,
-            BackgroundColor = new Color(0.55f, 0.68f, 0.82f),
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            BackgroundMode = drawRoom ? Godot.Environment.BGMode.Sky : Godot.Environment.BGMode.ClearColor,
+            AmbientLightSource = drawRoom ? Godot.Environment.AmbientSource.Sky : Godot.Environment.AmbientSource.Color,
             AmbientLightColor = new Color(0.6f, 0.62f, 0.68f),
-            AmbientLightEnergy = 0.6f,
+            AmbientLightEnergy = drawRoom ? 0.8f : 0.6f,
+            ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
         };
+        if (drawRoom)
+        {
+            // A procedural sky, computed once (small radiance map), and a light distance fog that hides the floor's edge.
+            env.Sky = new Sky
+            {
+                RadianceSize = Sky.RadianceSizeEnum.Size64,
+                SkyMaterial = new ProceduralSkyMaterial
+                {
+                    SkyTopColor = new Color(0.32f, 0.52f, 0.78f), SkyHorizonColor = new Color(0.72f, 0.8f, 0.86f),
+                    GroundBottomColor = new Color(0.72f, 0.8f, 0.86f), GroundHorizonColor = new Color(0.72f, 0.8f, 0.86f),
+                    SunAngleMax = 20f,
+                },
+            };
+            // Depth fog from 8 m: the rings stay clear, the floor fades into the horizon.
+            env.FogEnabled = true;
+            env.FogMode = Godot.Environment.FogModeEnum.Depth;
+            env.FogDepthBegin = 8f;
+            env.FogDepthEnd = 35f;
+            env.FogLightColor = new Color(0.72f, 0.8f, 0.86f);
+            env.FogSkyAffect = 0f;
+        }
         AddChild(new WorldEnvironment { Environment = env });
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true, LightEnergy = 1.1f });
+        // The one light, and the only one that casts shadows: a short orthogonal shadow map, softened, so the balls and
+        // rings get soft contact shadows at little cost.
+        AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-55, -30, 0), LightEnergy = 1.1f, LightColor = new Color(1f, 0.97f, 0.9f),
+            ShadowEnabled = true, ShadowBlur = 1.5f,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 6f,
+        });
 
         // The floor collides everywhere; with passthrough the real floor is seen instead of it.
         var floor = new StaticBody3D { Name = "Floor" };
@@ -273,33 +340,98 @@ public partial class Arcade : Node3D
         if (drawRoom)
             floor.AddChild(new MeshInstance3D
             {
-                Mesh = new PlaneMesh { Size = new Vector2(20, 20) },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.36f, 0.3f), Roughness = 0.9f },
+                Mesh = new PlaneMesh { Size = new Vector2(80, 80) },
+                MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/ground.gdshader") },
             });
         AddChild(floor);
 
-        Color[] colors = { new(0.3f, 0.8f, 0.5f), new(0.95f, 0.55f, 0.2f), new(0.8f, 0.3f, 0.85f) };
         for (int i = 0; i < RingLayout.Length; i++)
         {
             var (centre, radius, points) = RingLayout[i];
+            Color color = RingColors[i];
             var ring = new MeshInstance3D
             {
                 Name = $"Ring{points}",
                 Mesh = new TorusMesh { InnerRadius = radius - 0.035f, OuterRadius = radius, Rings = 48, RingSegments = 12 },
                 MaterialOverride = new StandardMaterial3D
                 {
-                    AlbedoColor = colors[i], Roughness = 0.4f, EmissionEnabled = true, Emission = colors[i], EmissionEnergyMultiplier = 0.35f,
+                    AlbedoColor = color, Roughness = 0.4f, EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = 0.35f,
                 },
                 Position = centre + new Vector3(0, 0.02f, 0),
             };
             AddChild(ring);
+            rings.Add(ring);
+            // A faint disc inside the ring, so the target reads on any floor (also on the real one, with passthrough).
+            AddChild(new MeshInstance3D
+            {
+                Name = $"Face{points}",
+                Mesh = new CylinderMesh { TopRadius = radius - 0.03f, BottomRadius = radius - 0.03f, Height = 0.004f, RadialSegments = 48, Rings = 1 },
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = color with { A = 0.22f }, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = centre + new Vector3(0, 0.004f, 0),
+            });
+            // The number stands above the ring's far rim, so from the player it is above the ring, never on it.
             var label = new Label3D
             {
-                Text = points.ToString(), FontSize = 96, PixelSize = 0.002f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                Position = centre + new Vector3(0, 0.25f, 0), Modulate = colors[i], OutlineSize = 12,
+                Name = $"Label{points}", Text = points.ToString(), FontSize = 96, PixelSize = 0.0025f,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = LabelPosition(i),
+                Modulate = color.Lightened(0.25f), OutlineModulate = new Color(0.08f, 0.1f, 0.12f), OutlineSize = 18,
+                VerticalAlignment = VerticalAlignment.Bottom,
             };
             AddChild(label);
+            ringLabels.Add(label);
         }
+    }
+
+    /// <summary>Where ring <paramref name="i"/>'s number stands: <see cref="LabelLiftM"/> above its far rim (its bottom edge there).</summary>
+    public static Vector3 LabelPosition(int i) => RingLayout[i].Centre + new Vector3(0, LabelLiftM, -RingLayout[i].RadiusM);
+
+    /// <summary>A gentle hit effect on ring <paramref name="ring"/> (1 to 3): the ring glows, a ripple spreads, the points rise.</summary>
+    private void PlayHit(int ring, int points)
+    {
+        int i = Array.FindIndex(RingLayout, r => r.Points == ring);
+        if (i < 0) return;
+        Color color = RingColors[i];
+        var (centre, radius, _) = RingLayout[i];
+        HitEffects++;
+        var glow = (StandardMaterial3D)rings[i].MaterialOverride;
+        Tween t = CreateTween().SetParallel();
+        t.TweenMethod(Callable.From((float e) => glow.EmissionEnergyMultiplier = e), 1.6f, 0.35f, 0.7);
+
+        var rippleMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        var ripple = new MeshInstance3D
+        {
+            Name = "HitRipple", Mesh = new TorusMesh { InnerRadius = radius - 0.012f, OuterRadius = radius, Rings = 48, RingSegments = 6 },
+            MaterialOverride = rippleMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = centre + new Vector3(0, 0.03f, 0),
+        };
+        AddChild(ripple);
+        t.TweenProperty(ripple, "scale", new Vector3(1.5f, 1f, 1.5f), 0.7).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        t.TweenProperty(rippleMaterial, "albedo_color:a", 0f, 0.7);
+
+        var plus = new Label3D
+        {
+            Name = "HitPoints", Text = $"+{points}", FontSize = 72, PixelSize = 0.0025f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            Modulate = Colors.White, OutlineModulate = color.Darkened(0.4f), OutlineSize = 14, Position = centre + new Vector3(0, 0.15f, 0),
+        };
+        AddChild(plus);
+        t.TweenProperty(plus, "position:y", 0.45f, 0.9).SetEase(Tween.EaseType.Out);
+        t.TweenProperty(plus, "modulate:a", 0f, 0.4).SetDelay(0.5);
+        t.TweenProperty(plus, "outline_modulate:a", 0f, 0.4).SetDelay(0.5);
+        t.Chain().TweenCallback(Callable.From(() =>
+        {
+            ripple.QueueFree();
+            plus.QueueFree();
+            HitEffects--;
+        }));
     }
 
     private void BuildPlayer(bool xr)
@@ -341,6 +473,7 @@ public partial class Arcade : Node3D
             handMarkers[i] = new MeshInstance3D
             {
                 Name = i == 0 ? "LeftHandMarker" : "RightHandMarker", TopLevel = true, Visible = false,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Mesh = new SphereMesh { Radius = 0.012f, Height = 0.024f },
                 MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 1f), EmissionEnabled = true, Emission = new Color(0.5f, 0.6f, 0.9f) },
             };
@@ -400,6 +533,7 @@ public partial class Arcade : Node3D
             int points = ring == 0 ? 0 : Rules.Landed(kind, ring);
             if (ring > 0 && GetNodeOrNull<XRController3D>(b.GetMeta("thrower").AsNodePath()) is { } c)
                 Feedback.Pulse(c, b.GetMeta("thrower_hand").AsBool(), XrCue.Confirm, 0.8, 0.12);
+            if (ring > 0) PlayHit(ring, points);
             Landed?.Invoke(kind, ring, points);
         }
     }

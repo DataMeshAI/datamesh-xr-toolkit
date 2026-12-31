@@ -154,6 +154,18 @@ Before 1.0, minor versions may contain breaking API changes.
   later one replaced while it waited; `ViewShown` comes at the swap. The default pre-display check now also refuses
   a view whose cards, as placed, reach past the field of view or into the keep-out (`probe.fov`, `probe.keep-out`).
   Set `host.Transition = XrUiViewTransition.None` for the previous swap at once.
+- **Examples**: the godot-arcade example looks clearer.
+  - The HUD is one `below` card (title, score, balls and the held "New round"), placed by `XrUiPlacement` below the
+    line of sight. Its "Bag" button is gone, because the radial menu has it. The `game-hud` conformance input changed
+    with it (two finding paths moved), and every case still passes in Kotlin and C#.
+  - The radial menu opens beside the left hand on its outer side, and closes when the palm turns down.
+  - Each ring's number stands above its far rim, and a faint disc fills the ring.
+  - On a desktop or in the immersive version: a procedural sky, depth fog, and a procedural tiled ground (a small
+    shader, no textures).
+  - The one directional light casts short, soft shadows.
+  - A scoring ball makes its ring glow and ripple and shows the points.
+  - With passthrough the background stays clear. There is no post-processing.
+  - The headless test checks that, from the simulated head, no menu entry or HUD card covers a ring or its number.
 
 ### Fixed
 

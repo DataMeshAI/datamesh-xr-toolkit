@@ -32,6 +32,8 @@ public partial class ArcadeTest : XrTest
     /// <inheritdoc />
     protected override async Task Run()
     {
+        // The layout checks project through the simulated head's camera onto a 1280 x 720 view, as the game opens.
+        GetTree().Root.Size = new Vector2I(1280, 720);
         game = GD.Load<PackedScene>("res://game/arcade.tscn").Instantiate<Arcade>();
         AddChild(game);
         Check("simulated hands without an OpenXR runtime", game.Sim != null);
@@ -60,12 +62,22 @@ public partial class ArcadeTest : XrTest
         }
         Check("the game uses MixedRealityGame@1", game.Limits?.Rule == RuleProfiles.MixedRealityGame, game.Limits?.Rule);
         bool shown = await game.HudShown;
-        Check("the HUD is shown", shown && game.Hud.Cards.Count == 2);
+        Check("the HUD is shown, one card", shown && game.Hud.Cards.Count == 1);
         XrUiPlacement placement = game.Hud.Placement!;
         Check("no HUD card covers the centre of view", placement.Cards.All(c => c.NearestToCentreDeg >= RuleProfiles.MixedRealityGame.CentralKeepOutDeg - 1e-3),
             string.Join(", ", placement.Cards.Select(c => $"{c.Slot} {c.NearestToCentreDeg:F3}")));
-        Check("the scoreboard is in the scene, above the line of sight", placement.Cards[0].Slot == XrUiSlot.World && placement.Cards[0].BottomDeg > 0,
-            placement.Cards[0].BottomDeg);
+        Check("the HUD is below the line of sight, at the toolkit's distance", placement.Cards.Count == 1 && placement.Cards[0].Slot == XrUiSlot.Below
+            && placement.Cards[0].TopDeg < 0 && Mathf.IsEqualApprox(placement.Cards[0].DistanceM, XrUiPlacementConfig.Default.DistanceM), placement.Cards[0]);
+        Rect2 hudRect = Screen(Corners(game.Hud.Cards[0], new Vector2(placement.Cards[0].WidthM, placement.Cards[0].HeightM)));
+        Check("the HUD is fully in the simulated view", new Rect2(Vector2.Zero, GetViewport().GetVisibleRect().Size).Encloses(hudRect), hudRect);
+        Check("the HUD covers no ring and no number", Targets().All(t => !t.Rect.Intersects(hudRect)),
+            string.Join(", ", Targets().Where(t => t.Rect.Intersects(hudRect)).Select(t => t.Name)));
+        Check("the HUD has no button the radial menu has", game.Hud.Buttons.All(b => b.Node.ActionId != "bag.toggle" && b.Node.ActionId != "balls.recall"
+            && b.Node.ActionId != "sound.toggle"));
+        Check("each number is above its ring, clear of every ring", Targets().Where(t => t.Name.StartsWith("number")).All(n =>
+            Targets().Where(t => t.Name.StartsWith("ring")).All(r => !r.Rect.Intersects(n.Rect))
+            && n.Rect.End.Y <= Targets().Single(r => r.Name == "ring" + n.Name[^1]).Rect.Position.Y),
+            string.Join(", ", Targets().Select(t => $"{t.Name} {t.Rect}")));
         XrButton3D newRound = game.Hud.Buttons.Single(b => b.Node.Label == "New round").Button;
         Check("the HUD's New round needs a hold", newRound.Hold);
 
@@ -108,8 +120,19 @@ public partial class ArcadeTest : XrTest
         sim.SetHand(true, palm, Pose.PalmUp);
         await Frames(30);
         Check("the palm opens the menu", menu.IsOpen);
-        Check("beside the palm, facing the eye", menu.GlobalPosition.DistanceTo(palm) < 0.2f
+        Check("beside the palm on its outer side, facing the eye", menu.GlobalPosition.DistanceTo(palm) < 0.2f && menu.GlobalPosition.X < palm.X
             && menu.GlobalBasis.Z.Dot((Arcade.SimHead.Origin - menu.GlobalPosition).Normalized()) > 0.9f, menu.GlobalPosition);
+        var blocked = new List<string>();
+        Rect2 bagRect = Screen(Corners(game.Bag, new Vector2(Bag.Columns * Bag.SlotM + 0.02f, Bag.Rows * Bag.SlotM + 0.02f)));
+        Rect2 hudCard = Screen(Corners(game.Hud.Cards[0], new Vector2(game.Hud.Placement!.Cards[0].WidthM, game.Hud.Placement.Cards[0].HeightM)));
+        foreach (XrButton3D b in menu.Buttons)
+        {
+            Rect2 r = Screen(Corners(b, b.Size));
+            blocked.AddRange(Targets().Where(t => t.Rect.Intersects(r)).Select(t => $"{b.Name}/{t.Name}"));
+            if (r.Intersects(bagRect)) blocked.Add($"{b.Name}/bag");
+            if (r.Intersects(hudCard)) blocked.Add($"{b.Name}/HUD");
+        }
+        Check("from the simulated head, no entry covers a ring, a number, the bag or the HUD", blocked.Count == 0, string.Join(", ", blocked));
         await Frames(20);
 
         // Poke "Bag": it runs at once, through the registry, and the menu closes.
@@ -130,6 +153,16 @@ public partial class ArcadeTest : XrTest
         await Pinch(menu.Buttons[2], 5);
         Check("a pinch runs Sound", game.Feedback.Sounds != sounds && ran.Last() == "sound.toggle" && !menu.IsOpen, string.Join(",", ran));
         game.Feedback.Sounds = sounds;
+
+        // The palm turned down closes the menu it opened, without running anything.
+        sim.SetHand(true, LeftRest, Pose.Open);
+        await Frames(40);
+        sim.SetHand(true, palm, Pose.PalmUp);
+        await Frames(30);
+        bool reopened = menu.IsOpen;
+        sim.SetHand(true, LeftRest, Pose.Open);
+        await Frames(45); // past the recognizer's grace (0.5 s)
+        Check("the palm turned down closes it", reopened && !menu.IsOpen && ran.Count == 2, $"{reopened} {menu.IsOpen} {string.Join(",", ran)}");
 
         // A controller: stick at an entry, one pull of the trigger.
         menu.Open(new Vector3(0, 1.3f, -0.4f), Arcade.SimHead.Origin);
@@ -221,12 +254,59 @@ public partial class ArcadeTest : XrTest
             Check("in a ring, and scores", landed[0].Ring > 0 && game.Rules.Score == score + landed[0].Points && landed[0].Kind == BallKind.Red,
                 $"{landed[0]} at {ball.GlobalPosition}");
             Check("the hit cue is a sound for a hand", !game.Feedback.Log[^1].Haptic);
+            Check("a hit plays its effect", game.HitEffects == 1, game.HitEffects);
+            for (int i = 0; i < 120 && game.HitEffects > 0; i++) await Frames(1);
+            Check("the effect ends and leaves nothing behind", game.HitEffects == 0 && game.FindChild("HitRipple", false, false) == null);
         }
 
         // A controller vibrates instead (no runtime here: the pulse goes to an idle controller).
         var pad = game.Grabbers.First(g => !g.IsHand).Controller;
         game.Feedback.Pulse(pad, false, XrCue.Press);
         Check("a controller gets a haptic pulse", game.Feedback.Log[^1] == ("left_hand", true), game.Feedback.Log[^1]);
+    }
+
+    /// <summary>The rings and their numbers as the simulated head sees them, in viewport pixels.</summary>
+    private IEnumerable<(string Name, Rect2 Rect)> Targets()
+    {
+        Camera3D cam = GetViewport().GetCamera3D();
+        for (int i = 0; i < Arcade.RingLayout.Length; i++)
+        {
+            var (centre, radius, points) = Arcade.RingLayout[i];
+            var rim = new List<Vector3>();
+            for (int k = 0; k < 32; k++)
+            {
+                float a = Mathf.Tau * k / 32;
+                foreach (float y in new[] { 0f, 0.04f }) rim.Add(centre + new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+            }
+            yield return ($"ring{points}", Screen(rim));
+            // A billboard, bottom-aligned and centred: its text box spans the camera's right and up from its position.
+            // (Headless, a Label3D has no mesh to measure, so the box comes from the font.)
+            Label3D label = game.RingLabels[i];
+            Font font = label.Font ?? ThemeDB.FallbackFont;
+            float w = font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, label.FontSize).X * label.PixelSize;
+            float h = font.GetHeight(label.FontSize) * label.PixelSize;
+            Vector3 r = cam.GlobalBasis.X, u = cam.GlobalBasis.Y, o = label.GlobalPosition;
+            yield return ($"number{points}", Screen(new[] { o - r * w / 2, o + r * w / 2, o - r * w / 2 + u * h, o + r * w / 2 + u * h }));
+        }
+    }
+
+    private static IEnumerable<Vector3> Corners(Node3D n, Vector2 size)
+    {
+        Vector2 h = size / 2;
+        return new[] { new Vector3(-h.X, -h.Y, 0), new Vector3(h.X, -h.Y, 0), new Vector3(-h.X, h.Y, 0), new Vector3(h.X, h.Y, 0) }
+            .Select(c => n.GlobalTransform * c);
+    }
+
+    private Rect2 Screen(IEnumerable<Vector3> points)
+    {
+        Camera3D cam = GetViewport().GetCamera3D();
+        Rect2? r = null;
+        foreach (Vector3 p in points)
+        {
+            Vector2 s = cam.UnprojectPosition(p);
+            r = r == null ? new Rect2(s, Vector2.Zero) : r.Value.Expand(s);
+        }
+        return r ?? new Rect2();
     }
 
     private async Task Poke(XrButton3D b)
