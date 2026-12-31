@@ -40,7 +40,8 @@ Before 1.0, minor versions may contain breaking API changes.
   - **Godot plugin**: the same in C#: `new XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry.NameOf` and
     `Names`, the validator overload with `names` and `V-ACT-004`, the estimate, `XrUiBoxes.Layout` and
     `XrUiPlacement.Place` and `XrUiProbe.Probe` overloads that take the registry, the name beside the button, and the
-    voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation` with the name. The C# runner
+    voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation` with the name, and the C# agent
+    tool export writes `name` (`new XrToolAction(id, consequence, description, name)`). The C# runner
     passes the new cases.
   - Tested on the emulator and in the JVM, .NET and Godot headless tests; expected to work on devices, not yet tested
     on one.

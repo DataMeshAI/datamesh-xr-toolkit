@@ -35,7 +35,7 @@ internal static class XrUiJsonSchema
         ("value", "value", "A label, a value bound to a data ID and an optional unit; the app's data source supplies the value and its status"),
         ("status", "status", "A status dot (normal, warning or alarm) and a line of text, which may hold placeholders"),
         ("icon", "iconNode", "An icon from the format's icon set; a label makes it readable by screen readers"),
-        ("button", "button", "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one"),
+        ("button", "button", "A button for a registered action. Its label is also its voice phrase. confirm may ask for a stronger confirmation than the registered one, never a weaker one. A button whose action needs a confirmation shows the action's registered name beside it and in its confirmation prompts: label it to match that name"),
         ("toggle", "toggle", "A switch for an on/off action. Its label is also its voice phrase; bind is the current state"),
         ("list", "list", "A scrolling, focusable list of text, value and button nodes"),
         ("hint", "hint", "A \"say X\" hint on one line; its text may hold placeholders"),

@@ -40,6 +40,25 @@ public sealed class XrToolAction
         Description = description;
     }
 
+    /// <summary>An action with the wearer-facing <paramref name="name"/> the app registered for it (<c>XrAction.Name</c>).</summary>
+    /// <param name="id">The action ID.</param>
+    /// <param name="consequence">Its registered consequence.</param>
+    /// <param name="description">What it does, in a sentence for the model.</param>
+    /// <param name="name">What the wearer confirms: one line, at most 64 characters.</param>
+    /// <exception cref="ArgumentException">The ID, description or name is not valid.</exception>
+    public XrToolAction(string id, XrUiConfirm consequence, string description, string name) : this(id, consequence, description)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.EnumerateRunes().Count() > 64 || name.Any(char.IsControl))
+            throw new ArgumentException($"action \"{id}\": the name must be one non-blank line of at most 64 characters");
+        Name = name;
+    }
+
+    /// <summary>
+    /// The wearer-facing name the app registered for it, or null. A button for an action that needs a confirmation
+    /// shows this name beside it and in its confirmation prompts, so the model can label the button to match it.
+    /// </summary>
+    public string? Name { get; }
+
     /// <summary>The action ID.</summary>
     public string Id { get; }
 
@@ -225,11 +244,7 @@ public static class XrToolSchema
             ("schema", Schema),
             ("format", XrUiFormat.Schema),
             ("nodes", Nodes(catalog)),
-            ("actions", actions.Select(a => (object?)O(
-                ("id", a.Id),
-                ("description", a.Description),
-                ("registered", a.Consequence.ToJson()),
-                ("confirmation", limits.ConfirmationFor(a.Consequence, null).ToJson()))).ToList()),
+            ("actions", actions.Select(a => (object?)ActionEntry(a, limits)).ToList()),
             ("kits", catalog.KitIds.Cast<object?>().ToList()),
             ("limits", Limits(limits)),
             ("tools", L(O(
@@ -285,6 +300,18 @@ public static class XrToolSchema
     /// <c>{"ok": ..., "hash": ..., "findings": [{"rule", "severity", "path", "message"}]}</c>.
     /// </summary>
     public static string Result(ValidationReport report) => Result(report.Ok, report.Hash, report.Findings);
+
+    /// <summary>One action's entry, with its <c>name</c> when the app registered one.</summary>
+    private static OrderedDictionary<string, object?> ActionEntry(XrToolAction a, LayoutLimits limits)
+    {
+        OrderedDictionary<string, object?> entry = O(
+            ("id", a.Id),
+            ("description", a.Description),
+            ("registered", a.Consequence.ToJson()),
+            ("confirmation", limits.ConfirmationFor(a.Consequence, null).ToJson()));
+        if (a.Name != null) entry["name"] = a.Name;
+        return entry;
+    }
 
     private static string Refused(string message) =>
         Result(false, "", new[] { new Finding(XrUiRules.Schema001, XrUiSeverity.Error, "", message) });

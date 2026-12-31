@@ -32,7 +32,7 @@ public class XrToolSchemaTest
         new("view.sensor", XrUiConfirm.None, "Shows where the temperature sensor is"),
         new("view.record", XrUiConfirm.None, "Shows the record card for the gauge reading"),
         new("view.note", XrUiConfirm.None, "Shows the card for a spoken observation"),
-        new("record.submit", XrUiConfirm.Hold, "Submits the record; refuses an empty one"),
+        new("record.submit", XrUiConfirm.Hold, "Submits the record; refuses an empty one", "Submit record"),
     };
 
     private static LayoutLimits Aura => LayoutLimits.Of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).OrThrow();
@@ -243,8 +243,11 @@ public class XrToolSchemaTest
         if (LayoutLimits.Of(rules, device) is not LimitsResult.Ok ok) return null;
         var actions = new Dictionary<string, XrUiConfirm>();
         foreach (JsonProperty p in s.GetProperty("actions").EnumerateObject()) actions[p.Name] = (XrUiConfirm)Array.IndexOf(ConfirmJson, p.Value.GetString());
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (s.TryGetProperty("names", out JsonElement namesEl))
+            foreach (JsonProperty p in namesEl.EnumerateObject()) names[p.Name] = p.Value.GetString()!;
         var data = new HashSet<string>(s.GetProperty("data").EnumerateArray().Select(x => x.GetString()!), StringComparer.Ordinal);
-        return new XrUiValidator(ok.Limits, actions, data.Contains, s.GetProperty("audit").GetBoolean(),
+        return new XrUiValidator(ok.Limits, actions, names, data.Contains, s.GetProperty("audit").GetBoolean(),
             s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean());
     }
 }

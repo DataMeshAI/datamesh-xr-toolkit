@@ -123,12 +123,13 @@ using DataMesh.Xr.Spec;
 var actions = new[]
 {
     new XrToolAction("view.sensor", XrUiConfirm.None, "Shows where the temperature sensor is"),
-    new XrToolAction("record.submit", XrUiConfirm.Hold, "Submits the record; refuses an empty one"),
+    new XrToolAction("record.submit", XrUiConfirm.Hold, "Submits the record; refuses an empty one", "Submit record"),
 };
 LayoutLimits limits = LayoutLimits.Of(RuleProfiles.IndustrialGlasses, device).OrThrow();
 string tools = XrToolSchema.Export(actions, XrNodeCatalog.Core, limits);
 
-var validator = new XrUiValidator(limits, actions.ToDictionary(a => a.Id, a => a.Consequence), data.Contains,
+var validator = new XrUiValidator(limits, actions.ToDictionary(a => a.Id, a => a.Consequence),
+    actions.Where(a => a.Name != null).ToDictionary(a => a.Id, a => a.Name!), data.Contains,
     audit: true, kits: XrNodeCatalog.Core.KitIds);
 string result = XrToolSchema.ValidateUi(validator, toolCallArgumentsJson); // on a validate_ui call
 ```
