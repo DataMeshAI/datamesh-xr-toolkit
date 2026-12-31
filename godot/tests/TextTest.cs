@@ -109,6 +109,12 @@ public partial class TextTest : XrTest
             Check("its fallback fills them in", XrText.MissingGlyphs("Hello, hi", empty) == "", XrText.MissingGlyphs("Hello, hi", empty));
             empty.Fallbacks = new();
         }
+        using (var bare = new FontFile { AllowSystemFallback = false })
+        {
+            // A character outside the Basic Multilingual Plane is one code point but two UTF-16 units.
+            string missingAfterEmoji = XrText.MissingGlyphs("\U0001F680a", bare);
+            Check("code points beyond the BMP are reported whole", missingAfterEmoji == "\U0001F680a", missingAfterEmoji);
+        }
         Check("spaces and empty text miss nothing", XrText.MissingGlyphs("", defaultFont) == "" && XrText.MissingGlyphs(" \n", defaultFont) == "");
         // Every message of a locale: the default font has no CJK glyphs; the system CJK fallback, when found, draws them.
         var en = new Translation { Locale = "en" };

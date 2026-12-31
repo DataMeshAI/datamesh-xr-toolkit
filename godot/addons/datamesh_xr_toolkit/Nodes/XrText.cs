@@ -116,6 +116,8 @@ public static class XrText
         TextServer server = TextServerManager.GetPrimaryInterface();
         Rid line = server.CreateShapedText(direction: IsRightToLeft(locale) ? TextServer.Direction.Rtl : TextServer.Direction.Auto);
         var missing = new System.Text.StringBuilder();
+        var runes = new List<System.Text.Rune>();
+        foreach (System.Text.Rune r in text.EnumerateRunes()) runes.Add(r);
         try
         {
             Godot.Collections.Array<Rid> fonts = font.GetRids();
@@ -129,10 +131,12 @@ public static class XrText
                 using (glyph)
                 {
                     if (glyph["font_rid"].AsRid().IsValid) continue;
-                    int start = glyph["start"].AsInt32(), end = glyph["end"].AsInt32();
-                    if (start < 0 || start >= text.Length) continue;
-                    string ch = text.Substring(start, Math.Max(1, Math.Min(end, text.Length) - start));
-                    if (char.IsWhiteSpace(ch[0]) || char.IsControl(ch[0])) continue;
+                    // The text server counts code points, not UTF-16 units.
+                    int start = glyph["start"].AsInt32();
+                    if (start < 0 || start >= runes.Count) continue;
+                    System.Text.Rune r = runes[start];
+                    if (System.Text.Rune.IsWhiteSpace(r) || System.Text.Rune.IsControl(r)) continue;
+                    string ch = r.ToString();
                     if (missing.ToString().Contains(ch, StringComparison.Ordinal)) continue;
                     missing.Append(ch);
                 }

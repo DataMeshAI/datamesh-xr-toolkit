@@ -510,12 +510,22 @@ public override void _Ready()
 {
     // Passthrough: AlphaBlend, else Additive, with a transparent background. False for an immersive app.
     bool xr = XrSession.Start(GetViewport(), new XrSessionOptions(PreferPassthrough: true));
-    XrSession.Paused += () => GetTree().Paused = true;
-    XrSession.Resumed += () => GetTree().Paused = false;
+    XrSession.Paused += OnPaused;
+    XrSession.Resumed += OnResumed;
 #if DEBUG
     AddChild(new XrDeviceCheck());   // debug builds only: adb keys 0, 7 and 8
 #endif
 }
+
+// The events are static: unsubscribe when the node leaves, or they call a freed node after a scene change.
+public override void _ExitTree()
+{
+    XrSession.Paused -= OnPaused;
+    XrSession.Resumed -= OnResumed;
+}
+
+private void OnPaused() => GetTree().Paused = true;
+private void OnResumed() => GetTree().Paused = false;
 ```
 
 - **`XrSession.Start(view, options)`.** It enters XR only when an OpenXR runtime is running, and returns whether it
@@ -544,8 +554,10 @@ public override void _Ready()
   - The class is compiled only where `DEBUG` is defined (the editor and debug exports). A release export does not
     contain it, and `tests/check-release-build.sh` checks this. Add it from code inside `#if DEBUG`, not in a scene.
 
-Tested headless (`test_session`, `test_text`). Expected to work on devices, not yet tested on one. The permission
-prompt and the pause on focus loss can only be seen on a device.
+Tested headless (`test_session`, `test_text`): the blend-mode choice and the viewport set-up against a stand-in for
+the runtime, the pause and resume rules, and the glyph check. Headless has no OpenXR runtime, so entering XR, the
+permission prompt and the OpenXR focus signals are only exercised on a device. Expected to work on devices, not yet
+tested on one.
 
 ## Tests
 

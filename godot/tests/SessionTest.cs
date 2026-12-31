@@ -28,6 +28,23 @@ public partial class SessionTest : XrTest
         Check("opaque when passthrough is not wanted", XrSession.PickBlendMode(new[] { Mode.AlphaBlend, Mode.Additive }, false) == Mode.Opaque);
         Check("opaque for an empty list", XrSession.PickBlendMode(System.Array.Empty<Mode>(), true) == Mode.Opaque);
 
+        // The viewport's part, as Start does it once an interface is up (a fake runtime: headless has none).
+        var view = new SubViewport { Size = new Vector2I(64, 64) };
+        AddChild(view);
+        Mode set = Mode.Opaque;
+        XrSession.Configure(view, XrSession.ToModes(new Godot.Collections.Array { (int)Mode.Opaque, (int)Mode.Additive }), new XrSessionOptions(),
+            m => set = m);
+        Check("glasses: additive, XR on, transparent", set == Mode.Additive && XrSession.BlendMode == Mode.Additive && XrSession.Passthrough
+            && XrSession.InXr && view.UseXR && view.TransparentBg);
+        XrSession.Configure(view, new[] { Mode.Opaque, Mode.AlphaBlend }, new XrSessionOptions(PreferPassthrough: false), m => set = m);
+        Check("immersive: opaque, not transparent", set == Mode.Opaque && !XrSession.Passthrough && !view.TransparentBg);
+        XrSession.Configure(view, new[] { Mode.Opaque, Mode.AlphaBlend }, new XrSessionOptions(), m => Mode.Opaque);
+        Check("a runtime that keeps opaque: what it reports is used", XrSession.BlendMode == Mode.Opaque && !view.TransparentBg);
+        Check("the reported modes become enum values", XrSession.ToModes(new Godot.Collections.Array { 0, 1, 2 })
+            .SequenceEqual(new[] { Mode.Opaque, Mode.Additive, Mode.AlphaBlend }));
+        view.UseXR = false;
+        view.QueueFree();
+
         await Frames(1);
         Node? watcher = XrSession.WatcherNode;
         Check("a watcher node is added for the app's notifications", watcher != null && watcher.IsInsideTree() && watcher.ProcessMode == ProcessModeEnum.Always);

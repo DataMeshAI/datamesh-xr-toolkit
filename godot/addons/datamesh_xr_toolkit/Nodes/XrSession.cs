@@ -80,7 +80,6 @@ public static class XrSession
         BlendMode = null;
         if (xr == null || !xr.IsInitialized()) return false;
         if (o.RequestHandTracking && !HandTrackingPermitted) OS.RequestPermission(HandTrackingPermission);
-        view.UseXR = true;
         if (xr is OpenXRInterface openxr)
         {
             if (o.RenderScale is double scale) openxr.RenderTargetSizeMultiplier = scale;
@@ -92,14 +91,35 @@ public static class XrSession
                 connected = openxr;
             }
         }
-        var supported = new List<XRInterface.EnvironmentBlendModeEnum>();
-        foreach (Variant m in xr.GetSupportedEnvironmentBlendModes()) supported.Add((XRInterface.EnvironmentBlendModeEnum)m.AsInt32());
-        XRInterface.EnvironmentBlendModeEnum mode = PickBlendMode(supported, o.PreferPassthrough);
-        if (supported.Contains(mode)) xr.EnvironmentBlendMode = mode;
-        BlendMode = xr.EnvironmentBlendMode;
+        List<XRInterface.EnvironmentBlendModeEnum> supported = ToModes(xr.GetSupportedEnvironmentBlendModes());
+        Configure(view, supported, o, mode =>
+        {
+            if (supported.Contains(mode)) xr.EnvironmentBlendMode = mode;
+            return xr.EnvironmentBlendMode;
+        });
+        return true;
+    }
+
+    /// <summary>
+    /// The viewport's part of <see cref="Start"/>, once an initialised interface supports <paramref name="supported"/>:
+    /// XR on, the blend mode picked and handed to <paramref name="setMode"/> (which returns the mode in effect after it),
+    /// and the background transparent when the room shows through.
+    /// </summary>
+    internal static void Configure(Viewport view, IReadOnlyCollection<XRInterface.EnvironmentBlendModeEnum> supported, XrSessionOptions o,
+        Func<XRInterface.EnvironmentBlendModeEnum, XRInterface.EnvironmentBlendModeEnum> setMode)
+    {
+        view.UseXR = true;
+        BlendMode = setMode(PickBlendMode(supported, o.PreferPassthrough));
         view.TransparentBg = Passthrough;
         InXr = true;
-        return true;
+    }
+
+    /// <summary>The blend modes an interface reports (<see cref="XRInterface.GetSupportedEnvironmentBlendModes"/>) as enum values.</summary>
+    internal static List<XRInterface.EnvironmentBlendModeEnum> ToModes(Godot.Collections.Array modes)
+    {
+        var list = new List<XRInterface.EnvironmentBlendModeEnum>(modes.Count);
+        foreach (Variant m in modes) list.Add((XRInterface.EnvironmentBlendModeEnum)m.AsInt32());
+        return list;
     }
 
     /// <summary>

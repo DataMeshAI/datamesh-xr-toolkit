@@ -150,6 +150,11 @@ class StickShapingTest {
         val m = Allocations.perFrame(Recordings.frames("flight-two-hands"), { FlightSticks() }, step = step)
         Allocations.assertAtMost("FlightSticks.update", m, 24.0)
         Allocations.assertAtMost("FlightSticks.update, no hand", Allocations.perFrame(List(90) { HandsFrame(timeMs = it * 33L) }, { FlightSticks() }, step = step), 0.0)
+        // updateInto after update, on the same warmed-up paths, so the two times compare.
+        val out = FloatArray(4)
+        val level = Pose3()
+        Allocations.assertAtMost("FlightSticks.updateInto, after update", Allocations.perFrame(Recordings.frames("flight-two-hands"), { FlightSticks() },
+            step = { f: FlightSticks, h: HandsFrame -> f.updateInto(h, level, level, out); Unit }), 0.0)
         assertTrue(sink != null)
     }
 
