@@ -31,6 +31,18 @@ Before 1.0, minor versions may contain breaking API changes.
   - `XrPinchStick.TrackedNow` (tracked on this frame, no grace) and `XrPinchStick.Frame`, for shaping its offset
     yourself.
   - Tested headless on simulated hands (`test_flight_sticks`); expected to work on devices, not yet tested on one.
+- **Godot plugin**: more of the game kit (`Kit/Game/`,
+  [console, cues, feedback and radial menu](docs/godot-game.md#console-cues-feedback-and-radial-menu-game-kit)):
+  - `XrConsole`, an `XrButtonGroup` whose slots change role. A slot with a new role is hidden for `SwapArmMs`
+    (2 s), and a press or hold in progress is dropped. Slots that must be held are plain `XrButton3D`s with `Hold`.
+    `Ran(role)` reports a slot that ran; the console runs no registered actions.
+  - `XrGameCues`: multi-note cues synthesised at run time (`XrToneCue`; the presets `Start`, `Gate`, `Finish` and
+    `Record`; `Tones`).
+  - `XrFeedback` and `XrFeedbackTarget`: XR controllers vibrate, ordinary gamepads vibrate with
+    `Input.StartJoyVibration` (not a headset registered as a gamepad), and a bare hand hears the cue where it is.
+  - `XrRadialMenu` and `RadialEntry`, moved from the godot-arcade example. It still refuses unregistered actions and
+    `CONFIRM` or `HOLD` ones. The example now uses the kit's menu and `XrFeedback`.
+  - Tested headless (`test_console`, `test_game_kit`); expected to work on devices, not yet tested on one.
 - **Godot plugin**: `XrSession` sets up the XR session ([session set-up](docs/godot.md#session-set-up)):
   - `XrSession.Start(viewport, XrSessionOptions)` enters XR when an OpenXR runtime runs. It picks the `AlphaBlend`
     blend mode, else `Additive`, with a transparent background, asks for the hand-tracking permission on Android, and

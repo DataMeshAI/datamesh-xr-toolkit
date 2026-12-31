@@ -39,7 +39,8 @@ Two layers, both C#:
   also `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
   the renderer of UI descriptions (see [Showing a view](#showing-a-view)); not in a release yet, the game kit's
   `XrFlightSticks` (`Kit/Game/`, two-hand flight sticks on two `XrPinchStick`s, see
-  [flight sticks](godot-game.md#flight-sticks-game-kit)), and `XrSession` (blend mode, hand-tracking permission,
+  [flight sticks](godot-game.md#flight-sticks-game-kit)) and its `XrConsole`, `XrGameCues`, `XrFeedback` and
+  `XrRadialMenu` (see [console, cues, feedback and radial menu](godot-game.md#console-cues-feedback-and-radial-menu-game-kit)), and `XrSession` (blend mode, hand-tracking permission,
   pause and resume), `XrText.MissingGlyphs` and the debug-only `XrDeviceCheck` (see [session set-up](#session-set-up)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)
@@ -628,6 +629,7 @@ the official Godot 4.8-stable .NET Linux build, checks it against the release's 
 | Flight sticks (`XrFlightSticks`, `Mode2Hands`) on a device | Pending: expected to work, untested; the preset's values are starting points |
 | `XrSession` (blend mode, hand-tracking permission, pause on focus loss) | Headless (`test_session`); on a device pending: expected to work, untested |
 | `XrText.MissingGlyphs` and `XrDeviceCheck` on a device | Headless (`test_text`); the fonts on each device pending |
+| Game kit: `XrConsole`, `XrGameCues`, `XrFeedback`, `XrRadialMenu` | Headless (`test_console`, `test_game_kit`, the arcade's test); on a device pending, including gamepad vibration on a headset |
 
 ## Devices
 

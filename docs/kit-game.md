@@ -5,6 +5,8 @@ holds the stick logic only: each stick axis gets its own travel, dead zone, cros
 flight sticks built on core's [`PinchDragStick`](core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch). The
 package is `com.datamesh.xr.toolkit.kit.game`. It depends on `toolkit-core` only, and it is plain logic, with no
 Compose and no Android types. The Godot plugin has the same types (see [Godot game example](godot-game.md#flight-sticks-game-kit)).
+The Godot game kit also has a button console, game cues, feedback and a radial menu, which have no Kotlin
+counterpart yet ([Godot game kit](godot-game.md#console-cues-feedback-and-radial-menu-game-kit)).
 
 ```kotlin
 implementation("com.datamesh.xr:toolkit-kit-game:$xrToolkit")   // brings core

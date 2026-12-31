@@ -14,7 +14,7 @@ passthrough the background stays clear: no sky, fog or ground.
 
 ## What it uses
 
-- **A radial menu** (`game/RadialMenu.cs`): a ring of buttons, each entry an `XrAction` from the app's
+- **A radial menu** (the game kit's `XrRadialMenu`): a ring of buttons, each entry an `XrAction` from the app's
   `XrActionRegistry`. The left palm turned up opens it beside the palm; on the left controller, the Y button. Poke or
   pinch an entry, or point the right stick at it and pull the trigger. It opens above the hand, on its outer side and
   away from the line of sight, so that with the palm held in front of the body it stands clear of the rings and the
@@ -32,7 +32,7 @@ passthrough the background stays clear: no sky, fog or ground.
   controller tracker of its own (`game/HandGripTracker.cs`) whose pose follows the toolkit's pinch point and whose
   `grip` input is on while the hand pinches; an `XRController3D` bound to it carries the pickup, so the release
   velocity is XR Tools' own. A controller's pickup rests while the same hand is tracked bare.
-- **Haptics** (`game/Feedback.cs`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
+- **Haptics** (the game kit's `XrFeedback`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
   hears a synthesised cue (`XrSynth`) where it is.
 - **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: one card in the `below`
   slot, which `XrUiPlacement` puts below the line of sight at its default 1 m, clear of the centre of view. In the
@@ -50,6 +50,7 @@ passthrough the background stays clear: no sky, fog or ground.
   has the focus or the app is in the background. Debug builds add `XrDeviceCheck`. See
   [session set-up](godot.md#session-set-up).
 
+The radial menu and the haptics are the plugin's game kit (see [below](#console-cues-feedback-and-radial-menu-game-kit)).
 The other pieces live in the example, not in the plugin.
 
 ## Rule profiles
@@ -80,7 +81,7 @@ fixed 60 frames a second, because XR Tools measures the throw from frame times. 
 ## Flight sticks (game kit)
 
 The plugin's game kit (`Kit/Game/`, namespace `DataMesh.Xr.Kit.Game`) has two-hand flight sticks for games that are
-flown with bare hands. It is not in a release yet, and the arcade example does not use it. `XrFlightSticks` gives "mode
+flown with bare hands. It is not in a release yet, and the arcade example does not use the sticks. `XrFlightSticks` gives "mode
 2" flight. The left hand gives throttle (up) and yaw (right), and the right hand gives pitch (forward, away from the
 user) and roll (right). It is built on two `XrPinchStick`s: pinch anywhere to place a stick, drag to deflect it, and
 open the fingers to let go.
@@ -129,6 +130,48 @@ optical see-through glasses. They are starting points to tune on your device:
   for example "Crashed" for 2 s over the lower-priority control hints.
 
 Expected to work on devices, not yet tested on one.
+
+## Console, cues, feedback and radial menu (game kit)
+
+The rest of the game kit, also in `Kit/Game/` and not in a release yet. Expected to work on devices, not yet tested
+on one.
+
+- **`XrConsole`**: a button console whose slots change role with the game's state, for example take off and land in
+  the same place. It is an `XrButtonGroup`, and its slots are ordinary `XrButton3D`s: poke or pinch them.
+  - `SetSlot(index, role, text, hold, visible)` sets a slot. `Ran(role)` reports the slot that ran.
+  - When a slot takes a new role, it is hidden for `SwapArmMs` (2 s, a starting point), and a press or hold in
+    progress on it is dropped. A finger that was tapping the old role then cannot run the new one, even if it stays in
+    the slot through the wait. A slot's first role, and the same role with new text, apply at once.
+  - A slot with `hold` must be held down (`XrButton3D.Hold`, 600 ms) for actions that are hard to undo, such as land
+    or reset. The slots run the game's own code, not registered actions, so the console takes no registry.
+  - Size slots by angle: at about 0.5 m, an 11.5 x 5 cm slot is about 13 x 6 degrees, well above the 1.5 degree
+    minimum target.
+- **`XrGameCues`**: multi-note cues, synthesised at run time. Each note decays on its own and rings on under the
+  next, and the cue ends in silence. The presets `Start`, `Gate`, `Finish` and `Record` are starting points;
+  `Stream(cue)` caches a preset, and `Tones(eachS, notes...)` makes your own. Mixing (for example ducking an engine
+  sound under a cue) is left to the game.
+- **`XrFeedback`**: `Pulse(target, cue, amplitude, durationS)`.
+  - An XR controller (`XrFeedbackTarget.Controller`) vibrates with `TriggerHapticPulse`.
+  - An ordinary gamepad (`XrFeedbackTarget.Gamepad`; `XrFeedback.FirstGamepad()` finds one) vibrates with
+    `Input.StartJoyVibration`. A headset that registers itself as a gamepad does not vibrate; it gets the cue.
+  - A bare hand (`XrFeedbackTarget.Hand`) cannot vibrate, so it hears the cue where it is.
+  - Whether a gamepad paired with a headset vibrates is not checked on a device yet.
+- **`XrRadialMenu`**: the arcade's ring of `XrAction` entries, moved into the kit (see [What it uses](#what-it-uses)).
+  `Setup` refuses an action that is not registered, or that is registered as (or raised by the rule profile to)
+  `CONFIRM` or `HOLD`. The app opens it with `Open(centre, eye)`. On headsets whose system gesture starts with the
+  palm up, follow `XrHandMenuProfile`'s limits.
+
+```csharp
+var console = new XrConsole { Position = new Vector3(0, -0.34f, -0.36f) };   // fixed in the XR origin's space
+origin.AddChild(console);
+console.AddSlot(new Vector3(-0.06f, 0, 0));
+console.Ran += role => { if (role == "land") drone.Land(); else if (role == "takeoff") drone.TakeOff(); };
+// Each frame, from the game's state:
+console.SetSlot(0, flying ? "land" : "takeoff", flying ? "Land" : "Take off", hold: flying, visible: true);
+feedback.Pulse(XrFeedbackTarget.Gamepad(XrFeedback.FirstGamepad()), XrGameCues.Stream(XrGameCues.Gate));
+```
+
+Tested headless (`test_console`, `test_game_kit`, and the arcade's test).
 
 ## Devices
 
