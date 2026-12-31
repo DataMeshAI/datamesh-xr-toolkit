@@ -70,7 +70,7 @@ class XrUiConfirmStepsContentTest {
         lateinit var host: XrUiHost
         rule.setContent {
             view = LocalView.current
-            host = rememberXrUiHost(Pump.actions(calls), Pump.data())
+            host = rememberTestHost(Pump.actions(calls), Pump.data())
             host.clockMs = { rule.mainClock.currentTime }
             val talkBackWords = remember { XrUiAccessibilityConfirm(arm = { "$it, needs confirmation" },
                 confirm = { "Confirm $it" }, cancel = "Cancel confirmation", prompt = { "Choose Confirm $it to finish" }) }

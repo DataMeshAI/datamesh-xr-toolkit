@@ -26,7 +26,7 @@ class XrUiKitContentTest {
     private fun show(name: String, kits: List<XrUiKitRenderer>) {
         lateinit var host: XrUiHost
         rule.setContent {
-            host = rememberXrUiHost(Pump.actions(), Pump.data(), kits = kits)
+            host = rememberTestHost(Pump.actions(), Pump.data(), kits = kits)
             XrUiHostContent(host, Modifier.width(420.dp))
         }
         rule.runOnIdle { host.submit(XrUiDoc.parse(Pump.json(name)).orThrow()) }

@@ -72,7 +72,7 @@ class PumpShotTest {
             Modifier.background(Brush.verticalGradient(listOf(Color(0xFFB9B2A6), Color(0xFF6F7377), Color(0xFF3E4246))))
         } else Modifier.background(Color.Black)
         rule.setContent {
-            host = rememberXrUiHost(actions, data)
+            host = rememberTestHost(actions, data)
             XrThemeProvider(theme) {
                 Box(backdrop.padding(24.dp)) { XrUiHostContent(host, Modifier.width(420.dp)) }
             }

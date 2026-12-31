@@ -67,7 +67,7 @@ class RenderedSizeTest {
         var slot by mutableStateOf(cards.first().first)
         var width by mutableStateOf(0.0)
         rule.setContent {
-            host = rememberXrUiHost(actions, data, onRejected = { rejected += it })
+            host = rememberTestHost(actions, data, onRejected = { rejected += it })
             XrThemeProvider(XrThemes.Additive) {
                 Box { XrUiHostContent(host, slot, Modifier.width(width.dp)) }
             }

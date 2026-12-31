@@ -42,7 +42,7 @@ class XrUiHostContentTest {
     private fun show(doc: XrUiDoc, data: XrUiData = Pump.data(), actions: XrActionRegistry = Pump.actions(calls), slot: XrUiSlot? = null): XrUiHost {
         lateinit var host: XrUiHost
         rule.setContent {
-            host = rememberXrUiHost(actions, data)
+            host = rememberTestHost(actions, data)
             if (slot == null) XrUiHostContent(host, Modifier.width(420.dp)) else XrUiHostContent(host, slot, Modifier.width(420.dp))
         }
         rule.runOnIdle { host.submit(doc) }

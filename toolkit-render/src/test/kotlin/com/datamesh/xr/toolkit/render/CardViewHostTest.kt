@@ -44,7 +44,7 @@ class CardViewHostTest {
         val hosts = mutableListOf<XrUiHost>()
         rule.setContent {
             val limits = remember(rule0) { LayoutLimits.of(rule0, BuiltInDeviceProfiles.XrealAura).orThrow() }
-            val host = rememberXrUiHost(limits, actions, data, check = XrUiCheck.None, kits = kits)
+            val host = rememberTestHost(actions, data, limits, check = XrUiCheck.None, kits = kits)
             // Parsed for each host, as an app loads a view: the new view's nodes are not the old view's.
             LaunchedEffect(host) { hosts += host; host.submit(XrUiDoc.parse(Pump.json("pump-details")).orThrow()) }
             val view = host.current
