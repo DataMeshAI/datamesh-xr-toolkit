@@ -51,6 +51,7 @@ import com.datamesh.xr.toolkit.voice.SystemTextToSpeech
 import com.datamesh.xr.toolkit.voice.VoiceCommands
 import androidx.xr.scenecore.scene
 import kotlinx.coroutines.Dispatchers
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -141,8 +142,16 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
             is LimitsResult.Incompatible -> null.also { Log.w(PumpDevice.LogTag, "no generated views on ${profile.id}: ${r.reasons}") }
         }
     }
+    // The pumps' poses go into a locator once they are placed; the view's anchors say which pump to outline. The
+    // check's worker reads the same locator, and the eye the cards are placed from, for the rough cover check.
+    val locator = remember { FixedPoseLocator() }
+    val sceneHead = remember { AtomicReference<Pose3?>(null) }
     val host = if (limits != null) {
-        val check = remember { PumpViews.check() }
+        val check = remember {
+            PumpViews.check(scene = { PumpViews.scene(sceneHead.get(), locator) }, onReport = { r ->
+                for (w in PumpViews.warnings(r)) Log.w(PumpDevice.LogTag, "pre-display warning (a rough check) $w")
+            })
+        }
         rememberXrUiHost(limits, actions, data, check = check, onRejected = { r ->
             Log.w(PumpDevice.LogTag, "view refused: $r")
             message = "The view was refused by the pre-display check"
@@ -211,12 +220,10 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         try { kotlinx.coroutines.awaitCancellation() } finally { hands.stop() }
     }
     val session = device?.session
-    // The pumps' poses go into a locator once they are placed; the view's anchors say which pump to outline. An
-    // anchor the kit highlights (the cutaway's focus: the sensor) is drawn by the kit only: one overlay per part.
-    val locator = remember { FixedPoseLocator() }
+    // An anchor the kit highlights (the cutaway's focus: the sensor) is drawn by the kit only: one overlay per part.
     val highlights = appHighlights(host.doc, host.sceneContent)
     var eye by remember { mutableStateOf<Pose3?>(null) }
-    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways, onEye = { eye = it })
+    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways, onEye = { eye = it; sceneHead.set(it) })
     // The kit's 3D content: pump B's cutaway in place of the whole pump, and the sensor's highlight on it.
     IndustrialScene(host, cutaways, session, eye?.position, entityPose = { a -> locator.fix(a.entityId).takeIf { it.found } })
 

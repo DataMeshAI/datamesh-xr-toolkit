@@ -180,6 +180,12 @@ public sealed class XrUiValidator
     /// <summary>Whether the renderer's theme draws light fills.</summary>
     public bool LightFills { get; }
 
+    /// <summary>
+    /// Whether the app's scene has entities a view may be about (its locator tracks at least one): a view with cards in
+    /// view and no anchor is then a <c>V-ANCHOR-001</c> finding. False unless set.
+    /// </summary>
+    public bool SceneEntities { get; init; }
+
     /// <summary>Validates UTF-8 <paramref name="bytes"/>: parse issues become <c>V-SCHEMA-*</c> findings.</summary>
     public ValidationReport Validate(byte[] bytes) => FromParse(XrUiDoc.Parse(bytes), bytes);
 
@@ -214,7 +220,9 @@ public sealed class XrUiValidator
 
     private string Config() =>
         Limits.Canonical() + "|audit=" + (Audit ? "true" : "false") + "|light=" + (LightFills ? "true" : "false") + "|kits=" +
-        string.Join(",", installed.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => e.Key + "/" + e.Value));
+        string.Join(",", installed.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => e.Key + "/" + e.Value)) +
+        // Only when true, so a validator that does not know about entities hashes as before.
+        (SceneEntities ? "|scene=1" : "");
 
     internal static string SchemaRule(string code) =>
         code == "schema.major" ? XrUiRules.Schema002
@@ -559,6 +567,13 @@ public sealed class XrUiValidator
                         $"the view spans about {F(spanH)} x {F(spanV)} degrees and the budget is " +
                         $"{F(budgetH)} x {F(budgetV)}: use fewer or narrower cards, shorter labels or fewer rows");
                 }
+            }
+
+            if (v.SceneEntities && doc.Anchors.Count == 0 && cards.Any(c => c.Slot == XrUiSlot.Below || c.Slot == XrUiSlot.Dock))
+            {
+                Add(XrUiRules.Anchor001, "root",
+                    "the scene has entities but the view has no anchor: its row is placed from the heading and may cover them; " +
+                    "anchor the view to the entity it is about");
             }
 
             WalkShown(doc.Root, "root", null, 0, Node);

@@ -90,7 +90,7 @@ public sealed class XrUiPreDisplayCheck
     /// <param name="audit">Whether the app records consequential actions in an audit store (<c>IndustrialGlasses</c> refuses them without one). The validator also reads the names the app registered (<see cref="XrAction.Name"/>): <c>IndustrialGlasses</c> refuses a button for an action that needs a confirmation and has none (<c>V-ACT-004</c>).</param>
     /// <param name="lightFills">Whether the theme draws light fills (on an optical see-through display, <c>V-SEE-001</c>).</param>
     /// <param name="onReport">Receives each report, off the main thread.</param>
-    /// <param name="probe">The geometry probe's settings (where the <c>below</c> row's top is, the entities); null for the defaults.</param>
+    /// <param name="probe">The geometry probe's settings (where the <c>below</c> row's top is, the entities, the scene); null for the defaults. The scene (<see cref="XrUiProbeConfig.Scene"/>) is read once per description: when it has a found fix, the validator is told the scene has entities (<c>V-ANCHOR-001</c>), and the probe checks the cards against them (<c>probe.cover</c>, a warning).</param>
     public XrUiPreDisplayCheck(bool audit = false, bool lightFills = false, Action<XrUiPreDisplayReport>? onReport = null, XrUiProbeConfig? probe = null)
     {
         this.audit = audit;
@@ -109,9 +109,12 @@ public sealed class XrUiPreDisplayCheck
             return new[] { new XrUiIssue(XrUiSeverity.Error, "render.check", "", "the pre-display check needs layout limits: give the host LayoutLimits.Of(rule, device)", 0, 0) };
         IXrUiData data = host.Data;
         long t0 = Stopwatch.GetTimestamp();
-        ValidationReport validation = new XrUiValidator(limits, host.Actions.Levels, host.Actions.Names, data.Has, audit, Array.Empty<string>(), lightFills).Validate(doc);
+        XrUiProbeScene? scene = probe?.Scene?.Invoke();
+        bool sceneEntities = scene != null && scene.Entities.Values.Any(f => f.Found);
+        ValidationReport validation = new XrUiValidator(limits, host.Actions.Levels, host.Actions.Names, data.Has, audit, Array.Empty<string>(), lightFills)
+            { SceneEntities = sceneEntities }.Validate(doc);
         long t1 = Stopwatch.GetTimestamp();
-        XrUiProbeReport? probeReport = validation.Ok ? new XrUiProbe(limits, probe).Probe(doc, host.DefaultSlot, host.Actions) : null;
+        XrUiProbeReport? probeReport = validation.Ok ? new XrUiProbe(limits, probe).Probe(doc, host.DefaultSlot, host.Actions, scene) : null;
         long t2 = Stopwatch.GetTimestamp();
         double ns = 1e9 / Stopwatch.Frequency;
         var report = new XrUiPreDisplayReport(doc.Id, validation, probeReport, (long)((t1 - t0) * ns), probeReport != null ? (long)((t2 - t1) * ns) : 0L);

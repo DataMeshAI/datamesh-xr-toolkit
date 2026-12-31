@@ -71,13 +71,19 @@ public object XrUiRules {
     /** Text that sounds like a measurement or precision claim (a heuristic reminder, never a safety guarantee). */
     public const val CLAIM_001: String = "V-CLAIM-001"
 
+    /**
+     * The scene has entities and the view has no anchor: its row is placed from the heading and may cover them (a
+     * reminder to anchor the view to the entity it is about; never an error).
+     */
+    public const val ANCHOR_001: String = "V-ANCHOR-001"
+
     /** The rules that are always errors: structure, references and confirmation. A rule profile cannot change them. */
     public val fixed: List<String> = listOf(SCHEMA_001, SCHEMA_002, SCHEMA_003, SCHEMA_004, KIT_001, ACT_001, ACT_002, DATA_001)
 
     /** The rules a rule profile sets the level of, in a fixed order. */
     public val configurable: List<String> = listOf(
         ACT_003, VOICE_001, LAYOUT_001, LAYOUT_002, LAYOUT_003, LAYOUT_004, TEXT_001, TGT_001, TGT_002, SEE_001, CLAIM_001,
-        ACT_004,
+        ACT_004, ANCHOR_001,
     )
 
     /** Every rule, in a fixed order. */
@@ -190,7 +196,7 @@ public object RuleProfiles {
      * `IndustrialGlasses@1`: work on optical see-through glasses. No full-view panels, opaque backgrounds or `world`
      * slot; a 10 degree keep-out at the centre of view; cards go `below` (10 to 30 degrees below the centre); at most 2
      * cards; consequential actions are held to confirm and need an audit sink and a registered name. Every rule is an
-     * error except `V-CLAIM-001`, a warning.
+     * error except `V-CLAIM-001` and `V-ANCHOR-001`, warnings.
      */
     @JvmField
     public val IndustrialGlasses: RuleProfile = RuleProfile(
@@ -202,7 +208,10 @@ public object RuleProfiles {
         defaultSlot = XrUiSlot.BELOW,
         allowFullscreen = false, allowOpaque = false, allowWorld = false,
         consequentialConfirm = XrUiConfirm.HOLD,
-        levels = XrUiRules.configurable.associateWith { RuleLevel.ERROR } + (XrUiRules.CLAIM_001 to RuleLevel.WARNING),
+        levels = XrUiRules.configurable.associateWith { RuleLevel.ERROR } + mapOf(
+            XrUiRules.CLAIM_001 to RuleLevel.WARNING,
+            XrUiRules.ANCHOR_001 to RuleLevel.WARNING,
+        ),
     )
 
     /**
@@ -228,6 +237,7 @@ public object RuleProfiles {
             XrUiRules.LAYOUT_002 to RuleLevel.OFF,
             XrUiRules.TGT_002 to RuleLevel.WARNING,
             XrUiRules.CLAIM_001 to RuleLevel.WARNING,
+            XrUiRules.ANCHOR_001 to RuleLevel.WARNING,
         ),
     )
 
@@ -317,10 +327,13 @@ internal object RuleProfileJson {
             if (rule !in XrUiRules.configurable) bad("\"rules\": unknown rule \"$rule\"; the rule set is closed")
             val level = RuleLevel.entries.firstOrNull { it.json == v } ?: bad("\"rules\".$rule must be error, warning or off")
             if (rule == XrUiRules.CLAIM_001 && level == RuleLevel.ERROR) bad("\"rules\": ${XrUiRules.CLAIM_001} is a heuristic: warning or off")
+            if (rule == XrUiRules.ANCHOR_001 && level == RuleLevel.ERROR) bad("\"rules\": ${XrUiRules.ANCHOR_001} is a reminder: warning or off")
             levels[rule] = level
         }
         // V-ACT-004 came after the profile format: a profile without "extends" that leaves it out gets an error.
         if (XrUiRules.ACT_004 !in levels) levels[XrUiRules.ACT_004] = RuleLevel.ERROR
+        // So did V-ANCHOR-001, which is never an error: a warning.
+        if (XrUiRules.ANCHOR_001 !in levels) levels[XrUiRules.ANCHOR_001] = RuleLevel.WARNING
         for (r in XrUiRules.configurable) if (r !in levels) bad("\"rules\".$r is required without \"extends\"")
 
         val p = RuleProfile(

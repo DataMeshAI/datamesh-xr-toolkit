@@ -64,6 +64,34 @@ public class XrUiHostStateTest
     private static XrUiButton Button(XrUiView v, string label) => All(v).OfType<XrUiButton>().Single(b => b.Label == label);
 
     [Fact]
+    public void ThePreDisplayCheckReadsTheSceneOnce()
+    {
+        // As Kotlin's XrUiCoverTest: pump B 5 m ahead of a level eye, the unanchored record card's row over it.
+        var pump = new Pump();
+        var head = XrUiProbeConfig.DefaultHead;
+        var pumpB = new DataMesh.Xr.Entity.EntityFix(
+            new DataMesh.Xr.Geometry.Pose3(head.Position + new DataMesh.Xr.Geometry.Vec3(0f, -1.17f, -5f),
+                DataMesh.Xr.Geometry.Quat.AxisAngle(DataMesh.Xr.Geometry.Vec3.Up, -35f * MathF.PI / 180f)),
+            new DataMesh.Xr.Geometry.Vec3(1.3f, 0.86f, 0.75f), DataMesh.Xr.Entity.FixConfidence.Locked, 0L);
+        var scene = new XrUiProbeScene(head, new Dictionary<string, DataMesh.Xr.Entity.EntityFix> { ["pump-b"] = pumpB });
+        int reads = 0;
+        var check = new XrUiPreDisplayCheck(audit: true, probe: new XrUiProbeConfig { Scene = () => { reads++; return scene; } });
+        XrUiDoc doc = XrUiDoc.Parse(Json("pump-record-unanchored")).OrThrow();
+        IReadOnlyList<XrUiIssue> issues = check.Check(doc, pump.Host(Aura));
+        Assert.Equal(1, reads);
+        Assert.Contains(issues, i => i.Code == XrUiRules.Anchor001 && i.Severity == XrUiSeverity.Warning);
+        Assert.Contains(issues, i => i.Code == "probe.cover" && i.Severity == XrUiSeverity.Warning);
+        Assert.True(check.Last!.Ok);
+        // Anchored to pump B, the overview's row is below it at 5 m.
+        IReadOnlyList<XrUiIssue> overview = check.Check(XrUiDoc.Parse(Json("pump-overview")).OrThrow(), pump.Host(Aura));
+        Assert.DoesNotContain(overview, i => i.Code == "probe.cover" || i.Code == XrUiRules.Anchor001);
+        // Without a scene, as before, with a note.
+        var plain = new XrUiPreDisplayCheck(audit: true);
+        Assert.DoesNotContain(plain.Check(doc, pump.Host(Aura)), i => i.Code == XrUiRules.Anchor001 || i.Code == "probe.cover");
+        Assert.Contains(XrUiProbe.NoScene, plain.Last!.Probe!.Notes);
+    }
+
+    [Fact]
     public void AHoldRunsOnlyAButtonOfTheShownView()
     {
         var pump = new Pump();

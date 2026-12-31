@@ -123,6 +123,9 @@ public enum class XrUiProbeOutcome {
  *   (the default: `beside-anchor` cards then join the row).
  * @property reference the centre of view of the `below` and `dock` row ([XrUiPlacementConfig.reference]). With an
  *   anchored entity's fix, the field of view and the keep-out are checked about the line of sight to it.
+ *
+ * With the constructor that takes a [scene], the probe also checks whether a card may cover an entity of the scene
+ * (`probe.cover`, a warning).
  */
 public class XrUiProbeConfig(
     public val inputs: Map<XrUiSlot, XrUiInput> = DefaultInputs,
@@ -138,6 +141,53 @@ public class XrUiProbeConfig(
     public val entityPose: (XrUiAnchor) -> EntityFix? = { null },
     public val reference: XrUiPlacementReference = XrUiPlacementReference.ANCHORED_ENTITY,
 ) {
+    /**
+     * Settings with a [scene]: the head pose and the entities' fixes, read once per probe on its thread (null while
+     * there is none, for example before the head pose is taken). With a scene, the view is placed from its head
+     * instead of [head], an anchor's fix that [entityPose] does not find is looked up in its entities by entity ID,
+     * and each card in view is checked against every entity with [XrUiPlacement.covers] and [cover]'s margins: a card
+     * that may cover one is a `probe.cover` warning, never an error.
+     */
+    public constructor(
+        inputs: Map<XrUiSlot, XrUiInput> = DefaultInputs,
+        head: Pose3 = HeadPose.DEFAULT,
+        distanceM: Double? = null,
+        belowTopDeg: Double? = null,
+        poke: PokeConfig = PokeConfig(),
+        nearPinch: NearPinchConfig = NearPinchConfig(),
+        far: FarPointerConfig = FarPointerConfig(),
+        handMenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEngine.HandMenuScale,
+        frameMs: Long = 11L,
+        holdMs: Long = 700L,
+        entityPose: (XrUiAnchor) -> EntityFix? = { null },
+        reference: XrUiPlacementReference = XrUiPlacementReference.ANCHORED_ENTITY,
+        scene: () -> XrUiProbeScene?,
+        cover: XrUiCoverConfig = XrUiCoverConfig.DEFAULT,
+    ) : this(inputs, head, distanceM, belowTopDeg, poke, nearPinch, far, handMenuMetresPerDp, frameMs, holdMs, entityPose, reference) {
+        sceneValue = scene
+        coverValue = cover
+    }
+
+    private var sceneValue: () -> XrUiProbeScene? = { null }
+    private var coverValue: XrUiCoverConfig = XrUiCoverConfig.DEFAULT
+
+    /** The scene the cover check reads; returns null unless set with the constructor that takes it (no cover check). */
+    public val scene: () -> XrUiProbeScene? get() = sceneValue
+
+    /** The cover check's margins. */
+    public val cover: XrUiCoverConfig get() = coverValue
+
+    /**
+     * These settings placed from [scene]: its head, and its fixes for anchors [entityPose] does not find. The result
+     * has no scene of its own (it is resolved), and the same [cover] margins.
+     */
+    internal fun placedFrom(scene: XrUiProbeScene): XrUiProbeConfig {
+        val own = entityPose
+        val fixes = scene.entities
+        return XrUiProbeConfig(inputs, scene.head, distanceM, belowTopDeg, poke, nearPinch, far, handMenuMetresPerDp, frameMs, holdMs,
+            { a -> own(a) ?: fixes[a.entityId] }, reference, { null }, coverValue)
+    }
+
     /** The input of [slot]'s controls. */
     public fun inputOf(slot: XrUiSlot): XrUiInput = inputs[slot] ?: XrUiInput.SYSTEM
 
@@ -214,10 +264,12 @@ public class XrUiProbedTarget internal constructor(
  * @property viewId the description's `id`.
  * @property targets every control, in document order.
  * @property issues the problems: geometry against the layout limits (`probe.fov`, `probe.keep-out`, `probe.size`,
- *   at the levels of `V-LAYOUT-001`, `V-LAYOUT-002` and `V-TGT-001`) and the engines' results (`probe.reach`,
- *   `probe.missed`, `probe.wrong-target`, `probe.repeated`, always errors).
+ *   at the levels of `V-LAYOUT-001`, `V-LAYOUT-002` and `V-TGT-001`), a card that may cover an entity of the scene
+ *   (`probe.cover`, always a warning) and the engines' results (`probe.reach`, `probe.missed`, `probe.wrong-target`,
+ *   `probe.repeated`, always errors).
  * @property notes what the probe could not check as specified, in English: `fov unknown, used view budget` when the
- *   device profile lacks a horizontal or vertical field of view.
+ *   device profile lacks a horizontal or vertical field of view; `no scene: cover not checked` without a scene
+ *   ([XrUiProbeConfig.scene]), or with one what the cover check left out ([XrUiCoverReport.notes]).
  * @property frames the synthetic frames fed to the engines.
  * @property elapsedNanos how long the probe took on this device, nanoseconds (wall clock; the frames use virtual
  *   time).
@@ -266,7 +318,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
      * Places [doc]'s controls as the probe does: the cards with their estimated sizes where [XrUiPlacement] puts them
      * (the `below` and `dock` row's top at [XrUiProbeConfig.belowTopDeg] when set; `beside-anchor` cards beside the
      * entities [XrUiProbeConfig.entityPose] finds, in the row otherwise), at [XrUiProbeConfig.distanceM] when set; `hand` controls in the hand menu. [actions] says which controls are enabled and
-     * which need a hold; a card without a slot goes to [defaultSlot].
+     * which need a hold; a card without a slot goes to [defaultSlot]. With a [scene][XrUiProbeConfig.scene], from its
+     * head and with its fixes, as [probe] places them.
      */
     @JvmOverloads
     public fun place(
@@ -274,7 +327,10 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         actions: XrActionRegistry,
         defaultSlot: XrUiSlot = limits.defaultSlot,
         kits: List<XrUiKitRenderer> = emptyList(),
-    ): List<XrUiPlacedTarget> = Placer(doc, actions, defaultSlot, XrUiKitSet.from(kits)).also { it.place() }.out
+    ): List<XrUiPlacedTarget> {
+        val scene = config.scene() ?: return Placer(doc, actions, defaultSlot, XrUiKitSet.from(kits)).also { it.place() }.out
+        return XrUiProbe(limits, config.placedFrom(scene)).place(doc, actions, defaultSlot, kits)
+    }
 
     /**
      * Probes [doc] with [actions] (see [XrUiProbe]); a card without a slot goes to [defaultSlot]. With [kits], the kit
@@ -288,14 +344,39 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
         kits: List<XrUiKitRenderer> = emptyList(),
     ): XrUiProbeReport = probe(doc, actions, defaultSlot, XrUiKitSet.from(kits))
 
-    internal fun probe(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot, kitSet: XrUiKitSet): XrUiProbeReport {
+    internal fun probe(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot, kitSet: XrUiKitSet): XrUiProbeReport =
+        probe(doc, actions, defaultSlot, kitSet, config.scene())
+
+    /** Probes with [scene], read once by the caller (null: no cover check). */
+    internal fun probe(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot, kitSet: XrUiKitSet, scene: XrUiProbeScene?): XrUiProbeReport {
+        if (scene != null) return XrUiProbe(limits, config.placedFrom(scene)).probePlaced(doc, actions, defaultSlot, kitSet, scene)
+        return probePlaced(doc, actions, defaultSlot, kitSet, null)
+    }
+
+    private fun probePlaced(doc: XrUiDoc, actions: XrActionRegistry, defaultSlot: XrUiSlot, kitSet: XrUiKitSet, scene: XrUiProbeScene?): XrUiProbeReport {
         val start = System.nanoTime()
         val placer = Placer(doc, actions, defaultSlot, kitSet).also { it.place() }
         val issues = ArrayList<XrUiIssue>()
         val notes = ArrayList<String>()
         fieldOfView(placer.placed, placer.centre, issues, notes)
         for (c in placer.placed) keepOut(c, placer.centre, issues)
+        if (scene == null) notes += NO_SCENE else cover(placer, scene, issues, notes)
         return probe(doc.id, placer.out, start, issues, notes)
+    }
+
+    /** Each card in view against the scene's entities ([XrUiPlacement.covers]): `probe.cover` warnings. */
+    private fun cover(placer: Placer, scene: XrUiProbeScene, issues: MutableList<XrUiIssue>, notes: MutableList<String>) {
+        val placement = placer.placement ?: return
+        val report = placement.covers(scene.entities, config.cover)
+        for (c in report.covers) {
+            val margin = if (c.confidence == com.datamesh.xr.toolkit.entity.FixConfidence.LOCKED) config.cover.lockedMarginDeg else config.cover.approximateMarginDeg
+            issues += XrUiIssue(XrUiSeverity.WARNING, "probe.cover", placer.pathOf(c.cardIndex),
+                "a rough check: the card may cover entity \"${c.entityId}\"" +
+                    (if (c.confidence == com.datamesh.xr.toolkit.entity.FixConfidence.APPROXIMATE) " (approximate position)" else "") +
+                    " as placed, about ${coverFmt(c.overlapHDeg)} x ${coverFmt(c.overlapVDeg)} degrees with a ${coverFmt(margin)} degree margin: " +
+                    "anchor the view to the entity it is about, or show fewer or smaller cards", 0, 0)
+        }
+        notes += report.notes
     }
 
     /** Probes placed [targets] (tests craft them); [start] is when the probe started, from [System.nanoTime]. */
@@ -574,6 +655,15 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
          */
         var centre: Pose3 = config.head
 
+        /** The renderer's placement, once [place] ran. */
+        var placement: XrUiPlacement? = null
+            private set
+
+        private var paths: List<String> = emptyList()
+
+        /** The path of card [index] ([XrUiCardPose.index]). */
+        fun pathOf(index: Int): String = paths.getOrElse(index) { "root" }
+
         private inner class Card(val path: String, val slot: XrUiSlot, val node: XrUiNode, val children: List<XrUiNode>, val childPath: (Int) -> String) {
             val size = kits.sizeDp(node, fontScale)
             val width = if (node is XrUiCard) size.width else max(CARD_MIN, size.width + 2 * PAD)
@@ -594,6 +684,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
             val placement = XrUiPlacement.place(doc, limits, config.head, config.entityPose, placementConfig, defaultSlot,
                 exactRowDistance = config.distanceM != null, kitSet = kitSet, actions = actions)
             if (placement.reference == XrUiPlacementReference.ANCHORED_ENTITY) centre = placement.head
+            this.placement = placement
+            paths = cards.map { it.path }
             for ((i, c) in cards.withIndex()) {
                 val p = placement.cards.getOrNull(i)
                 // The cards in view only: hand controls are on the hand menu, and world cards are the app's to place.
@@ -789,6 +881,8 @@ public class XrUiProbe(private val limits: LayoutLimits, private val config: XrU
     }
 
     private companion object {
+        /** The note without a scene. */
+        const val NO_SCENE = "no scene: cover not checked"
         val SHOULDER = Vec3(0.18f, -0.35f, 0.05f)
         val PALM_AT = Vec3(-0.10f, -0.15f, -0.35f)
         val pointingJoints = HandShapeModel.local(HandSide.RIGHT, HandShape.POINTING)

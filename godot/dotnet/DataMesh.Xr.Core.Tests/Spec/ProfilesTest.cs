@@ -65,7 +65,8 @@ public class ProfilesTest
             "\"nearReachM\":0.65,\"centralKeepOutDeg\":10,\"belowBandDeg\":[10,30],\"largePanelFraction\":0.5,\"defaultSlot\":\"below\"," +
             "\"allowFullscreen\":false,\"allowOpaque\":false,\"allowWorld\":false,\"consequentialConfirm\":\"hold\",\"rules\":{\"V-ACT-003\":\"error\"," +
             "\"V-VOICE-001\":\"error\",\"V-LAYOUT-001\":\"error\",\"V-LAYOUT-002\":\"error\",\"V-LAYOUT-003\":\"error\",\"V-LAYOUT-004\":\"error\"," +
-            "\"V-TEXT-001\":\"error\",\"V-TGT-001\":\"error\",\"V-TGT-002\":\"error\",\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\",\"V-ACT-004\":\"error\"}}",
+            "\"V-TEXT-001\":\"error\",\"V-TGT-001\":\"error\",\"V-TGT-002\":\"error\",\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\",\"V-ACT-004\":\"error\"," +
+            "\"V-ANCHOR-001\":\"warning\"}}",
             RuleProfiles.IndustrialGlasses.ToJson());
     }
 
@@ -109,6 +110,7 @@ public class ProfilesTest
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"rules\":{\"V-ACT-002\":\"off\"}}", "always an error")]
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"rules\":{\"V-NEW-001\":\"error\"}}", "closed")]
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"rules\":{\"V-CLAIM-001\":\"error\"}}", "heuristic")]
+    [InlineData("{H,\"id\":\"X\",\"extends\":\"MixedRealityGame@1\",\"rules\":{\"V-ANCHOR-001\":\"error\"}}", "reminder")]
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"maxCards\":0}", "maxCards")]
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"maxCards\":1.5}", "whole number")]
     [InlineData("{H,\"id\":\"X\",\"extends\":\"IndustrialGlasses@1\",\"panelDistanceM\":[2,1]}", "panelDistanceM")]
@@ -125,10 +127,23 @@ public class ProfilesTest
     }
 
     [Fact]
+    public void AnchorRuleIsAWarningOrOff()
+    {
+        Assert.Equal(RuleLevel.Warning, RuleProfiles.IndustrialGlasses.LevelOf(XrUiRules.Anchor001));
+        Assert.Equal(RuleLevel.Warning, RuleProfiles.ImmersiveVR.LevelOf(XrUiRules.Anchor001));
+        Assert.Equal(RuleLevel.Off, RuleProfiles.MixedRealityGame.LevelOf(XrUiRules.Anchor001));
+        // A profile without "extends" written before the rule existed leaves it out: a warning.
+        string old = RuleProfiles.IndustrialGlasses.ToJson().Replace("\"id\":\"IndustrialGlasses\"", "\"id\":\"Old\"")
+            .Replace(",\"V-ANCHOR-001\":\"warning\"", "");
+        Assert.DoesNotContain("V-ANCHOR-001", old);
+        Assert.Equal(RuleLevel.Warning, RuleProfile.FromJson(old).LevelOf(XrUiRules.Anchor001));
+    }
+
+    [Fact]
     public void RulesAreClosed()
     {
-        Assert.Equal(20, XrUiRules.All.Count);
-        Assert.Equal(20, XrUiRules.All.Distinct().Count());
+        Assert.Equal(21, XrUiRules.All.Count);
+        Assert.Equal(21, XrUiRules.All.Distinct().Count());
         Assert.Throws<ArgumentException>(() => RuleProfiles.IndustrialGlasses.LevelOf("V-NEW-001"));
     }
 

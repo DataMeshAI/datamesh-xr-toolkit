@@ -57,6 +57,6 @@ class MixedRealityGameProfileTest {
             "\"defaultSlot\":\"below\",\"allowFullscreen\":false,\"allowOpaque\":true,\"allowWorld\":true,\"consequentialConfirm\":\"confirm\"," +
             "\"rules\":{\"V-ACT-003\":\"warning\",\"V-VOICE-001\":\"error\",\"V-LAYOUT-001\":\"error\",\"V-LAYOUT-002\":\"error\"," +
             "\"V-LAYOUT-003\":\"error\",\"V-LAYOUT-004\":\"error\",\"V-TEXT-001\":\"error\",\"V-TGT-001\":\"error\",\"V-TGT-002\":\"warning\"," +
-            "\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\",\"V-ACT-004\":\"warning\"}}"
+            "\"V-SEE-001\":\"error\",\"V-CLAIM-001\":\"warning\",\"V-ACT-004\":\"warning\",\"V-ANCHOR-001\":\"off\"}}"
     }
 }

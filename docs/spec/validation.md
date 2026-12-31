@@ -72,6 +72,8 @@ lists; without `extends` every key is required.
 - The structure, reference and confirmation rules (`V-SCHEMA-*`, `V-KIT-001`, `V-ACT-001`, `V-ACT-002`,
   `V-DATA-001`) are always errors and cannot be listed. `V-CLAIM-001` is a heuristic: `warning` or `off`, never `error`.
 - `V-ACT-004` came after the format: a profile without `extends` that does not list it gets `error`.
+- `V-ANCHOR-001` is a reminder: `warning` or `off`, never `error`. It came after the format too: a profile without
+  `extends` that does not list it gets `warning`.
 - `id` is a letter, then letters and digits, and cannot be the name of a built-in profile.
 - `maxCards` is at least 1, `consequentialConfirm` is `confirm` or `hold`, and `defaultSlot` is not `beside-anchor`.
 
@@ -157,6 +159,7 @@ val validator = XrUiValidator(
     kits = listOf("industrial/1.0"),    // installed kits
     lightFills = false,                 // whether the renderer's theme draws light fills
     kitSizes = industrialKit.sizes,     // the installed kits' own estimate of their nodes; null for the nominal size
+    sceneEntities = true,               // the scene has entities a view may be about (V-ANCHOR-001)
 )
 val report = validator.validate(jsonBytes)   // or a String, or a parsed XrUiDoc
 if (!report.ok) for (f in report.errors) log(f.toString())   // rule, path and a message an AI can act on
@@ -205,6 +208,7 @@ validation used. The same inputs always give the same hash, so a verdict can be 
 | `V-TGT-002` | Two neighbouring targets closer than `minTargetGapDeg` | error | warning | warning |
 | `V-SEE-001` | A theme with light fills on an optical see-through display | error | error | error |
 | `V-CLAIM-001` | Text that sounds like a measurement or precision claim | warning | warning | warning |
+| `V-ANCHOR-001` | The app says the scene has entities (`sceneEntities`), the view has no `anchors`, and at least one card is in a `below` or `dock` slot (path `root`) | warning | warning | off |
 
 The first eight rules are fixed: a rule profile cannot change them.
 
@@ -222,6 +226,16 @@ The first eight rules are fixed: a rule profile cannot change them.
   by the name the app registered for its action, shown beside the button and used in every confirmation prompt
   ([names](../render.md#names)); without one, the wearer would confirm by the label alone. The validator constructor
   that takes `names` sets them; the one without them has none, so every consequential button is a finding.
+- **`V-ANCHOR-001`** is a reminder, never an error. A view without an anchor has its row placed from the heading, so
+  it may cover the machines in front of the wearer ([slot poses](../render.md#slot-poses)); the message tells the
+  model to anchor the view to the entity it is about. Some views are about no machine (a line's status, a game's
+  score), so it cannot be an error; it is off under `MixedRealityGame@1`, where a HUD is often such a view. Whether a
+  card covers an entity is the probe's rough cover check (`probe.cover`, [the cover check](../render.md#the-cover-check)):
+  the validator does not know where the head and the entities are. The validator learns that the scene has entities
+  from its `sceneEntities` input, false unless the constructor that takes it sets it (in C#, the `SceneEntities`
+  property); `XrUiPreDisplayCheck` sets it when the probe's scene has a found fix. It is part of the `hash` only when
+  true, so a verdict cached without it keeps its hash. Adding the rule to the rule profiles did change every hash
+  once, as `V-ACT-004` did: a profile's JSON lists every rule.
 
 ## Layout estimate
 

@@ -18,5 +18,7 @@ internal fun mixedRealityGame(): RuleProfile = RuleProfile(
         XrUiRules.TGT_002 to RuleLevel.WARNING,
         XrUiRules.CLAIM_001 to RuleLevel.WARNING,
         XrUiRules.ACT_004 to RuleLevel.WARNING,
+        // A HUD is often about no entity (a score): anchoring it would be wrong, and probe.cover checks its overlap.
+        XrUiRules.ANCHOR_001 to RuleLevel.OFF,
     ),
 )

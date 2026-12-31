@@ -116,11 +116,11 @@ class XrUiProbeTest {
         // A vertical field of view of 30 degrees leaves no room for a card below the keep-out: no limits at all.
         val short = BuiltInDeviceProfiles.GalaxyXr.toBuilder().fovVDeg(Sourced(30.0, Source.ASSUMED)).build()
         assertTrue(LayoutLimits.of(RuleProfiles.IndustrialGlasses, short) is LimitsResult.Incompatible)
-        assertTrue(r.notes.isEmpty())
+        assertEquals(listOf("no scene: cover not checked"), r.notes)
         // Without a horizontal and vertical field of view the view budget stands in, and the report says so: each card
         // within half the horizontal budget, all of them within the vertical one.
         val aura = XrUiProbe(limits(noFov)).probe(doc("pump-overview"), actions)
-        assertEquals(listOf("fov unknown, used view budget"), aura.notes)
+        assertEquals(listOf("fov unknown, used view budget", "no scene: cover not checked"), aura.notes)
         assertTrue("$aura", aura.issues.isEmpty())
         val slim = noFov.toBuilder().viewBudgetHDeg(Sourced(25.0, Source.ASSUMED)).build()
         val wide = XrUiProbe(limits(slim)).probe(doc("pump-sensor"), actions)

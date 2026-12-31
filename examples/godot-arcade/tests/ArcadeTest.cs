@@ -74,8 +74,19 @@ public partial class ArcadeTest : XrTest
             && placement.Cards[0].TopDeg < 0 && Mathf.IsEqualApprox(placement.Cards[0].DistanceM, XrUiPlacementConfig.Default.DistanceM), placement.Cards[0]);
         Rect2 hudRect = Screen(Corners(game.Hud.Cards[0], new Vector2(placement.Cards[0].WidthM, placement.Cards[0].HeightM)));
         Check("the HUD is fully in the simulated view", new Rect2(Vector2.Zero, GetViewport().GetVisibleRect().Size).Encloses(hudRect), hudRect);
-        Check("the HUD covers no ring and no number", Targets().All(t => !t.Rect.Intersects(hudRect)),
-            string.Join(", ", Targets().Where(t => t.Rect.Intersects(hudRect)).Select(t => t.Name)));
+        // The toolkit's rough cover check, the rings passed as the scene's entities: no probe.cover.
+        XrUiProbeReport? probe = game.HudCheck.Last?.Probe;
+        Check("the toolkit's cover check ran with the rings and finds no HUD card over one", probe != null
+            && probe.Notes.All(n => !n.Contains("ring") && !n.Contains("cover")) && probe.Issues.All(i => i.Code != "probe.cover"),
+            probe?.ToString() ?? "no probe report");
+        // The check is not vacuous: a made-up entity where the HUD card is, seen from the same eye, is reported.
+        var atCard = new Dictionary<string, DataMesh.Xr.Entity.EntityFix>
+        {
+            ["made-up"] = new(placement.Cards[0].Pose, new DataMesh.Xr.Geometry.Vec3(0.2f, 0.2f, 0.2f), DataMesh.Xr.Entity.FixConfidence.Locked, 0L),
+        };
+        Check("an entity behind the HUD card would be reported", placement.Covers(atCard).Covers.Count == 1, placement.Covers(atCard));
+        Check("the HUD covers no number", Targets().Where(t => t.Name.StartsWith("number")).All(t => !t.Rect.Intersects(hudRect)),
+            string.Join(", ", Targets().Where(t => t.Name.StartsWith("number") && t.Rect.Intersects(hudRect)).Select(t => t.Name)));
         Check("the HUD has no button the radial menu has", game.Hud.Buttons.All(b => b.Node.ActionId != "bag.toggle" && b.Node.ActionId != "balls.recall"
             && b.Node.ActionId != "sound.toggle"));
         Rect2 bagView = Screen(Corners(game.Bag, new Vector2(Bag.Columns * Bag.SlotM + 0.02f, Bag.Rows * Bag.SlotM + 0.02f)));

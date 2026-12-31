@@ -74,6 +74,7 @@ class RuleProfileTest {
             """{$head,"id":"X","extends":"IndustrialGlasses@1","rules":{"V-ACT-002":"off"}}""" to "always an error",
             """{$head,"id":"X","extends":"IndustrialGlasses@1","rules":{"V-NEW-001":"error"}}""" to "closed",
             """{$head,"id":"X","extends":"IndustrialGlasses@1","rules":{"V-CLAIM-001":"error"}}""" to "heuristic",
+            """{$head,"id":"X","extends":"MixedRealityGame@1","rules":{"V-ANCHOR-001":"error"}}""" to "reminder",
             """{$head,"id":"X","extends":"IndustrialGlasses@1","maxCards":0}""" to "maxCards",
             """{$head,"id":"X","extends":"IndustrialGlasses@1","maxCards":1.5}""" to "whole number",
             """{$head,"id":"X","extends":"IndustrialGlasses@1","panelDistanceM":[2,1]}""" to "panelDistanceM",
@@ -93,8 +94,22 @@ class RuleProfileTest {
         }
     }
 
+    @Test fun anchorRuleIsAWarningOrOff() {
+        assertEquals(RuleLevel.WARNING, RuleProfiles.IndustrialGlasses.levelOf(XrUiRules.ANCHOR_001))
+        assertEquals(RuleLevel.WARNING, RuleProfiles.ImmersiveVR.levelOf(XrUiRules.ANCHOR_001))
+        assertEquals(RuleLevel.OFF, RuleProfiles.MixedRealityGame.levelOf(XrUiRules.ANCHOR_001))
+        // A profile without "extends" written before the rule existed leaves it out: a warning.
+        val full = RuleProfiles.IndustrialGlasses.toJson().replace("\"id\":\"IndustrialGlasses\"", "\"id\":\"Old\"")
+            .replace(",\"V-ANCHOR-001\":\"warning\"", "")
+        assertTrue(full, "V-ANCHOR-001" !in full)
+        assertEquals(RuleLevel.WARNING, RuleProfile.fromJson(full).levelOf(XrUiRules.ANCHOR_001))
+        val off = RuleProfile.fromJson("""{"schema":"datamesh-xr-rules/1.0","id":"Quiet","version":1,"extends":"IndustrialGlasses@1",""" +
+            """"rules":{"V-ANCHOR-001":"off"}}""")
+        assertEquals(RuleLevel.OFF, off.levelOf(XrUiRules.ANCHOR_001))
+    }
+
     @Test fun rulesAreClosed() {
-        assertEquals(20, XrUiRules.all.size)
+        assertEquals(21, XrUiRules.all.size)
         assertEquals(XrUiRules.all.toSet().size, XrUiRules.all.size)
         try {
             RuleProfiles.IndustrialGlasses.levelOf("V-NEW-001")

@@ -161,7 +161,28 @@ public class XrUiPlacement internal constructor(
     public val inBudget: Boolean,
     public val clearOfKeepOut: Boolean,
     public val notes: List<String>,
+    /** The limits' horizontal view budget: an entity's box wider than this is not checked by [covers]. */
+    internal val viewBudgetHDeg: Double,
 ) {
+    /**
+     * A rough, conservative check of which in-view cards may cover which of [entities] (docs/render.md, "Pre-display
+     * checks"), seen from the eye at [head]: the card's corners as yaw and pitch from the centre of view against the
+     * yaw and pitch of the corners of each entity's box ([EntityFix.extentM] along its own axes, or a cube of
+     * [XrUiCoverConfig.defaultExtentM]) in front of the eye, widened by a margin that depends on the fix's confidence.
+     * A card may cover an entity when the two overlap by more than 0.05 degrees across and up and down. Depth does not
+     * count: on optical see-through glasses a card is drawn over whatever is behind or in front of it.
+     *
+     * Not checked, with a note: a lost fix, an entity whose box holds the eye or is wider than the view budget, and
+     * `world` cards (the wearer walks round them). `hand` cards are not checked (they follow the hand). Pure math, on
+     * any thread; the fixes must be from the moment of [head].
+     *
+     * It shows neither that the entity stays visible (a fix may be off, a box may not hold the whole entity) nor that
+     * it is covered (the box is larger than the entity, and widened).
+     */
+    @JvmOverloads
+    public fun covers(entities: Map<String, EntityFix>, config: XrUiCoverConfig = XrUiCoverConfig.DEFAULT): XrUiCoverReport =
+        XrUiCovers.check(this, entities, config)
+
     override fun toString(): String =
         "XrUiPlacement(${f(spanHDeg)} x ${f(spanVDeg)} deg${if (inBudget) "" else ", over budget"}${if (clearOfKeepOut) "" else ", in keep-out"}:\n" +
             cards.joinToString("\n") + notes.joinToString("") { "\nnote: $it" }
@@ -386,7 +407,7 @@ internal class SlotPlacer(
         val spanH = if (inView.isEmpty()) 0.0 else r - l
         val spanV = if (inView.isEmpty()) 0.0 else t - b
         val inBudget = spanH <= limits.viewBudgetHDeg + EPS_DEG && spanV <= limits.viewBudgetVDeg + EPS_DEG
-        return XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut }, notes)
+        return XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.all { it.clearOfKeepOut }, notes, limits.viewBudgetHDeg)
     }
 
     /**

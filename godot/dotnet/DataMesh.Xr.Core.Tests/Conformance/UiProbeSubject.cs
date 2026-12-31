@@ -31,6 +31,7 @@ internal static class UiProbeSubject
         XrUiDoc doc = XrUiDoc.Parse(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!))).OrThrow();
         Dictionary<string, EntityFix> fixes = UiPlaceSubject.Fixes(s.GetProperty("entities"));
         JsonElement top = s.GetProperty("belowTopDeg");
+        bool cover = s.TryGetProperty("cover", out JsonElement coverEl) && coverEl.GetBoolean();
         var config = new XrUiProbeConfig(
             Head: UiPlaceSubject.Pose(s.GetProperty("head")),
             BelowTopDeg: top.ValueKind == JsonValueKind.Null ? null : top.GetDouble(),
@@ -41,10 +42,17 @@ internal static class UiProbeSubject
                 "ANCHORED_ENTITY" => XrUiPlacementReference.AnchoredEntity,
                 var r => throw new FormatException($"unknown reference {r}"),
             });
+        // With "cover", the entities are the scene of the cover check; without it, the case is as before (its note left out).
+        if (cover)
+        {
+            var scene = new XrUiProbeScene(config.Head!.Value, fixes);
+            config = config with { Scene = () => scene };
+        }
         XrUiProbeReport report = new XrUiProbe(limits, config).Probe(doc, null, UiPlaceSubject.Registry(s));
+        IEnumerable<string> notes = cover ? report.Notes : report.Notes.Where(n => n != XrUiProbe.NoScene);
         var lines = new List<string>
         {
-            $"{{\"ok\":{(report.Ok ? "true" : "false")},\"issues\":{report.Issues.Count},\"notes\":{JsonSerializer.Serialize(report.Notes)}}}",
+            $"{{\"ok\":{(report.Ok ? "true" : "false")},\"issues\":{report.Issues.Count},\"notes\":{JsonSerializer.Serialize(notes.ToList())}}}",
         };
         foreach (XrUiIssue i in report.Issues)
         {

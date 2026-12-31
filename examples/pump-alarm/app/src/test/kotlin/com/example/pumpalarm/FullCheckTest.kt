@@ -63,4 +63,37 @@ class FullCheckTest {
             assertEquals(view, doc(view).actionIds().size, probe.notProbed.size)
         }
     }
+
+    @Test fun theRuntimeCheckWithTheSceneReportsNoCoverAt5m() {
+        // As the app wires it: the scene from the eye the pumps and cards are placed from and the locator's fixes.
+        val host = com.datamesh.xr.toolkit.render.XrUiHost(
+            actions, data, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), limits,
+        )
+        val level = Pose3(com.datamesh.xr.toolkit.math.Vec3(0f, 1.6f, 0f), com.datamesh.xr.toolkit.math.Quat.IDENTITY)
+        fun locator(nearerM: Float) = com.datamesh.xr.toolkit.entity.FixedPoseLocator().also { l ->
+            for ((i, p) in PumpLayout.poses(level).withIndex()) {
+                val at = Pose3(p.position + com.datamesh.xr.toolkit.math.Vec3(0f, 0f, nearerM), p.rotation)
+                l.set(Pump.entries[i].id, PumpLayout.fix(at, 0L))
+                if (i == 1) l.set(PumpLayout.SensorEntity, PumpLayout.sensorFix(at, 0L))
+            }
+        }
+        val at5m = locator(0f)
+        val warnings = ArrayList<String>()
+        for (view in PumpViews.all) {
+            val check = PumpViews.check(scene = { PumpViews.scene(level, at5m) }, onReport = { warnings += PumpViews.warnings(it) })
+            val issues = check.check(doc(view), host)
+            assertTrue("$view: ${issues.joinToString()}", issues.none { it.severity == com.datamesh.xr.toolkit.spec.XrUiSeverity.ERROR })
+            assertTrue("$view: ${check.last!!.probe}", check.last!!.probe!!.notes.none { "cover not checked" in it })
+        }
+        assertTrue("$warnings", warnings.isEmpty())
+        // A made-up layout 3 m ahead, which the example never uses: the overview may cover pump B, logged, still shown.
+        val near = locator(2f)
+        val check = PumpViews.check(scene = { PumpViews.scene(level, near) }, onReport = { warnings += PumpViews.warnings(it) })
+        check.check(doc(PumpViews.Overview), host)
+        assertTrue("$warnings", warnings.any { "probe.cover" in it && Pump.B.id in it } && check.last!!.ok)
+        // Before the pumps are placed there is no scene: as before, with a note.
+        val none = PumpViews.check(scene = { PumpViews.scene(null, near) })
+        none.check(doc(PumpViews.Overview), host)
+        assertTrue(none.last!!.probe!!.notes.contains("no scene: cover not checked"))
+    }
 }

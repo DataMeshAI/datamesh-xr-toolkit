@@ -104,6 +104,15 @@ public partial class Arcade : Node3D
     /// <summary>The HUD.</summary>
     public XrUiHost Hud { get; private set; } = null!;
 
+    /// <summary>
+    /// The HUD's pre-display check. The rings are the scene's entities, so the toolkit's rough cover check reports a HUD
+    /// card that may cover one (<c>probe.cover</c>, a warning; the HUD is still shown).
+    /// </summary>
+    public XrUiPreDisplayCheck HudCheck { get; private set; } = null!;
+
+    // The scene the HUD is checked against: taken on the main thread when the HUD is submitted, read by the check's worker.
+    private volatile XrUiProbeScene? hudScene;
+
     /// <summary>Completes when the HUD was submitted: whether it is shown.</summary>
     public Task<bool> HudShown { get; private set; } = Task.FromResult(false);
 
@@ -166,7 +175,8 @@ public partial class Arcade : Node3D
         // The HUD is placed from the head once, when it is shown: wait for the head tracker's first pose.
         if (Limits != null)
         {
-            Hud.Configure(Actions, hudData, Limits, audit: false);
+            HudCheck = new XrUiPreDisplayCheck(audit: false, probe: new XrUiProbeConfig { Scene = () => hudScene });
+            Hud.Configure(Actions, hudData, Limits, HudCheck.Check);
             hudPending = new TaskCompletionSource<bool>();
             HudShown = hudPending.Task;
         }
@@ -174,7 +184,31 @@ public partial class Arcade : Node3D
 
     private TaskCompletionSource<bool>? hudPending;
 
-    private async void SubmitHud(TaskCompletionSource<bool> done) => done.SetResult(await Hud.Submit(FileAccess.GetFileAsString(HudPath)));
+    private async void SubmitHud(TaskCompletionSource<bool> done)
+    {
+        hudScene = HudScene();
+        done.SetResult(await Hud.Submit(FileAccess.GetFileAsString(HudPath)));
+    }
+
+    /// <summary>
+    /// The head pose the HUD is placed from and the rings as entities (a flat box round each), in the HUD's parent's
+    /// space, as the host places the HUD.
+    /// </summary>
+    private XrUiProbeScene? HudScene()
+    {
+        if (XrHandSource.Shared.Head is not Geometry.Pose3 h) return null;
+        Transform3D space = GlobalTransform.AffineInverse();
+        var rings = new Dictionary<string, Entity.EntityFix>(StringComparer.Ordinal);
+        foreach (var (centre, radius, points) in RingLayout)
+        {
+            rings[$"ring-{points}"] = new Entity.EntityFix(new Geometry.Pose3((centre + new Vector3(0, RingHeightM / 2, 0)).ToXr(), Geometry.Quat.Identity),
+                new Geometry.Vec3(2 * radius, RingHeightM, 2 * radius), Entity.FixConfidence.Locked, 0L);
+        }
+        return new XrUiProbeScene((space * h.ToGodot()).ToXr(), rings);
+    }
+
+    /// <summary>The height of a ring's box for the cover check, metres: the torus and a little room.</summary>
+    private const float RingHeightM = 0.06f;
 
     /// <inheritdoc />
     public override void _Process(double delta)

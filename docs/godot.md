@@ -348,9 +348,15 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   vertical budget as a span, with the note `fov unknown, used view budget`) and the central keep-out
   (`probe.keep-out`), at the levels of `V-LAYOUT-001` and `V-LAYOUT-002`. `XrUiPreDisplayCheck(probe: new
   XrUiProbeConfig(BelowTopDeg: ...))` tells it where your app puts the `below` row; `Last.Probe` and
-  `Last.ProbeNanos` report what it found. Kotlin's checks of each control (`probe.size`) and its runs of the input
-  engines over each control (`probe.reach`, `probe.missed`, `probe.wrong-target`, `probe.repeated`) are not ported.
-  The `ui-probe` conformance cases pin the card checks to Kotlin's.
+  `Last.ProbeNanos` report what it found. With a scene, `new XrUiProbeConfig { Scene = () => scene }` (an
+  `XrUiProbeScene`: the head pose the view is placed from and the entities' fixes, in the host's parent's space, read
+  once per view on the worker), the probe also runs the rough [cover check](render.md#the-cover-check)
+  (`XrUiPlacement.Covers`, `probe.cover`, always a warning), and the validator is told the scene has entities
+  (`V-ANCHOR-001`). As in Kotlin, the app owns the snapshot: `XrUiHost` does not build one. The
+  [godot-arcade example](godot-game.md) passes its rings so. Kotlin's checks of each control
+  (`probe.size`) and its runs of the input engines over each control (`probe.reach`, `probe.missed`,
+  `probe.wrong-target`, `probe.repeated`) are not ported. The `ui-probe` conformance cases pin the card checks to
+  Kotlin's.
 - **Switching views.** `host.Transition` is an `XrUiViewTransition`, as in Kotlin's [switching
   views](render.md#switching-views), and is on by default. *Wait for the hands*: a checked view waits while a finger
   or pinch holds one of the current view's controls down, and, with `new XrUiViewTransition(arbiter: arbiter)`, while

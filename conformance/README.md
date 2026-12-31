@@ -701,6 +701,7 @@ line holds everything the validator needs, so a runner needs no other data:
 | `kits` | The installed kits, `<kit>/<major>.<minor>` |
 | `audit` | Whether an audit sink is configured |
 | `lightFills` | Whether the theme draws light fills |
+| `sceneEntities` | Optional: whether the app's scene has entities (`V-ANCHOR-001`). Absent means false; the writer writes it only when true |
 
 A runner builds the device, intersects the profiles (`LayoutLimits.of`) and validates the input's bytes. The result line
 is `{"ok":true}` or `{"ok":false}`, or `{"ok":false,"incompatible":true}` when the intersection is empty (then no
@@ -713,7 +714,9 @@ passes, a full-view panel in the `world` slot, a fifth card and a card reaching 
 game example's HUD (`game-hud`) under it and `ImmersiveVR`, `ImmersiveVR` on an optical see-through device (a full-view panel is
 refused, other views pass), empty intersections, and the pump views on an XREAL Aura-like device whose vertical field
 of view shortens the `below` band (the earlier, taller overview, `pump-overview-tall`, is refused there, and so is a tall
-`beside-anchor` card, `validate-beside-tall`, which goes in that band when its entity is lost; the `gauge-beside` card fits). From the repository root,
+`beside-anchor` card, `validate-beside-tall`, which goes in that band when its entity is lost; the `gauge-beside` card fits),
+and `V-ANCHOR-001` (the record card without an anchor, `pump-record-unanchored`, in a scene with entities under each
+built-in profile, the anchored record card, the same without `sceneEntities`, and a custom profile that turns it off). From the repository root,
 `./gradlew :toolkit-spec:test --tests '*UiValidateConformanceTest*' -Pconformance.write=true` rewrites them from the
 cases listed in that test, and the same command without the property verifies them.
 
@@ -776,6 +779,7 @@ field of view and the central keep-out. The scenario line:
 | `input`, `rules`, `device`, `head`, `entities` | As in the [UI placement cases](#ui-placement-cases) |
 | `belowTopDeg` | Where the top of the `below` and `dock` row is, degrees below the line of sight (`XrUiProbeConfig.belowTopDeg`), or `null` for where `XrUiPlacement` puts it |
 | `reference` | The centre of view of the row: `ANCHORED_ENTITY` or `HEADING` |
+| `cover` | Optional: `true` makes `entities` the probe's scene (`XrUiProbeScene`, with `head` as its head) and adds the cover check below. Absent means false; the writer writes it only when true |
 
 A runner places the input with the profile's default slot, the head, the fixes, `belowTopDeg` as the placement's
 `rowTopDeg` and the reference, and checks each card in view:
@@ -792,13 +796,34 @@ A runner places the input with the profile's default slot, the head, the fixes, 
   centre of view's line of sight than the central keep-out less 0.05 degrees (0 when the line meets the face,
   otherwise the nearest of 33 points along each edge) is a `probe.keep-out` issue at its path.
 
-The issues come in that order (field of view, then keep-out, cards in document order), at the levels the rule
-profile gives `V-LAYOUT-001` and `V-LAYOUT-002` (none when a rule is off). A card's path is `root`, `root.children[i]`,
+- **Cover** (only with `cover`): seen from the same centre of view, as yaw `atan2(x, -z)` and pitch
+  `atan2(y, hypot(x, z))` of points in its frame, each card in view (its four corners, from the card's pose,
+  `widthM` and `heightM`) against each entity, by entity ID in UTF-16 code unit order. An entity whose fix is lost is
+  the note `entity <id> lost: not checked`; one without `extentM` is a 0.3 m cube, with the note
+  `entity <id>: no extent, 0.3 m assumed`; one whose box (the extent along the pose's axes) holds the eye is the note
+  `entity <id>: the eye is inside its box: not checked`; one with no corner in front of the centre of view (`z < 0`)
+  is skipped. Otherwise the entity's box is the yaw and pitch extent of its corners in front, widened on every side
+  by 1 degree (`LOCKED`) or 1.5 (`APPROXIMATE`); when that is wider than the horizontal view budget, the note
+  `entity <id>: wider than the view budget: not checked`. A card whose box overlaps an entity's by more than 0.05
+  degrees across and up and down is a `probe.cover` warning at the card's path, cards in document order and entities
+  in ID order for each. When the view has a `world` card, the note `world cards: cover not checked` follows the
+  entities' notes.
+
+The issues come in that order (field of view, then keep-out, then cover, cards in document order), at the levels the
+rule profile gives `V-LAYOUT-001` and `V-LAYOUT-002` (none when a rule is off); `probe.cover` is always a warning.
+Without `cover` the probe has no scene and notes `no scene: cover not checked`; the summary line leaves that note
+out, so a case without `cover` reads as it did before the cover check. A card's path is `root`, `root.children[i]`,
 or `root.children[i].fallback` for a node that is not a card (it is a card of `max(120, w + 48)` by `h + 48` dp).
 The expected file holds a summary line, `{"ok":false,"issues":1,"notes":[]}` (`ok`: no issue is an error), then one
 line per issue, `{"severity":"error","code":"probe.keep-out","path":"root"}`, compared by value. Messages are not
 compared. Kotlin's probe also checks each control and runs the input engines; those results are not in these cases.
-The writer refuses a case whose decision sits within 1e-3 degrees of its threshold. From the repository root,
+The writer refuses a case whose decision sits within 1e-3 degrees of its threshold; with `cover`, also a card and
+entity whose smaller overlap is within 1e-3 degrees of 0.05, an entity whose widened width is within 1e-3 degrees of
+the budget, a corner within 1e-4 m of the eye's plane, or an eye within 1e-3 m of a box. The cover cases use the pump
+example's pumps (made-up layouts 3, 4.5 and 5 m ahead of a level eye), the earlier `beside-anchor` details card
+(`pump-details-beside`, on the Meta Quest 3, where it fits beside pump B and reaches pump C), a locked and an
+approximate fix at the same place, a near `beside-anchor` card that is not taken to cover its own entity, and a case
+of notes only. From the repository root,
 `./gradlew :toolkit-render:testDebugUnitTest --tests '*UiProbeConformanceTest*' -Pconformance.write=true` rewrites
 them, and the same command without the property verifies them.
 

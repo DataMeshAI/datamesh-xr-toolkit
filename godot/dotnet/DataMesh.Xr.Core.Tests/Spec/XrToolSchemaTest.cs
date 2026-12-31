@@ -248,6 +248,9 @@ public class XrToolSchemaTest
             foreach (JsonProperty p in namesEl.EnumerateObject()) names[p.Name] = p.Value.GetString()!;
         var data = new HashSet<string>(s.GetProperty("data").EnumerateArray().Select(x => x.GetString()!), StringComparer.Ordinal);
         return new XrUiValidator(ok.Limits, actions, names, data.Contains, s.GetProperty("audit").GetBoolean(),
-            s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean());
+            s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean())
+        {
+            SceneEntities = s.TryGetProperty("sceneEntities", out JsonElement scene) && scene.GetBoolean(),
+        };
     }
 }

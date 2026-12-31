@@ -1,0 +1,2 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"gauge-beside.json","rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],"belowTopDeg":null,"reference":"ANCHORED_ENTITY","entities":{"gauge-7":{"pose":[0,1300,-1500,0,0,0,1],"extentM":[0.3,0.3,0.3],"confidence":"LOCKED"}},"cover":true}
+{"ok":true,"issues":0,"notes":[]}

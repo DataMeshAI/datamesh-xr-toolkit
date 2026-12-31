@@ -637,6 +637,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiRules {
 	public static final field ACT_002 Ljava/lang/String;
 	public static final field ACT_003 Ljava/lang/String;
 	public static final field ACT_004 Ljava/lang/String;
+	public static final field ANCHOR_001 Ljava/lang/String;
 	public static final field CLAIM_001 Ljava/lang/String;
 	public static final field DATA_001 Ljava/lang/String;
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/spec/XrUiRules;
@@ -724,6 +725,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;Z)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;ZLcom/datamesh/xr/toolkit/spec/XrUiKitSizes;Z)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Z)V
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLjava/util/Collection;)V
@@ -738,6 +740,7 @@ public final class com/datamesh/xr/toolkit/spec/XrUiValidator {
 	public final fun getLightFills ()Z
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
 	public final fun getNames ()Ljava/util/Map;
+	public final fun getSceneEntities ()Z
 	public final fun validate (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
 	public final fun validate (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/spec/ValidationReport;
 	public final fun validate ([B)Lcom/datamesh/xr/toolkit/spec/ValidationReport;

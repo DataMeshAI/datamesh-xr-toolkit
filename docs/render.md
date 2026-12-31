@@ -320,7 +320,7 @@ debug builds a third:
 | Stage | Where it runs | What it does | What it shows |
 |---|---|---|---|
 | 1. Static checks | Everywhere | The [validator](spec/validation.md#the-validator) (`XrUiValidator`) under the layout limits (rule profile and device profile), over the layout estimate | Structure, references, sizes, slots and rules |
-| 2. Geometry probe | Everywhere, off the main thread, in virtual time | `XrUiProbe` places the view in front of the head, checks each card and control against the field of view, the central keep-out and the smallest target, and runs the toolkit's own input engines over each control it handles | Every control the toolkit handles is reachable and triggers its action exactly once, and nothing else |
+| 2. Geometry probe | Everywhere, off the main thread, in virtual time | `XrUiProbe` places the view in front of the head, checks each card and control against the field of view, the central keep-out and the smallest target, roughly checks each card against the scene's entities when the app gives a scene, and runs the toolkit's own input engines over each control it handles | Every control the toolkit handles is reachable and triggers its action exactly once, and nothing else |
 | 3. The full check | CI and debug builds only | Simulated hands (`SimTargetSweep` in toolkit-sim) press every such control, through the same engines | The same, with the simulated hand model and its far ray |
 
 `XrUiPreDisplayCheck` runs stages 1 and 2: the probe runs only when the validator passes. Each `Finding` becomes an
@@ -353,6 +353,7 @@ not probed. It cannot measure the drawn view, because Compose measures on the ma
 |---|---|---|
 | `probe.fov` | A card reaches past the device's field of view, as placed. When the device profile lacks a horizontal or vertical field of view, the view budget stands in (each card within half the horizontal budget, plus 1 % for the bulge of a card tilted to face the eye, and all the cards within the vertical budget: a span, since the `below` band starts under the keep-out) and the report's `notes` say `fov unknown, used view budget` | As `V-LAYOUT-001` |
 | `probe.keep-out` | A `below` or `dock` card comes into the central keep-out, as placed | As `V-LAYOUT-002` |
+| `probe.cover` | A card may cover an entity of the scene, as placed: a rough check, only with a scene ([the cover check](#the-cover-check)) | Warning, under every rule profile |
 | `probe.size` | A control is smaller than the smallest target, as seen from the eye | As `V-TGT-001` |
 | `probe.reach` | A poked control is farther than `nearReachM`, or a hand-menu control is past its last button (8) | Error |
 | `probe.missed` | The engine's press at the control's centre triggered nothing | Error |
@@ -371,9 +372,56 @@ reported as `system-input target: not probed` (`XrUiProbedTarget.detail`). They 
 XREAL Aura, where the [one-pointer advice](far-interaction.md) leaves the system's pointer on the panels, that means
 every button of a card is checked only statically before it is shown; only the hand menu and controls an app gives to
 `POKE` or `FAR` are probed. In the [Godot plugin](godot.md) the plugin handles its own buttons, so all of them could be
-probed; its port of the probe has the card checks (`probe.fov`, `probe.keep-out`) and not yet the checks of each
-control. The XREAL Aura's profile has a field of view of 61.4 by 40.7 degrees, derived from the press diagonal and
+probed; its port of the probe has the card checks (`probe.fov`, `probe.keep-out`, `probe.cover`) and not yet the
+checks of each control. The XREAL Aura's profile has a field of view of 61.4 by 40.7 degrees, derived from the press diagonal and
 aspect (assumed, not measured), so there `probe.fov` checks the cards against it.
+
+### The cover check
+
+A generated card can sit over the machine it is about. The probe checks this only when the app gives it a scene:
+`XrUiProbeConfig(scene = { ... })` returns an `XrUiProbeScene`, the head pose the view is placed from (the one
+`XrUiHeadLatch` took) and the entities' latest fixes at the same moment, by entity ID. It is read once per view, on
+the probe's thread, so keep the fixes in a thread-safe map your locators write to; return null until the head pose is
+taken. The app owns the snapshot: the host does not build one, since only the app knows which entities count and
+when its head pose and fixes belong together (the Godot plugin's host does the same). The
+[pump-alarm example](../examples/pump-alarm/README.md) wires it from its latched eye and its `FixedPoseLocator`, and
+logs the warnings. With a scene the probe places the view from the scene's head, looks an anchor's fix up in the scene when
+`entityPose` does not find it, and `XrUiPreDisplayCheck` tells the validator the scene has entities when one fix is
+found (`V-ANCHOR-001`, a reminder to anchor the view: [rules](spec/validation.md#rules)).
+
+```kotlin
+val fixes = ConcurrentHashMap<String, EntityFix>()          // written by the locators' flows
+val head = AtomicReference<Pose3?>(null)                    // set from XrUiHeadLatch on the main thread
+val check = XrUiPreDisplayCheck(
+    audit = true,
+    probe = XrUiProbeConfig(scene = { head.get()?.let { XrUiProbeScene(it, fixes) } }),
+    onReport = { r -> r.probe?.issues?.filter { it.code == "probe.cover" }?.forEach { Log.w("ui", it.toString()) } },
+)
+```
+
+`XrUiPlacement.covers(entities)`, which the probe calls and a test can call too, compares angles seen from the eye,
+from the centre of view:
+
+- **A card's box**: the yaw and pitch of its four corners, as placed. Only cards in view: `below`, `dock` and
+  `beside-anchor` (beside its entity or in the row). `hand` cards follow the hand and are not checked; `world` cards
+  are not checked either, with the note `world cards: cover not checked`, since the wearer walks round them.
+- **An entity's box**: the yaw and pitch of the corners of its `EntityFix` box (`extentM` along its own axes) that are
+  in front of the eye, widened on every side by a margin: 1 degree for a `LOCKED` fix, 1.5 for an `APPROXIMATE` one
+  (`XrUiCoverConfig`). Every fix the app passes counts. A lost fix is not checked (`entity X lost: not checked`); a fix
+  without an extent is taken as a 0.3 m cube (`entity X: no extent, 0.3 m assumed`); an entity whose box holds the eye
+  (a room) or is wider than the view budget is not checked, with a note.
+- **May cover**: the two boxes overlap by more than 0.05 degrees across and up and down. Depth does not count: on
+  optical see-through glasses a card is drawn over whatever is behind it or in front of it.
+
+The margins and the tolerance are starting values, not measured on a device, and not an error budget: a fix is
+approximate and the toolkit does not know by how much, so the margins only make the check report a little more
+readily. The check is conservative and approximate. A pass does not show that the entity stays visible (the fix may be
+off, the box may not hold the whole machine), and a report does not show that it is covered (the box is larger than
+the machine, and widened). It runs once, before the view is shown; a wearer who walks up to the machine afterwards is
+not checked again. `probe.cover` is a warning under every rule profile, never an error: a view that may cover the
+machine is still shown, and the warning reaches only `onReport` and `XrUiPreDisplayCheck.last`. Refusing an alarm view
+because the wearer stood near the pump when the head pose was taken would be worse. Without a scene nothing changes but
+the note `no scene: cover not checked`.
 
 **What it proves.** That the toolkit's engines reach every control with ideal hand data. It does not prove that real
 hands find a control comfortable: try that on the device (the device lab's hand-feel checks).
@@ -513,9 +561,12 @@ val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> 
   the floor 5 m away is about 8 to 16 degrees below a level line, where a level row would cover it; the row goes below it
   instead. The heading, level, stands in when no anchor has a found fix, when the entity is at the eye or more than
   80 degrees above or below it, and always with `XrUiPlacementReference.HEADING`. `XrUiPlacement.head` is that
-  centre of view (its +X level) and `XrUiPlacement.reference` the one used. A card stays clear of the entity while
-  the entity's angular half height is under the keep-out (10 degrees), as on that pump; a larger or nearer entity
-  can still reach into the row.
+  centre of view (its +X level) and `XrUiPlacement.reference` the one used. A card stays clear of the entity only
+  while the entity's angular half height is under the keep-out (10 degrees). The placement does not move the row
+  for a larger or nearer entity: [the cover check](#the-cover-check) reports it instead (`probe.cover`, a warning).
+  On the XREAL Aura, the pump example's overview, anchored to a pump about 1.3 m long, 5 m ahead of a level eye,
+  clears the pump with about 1.3 degrees to spare by that check; with the pump 3 m ahead (a made-up layout), the row
+  is over the pump's lower part and the check reports it.
 - **Sizes** are the layout estimate's (`XrUiLayout.sizeDp` with the device's `fontScale`): a panel is as large as its
   card's estimate, and a dp covers the same angle at any distance (0.868 mm at 1 m).
 - **`below` and `dock`**: one row in document order, 24 dp apart and centred on the centre of view, at

@@ -306,7 +306,7 @@ public sealed class XrUiViewTransition
             cards.Add(new XrUiCardPose(i, o.Slot, o.AnchorId, o.SizeDp, o.Pose, o.DistanceM, o.MetresPerDp, o.WidthM, o.HeightM,
                 o.LeftDeg, o.RightDeg, o.TopDeg, o.BottomDeg, o.NearestToCentreDeg, o.ClearOfKeepOut, o.InRowInstead));
         }
-        return (new XrUiPlacement(next.Head, next.Reference, cards, next.SpanHDeg, next.SpanVDeg, next.InBudget, next.ClearOfKeepOut, next.Notes), keeps);
+        return (new XrUiPlacement(next.Head, next.Reference, cards, next.SpanHDeg, next.SpanVDeg, next.InBudget, next.ClearOfKeepOut, next.Notes, next.ViewBudgetHDeg), keeps);
     }
 
     /// <summary>Whether two cards placed from the same centre of view overlap in view (their angular boxes).</summary>

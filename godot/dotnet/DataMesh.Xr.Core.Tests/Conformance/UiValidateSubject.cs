@@ -80,7 +80,10 @@ internal static class UiValidateSubject
             foreach (JsonProperty p in namesEl.EnumerateObject()) names[p.Name] = p.Value.GetString()!;
         var data = new HashSet<string>(s.GetProperty("data").EnumerateArray().Select(x => x.GetString()!), StringComparer.Ordinal);
         var validator = new XrUiValidator(ok.Limits, actions, names, data.Contains, s.GetProperty("audit").GetBoolean(),
-            s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean());
+            s.GetProperty("kits").EnumerateArray().Select(x => x.GetString()!).ToArray(), s.GetProperty("lightFills").GetBoolean())
+        {
+            SceneEntities = s.TryGetProperty("sceneEntities", out JsonElement scene) && scene.GetBoolean(),
+        };
         ValidationReport report = validator.Validate(File.ReadAllBytes(Path.Combine(dir, s.GetProperty("input").GetString()!)));
         var lines = new List<string> { report.Ok ? "{\"ok\":true}" : "{\"ok\":false}" };
         foreach (Finding f in report.Findings)

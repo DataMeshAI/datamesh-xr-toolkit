@@ -66,7 +66,8 @@ tests/run.sh <path to the Godot 4.8 .NET binary>
 Open the folder in the Godot 4.8 .NET editor and press Play: without an OpenXR runtime the game starts simulated hands,
 moved with the keyboard (see `XrHandSim`). The headless test holds the HUD's "New round" (a short pinch runs
 nothing), and checks from the simulated head that the HUD is in view, and that neither the HUD, the bag nor a menu entry
-covers a ring or its number (for the palm pose it opens the menu with). It checks that the radial menu refuses a consequential action, opens it with the palm, pokes and
+covers a ring or its number (for the palm pose it opens the menu with); for the HUD and the rings it uses the toolkit's
+rough [cover check](render.md#the-cover-check), the rings given to the HUD's pre-display check as the scene's entities. It checks that the radial menu refuses a consequential action, opens it with the palm, pokes and
 pinches entries, closes it with the palm turned down, drives the stick and trigger, moves the bag's focus, drags a ball out and one
 back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score, the cues and the hit effect. It runs at a
 fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.

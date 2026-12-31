@@ -31,11 +31,15 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 - **Views as data.** The cards are the JSON files in [app/src/main/assets/views](app/src/main/assets/views), the
   same descriptions as the pump fixtures of [conformance/ui](../../conformance/README.md). An app could get them from
   a generator (an AI, a server) instead; they are checked the same way.
-- **Checked before they are shown.** The host's default pre-display check (`XrUiPreDisplayCheck`: the
+- **Checked before they are shown.** The host's pre-display check (`XrUiPreDisplayCheck`: the
   [validator](../../docs/spec/validation.md), then the [geometry probe](../../docs/render.md#pre-display-checks)) runs
   for the `IndustrialGlasses` rule profile and the device profile detected at start (`DeviceProfiles.detect`; the
   Aura's profile off Android XR). A view that fails is not shown at all. On the glasses the cards' buttons are
-  pressed with the system's pointer, which the probe reports as not probed.
+  pressed with the system's pointer, which the probe reports as not probed. The check is given the scene (the eye the
+  cards are placed from and the locator's fixes of the pumps and the sensor), so the probe's rough
+  [cover check](../../docs/render.md#the-cover-check) runs too: a card that may cover a pump (`probe.cover`) or a view
+  without an anchor (`V-ANCHOR-001`) is logged as a warning, and the view is still shown. With the pumps 5 m ahead,
+  as the example always places them, no view is reported.
 - **The app owns actions and data.** `PumpActions` registers the navigation actions without a confirmation and
   `record.submit` as held to confirm, with the name "Submit record"; a description can make a confirmation stronger,
   never weaker. The name is the app's: it shows beside the held button and in every confirmation prompt ("Say
@@ -147,12 +151,12 @@ hold is the two a second apart).
 | Test | What it checks |
 |---|---|
 | `ViewsValidationTest` | Every view under both built-in rule profiles and all five built-in device profiles, with the industrial kit and without it (the fallbacks), each with its expected result; the app's data and actions cover what the views name; the views equal the conformance fixtures |
-| `FullCheckTest` | The default pre-display check passes every view on the Aura's profile; the full check (CI only): simulated hands press every button of every view once, as poke buttons |
+| `FullCheckTest` | The default pre-display check passes every view on the Aura's profile; the app's check with its scene (the eye and the locator's fixes) reports no cover at 5 m, and logs a rough `probe.cover` warning in a made-up layout 3 m ahead; the full check (CI only): simulated hands press every button of every view once, as poke buttons |
 | `PumpDataTest` | Pump B is in alarm and rising at every minute of eight hours; A and C run steadily; the data is a pure function of the time |
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
 | `PumpKitTest` | The app with the kit on the JVM: every view shown; one highlight on the sensor (the cutaway's focus, dashed), the anchor's glow skipped there; pump B's cutaway shown with the sensor view only; a note dictated and confirmed, a reading confirmed digit by digit, and the record submitted only at the second step; an empty record refused; typed speech and the other adb hooks in debug builds only; the rule profile hook |
 | `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with 1 degree of hysteresis on the way back; hidden on a level-head return, with pump B 13.2 degrees down; looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
-| `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline |
+| `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline; the toolkit's rough cover check (`XrUiPlacement.covers`) finds no card over a pump at 5 m, and reports the overview's row over pump B in a made-up layout 3 m ahead (the cards are placed once from the head pose taken, so a wearer that near when it is taken would see it) |
 | `PumpModelTest` | The pump, its cutaway and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB and the cutaway under 3 MB |
 | `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused; the debug hooks swap the view and switch the rule profile, the kit's trend still drawn. Writes `pump-alarm*.png` to `app/build/screenshots` |
 

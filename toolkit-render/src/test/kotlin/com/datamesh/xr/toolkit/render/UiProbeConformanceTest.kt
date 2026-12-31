@@ -7,6 +7,7 @@ import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.input.HeadPose
 import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
@@ -69,14 +70,32 @@ class UiProbeConformanceTest {
         val belowTopDeg: Double? = null,
         val reference: XrUiPlacementReference = XrUiPlacementReference.ANCHORED_ENTITY,
         val entities: List<Entity> = emptyList(),
+        /** Whether the entities are the scene of the cover check (`"cover": true`, written only when true). */
+        val cover: Boolean = false,
     )
 
-    /** An entity's fix: [offset] from the eye, metres. */
-    private class Entity(val id: String, val offset: Vec3, val extentM: Vec3?, val confidence: FixConfidence = FixConfidence.LOCKED)
+    /** An entity's fix: [offset] from the eye, metres, turned [yawDeg] about the vertical. */
+    private class Entity(
+        val id: String,
+        val offset: Vec3,
+        val extentM: Vec3?,
+        val confidence: FixConfidence = FixConfidence.LOCKED,
+        val yawDeg: Float = 0f,
+    )
 
     private val head = HeadPose.DEFAULT
     private val pumpB = Entity("pump-b", Vec3(0f, -1.2f, -5f), Vec3(0.6f, 0.8f, 0.6f))
     private val nearGauge = Entity("gauge-7", Vec3(0f, -0.5f, -1.6f), Vec3(0.5f, 0.5f, 0.5f), FixConfidence.APPROXIMATE)
+
+    /**
+     * The pump example's pumps (A, B, C) [distanceM] ahead of a level eye, as its layout puts them at 5 m: 1.55 m
+     * apart, their boxes 1.3 x 0.86 x 0.75 m, centred 1.17 m below the eye and turned -35 degrees. Made-up nearer
+     * layouts show what a nearer wearer would see.
+     */
+    private fun pumps(distanceM: Float, confidence: FixConfidence = FixConfidence.LOCKED, ids: List<String> = listOf("pump-a", "pump-b", "pump-c")) =
+        listOf("pump-a", "pump-b", "pump-c").mapIndexed { i, id ->
+            Entity(id, Vec3((i - 1) * 1.55f, -1.17f, -distanceM), Vec3(1.3f, 0.86f, 0.75f), if (id == "pump-b") confidence else FixConfidence.LOCKED, -35f)
+        }.filter { it.id in ids }
 
     private val cases: List<Case> = listOf(
         // The field of view known: the pump views fit the Aura's.
@@ -99,6 +118,27 @@ class UiProbeConformanceTest {
         // About the line of sight to an anchored entity, or on the heading.
         Case("pump-overview", "industrial-aura-entity", ind, aura, entities = listOf(pumpB)),
         Case("gauge-beside", "industrial-aura-near-heading", ind, aura, reference = XrUiPlacementReference.HEADING, entities = listOf(nearGauge)),
+        // The cover check: the entities are the scene.
+        // A view without an anchor puts its row on the heading, over the pumps 5 m ahead of a level eye.
+        Case("pump-record-unanchored", "industrial-aura-cover-level", ind, aura, entities = pumps(5f), cover = true),
+        // Anchored to pump B: clear of the pumps at 5 m; from 3 m the row is over pump B's lower part.
+        Case("pump-overview", "industrial-aura-cover-5m", ind, aura, entities = pumps(5f), cover = true),
+        Case("pump-overview", "industrial-aura-cover-3m", ind, aura, entities = pumps(3f), cover = true),
+        // The earlier beside-anchor details card, right of pump B, reaches pump C.
+        Case("pump-details-beside", "industrial-quest-cover", ind, quest, entities = pumps(5f, ids = listOf("pump-b", "pump-c")), cover = true),
+        // The same place, a locked fix clear by its margin, an approximate one not.
+        Case("pump-overview", "industrial-aura-cover-locked", ind, aura, entities = pumps(COVER_MARGIN_M), cover = true),
+        Case("pump-overview", "industrial-aura-cover-approximate", ind, aura,
+            entities = pumps(COVER_MARGIN_M, FixConfidence.APPROXIMATE), cover = true),
+        // Only notes: a lost entity, one without an extent off to the side, one whose box holds the eye, a world card.
+        Case("slots", "industrial-aura-cover-notes", ind, aura, entities = listOf(
+            Entity("lost-1", Vec3(0f, 0f, -2f), null, FixConfidence.LOST),
+            Entity("valve-9", Vec3(3f, 0f, -2f), null),
+            Entity("room", Vec3(0f, 0f, 0f), Vec3(8f, 3.2f, 8f)),
+        ), cover = true),
+        // A beside-anchor card beside a near entity is not taken to cover it.
+        Case("gauge-beside", "industrial-aura-cover-near", ind, aura,
+            entities = listOf(Entity("gauge-7", Vec3(0f, -0.3f, -1.5f), Vec3(0.3f, 0.3f, 0.3f))), cover = true),
     )
 
     private fun num(d: Double): String =
@@ -111,7 +151,9 @@ class UiProbeConformanceTest {
     private fun pose(p: Pose3): String = listOf(p.position.x * 1000f, p.position.y * 1000f, p.position.z * 1000f).joinToString(",", "[", ",") { num(it) } +
         listOf(p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w).joinToString(",", postfix = "]") { num(it) }
 
-    private fun fix(e: Entity): EntityFix = EntityFix(Pose3(head.position + e.offset), e.extentM, e.confidence, 0L)
+    private fun fix(e: Entity): EntityFix =
+        if (e.confidence == FixConfidence.LOST) EntityFix.lost(0L)
+        else EntityFix(Pose3(head.position + e.offset, Quat.axisAngle(Vec3.UP, Math.toRadians(e.yawDeg.toDouble()).toFloat())), e.extentM, e.confidence, 0L)
 
     private fun entities(c: Case): String = c.entities.joinToString(",", "{", "}") { e ->
         val f = fix(e)
@@ -122,7 +164,8 @@ class UiProbeConformanceTest {
     private fun scenario(c: Case): String =
         """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe",""" +
             """"input":"${c.input}.json","rules":${q(c.rules)},"device":${c.device ?: "null"},"head":${pose(head)},""" +
-            """"belowTopDeg":${c.belowTopDeg?.let { num(it) } ?: "null"},"reference":${q(c.reference.name)},"entities":${entities(c)}}"""
+            """"belowTopDeg":${c.belowTopDeg?.let { num(it) } ?: "null"},"reference":${q(c.reference.name)},"entities":${entities(c)}""" +
+            (if (c.cover) ""","cover":true}""" else "}")
 
     /** The inline devices of [cases]: only the keys they use. */
     private fun inline(json: String): DeviceProfile {
@@ -164,13 +207,21 @@ class UiProbeConformanceTest {
         val limits = limits(c)
         val doc = XrUiDoc.parse(File(dir, "${c.input}.json").readBytes()).doc ?: throw AssertionError("${c.input} does not parse")
         val fixes = c.entities.associate { it.id to fix(it) }
-        val config = XrUiProbeConfig(head = head, belowTopDeg = c.belowTopDeg, entityPose = { fixes[it.entityId] }, reference = c.reference)
+        val config = if (c.cover) {
+            val scene = XrUiProbeScene(head, fixes)
+            XrUiProbeConfig(head = head, belowTopDeg = c.belowTopDeg, entityPose = { fixes[it.entityId] }, reference = c.reference, scene = { scene })
+        } else {
+            XrUiProbeConfig(head = head, belowTopDeg = c.belowTopDeg, entityPose = { fixes[it.entityId] }, reference = c.reference)
+        }
         val report = XrUiProbe(limits, config).probe(doc, XrActionRegistry())
         guard(c, doc, limits, config)
-        val geometry = report.issues.filter { it.code == "probe.fov" || it.code == "probe.keep-out" }
+        if (c.cover) guardCover(c, doc, limits, config, fixes)
+        val geometry = report.issues.filter { it.code == "probe.fov" || it.code == "probe.keep-out" || it.code == "probe.cover" }
         val ok = geometry.none { it.severity == XrUiSeverity.ERROR }
+        // Without "cover", the case is as before the cover check: its note is left out.
+        val notes = if (c.cover) report.notes else report.notes.filter { it != "no scene: cover not checked" }
         val lines = mutableListOf(
-            """{"ok":$ok,"issues":${geometry.size},"notes":${report.notes.joinToString(",", "[", "]") { q(it) }}}""",
+            """{"ok":$ok,"issues":${geometry.size},"notes":${notes.joinToString(",", "[", "]") { q(it) }}}""",
         )
         for (i in geometry) {
             lines += """{"severity":${q(if (i.severity == XrUiSeverity.ERROR) "error" else "warning")},"code":${q(i.code)},"path":${q(i.path)}}"""
@@ -221,6 +272,44 @@ class UiProbeConformanceTest {
         if ((fovH == null || fovV == null) && top > bottom) clear(top - bottom, limits.viewBudgetVDeg + 0.05, "span")
     }
 
+    /**
+     * Refuses a cover case whose decisions sit near their thresholds: each card and entity's smaller overlap within
+     * 1e-3 degrees of 0.05, an entity's widened width within 1e-3 degrees of the view budget, a corner within 1e-4 m of
+     * the eye's plane, or the eye within 1e-3 m of an entity's box.
+     */
+    private fun guardCover(c: Case, doc: XrUiDoc, limits: LayoutLimits, config: XrUiProbeConfig, fixes: Map<String, EntityFix>) {
+        val name = "${c.input}.probe-${c.suffix}"
+        val p = XrUiPlacement.place(doc, limits, head, config.entityPose, XrUiPlacementConfig(rowTopDeg = c.belowTopDeg, reference = c.reference))
+        val inv = p.head.rotation.inverse()
+        val eye = p.head.position
+        val box = DoubleArray(4)
+        val cover = config.cover
+        for ((id, f) in fixes) {
+            val pose = f.pose ?: continue
+            val e = f.extentM ?: Vec3(cover.defaultExtentM, cover.defaultExtentM, cover.defaultExtentM)
+            val l = pose.inverseTransformPoint(eye)
+            val outside = max(max(abs(l.x) - e.x / 2, abs(l.y) - e.y / 2), abs(l.z) - e.z / 2)
+            assertTrue("$name: the eye is $outside m from $id's box", abs(outside) >= 1e-3)
+            for (i in 0 until 8) {
+                val corner = Vec3(if (i and 1 == 0) -e.x / 2 else e.x / 2, if (i and 2 == 0) -e.y / 2 else e.y / 2, if (i and 4 == 0) -e.z / 2 else e.z / 2)
+                val d = inv.rotate(pose.transformPoint(corner) - eye)
+                assertTrue("$name: a corner of $id is ${d.z} m from the eye's plane", abs(d.z) >= 1e-4)
+            }
+            if (outside < 0 || !XrUiCovers.entityBox(pose, e.x, e.y, e.z, inv, eye, box)) continue
+            val margin = if (f.confidence == FixConfidence.LOCKED) cover.lockedMarginDeg else cover.approximateMarginDeg
+            assertTrue("$name: $id's width is near the budget", abs(box[1] - box[0] + 2 * margin - limits.viewBudgetHDeg) >= 1e-3)
+            val eb = doubleArrayOf(box[0] - margin, box[1] + margin, box[2] - margin, box[3] + margin)
+            for (card in p.cards) {
+                val cp = card.pose ?: continue
+                if (!card.inView) continue
+                XrUiCovers.cardBox(cp, card.widthM, card.heightM, inv, eye, box)
+                val h = min(box[1], eb[1]) - max(box[0], eb[0])
+                val v = min(box[3], eb[3]) - max(box[2], eb[2])
+                assertTrue("$name: card ${card.index} and $id overlap ${min(h, v)}, near the tolerance", abs(min(h, v) - 0.05) >= 1e-3)
+            }
+        }
+    }
+
     /** The probe's nearest angle from the line of sight to a face of half size [w] by [h], degrees. */
     private fun nearest(head: Pose3, panel: Pose3, w: Float, h: Float): Double {
         val forward = head.forward
@@ -268,5 +357,10 @@ class UiProbeConformanceTest {
         assertTrue(all.any { "probe.fov" in it && "\"path\":\"root.children[" in it })
         assertTrue(cases.map { run(it).first() }.any { "fov unknown" in it })
         assertTrue(cases.map { run(it).first() }.any { "\"ok\":true" in it })
+        assertTrue(all.any { "probe.cover" in it && "warning" in it })
+        assertTrue(all.none { "probe.cover" in it && "error" in it })
     }
 }
+
+/** The distance of the made-up layout where pump B's margin decides (a locked fix clears the row, an approximate one does not), metres. */
+private const val COVER_MARGIN_M = 4.5f

@@ -55,6 +55,8 @@ class UiValidateConformanceTest {
         val lightFills: Boolean = false,
         /** The registered names: null for the pump example's when [actions] are its actions, "{}" for none. */
         val names: String? = null,
+        /** Whether the scene has entities (`V-ANCHOR-001`); written only when true. */
+        val sceneEntities: Boolean = false,
     )
 
     private fun namesOf(c: Case): String? = (c.names ?: if (c.actions == pumpActions) pumpNames else null)?.takeIf { it != "{}" }
@@ -158,6 +160,14 @@ class UiValidateConformanceTest {
         Case("validate-world-panel", "immersive-headset", vr, headset, ballActions, "[]"),
         Case("validate-confirm-none", "mixed-headset", mr, headset, pumpActions, pumpData),
         Case("validate-list", "mixed-headset", mr, headset, pickActions("pick.north-pump", "pick.south-pump", "pick.spare-pump"), "[]"),
+        // The scene has entities: a view without an anchor is a reminder (V-ANCHOR-001), off under MixedRealityGame.
+        Case("pump-record-unanchored", "industrial-aura-scene", ind, aura, pumpActions, pumpData, sceneEntities = true),
+        Case("pump-record-unanchored", "immersive-headset-scene", vr, headset, pumpActions, pumpData, sceneEntities = true),
+        Case("pump-record-unanchored", "mixed-headset-scene", mr, headset, pumpActions, pumpData, sceneEntities = true),
+        Case("pump-record", "industrial-aura-scene", ind, aura, pumpActions, pumpData, sceneEntities = true),
+        Case("pump-record-unanchored", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("pump-record-unanchored", "custom-anchor-off-scene", """{"schema":"datamesh-xr-rules/1.0","id":"NoAnchorReminder",""" +
+            """"version":1,"extends":"IndustrialGlasses@1","rules":{"V-ANCHOR-001":"off"}}""", aura, pumpActions, pumpData, sceneEntities = true),
         // An empty intersection: the distance ranges do not overlap.
         Case("pump-overview", "industrial-incompatible", ind,
             """{"id":"far-stub","kind":"optical-see-through","panelDistanceM":[3,5]}""", pumpActions, pumpData),
@@ -167,7 +177,8 @@ class UiValidateConformanceTest {
         """{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-validate",""" +
             """"input":"${c.input}.json","rules":${c.rules},"device":${c.device ?: "null"},"actions":${c.actions},""" +
             (namesOf(c)?.let { """"names":$it,""" } ?: "") +
-            """"data":${c.data},"kits":${c.kits},"audit":${c.audit},"lightFills":${c.lightFills}}"""
+            """"data":${c.data},"kits":${c.kits},"audit":${c.audit},"lightFills":${c.lightFills}""" +
+            (if (c.sceneEntities) ""","sceneEntities":true}""" else "}")
 
     private fun quote(s: String) = StringBuilder().also { StrictJson.writeString(it, s) }.toString()
 
@@ -214,7 +225,7 @@ class UiValidateConformanceTest {
         val names = (s["names"] as Map<*, *>?)?.entries?.associate { (k, v) -> k as String to v as String } ?: emptyMap()
         val data = (s["data"] as List<*>).map { it as String }.toSet()
         val v = XrUiValidator(limits, actions, names, { it in data }, s["audit"] as Boolean, (s["kits"] as List<*>).map { it as String },
-            s["lightFills"] as Boolean)
+            s["lightFills"] as Boolean, null, s["sceneEntities"] as Boolean? ?: false)
         val report = v.validate(File(dir, s["input"] as String).readBytes())
         return listOf("""{"ok":${report.ok}}""") + report.findings.map {
             """{"severity":"${it.severity.name.lowercase()}","rule":"${it.rule}","path":${quote(it.path)}}"""

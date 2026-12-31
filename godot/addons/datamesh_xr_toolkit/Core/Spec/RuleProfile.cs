@@ -80,13 +80,19 @@ public static class XrUiRules
     /// <summary>Text that sounds like a measurement or precision claim (a heuristic reminder, never a safety guarantee).</summary>
     public const string Claim001 = "V-CLAIM-001";
 
+    /// <summary>
+    /// The scene has entities and the view has no anchor: its row is placed from the heading and may cover them (a
+    /// reminder to anchor the view to the entity it is about; never an error).
+    /// </summary>
+    public const string Anchor001 = "V-ANCHOR-001";
+
     /// <summary>The rules that are always errors: structure, references and confirmation. A rule profile cannot change them.</summary>
     public static IReadOnlyList<string> Fixed { get; } =
         Array.AsReadOnly(new[] { Schema001, Schema002, Schema003, Schema004, Kit001, Act001, Act002, Data001 });
 
     /// <summary>The rules a rule profile sets the level of, in a fixed order.</summary>
     public static IReadOnlyList<string> Configurable { get; } =
-        Array.AsReadOnly(new[] { Act003, Voice001, Layout001, Layout002, Layout003, Layout004, Text001, Tgt001, Tgt002, See001, Claim001, Act004 });
+        Array.AsReadOnly(new[] { Act003, Voice001, Layout001, Layout002, Layout003, Layout004, Text001, Tgt001, Tgt002, See001, Claim001, Act004, Anchor001 });
 
     /// <summary>Every rule, in a fixed order.</summary>
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly(Fixed.Concat(Configurable).ToArray());
@@ -267,7 +273,7 @@ public static class RuleProfiles
     /// <c>IndustrialGlasses@1</c>: work on optical see-through glasses. No full-view panels, opaque backgrounds or
     /// <c>world</c> slot; a 10 degree keep-out at the centre of view; cards go <c>below</c> (10 to 30 degrees below the
     /// centre); at most 2 cards; consequential actions are held to confirm and need an audit sink and a registered
-    /// name. Every rule is an error except <c>V-CLAIM-001</c>, a warning.
+    /// name. Every rule is an error except <c>V-CLAIM-001</c> and <c>V-ANCHOR-001</c>, warnings.
     /// </summary>
     public static readonly RuleProfile IndustrialGlasses = new(
         "IndustrialGlasses", 1, null,
@@ -278,7 +284,7 @@ public static class RuleProfiles
         defaultSlot: XrUiSlot.Below,
         allowFullscreen: false, allowOpaque: false, allowWorld: false,
         consequentialConfirm: XrUiConfirm.Hold,
-        levels: Levels((XrUiRules.Claim001, RuleLevel.Warning)));
+        levels: Levels((XrUiRules.Claim001, RuleLevel.Warning), (XrUiRules.Anchor001, RuleLevel.Warning)));
 
     /// <summary>
     /// <c>ImmersiveVR@1</c>: headsets and immersive apps. Full-view panels, opaque backgrounds and the <c>world</c> slot
@@ -300,7 +306,8 @@ public static class RuleProfiles
             (XrUiRules.Act004, RuleLevel.Warning),
             (XrUiRules.Layout002, RuleLevel.Off),
             (XrUiRules.Tgt002, RuleLevel.Warning),
-            (XrUiRules.Claim001, RuleLevel.Warning)));
+            (XrUiRules.Claim001, RuleLevel.Warning),
+            (XrUiRules.Anchor001, RuleLevel.Warning)));
 
     /// <summary>
     /// <c>MixedRealityGame@1</c>: games that mix the scene with the room (video passthrough). UI in the scene (the
@@ -416,10 +423,13 @@ internal static class RuleProfileJson
             if (li < 0) throw Bad($"\"rules\".{rule} must be error, warning or off");
             var level = (RuleLevel)li;
             if (rule == XrUiRules.Claim001 && level == RuleLevel.Error) throw Bad($"\"rules\": {XrUiRules.Claim001} is a heuristic: warning or off");
+            if (rule == XrUiRules.Anchor001 && level == RuleLevel.Error) throw Bad($"\"rules\": {XrUiRules.Anchor001} is a reminder: warning or off");
             levels[rule] = level;
         }
         // V-ACT-004 came after the profile format: a profile without "extends" that leaves it out gets an error.
         if (!levels.ContainsKey(XrUiRules.Act004)) levels[XrUiRules.Act004] = RuleLevel.Error;
+        // So did V-ANCHOR-001, which is never an error: a warning.
+        if (!levels.ContainsKey(XrUiRules.Anchor001)) levels[XrUiRules.Anchor001] = RuleLevel.Warning;
         foreach (string r in XrUiRules.Configurable)
             if (!levels.ContainsKey(r)) throw Bad($"\"rules\".{r} is required without \"extends\"");
 

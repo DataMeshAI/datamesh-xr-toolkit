@@ -45,6 +45,36 @@ Before 1.0, minor versions may contain breaking API changes.
   action directly (`onInvoke` / `OnInvoke`, a new `XrActionCall`, the registry's `invoke`, or the host state's `Held`,
   `Tap`, `SetToggle`, `ConfirmPending` or `AccessibilityActions`), with `--self-test`.
 - Agent skill: hard rule 10 (actions run only through the host and `XrActionRegistry`) names this check.
+- **Render**: a rough cover check in the geometry probe. Given a scene, `XrUiProbeConfig(scene = { ... })` returning
+  an `XrUiProbeScene` (the head pose the view is placed from and the entities' fixes at the same moment), the probe
+  places the view from that head, finds anchors' fixes in it, and reports each card in view that may cover an entity
+  as `probe.cover`, always a warning: the view is still shown. Every fix counts; a lost fix is skipped, a fix without
+  an extent is taken as a 0.3 m cube, and `world` and `hand` cards are not checked, with notes. The pure helper
+  `XrUiPlacement.covers(entities, config)` returns an `XrUiCoverReport` of `XrUiCover`s; `XrUiCoverConfig` holds the
+  margins (1 degree for a locked fix, 1.5 for an approximate one; a 0.05 degree overlap counts). They are starting
+  values, not measured on a device and not an error budget: the check is conservative and approximate.
+  `XrUiPlacement` still places every card as before. Without a scene nothing changes but the report's note
+  `no scene: cover not checked`. `XrUiPreDisplayCheck` reads the scene once per view. See docs/render.md, "The cover
+  check".
+- **Spec**: rule `V-ANCHOR-001`, a reminder that the scene has entities and the view has no anchor: a warning under
+  `IndustrialGlasses@1` and `ImmersiveVR@1`, off under `MixedRealityGame@1`. A custom profile may set it to `warning`
+  or `off`, never `error`; one without `extends` that leaves it out gets `warning`. The validator learns that the
+  scene has entities from a new input, `sceneEntities`, in a new `XrUiValidator` constructor; `XrUiPreDisplayCheck`
+  sets it when the probe's scene has a found fix. Validation hashes change once, because a rule profile's JSON now
+  lists `V-ANCHOR-001`, as happened when `V-ACT-004` was added; `sceneEntities` enters the hash only when true.
+- **Godot plugin**: the same in C#: `XrUiProbeConfig.Scene` and `Cover` (`init` properties), `XrUiProbeScene`,
+  `XrUiCoverConfig`, `XrUiCover`, `XrUiCoverReport`, `XrUiPlacement.Covers`, `XrUiValidator.SceneEntities` (an `init`
+  property) and `XrUiRules.Anchor001`.
+- **Conformance**: `ui-probe` cases take an optional `"cover": true` (the entities are the probe's scene) and
+  `ui-validate` cases an optional `"sceneEntities": true`; new cases for both, and new inputs
+  `pump-record-unanchored` and `pump-details-beside`. Existing cases are unchanged. A runner older than this release
+  fails the new cases.
+- **Examples**: pump-alarm's pre-display check gets the scene (its latched eye and its `FixedPoseLocator`'s fixes)
+  and logs `probe.cover` and `V-ANCHOR-001` warnings; with the pumps 5 m ahead no view is reported. Its tests check
+  that, and that the overview's row is reported over pump B in a made-up layout 3 m ahead. godot-arcade gives the
+  HUD's pre-display check its rings as the scene's entities and checks the HUD with `probe.cover` instead of its own
+  screen rectangles; the bag, menu and number checks stay as they were.
+- Agent skill: hard rule 8 links the cover check.
 
 ## [0.12.1] - 2026-12-31
 

@@ -102,6 +102,41 @@ public abstract interface class com/datamesh/xr/toolkit/render/XrUiCheck {
 public final class com/datamesh/xr/toolkit/render/XrUiCheck$Companion {
 }
 
+public final class com/datamesh/xr/toolkit/render/XrUiCover {
+	public static final field $stable I
+	public final fun getCardIndex ()I
+	public final fun getConfidence ()Lcom/datamesh/xr/toolkit/entity/FixConfidence;
+	public final fun getEntityId ()Ljava/lang/String;
+	public final fun getOverlapHDeg ()D
+	public final fun getOverlapVDeg ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiCoverConfig {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig$Companion;
+	public static final field DEFAULT Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDF)V
+	public synthetic fun <init> (DDFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getApproximateMarginDeg ()D
+	public final fun getDefaultExtentM ()F
+	public final fun getLockedMarginDeg ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiCoverConfig$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiCoverReport {
+	public static final field $stable I
+	public final fun getCovers ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class com/datamesh/xr/toolkit/render/XrUiData {
 	public abstract fun has (Ljava/lang/String;)Z
 	public abstract fun observe (Ljava/lang/String;)Lkotlinx/coroutines/flow/StateFlow;
@@ -235,6 +270,9 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public static final field $stable I
 	public static final field CARDS_GAP_DP D
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;
+	public final fun covers (Ljava/util/Map;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
+	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
+	public static synthetic fun covers$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement;Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public final fun getCards ()Ljava/util/List;
 	public final fun getClearOfKeepOut ()Z
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
@@ -326,6 +364,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPreDisplayReport {
 
 public final class com/datamesh/xr/toolkit/render/XrUiProbe {
 	public static final field $stable I
+	public static final field NO_SCENE Ljava/lang/String;
 	public fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/spec/LayoutLimits;Lcom/datamesh/xr/toolkit/render/XrUiProbeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun place (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;Lcom/datamesh/xr/toolkit/render/XrActionRegistry;)Ljava/util/List;
@@ -345,7 +384,10 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;)V
 	public synthetic fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;Lkotlin/jvm/functions/Function0;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;)V
+	public synthetic fun <init> (Ljava/util/Map;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/lang/Double;Ljava/lang/Double;Lcom/datamesh/xr/toolkit/input/PokeConfig;Lcom/datamesh/xr/toolkit/input/NearPinchConfig;Lcom/datamesh/xr/toolkit/input/FarPointerConfig;FJJLkotlin/jvm/functions/Function1;Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;Lkotlin/jvm/functions/Function0;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBelowTopDeg ()Ljava/lang/Double;
+	public final fun getCover ()Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;
 	public final fun getDistanceM ()Ljava/lang/Double;
 	public final fun getEntityPose ()Lkotlin/jvm/functions/Function1;
 	public final fun getFar ()Lcom/datamesh/xr/toolkit/input/FarPointerConfig;
@@ -357,6 +399,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbeConfig {
 	public final fun getNearPinch ()Lcom/datamesh/xr/toolkit/input/NearPinchConfig;
 	public final fun getPoke ()Lcom/datamesh/xr/toolkit/input/PokeConfig;
 	public final fun getReference ()Lcom/datamesh/xr/toolkit/render/XrUiPlacementReference;
+	public final fun getScene ()Lkotlin/jvm/functions/Function0;
 	public final fun inputOf (Lcom/datamesh/xr/toolkit/spec/XrUiSlot;)Lcom/datamesh/xr/toolkit/render/XrUiInput;
 }
 
@@ -386,6 +429,14 @@ public final class com/datamesh/xr/toolkit/render/XrUiProbeReport {
 	public final fun getProbed ()Ljava/util/List;
 	public final fun getTargets ()Ljava/util/List;
 	public final fun getViewId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiProbeScene {
+	public static final field $stable I
+	public fun <init> (Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/util/Map;)V
+	public final fun getEntities ()Ljava/util/Map;
+	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public fun toString ()Ljava/lang/String;
 }
 

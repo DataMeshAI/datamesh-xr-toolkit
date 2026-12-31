@@ -130,6 +130,26 @@ class XrUiValidatorTest {
         assertEquals(setOf(XrUiRules.ACT_002), rules(v.validate(card(XrUi.button("Submit", action = "record.submit", confirm = XrUiConfirm.CONFIRM)))))
     }
 
+    @Test fun aViewWithoutAnAnchorInAScene() {
+        fun v(rule: RuleProfile, device: DeviceProfile?, scene: Boolean) =
+            XrUiValidator(limits(rule, device), pumpActions, pumpNames, { it in pumpData }, true, emptyList(), false, null, scene)
+        val unanchored = card(XrUi.text("Line 3 running"))
+        val anchored = XrUi.doc("t", XrUi.card(XrUi.text("Pump B"), slot = XrUiSlot.BELOW, anchor = "a1"),
+            anchors = listOf(XrUi.anchor("a1", "pump-b")))
+        val ind = v(RuleProfiles.IndustrialGlasses, glasses, true).validate(unanchored)
+        assertTrue(ind.ok)
+        assertEquals(listOf(Triple(XrUiRules.ANCHOR_001, XrUiSeverity.WARNING, "root")), ind.findings.map { Triple(it.rule, it.severity, it.path) })
+        assertEquals(setOf(XrUiRules.ANCHOR_001), rules(v(RuleProfiles.ImmersiveVR, headset, true).validate(unanchored)))
+        assertTrue(v(RuleProfiles.MixedRealityGame, headset, true).validate(unanchored).findings.isEmpty())
+        assertTrue(v(RuleProfiles.IndustrialGlasses, glasses, true).validate(anchored).findings.isEmpty())
+        assertTrue(v(RuleProfiles.IndustrialGlasses, glasses, false).validate(unanchored).findings.isEmpty())
+        // A hand card is not in view: nothing to cover.
+        assertTrue(v(RuleProfiles.IndustrialGlasses, glasses, true).validate(card(XrUi.text("Menu"), slot = XrUiSlot.HAND)).findings.isEmpty())
+        // The input is in the hash only when true: a validator that does not know about entities hashes as before.
+        assertEquals(validator().validate(unanchored).hash, v(RuleProfiles.IndustrialGlasses, glasses, false).validate(unanchored).hash)
+        assertNotEquals(validator().validate(unanchored).hash, v(RuleProfiles.IndustrialGlasses, glasses, true).validate(unanchored).hash)
+    }
+
     @Test fun consequentialButtonsNeedARegisteredName() {
         // The label is the model's; the wearer confirms by the registered name, so a consequential action needs one.
         val doc = card(XrUi.button("View", action = "record.submit"))

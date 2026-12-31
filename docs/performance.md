@@ -137,11 +137,14 @@ on the XREAL Aura profile under `IndustrialGlasses`; the budget is the measured 
 | `XrUiProbe.probe` | one card of 16 buttons, poked (792 synthetic frames) | 643,842 | 0.25 ms | 708,200 |
 | `XrUiProbe.probe` | the same 16 buttons, far pointer | 367,064 | 0.10 ms | 403,800 |
 | `XrUiProbe.probe` | `pump-overview`, system input (geometry only, nothing probed) | 37,920 | 0.016 ms | 41,700 |
+| `XrUiProbe.probe` | `pump-overview` with a scene of 100 entities (the cover check) | 46,696 | 0.04 ms | 51,400 |
 
 A synthetic poking hand carries only the two joints a poke reads (the index and thumb tips): a whole simulated hand
 (`HandShapeModel.joints`, 14 KB) per frame made the 16-button probe allocate 7.4 MB. The target on a headset, 20 ms for
 up to 16 probed controls, is a target and not a commitment: it is set when it has been measured on a device.
-`XrUiPreDisplayReport.validateNanos` and `probeNanos` report the time on the device for each view.
+`XrUiPreDisplayReport.validateNanos` and `probeNanos` report the time on the device for each view. The cover check's
+time grows with the number of entities in the scene (8 corners each, against each card in view); there is no limit on
+their number. It allocates nothing per corner: the bytes are the notes, the covers and their messages.
 
 ## From submit to swap
 

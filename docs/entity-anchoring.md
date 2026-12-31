@@ -11,6 +11,7 @@ entity, an arrow toward it when it is out of view, and a card beside it.
     thing. A locked fix is drawn solid, but that is not a measurement. Do not use an overlay to decide where to drill,
     cut or reach. The validator's `V-CLAIM-001` warns about view text that sounds like a precision claim
     ([validation](spec/validation.md#rules)).
+    The probe's [cover check](render.md#the-cover-check), whether a card may cover an entity, is just as rough.
 
 ## Locators
 

@@ -104,8 +104,9 @@ simulated hands and replay), each ending with a test that shows it works.
    `anchors`, and that entity's `EntityFix` from `entityPose`. Without a found fix the `below` row centres on the
    level heading and can land on the equipment. In a row of similar assets, use a compact `below` card and the
    entity's highlight rather than a `beside-anchor` card, which covers the neighbours. A large or near entity can
-   still reach into the row, so check it from the eye
-   ([slot poses](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#slot-poses),
+   still reach into the row, so check it from the eye: give the pre-display check a scene for its rough cover check
+   ([cover check](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#the-cover-check),
+   [slot poses](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/render.md#slot-poses),
    [anchors](https://github.com/DataMeshAI/datamesh-xr-toolkit/blob/main/docs/spec/ui.md#anchors),
    [check](references/verification.md#a-view-seen-from-the-eye)).
 9. **Name every consequential action.** Register a short name with each action that needs a confirmation:

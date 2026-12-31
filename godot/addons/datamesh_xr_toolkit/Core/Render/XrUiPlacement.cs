@@ -192,8 +192,9 @@ public sealed class XrUiPlacement
     public const double CardsGapDp = 24.0;
 
     internal XrUiPlacement(Pose3 head, XrUiPlacementReference reference, IReadOnlyList<XrUiCardPose> cards, double spanHDeg, double spanVDeg, bool inBudget, bool clearOfKeepOut,
-        IReadOnlyList<string> notes)
+        IReadOnlyList<string> notes, double viewBudgetHDeg)
     {
+        ViewBudgetHDeg = viewBudgetHDeg;
         Head = head;
         Reference = reference;
         Cards = cards;
@@ -233,6 +234,24 @@ public sealed class XrUiPlacement
 
     /// <summary>Whether every card is <see cref="XrUiCardPose.ClearOfKeepOut"/>.</summary>
     public bool ClearOfKeepOut { get; }
+
+    /// <summary>The limits' horizontal view budget: an entity's box wider than this is not checked by <see cref="Covers"/>.</summary>
+    internal double ViewBudgetHDeg { get; }
+
+    /// <summary>
+    /// A rough, conservative check of which in-view cards may cover which of <paramref name="entities"/>, as Kotlin's
+    /// <c>XrUiPlacement.covers</c> (docs/render.md, "Pre-display checks"), seen from the eye at <see cref="Head"/>: the
+    /// card's corners as yaw and pitch from the centre of view against the yaw and pitch of the corners of each entity's
+    /// box (<see cref="EntityFix.ExtentM"/> along its own axes, or a cube of <see cref="XrUiCoverConfig.DefaultExtentM"/>)
+    /// in front of the eye, widened by a margin that depends on the fix's confidence. A card may cover an entity when the
+    /// two overlap by more than 0.05 degrees across and up and down; depth does not count. Not checked, with a note: a
+    /// lost fix, an entity whose box holds the eye or is wider than the view budget, and <c>world</c> cards; <c>hand</c>
+    /// cards are not checked. It shows neither that the entity stays visible nor that it is covered.
+    /// </summary>
+    /// <param name="entities">The fixes of the scene's entities, by entity ID, from the moment of <see cref="Head"/>.</param>
+    /// <param name="config">The margins; <see cref="XrUiCoverConfig.Default"/> when null.</param>
+    public XrUiCoverReport Covers(IReadOnlyDictionary<string, EntityFix> entities, XrUiCoverConfig? config = null) =>
+        XrUiCovers.Check(this, entities, config ?? XrUiCoverConfig.Default);
 
     /// <inheritdoc/>
     public override string ToString() =>
@@ -450,7 +469,7 @@ internal sealed class SlotPlacer
         double spanH = inView == 0 ? 0.0 : r - l;
         double spanV = inView == 0 ? 0.0 : t - b;
         bool inBudget = spanH <= limits.ViewBudgetHDeg + EpsDeg && spanV <= limits.ViewBudgetVDeg + EpsDeg;
-        return new XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.All(c => c.ClearOfKeepOut), notes);
+        return new XrUiPlacement(frame, reference, cards, spanH, spanV, inBudget, cards.All(c => c.ClearOfKeepOut), notes, limits.ViewBudgetHDeg);
     }
 
     private static bool InBand(Input c) => c.Slot == XrUiSlot.Below || c.Slot == XrUiSlot.Dock || c.InRow;

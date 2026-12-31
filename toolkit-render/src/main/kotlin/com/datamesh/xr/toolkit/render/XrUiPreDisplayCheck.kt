@@ -49,7 +49,9 @@ public class XrUiPreDisplayReport internal constructor(
  *   ([XrAction.name]): `IndustrialGlasses` refuses a button for an action that needs a confirmation and has none
  *   (`V-ACT-004`).
  * @param lightFills whether the theme draws light fills (refused on optical see-through, `V-SEE-001`).
- * @param probe the geometry probe's settings: which input handles each slot, where the panels are.
+ * @param probe the geometry probe's settings: which input handles each slot, where the panels are, and the scene
+ *   ([XrUiProbeConfig.scene]). The scene is read once per description: when it has a found fix, the validator is told
+ *   the scene has entities (`V-ANCHOR-001`), and the probe checks the cards against them (`probe.cover`, a warning).
  * @param onReport receives the report of every description checked, accepted or refused, on the worker thread: the
  *   probe's not-probed targets and the time each stage took. Keep it short and thread-safe.
  */
@@ -72,9 +74,12 @@ public class XrUiPreDisplayCheck(
         val data = host.data
         val t0 = System.nanoTime()
         val kits = host.kitSet
-        val validation = XrUiValidator(limits, actions, host.actions.names(), { data.has(it) }, audit, kits.ids, lightFills, kits.sizes).validate(doc)
+        val scene = probe.scene()
+        val sceneEntities = scene != null && scene.entities.values.any { it.found }
+        val validation = XrUiValidator(limits, actions, host.actions.names(), { data.has(it) }, audit, kits.ids, lightFills, kits.sizes,
+            sceneEntities).validate(doc)
         val t1 = System.nanoTime()
-        val probeReport = if (validation.ok) XrUiProbe(limits, probe).probe(doc, host.actions, host.defaultSlot, kits) else null
+        val probeReport = if (validation.ok) XrUiProbe(limits, probe).probe(doc, host.actions, host.defaultSlot, kits, scene) else null
         val t2 = System.nanoTime()
         val report = XrUiPreDisplayReport(doc.id, validation, probeReport, t1 - t0, if (probeReport != null) t2 - t1 else 0L)
         last = report

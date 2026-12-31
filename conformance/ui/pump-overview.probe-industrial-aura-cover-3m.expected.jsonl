@@ -1,0 +1,5 @@
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-overview.json","rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],"belowTopDeg":null,"reference":"ANCHORED_ENTITY","entities":{"pump-a":{"pose":[-1550,430.000061,-3000,0,-0.300706,0,0.953717],"extentM":[1.3,0.86,0.75],"confidence":"LOCKED"},"pump-b":{"pose":[0,430.000061,-3000,0,-0.300706,0,0.953717],"extentM":[1.3,0.86,0.75],"confidence":"LOCKED"},"pump-c":{"pose":[1550,430.000061,-3000,0,-0.300706,0,0.953717],"extentM":[1.3,0.86,0.75],"confidence":"LOCKED"}},"cover":true}
+{"ok":true,"issues":3,"notes":[]}
+{"severity":"warning","code":"probe.cover","path":"root"}
+{"severity":"warning","code":"probe.cover","path":"root"}
+{"severity":"warning","code":"probe.cover","path":"root"}

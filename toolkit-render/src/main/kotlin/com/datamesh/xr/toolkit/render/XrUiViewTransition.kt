@@ -273,7 +273,7 @@ internal fun settle(
         XrUiCardPose(i, old.slot, old.anchorId, old.sizeDp, old.pose, old.distanceM, old.metresPerDp, old.widthM, old.heightM,
             old.leftDeg, old.rightDeg, old.topDeg, old.bottomDeg, old.nearestToCentreDeg, old.clearOfKeepOut, old.inRowInstead)
     }
-    return XrUiPlacement(next.head, next.reference, cards, next.spanHDeg, next.spanVDeg, next.inBudget, next.clearOfKeepOut, next.notes) to keeps
+    return XrUiPlacement(next.head, next.reference, cards, next.spanHDeg, next.spanVDeg, next.inBudget, next.clearOfKeepOut, next.notes, next.viewBudgetHDeg) to keeps
 }
 
 /** Whether two cards placed from the same centre of view overlap in view (their angular boxes). */

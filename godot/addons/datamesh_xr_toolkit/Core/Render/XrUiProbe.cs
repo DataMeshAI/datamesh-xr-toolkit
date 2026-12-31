@@ -33,6 +33,221 @@ public sealed record XrUiProbeConfig(
 
     /// <summary>The default settings.</summary>
     public static readonly XrUiProbeConfig Default = new();
+
+    /// <summary>
+    /// The scene of the cover check: the head pose and the entities' fixes, read once per probe on its thread (null
+    /// while there is none, for example before the head pose is taken); null for none (the default: no cover check).
+    /// With a scene, the view is placed from its head instead of <see cref="Head"/>, an anchor's fix that
+    /// <see cref="EntityPose"/> does not find is looked up in its entities by entity ID, and each card in view is checked
+    /// against every entity with <see cref="XrUiPlacement.Covers"/> and <see cref="Cover"/>'s margins: a card that may
+    /// cover one is a <c>probe.cover</c> warning, never an error.
+    /// </summary>
+    public Func<XrUiProbeScene?>? Scene { get; init; }
+
+    /// <summary>The cover check's margins; null for <see cref="XrUiCoverConfig.Default"/>.</summary>
+    public XrUiCoverConfig? Cover { get; init; }
+}
+
+/// <summary>
+/// What the <see cref="XrUiProbe"/> is given of the scene, for its cover check (<c>probe.cover</c>): the head pose the
+/// view is placed from and the entities' fixes at the same moment, in the XROrigin3D's local space. Read once per
+/// check, on the probe's thread: keep the fixes in a thread-safe map the locators write to.
+/// </summary>
+public sealed class XrUiProbeScene
+{
+    /// <summary>A scene.</summary>
+    /// <param name="head">The head pose the view is placed from: the one the host took.</param>
+    /// <param name="entities">The fixes of the entities in the scene, by entity ID (an anchor's <c>entity</c> without the <c>entity:</c> prefix): every entity the app wants a card kept off. Copied.</param>
+    public XrUiProbeScene(Pose3 head, IReadOnlyDictionary<string, EntityFix> entities)
+    {
+        Head = head;
+        Entities = new Dictionary<string, EntityFix>(entities, StringComparer.Ordinal);
+    }
+
+    /// <summary>The head pose the view is placed from.</summary>
+    public Pose3 Head { get; }
+
+    /// <summary>The fixes, by entity ID.</summary>
+    public IReadOnlyDictionary<string, EntityFix> Entities { get; }
+
+    /// <inheritdoc/>
+    public override string ToString() => $"XrUiProbeScene(head={Head}, {Entities.Count} entities)";
+}
+
+/// <summary>
+/// The margins of the cover check (<see cref="XrUiPlacement.Covers"/>), as Kotlin's <c>XrUiCoverConfig</c>. Starting
+/// points, not measured on a device: tune them on yours. They are conservative margins, not an error budget.
+/// </summary>
+/// <param name="LockedMarginDeg">How much wider an entity's box is taken on every side, seen from the eye, for a <see cref="FixConfidence.Locked"/> fix, degrees.</param>
+/// <param name="ApproximateMarginDeg">The same for a <see cref="FixConfidence.Approximate"/> fix, degrees.</param>
+/// <param name="DefaultExtentM">The size of an entity whose fix has no extent: a cube this large, metres.</param>
+public sealed record XrUiCoverConfig(double LockedMarginDeg = 1.0, double ApproximateMarginDeg = 1.5, float DefaultExtentM = 0.3f)
+{
+    /// <summary>The default margins.</summary>
+    public static readonly XrUiCoverConfig Default = new();
+}
+
+/// <summary>A card that may cover an entity, by the rough check of <see cref="XrUiPlacement.Covers"/>.</summary>
+public sealed class XrUiCover
+{
+    internal XrUiCover(int cardIndex, string entityId, double overlapHDeg, double overlapVDeg, FixConfidence confidence)
+    {
+        CardIndex = cardIndex;
+        EntityId = entityId;
+        OverlapHDeg = overlapHDeg;
+        OverlapVDeg = overlapVDeg;
+        Confidence = confidence;
+    }
+
+    /// <summary>The card's index in the view (<see cref="XrUiCardPose.Index"/>).</summary>
+    public int CardIndex { get; }
+
+    /// <summary>The entity's ID.</summary>
+    public string EntityId { get; }
+
+    /// <summary>How far the card's box and the entity's widened box overlap across, degrees.</summary>
+    public double OverlapHDeg { get; }
+
+    /// <summary>How far they overlap up and down, degrees.</summary>
+    public double OverlapVDeg { get; }
+
+    /// <summary>The fix's confidence (locked or approximate).</summary>
+    public FixConfidence Confidence { get; }
+
+    /// <inheritdoc/>
+    public override string ToString() =>
+        $"XrUiCover(card {CardIndex} may cover {EntityId}, {XrUiProbe.Fmt(OverlapHDeg)} x {XrUiProbe.Fmt(OverlapVDeg)} deg, {Confidence})";
+}
+
+/// <summary>What <see cref="XrUiPlacement.Covers"/> found.</summary>
+public sealed class XrUiCoverReport
+{
+    internal XrUiCoverReport(IReadOnlyList<XrUiCover> covers, IReadOnlyList<string> notes)
+    {
+        Covers = covers;
+        Notes = notes;
+    }
+
+    /// <summary>Each card that may cover an entity: cards in document order, then entities by ID (ordinal).</summary>
+    public IReadOnlyList<XrUiCover> Covers { get; }
+
+    /// <summary>What was not checked, in English: lost entities, entities without an extent, entities too large to check, <c>world</c> cards.</summary>
+    public IReadOnlyList<string> Notes { get; }
+
+    /// <inheritdoc/>
+    public override string ToString() =>
+        $"XrUiCoverReport({Covers.Count} covers)" + string.Concat(Covers.Select(c => "\n  " + c)) + string.Concat(Notes.Select(n => "\n  note: " + n));
+}
+
+/// <summary>The geometry of <see cref="XrUiPlacement.Covers"/>: Kotlin's <c>XrUiCovers</c>, operation for operation.</summary>
+internal static class XrUiCovers
+{
+    /// <summary>Overlaps within this pass: the probe's angle slack, degrees.</summary>
+    internal const double ToleranceDeg = 0.05;
+
+    internal static XrUiCoverReport Check(XrUiPlacement p, IReadOnlyDictionary<string, EntityFix> entities, XrUiCoverConfig config)
+    {
+        Pose3 frame = p.Head;
+        Quat inv = frame.Rotation.Inverse();
+        Vec3 eye = frame.Position;
+        var notes = new List<string>();
+        string[] ids = entities.Keys.ToArray();
+        Array.Sort(ids, StringComparer.Ordinal);
+        var boxes = new double[ids.Length * 4];
+        var checkedIds = new bool[ids.Length];
+        var box = new double[4];
+        for (int k = 0; k < ids.Length; k++)
+        {
+            string id = ids[k];
+            EntityFix fix = entities[id];
+            if (fix.Pose is not Pose3 pose || !fix.Found)
+            {
+                notes.Add($"entity {id} lost: not checked");
+                continue;
+            }
+            Vec3 e;
+            if (fix.ExtentM is Vec3 x) e = x;
+            else
+            {
+                notes.Add($"entity {id}: no extent, {XrUiProbe.Fmt(config.DefaultExtentM)} m assumed");
+                e = new Vec3(config.DefaultExtentM, config.DefaultExtentM, config.DefaultExtentM);
+            }
+            Vec3 local = pose.InverseTransformPoint(eye);
+            if (Math.Abs(local.X) <= e.X / 2 && Math.Abs(local.Y) <= e.Y / 2 && Math.Abs(local.Z) <= e.Z / 2)
+            {
+                notes.Add($"entity {id}: the eye is inside its box: not checked");
+                continue;
+            }
+            if (!EntityBox(pose, e, inv, eye, box)) continue; // behind the eye: not in view
+            double margin = fix.Confidence == FixConfidence.Locked ? config.LockedMarginDeg : config.ApproximateMarginDeg;
+            if (box[1] - box[0] + 2 * margin > p.ViewBudgetHDeg)
+            {
+                notes.Add($"entity {id}: wider than the view budget: not checked");
+                continue;
+            }
+            boxes[k * 4] = box[0] - margin; boxes[k * 4 + 1] = box[1] + margin;
+            boxes[k * 4 + 2] = box[2] - margin; boxes[k * 4 + 3] = box[3] + margin;
+            checkedIds[k] = true;
+        }
+        var covers = new List<XrUiCover>();
+        foreach (XrUiCardPose c in p.Cards)
+        {
+            if (c.Pose is not Pose3 pose || !c.InView) continue;
+            CardBox(pose, c.WidthM, c.HeightM, inv, eye, box);
+            for (int k = 0; k < ids.Length; k++)
+            {
+                if (!checkedIds[k]) continue;
+                double h = Math.Min(box[1], boxes[k * 4 + 1]) - Math.Max(box[0], boxes[k * 4]);
+                double v = Math.Min(box[3], boxes[k * 4 + 3]) - Math.Max(box[2], boxes[k * 4 + 2]);
+                if (h > ToleranceDeg && v > ToleranceDeg) covers.Add(new XrUiCover(c.Index, ids[k], h, v, entities[ids[k]].Confidence));
+            }
+        }
+        if (p.Cards.Any(c => c.Slot == XrUiSlot.World)) notes.Add("world cards: cover not checked");
+        return new XrUiCoverReport(covers, notes);
+    }
+
+    /// <summary>The yaw and pitch extent of a <paramref name="wM"/> x <paramref name="hM"/> card at <paramref name="pose"/> (yaw min, max, pitch min, max).</summary>
+    internal static void CardBox(Pose3 pose, float wM, float hM, Quat inv, Vec3 eye, double[] o)
+    {
+        Reset(o);
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i & 1) == 0 ? -wM / 2 : wM / 2;
+            float y = (i & 2) == 0 ? -hM / 2 : hM / 2;
+            Add(inv.Rotate(pose.TransformPoint(new Vec3(x, y, 0f)) - eye), o);
+        }
+    }
+
+    /// <summary>The yaw and pitch extent of the corners of the box <paramref name="e"/> at <paramref name="pose"/> in front of the eye; false when none is.</summary>
+    internal static bool EntityBox(Pose3 pose, Vec3 e, Quat inv, Vec3 eye, double[] o)
+    {
+        Reset(o);
+        bool any = false;
+        for (int i = 0; i < 8; i++)
+        {
+            float x = (i & 1) == 0 ? -e.X / 2 : e.X / 2;
+            float y = (i & 2) == 0 ? -e.Y / 2 : e.Y / 2;
+            float z = (i & 4) == 0 ? -e.Z / 2 : e.Z / 2;
+            Vec3 d = inv.Rotate(pose.TransformPoint(new Vec3(x, y, z)) - eye);
+            if (d.Z >= 0f) continue;
+            Add(d, o);
+            any = true;
+        }
+        return any;
+    }
+
+    private static void Reset(double[] o)
+    {
+        o[0] = double.MaxValue; o[1] = -double.MaxValue; o[2] = double.MaxValue; o[3] = -double.MaxValue;
+    }
+
+    /// <summary>Yaw right of -Z and pitch up from the level plane of the centre of view, degrees, as the probe measures.</summary>
+    private static void Add(Vec3 d, double[] o)
+    {
+        double yaw = Math.Atan2(d.X, -(double)d.Z) * 180 / Math.PI;
+        double pitch = Math.Atan2(d.Y, Math.Sqrt((double)(d.X * d.X + d.Z * d.Z))) * 180 / Math.PI;
+        o[0] = Math.Min(o[0], yaw); o[1] = Math.Max(o[1], yaw); o[2] = Math.Min(o[2], pitch); o[3] = Math.Max(o[3], pitch);
+    }
 }
 
 /// <summary>What the <see cref="XrUiProbe"/> found for one view.</summary>
@@ -49,10 +264,10 @@ public sealed class XrUiProbeReport
     /// <summary>The description's <c>id</c>.</summary>
     public string ViewId { get; }
 
-    /// <summary>The problems: <c>probe.fov</c> and <c>probe.keep-out</c>, at the levels of <c>V-LAYOUT-001</c> and <c>V-LAYOUT-002</c>.</summary>
+    /// <summary>The problems: <c>probe.fov</c> and <c>probe.keep-out</c>, at the levels of <c>V-LAYOUT-001</c> and <c>V-LAYOUT-002</c>, and <c>probe.cover</c> (always a warning) with a scene.</summary>
     public IReadOnlyList<XrUiIssue> Issues { get; }
 
-    /// <summary>What the probe could not check as specified, in English: <c>fov unknown, used view budget</c> when the device profile lacks a horizontal or vertical field of view.</summary>
+    /// <summary>What the probe could not check as specified, in English: <c>fov unknown, used view budget</c> when the device profile lacks a horizontal or vertical field of view; <c>no scene: cover not checked</c> without a scene, or with one what the cover check left out (<see cref="XrUiCoverReport.Notes"/>).</summary>
     public IReadOnlyList<string> Notes { get; }
 
     /// <summary>How long the probe took, nanoseconds (wall clock).</summary>
@@ -73,8 +288,9 @@ public sealed class XrUiProbeReport
 /// view (<c>probe.fov</c>; without a horizontal and vertical field of view, the view budget: each card within half the
 /// horizontal budget plus <see cref="SpanBulge"/>, and all the cards within the vertical budget, a span) and the central
 /// keep-out (<c>probe.keep-out</c>, for <c>below</c> and <c>dock</c> cards and <c>beside-anchor</c> cards put in the
-/// row). Kotlin's checks of each control (<c>probe.size</c>) and its runs of the input engines are not ported. Pure C#,
-/// on any thread.
+/// row). With a scene (<see cref="XrUiProbeConfig.Scene"/>), it also checks whether a card may cover an entity of the
+/// scene (<c>probe.cover</c>, a warning). Kotlin's checks of each control (<c>probe.size</c>) and its runs of the input
+/// engines are not ported. Pure C#, on any thread.
 /// </summary>
 public sealed class XrUiProbe
 {
@@ -109,15 +325,26 @@ public sealed class XrUiProbe
     /// Probes <paramref name="doc"/> with the app's registered <paramref name="actions"/>: a button whose action needs a
     /// confirmation is sized with its registered name beside it, as the host draws it.
     /// </summary>
-    public XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot, XrActionRegistry? actions)
+    public XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot, XrActionRegistry? actions) =>
+        Probe(doc, defaultSlot, actions, config.Scene?.Invoke());
+
+    /// <summary>Probes with <paramref name="scene"/>, read once by the caller (null: no cover check).</summary>
+    internal XrUiProbeReport Probe(XrUiDoc doc, XrUiSlot? defaultSlot, XrActionRegistry? actions, XrUiProbeScene? scene)
     {
         IReadOnlyDictionary<string, XrUiConfirm> levels = actions?.Levels ?? new Dictionary<string, XrUiConfirm>();
         IReadOnlyDictionary<string, string> names = actions?.Names ?? new Dictionary<string, string>();
         long start = Stopwatch.GetTimestamp();
         XrUiSlot slot = defaultSlot ?? limits.DefaultSlot;
-        Pose3 head = config.Head ?? XrUiProbeConfig.DefaultHead;
+        Pose3 head = scene?.Head ?? config.Head ?? XrUiProbeConfig.DefaultHead;
         var placementConfig = XrUiPlacementConfig.Default with { RowTopDeg = config.BelowTopDeg, Reference = config.Reference };
-        XrUiPlacement placement = XrUiPlacement.Place(doc, limits, head, config.EntityPose, placementConfig, slot, actions);
+        Func<XrUiAnchor, EntityFix?>? entityPose = config.EntityPose;
+        if (scene != null)
+        {
+            Func<XrUiAnchor, EntityFix?>? own = config.EntityPose;
+            IReadOnlyDictionary<string, EntityFix> fixes = scene.Entities;
+            entityPose = a => own?.Invoke(a) ?? (fixes.TryGetValue(a.EntityId, out EntityFix? f) ? f : null);
+        }
+        XrUiPlacement placement = XrUiPlacement.Place(doc, limits, head, entityPose, placementConfig, slot, actions);
         Pose3 centre = placement.Reference == XrUiPlacementReference.AnchoredEntity ? placement.Head : head;
         List<Card> cards = Cards(doc, slot, levels, names);
         var placed = new List<Placed>();
@@ -137,8 +364,30 @@ public sealed class XrUiProbe
         var notes = new List<string>();
         FieldOfView(placed, centre, issues, notes);
         foreach (Placed c in placed) KeepOut(c, centre, issues);
+        if (scene == null) notes.Add(NoScene);
+        else Cover(placement, cards, scene, issues, notes);
         long nanos = (long)((Stopwatch.GetTimestamp() - start) * (1e9 / Stopwatch.Frequency));
         return new XrUiProbeReport(doc.Id, issues, notes, nanos);
+    }
+
+    /// <summary>The note without a scene.</summary>
+    internal const string NoScene = "no scene: cover not checked";
+
+    /// <summary>Each card in view against the scene's entities (<see cref="XrUiPlacement.Covers"/>): <c>probe.cover</c> warnings.</summary>
+    private void Cover(XrUiPlacement placement, List<Card> cards, XrUiProbeScene scene, List<XrUiIssue> issues, List<string> notes)
+    {
+        XrUiCoverConfig cover = config.Cover ?? XrUiCoverConfig.Default;
+        XrUiCoverReport report = placement.Covers(scene.Entities, cover);
+        foreach (XrUiCover c in report.Covers)
+        {
+            double margin = c.Confidence == FixConfidence.Locked ? cover.LockedMarginDeg : cover.ApproximateMarginDeg;
+            string path = c.CardIndex < cards.Count ? cards[c.CardIndex].Path : "root";
+            issues.Add(new XrUiIssue(XrUiSeverity.Warning, "probe.cover", path,
+                $"a rough check: the card may cover entity \"{c.EntityId}\"" + (c.Confidence == FixConfidence.Approximate ? " (approximate position)" : "") +
+                $" as placed, about {Fmt(c.OverlapHDeg)} x {Fmt(c.OverlapVDeg)} degrees with a {Fmt(margin)} degree margin: " +
+                "anchor the view to the entity it is about, or show fewer or smaller cards", 0, 0));
+        }
+        notes.AddRange(report.Notes);
     }
 
     private sealed record Card(string Path, XrUiSlot Slot, double Width, double Height);

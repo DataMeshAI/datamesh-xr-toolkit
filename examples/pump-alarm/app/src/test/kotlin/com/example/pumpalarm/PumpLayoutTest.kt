@@ -11,6 +11,10 @@ import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.render.XrUiPlacement
+import com.datamesh.xr.toolkit.render.XrUiProbe
+import com.datamesh.xr.toolkit.render.XrUiProbeConfig
+import com.datamesh.xr.toolkit.render.XrUiProbeScene
+import com.datamesh.xr.toolkit.spec.XrUiSeverity
 import com.datamesh.xr.toolkit.render.XrUiPlacementConfig
 import com.datamesh.xr.toolkit.render.XrUiPlacementReference
 import com.datamesh.xr.toolkit.spec.LayoutLimits
@@ -156,6 +160,37 @@ class PumpLayoutTest {
                 assertTrue("$view: the status strip's top $stripTop over the pumps ($pumpsBottom)", stripTop < pumpsBottom)
             }
         }
+    }
+
+    @Test fun theCoverCheckPassesAt5mAndReportsAMadeUp3mLayout() {
+        // The toolkit's rough cover check (XrUiPlacement.covers), from a level eye. The example always puts the pumps
+        // 5 m ahead, where every view's cards clear them. In a made-up layout 3 m ahead, which the example never
+        // uses, the overview's row is over pump B's lower part: the check reports it (probe.cover, a warning). The
+        // cards are placed once from the head pose taken, so a wearer standing that near when it is taken would see this.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        val kits = listOf(com.datamesh.xr.toolkit.kit.industrial.IndustrialKit())
+        val level = Pose3(Vec3(0f, 1.6f, 0f), Quat.IDENTITY)
+        fun fixes(nearerM: Float) = PumpLayout.poses(level).mapIndexed { i, p ->
+            Pump.entries[i].id to PumpLayout.fix(Pose3(p.position + Vec3(0f, 0f, nearerM), p.rotation), 0L)
+        }.toMap()
+        fun covers(view: String, nearerM: Float): List<String> {
+            val f = fixes(nearerM)
+            val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
+            val placement = XrUiPlacement.place(doc, limits, level, { a -> f[a.entityId] }, XrUiPlacementConfig.DEFAULT, kits, PumpActions.registry())
+            return placement.covers(f).covers.map { it.entityId }
+        }
+        for (view in PumpViews.all) assertTrue("$view at 5 m", covers(view, 0f).isEmpty())
+        assertTrue(covers("views/pump-overview.json", 2f).contains(Pump.B.id))
+        // The probe, given that scene, reports it as a warning: the view is still shown.
+        val near = XrUiProbeScene(level, fixes(2f))
+        val report = XrUiProbe(limits, XrUiProbeConfig(scene = { near }))
+            .probe(XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow(), PumpActions.registry(), kits = kits)
+        val cover = report.issues.filter { it.code == "probe.cover" }
+        assertTrue("$report", cover.isNotEmpty() && cover.all { it.severity == XrUiSeverity.WARNING } && report.ok)
+        val far = XrUiProbeScene(level, fixes(0f))
+        val clear = XrUiProbe(limits, XrUiProbeConfig(scene = { far }))
+            .probe(XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow(), PumpActions.registry(), kits = kits)
+        assertTrue("$clear", clear.issues.none { it.code == "probe.cover" } && clear.notes.isEmpty())
     }
 
     @Test fun pumpBIsOutlinedFromItsFix() {

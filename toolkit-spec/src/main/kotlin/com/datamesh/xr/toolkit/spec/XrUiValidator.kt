@@ -78,6 +78,9 @@ public class ValidationReport internal constructor(public val findings: List<Fin
  * @property names the wearer-facing names the app registered for its actions, by action ID (`XrAction.name`): a button
  * whose action needs a confirmation shows its name beside it and in every confirmation prompt, and one without a name is
  * a `V-ACT-004` finding. Empty unless set with the constructor that takes it.
+ * @property sceneEntities whether the app's scene has entities a view may be about (its locator tracks at least one): a
+ * view with cards in view and no anchor is then a `V-ANCHOR-001` finding. False unless set with the constructor that
+ * takes it.
  */
 public class XrUiValidator @JvmOverloads constructor(
     public val limits: LayoutLimits,
@@ -106,7 +109,31 @@ public class XrUiValidator @JvmOverloads constructor(
         namesValue = names.toMap()
     }
 
+    /**
+     * A validator that also knows the [names] the app registered and whether the scene has entities
+     * ([sceneEntities]): a view with cards in view and no anchor is then a `V-ANCHOR-001` finding.
+     */
+    public constructor(
+        limits: LayoutLimits,
+        actions: Map<String, XrUiConfirm>,
+        names: Map<String, String>,
+        data: (String) -> Boolean,
+        audit: Boolean,
+        kits: Collection<String>,
+        lightFills: Boolean,
+        kitSizes: XrUiKitSizes?,
+        sceneEntities: Boolean,
+    ) : this(limits, actions, data, audit, kits, lightFills, kitSizes) {
+        namesValue = names.toMap()
+        sceneValue = sceneEntities
+    }
+
     private var namesValue: Map<String, String> = emptyMap()
+
+    private var sceneValue: Boolean = false
+
+    /** Whether the app's scene has entities; false unless the constructor that takes it set it. */
+    public val sceneEntities: Boolean get() = sceneValue
 
     /** The names the app registered for its actions, by action ID; empty unless the constructor that takes them set them. */
     public val names: Map<String, String> get() = namesValue
@@ -132,7 +159,9 @@ public class XrUiValidator @JvmOverloads constructor(
     }
 
     private fun config(): String =
-        limits.canonical() + "|audit=$audit|light=$lightFills|kits=" + installed.entries.sortedBy { it.key }.joinToString(",") { "${it.key}/${it.value}" }
+        limits.canonical() + "|audit=$audit|light=$lightFills|kits=" + installed.entries.sortedBy { it.key }.joinToString(",") { "${it.key}/${it.value}" } +
+            // Only when true, so a validator that does not know about entities hashes as before.
+            (if (sceneValue) "|scene=1" else "")
 
     private inner class Run(private val doc: XrUiDoc, schema: List<Finding>) {
         private val out = ArrayList<Finding>(schema)
@@ -323,6 +352,12 @@ public class XrUiValidator @JvmOverloads constructor(
                         "the view spans about ${XrUiMetrics.fmt(spanH)} x ${XrUiMetrics.fmt(spanV)} degrees and the budget is " +
                             "${XrUiMetrics.fmt(budgetH)} x ${XrUiMetrics.fmt(budgetV)}: use fewer or narrower cards, shorter labels or fewer rows")
                 }
+            }
+
+            if (sceneValue && doc.anchors.isEmpty() && cards.any { it.slot == XrUiSlot.BELOW || it.slot == XrUiSlot.DOCK }) {
+                add(XrUiRules.ANCHOR_001, "root",
+                    "the scene has entities but the view has no anchor: its row is placed from the heading and may cover them; " +
+                        "anchor the view to the entity it is about")
             }
 
             walkShown(doc.root, "root", null, 0) { n, path, parent, index -> node(n, path, parent, index) }
