@@ -94,7 +94,7 @@ released: 0.7.0 holds everything since 0.5.1.
 - **Godot plugin**: `DataMesh.Xr.Spec` in the core, the C# port of `toolkit-spec`'s parser. `XrUiDoc.Parse(text or
   bytes)` makes the same checks as Kotlin and reports the same issues (codes, paths, lines, columns and messages);
   `ToJson()` writes the same canonical form, and `ActionIds()` and `DataIds()` list what a view uses. It passes every
-  `ui-parse` case. The runner also lists `conformance/ui` and skips a subject it does not implement. No renderer yet.
+  `ui-parse` case. The runner also lists `conformance/ui` and skips a subject it does not implement.
   See [Godot: UI descriptions](docs/godot.md#ui-descriptions).
   - The validator too: `RuleProfiles`, `RuleProfile.FromJson`, `DeviceProfile.Builder`, `LayoutLimits.Of`,
     `XrUiLayout` and `XrUiValidator`, with the same findings, order and report hash as Kotlin. It passes every
