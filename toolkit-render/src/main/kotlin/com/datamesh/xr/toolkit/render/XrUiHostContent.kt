@@ -417,7 +417,8 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
 
 /**
  * The registered name of the action of a button that needs a confirmation ([XrAction.name]), beside its face on one
- * line, in the secondary text style: what the wearer confirms, whatever the description's label says. At most 200 dp
+ * line: the secondary text size in the primary text colour (it is the security cue, so it reads as clearly as the
+ * button labels): what the wearer confirms, whatever the description's label says. At most 200 dp
  * wide, cut with an ellipsis beyond (the layout estimate's width). Not a control. With [XrUiHost.accessibilityConfirm]
  * set, TalkBack reads it with the button (as its state); without, right after it.
  */
@@ -425,7 +426,7 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
 private fun ActionName(name: String, readWithButton: Boolean) {
     Spacer(Modifier.width(8.dp))
     // With TalkBack's words the button reads the name as its state, so it is not read a second time on its own.
-    Text(name, Modifier.widthIn(max = 200.dp).then(if (readWithButton) Modifier.semantics { hideFromAccessibility() } else Modifier), style = XrType.Meta, color = LocalXrTheme.current.colors.meta,
+    Text(name, Modifier.widthIn(max = 200.dp).then(if (readWithButton) Modifier.semantics { hideFromAccessibility() } else Modifier), style = XrType.Meta, color = LocalXrTheme.current.colors.text,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

@@ -109,7 +109,7 @@ XrAction("record.submit", XrUiConfirm.HOLD, "Submit record") { call -> submitRec
 ```
 
 - **Beside the button.** A button whose confirmation (the stronger of the registered consequence and its `confirm`)
-  is `CONFIRM` or `HOLD` shows the name beside its face, on one line, in the secondary text style (`XrType.Meta`),
+  is `CONFIRM` or `HOLD` shows the name beside its face, on one line, at the secondary text size (`XrType.Meta`) in the primary text colour, so it reads as clearly as the button labels,
   outside the face. It is at most 200 dp wide; a longer name is cut with an ellipsis, so keep it short (about 18
   characters show on the XREAL Aura). In a row the faces still share the width evenly and the name takes its own width, so the
   card is wider rather than a face smaller. The layout estimate counts it ([validation](spec/validation.md#layout-estimate)).

@@ -402,15 +402,15 @@ public partial class XrUiHost : Node3D
                 case XrUiButton bn:
                 {
                     XrUiConfirm? need = s.ConfirmationOf(bn);
-                    // A button that needs a confirmation shows its action's registered name beside its face, in the
-                    // secondary style: what the wearer confirms, whatever the label says.
+                    // A button that needs a confirmation shows its action's registered name beside its face, at the
+                    // caption size in the body text colour: what the wearer confirms, whatever the label says.
                     XrUiBox faceBox = b;
                     if (s.NameOf(bn) is string actionName)
                     {
                         double nameW = XrUiBoxes.NameWidth(actionName, fontScale);
                         faceBox = b with { Width = b.Width - nameW };
                         var nameBox = b with { X = b.X + faceBox.Width + 8, Width = nameW - 8, Y = b.Y + (b.Height - 20 * fontScale) / 2, Height = 20 * fontScale };
-                        XrLabel name = Text(node, nameBox, At(nameBox), m, Sp(14), c.Meta);
+                        XrLabel name = Text(node, nameBox, At(nameBox), m, Sp(14), c.Text);
                         name.Content = Ellipsize(actionName, name.TextHeightM, (float)nameBox.Width * m);
                     }
                     var button = new XrButton3D

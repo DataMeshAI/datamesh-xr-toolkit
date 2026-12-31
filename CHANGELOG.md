@@ -15,7 +15,7 @@ Before 1.0, minor versions may contain breaking API changes.
   hold to confirm, or say "Confirm" to, a submit they took for something harmless.
   - New: `XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry.nameOf(id)`, and `XrAction.name`. A button whose
     confirmation (the stronger of the registered consequence and its `confirm`) is `CONFIRM` or `HOLD` shows the name
-    beside its face, on one line in the secondary text style, outside the face. The TalkBack actions and prompt, the
+    beside its face, on one line at the secondary text size in the primary text colour, outside the face. The TalkBack actions and prompt, the
     voice prompt and `host.awaitingConfirmation` use the name instead of the label (`awaitingConfirmation` was the
     label). The label stays the voice phrase that arms the button. `NONE` buttons are unchanged.
   - New validator rule `V-ACT-004`: a button for an action that needs a confirmation and has no registered name. It

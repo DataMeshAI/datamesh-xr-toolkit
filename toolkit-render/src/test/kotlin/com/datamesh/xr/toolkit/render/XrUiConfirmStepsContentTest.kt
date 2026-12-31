@@ -303,7 +303,7 @@ class XrUiConfirmStepsContentTest {
     }
 
     /**
-     * A model labels the held submit "View": the registered name shows beside the button, in the secondary style and
+     * A model labels the held submit "View": the registered name shows beside the button, in the body text colour and
      * outside its face, and TalkBack's actions and prompt and the voice prompt name "Submit record", never "View".
      */
     @Test fun aMislabelledHeldButtonShowsAndSpeaksItsRegisteredName() {

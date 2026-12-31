@@ -391,7 +391,7 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   `Accessibility` or `Voice`. Every path goes through `XrActionRegistry`, which refuses a weaker confirmation, and
   such an action is never in `host.Commands`.
 - **Names.** As in Kotlin ([names](render.md#names)): `new XrAction(id, consequence, name, onInvoke)` registers what
-  the wearer confirms. A button that needs a confirmation shows the name beside its face (caption text, at most
+  the wearer confirms. A button that needs a confirmation shows the name beside its face (caption size in the body text colour, at most
   200 dp, outside the face), and the voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation`
   use it instead of the label. Without one,
   `IndustrialGlasses` refuses the view (`V-ACT-004`). `XrUiBoxes.Layout` and `XrUiPlacement.Place` take the registry's
