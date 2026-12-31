@@ -38,6 +38,7 @@ import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
 import com.datamesh.xr.toolkit.spec.XrUiAnchor
+import com.datamesh.xr.toolkit.spec.XrUiSizeDp
 import kotlin.math.roundToInt
 
 /**
@@ -102,25 +103,7 @@ private class Placed(val view: RenderView, val placement: XrUiPlacement, val kep
 
 @Composable
 private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?, keeps: Boolean) {
-    val composition = rememberCompositionContext()
-    val parent = LocalView.current
-    val content by rememberUpdatedState(view)
-    val size by rememberUpdatedState(card?.sizeDp)
-    val kept by rememberUpdatedState(keeps)
-    val composeView = remember(session) {
-        ComposeView(parent.context).apply {
-            setViewTreeLifecycleOwner(parent.findViewTreeLifecycleOwner())
-            setViewTreeSavedStateRegistryOwner(parent.findViewTreeSavedStateRegistryOwner())
-            setParentCompositionContext(composition)
-            setContent {
-                val s = size
-                val v = content
-                if (s != null && v != null) {
-                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(host, v, index, keeps = kept) }
-                }
-            }
-        }
-    }
+    val composeView = rememberCardView(host, view, index, card?.sizeDp, keeps, session)
     val panel = remember(session) {
         runCatching {
             PanelEntity.create(session, composeView, FloatSize2d(0.1f, 0.1f), "xr-ui-card-$index", parent = session.scene.activitySpace)
@@ -145,6 +128,35 @@ private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index
             if (appliedPose[0] != pose) { e.setPose(pose.toRuntime()); appliedPose[0] = pose }
             e.setEnabled(true)
         }.onFailure { Log.w(TAG, "card panel $index not updated", it) }
+    }
+}
+
+/**
+ * The view a card panel shows: card [index] of [view], drawn by [host], fitted to [sizeDp]. Made once per [key] and
+ * kept; the host, the view, the size and [keeps] it draws are always the latest passed, so a new host (new limits)
+ * draws its own view with its own kit bindings.
+ */
+@Composable
+internal fun rememberCardView(host: XrUiHost, view: RenderView?, index: Int, sizeDp: XrUiSizeDp?, keeps: Boolean, key: Any?): ComposeView {
+    val composition = rememberCompositionContext()
+    val parent = LocalView.current
+    val drawer by rememberUpdatedState(host)
+    val content by rememberUpdatedState(view)
+    val size by rememberUpdatedState(sizeDp)
+    val kept by rememberUpdatedState(keeps)
+    return remember(key) {
+        ComposeView(parent.context).apply {
+            setViewTreeLifecycleOwner(parent.findViewTreeLifecycleOwner())
+            setViewTreeSavedStateRegistryOwner(parent.findViewTreeSavedStateRegistryOwner())
+            setParentCompositionContext(composition)
+            setContent {
+                val s = size
+                val v = content
+                if (s != null && v != null) {
+                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(drawer, v, index, keeps = kept) }
+                }
+            }
+        }
     }
 }
 

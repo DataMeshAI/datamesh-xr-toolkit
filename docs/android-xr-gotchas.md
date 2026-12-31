@@ -138,8 +138,10 @@ are given. A 17 cm model is 17 cm. Size models for the glasses' field of view at
 
 ### Turning things to face the emulator's head
 
-**Emulator only.** The emulator's head pose is fixed and is not where its camera is: content turned to face the
-reported head (handle panels, a cursor) is seen edge-on there. To make emulator screenshots readable you can turn such
+**Emulator only.** The emulator's head position is not where its camera is, and it does not follow the camera: content
+turned to face the reported head (handle panels, a cursor) is seen edge-on there. Its head rotation does follow the
+view: turning the view (with the emulator's view controls, or the `xr_head_rotation_event` input event of its gRPC
+API) turns `HandsFrame.head`, so head-locked content and an edge arrow can be checked there. To make emulator screenshots readable you can turn such
 content toward an eye estimated in front of the main panel, but only behind an explicit switch your app owns (an
 emulator or simulated mode). On a device, always use the real head pose: see
 [place from the head pose](#place-from-the-head-pose-not-the-main-panel). The sample's `SidePanels.eye` still picks the
@@ -306,7 +308,8 @@ transparent anyway, so the square does not show there.
   lists them; capture the glasses display with `adb shell screencap -p -d <display id> /sdcard/shot.png`. The glasses
   sleep as soon as they are taken off (`dumpsys power` shows `mWakefulness=Asleep`), so captures only work while they
   are worn.
-- **The emulator is not the device.** The Android XR emulator reports a fixed head pose, gives no hand-joint data in its
+- **The emulator is not the device.** The Android XR emulator reports a head position that does not follow its
+  camera (its rotation does follow the view's turns), gives no hand-joint data in its
   default input mode and draws panels at a different scale. Use the [simulated hands](sim.md) and
   [recordings](recording.md) for logic, and check layout and reach on a real device.
 - **Reading the display and field of view from Jetpack XR.** From the API (runtime 1.0.0, ARCore 1.0.0), not yet
