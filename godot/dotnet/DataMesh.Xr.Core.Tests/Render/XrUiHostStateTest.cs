@@ -206,6 +206,62 @@ public class XrUiHostStateTest
     }
 
     [Fact]
+    public void TheScreenReaderArmsThenConfirmsInTwoSteps()
+    {
+        var pump = new Pump();
+        XrUiHostState host = pump.Host(Aura, new XrUiPreDisplayCheck(audit: true).Check);
+        XrUiView v = Shown(host, Json("pump-record"));
+        XrUiButton submit = Button(v, "Submit");
+        // Off until the app gives its words.
+        Assert.False(host.Arm(submit, XrConfirmInput.Accessibility));
+        host.AccessibilityConfirm = new XrUiAccessibilityConfirm(
+            arm: l => $"{l}, needs confirmation", confirm: l => $"Confirm {l}", cancel: "Cancel", prompt: l => $"Choose Confirm {l} to finish");
+        // Pointer and key holds are never armed; a button that needs no confirmation is not either.
+        Assert.False(host.Arm(submit, XrConfirmInput.KeyHold));
+        Assert.False(host.Arm(Button(v, "Back"), XrConfirmInput.Accessibility));
+
+        Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
+        Assert.Empty(pump.Calls);
+        Assert.Equal(XrConfirmInput.Accessibility, host.ArmedBy);
+        Assert.Equal("Choose Confirm Submit to finish", host.Prompt);
+        long token = host.ArmedToken!.Value;
+        // A voice confirm word never runs a button the screen reader armed, and does not disarm it.
+        host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, l => $"Say Confirm to {l}");
+        Assert.False(host.OnUnmatchedSpeech("Confirm"));
+        Assert.Equal("Submit", host.AwaitingConfirmation);
+        // The wrong input or an old token changes nothing.
+        Assert.False(host.ConfirmPending(XrConfirmInput.Voice, token));
+        Assert.False(host.ConfirmPending(XrConfirmInput.Accessibility, token + 1));
+        Assert.Equal("Submit", host.AwaitingConfirmation);
+        pump.Now += 9_000;
+        Assert.True(host.ConfirmPending(XrConfirmInput.Accessibility, token));
+        XrActionCall call = Assert.Single(pump.Calls);
+        Assert.Equal(XrConfirmInput.Accessibility, call.ConfirmedWith);
+        Assert.Equal(XrUiConfirm.Hold, call.ConfirmedBy);
+        Assert.Null(host.AwaitingConfirmation);
+        // The same step twice runs nothing.
+        Assert.False(host.ConfirmPending(XrConfirmInput.Accessibility, token));
+
+        // Cancel, the timeout (10 s), another control and a new view disarm it.
+        Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
+        host.CancelConfirmation();
+        Assert.Null(host.ArmedToken);
+        Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
+        token = host.ArmedToken!.Value;
+        pump.Now += 10_000;
+        Assert.False(host.ConfirmPending(XrConfirmInput.Accessibility, token));
+        Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
+        Assert.True(host.Tap(Button(v, "Back")));
+        Assert.Null(host.ArmedToken);
+        Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
+        token = host.ArmedToken!.Value;
+        host.Show(Assert.IsType<XrUiView>(host.Prepare(Json("pump-record"))));
+        Assert.False(host.ConfirmPending(XrConfirmInput.Accessibility, token));
+        Assert.Single(pump.Calls, c => c.ActionId == "record.submit");
+        Assert.Throws<ArgumentException>(() => new XrUiAccessibilityConfirm(l => l, l => l, "Cancel", l => l, timeoutMs: 0));
+    }
+
+    [Fact]
     public void SwitchesRunWithTheirNewStateAndCommandsIncludeTheVoicePhrases()
     {
         var pump = new Pump();

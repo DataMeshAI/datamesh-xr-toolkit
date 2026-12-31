@@ -22,7 +22,9 @@ namespace DataMesh.Xr.Nodes;
 /// shown, the current view stays and <see cref="Rejected"/> says why. Each node type maps to a fixed set of nodes
 /// (<see cref="XrPanel"/>, <see cref="XrButton3D"/>, <see cref="XrLabel"/>, <see cref="XrMessageBar"/>); a kit node shows
 /// its fallback. Buttons run only actions the app registered, and an action that needs a confirmation runs only after
-/// hold to confirm, or after its phrase and a confirm word by voice. Call <see cref="Configure"/> first.
+/// hold to confirm (a hand, or the confirm key on the focused control), after its phrase and a confirm word by voice,
+/// or after a screen reader's arm and confirm actions. A long list scrolls with a hand ray and a pinch. Call
+/// <see cref="Configure"/> first.
 /// </summary>
 [GlobalClass]
 [Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
@@ -123,7 +125,7 @@ public partial class XrUiHost : Node3D
     /// <summary>The commands for voice: <see cref="Commands"/>, the description's phrases and, with <see cref="VoiceConfirm"/>, the buttons whose phrase arms them.</summary>
     public IReadOnlyList<XrCommand> VoiceCommands => state?.VoiceCommands ?? Array.Empty<XrCommand>();
 
-    /// <summary>The label of the button armed by voice, or null.</summary>
+    /// <summary>The label of the button armed by voice or a screen reader, or null.</summary>
     public string? AwaitingConfirmation => state?.AwaitingConfirmation;
 
     /// <summary>The cards of the current view, in document order (a card that is not placed, for example a <c>hand</c> card, is hidden).</summary>
@@ -174,7 +176,7 @@ public partial class XrUiHost : Node3D
     /// <summary>Speech that matched no command: a confirm word on its own runs the button armed by voice; anything else cancels.</summary>
     public bool OnUnmatchedSpeech(string text) => state?.OnUnmatchedSpeech(text) ?? false;
 
-    /// <summary>Disarms the button armed by voice, if any.</summary>
+    /// <summary>Disarms the button armed by voice or a screen reader, if any.</summary>
     public void CancelConfirmation() => state?.CancelConfirmation();
 
     /// <inheritdoc />
@@ -190,6 +192,7 @@ public partial class XrUiHost : Node3D
         StepTransition();
         if (state?.View == null) return;
         UpdateFade();
+        UpdateFocusAndScroll();
         if (Arming) Arm();
         long v = state.Data.Version;
         if (v != dataVersion)
@@ -222,6 +225,7 @@ public partial class XrUiHost : Node3D
     private void Show(XrUiView? view)
     {
         state?.Show(view);
+        ResetFocusAndScroll();
         refreshers.Clear();
         buttons.Clear();
         toggles.Clear();
@@ -286,7 +290,7 @@ public partial class XrUiHost : Node3D
         for (int i = 0; i < view.Cards.Count; i++)
         {
             XrUiRenderCard card = view.Cards[i];
-            List<XrUiBox> boxes = XrUiBoxes.Layout(card, fontScale, out XrUiSizeDp size);
+            List<XrUiBox> boxes = XrUiBoxes.Layout(card, fontScale, true, out XrUiSizeDp size);
             Node3D node;
             if (Placement != null)
             {
@@ -333,11 +337,13 @@ public partial class XrUiHost : Node3D
         node.AddChild(back);
         var group = new XrButtonGroup { Name = "Controls", Bounds = new Rect2(-w / 2, -h / 2, w, h) };
         node.AddChild(group);
+        BeginScroll(boxes, node, group, m, w, h);
         Vector3 At(XrUiBox b, float z = 0.001f) =>
             new((float)(b.X + b.Width / 2) * m - w / 2, h / 2 - (float)(b.Y + b.Height / 2) * m, z);
         float Sp(double sp) => (float)(sp * fontScale) * m;
         foreach (XrUiBox b in boxes)
         {
+            int drawn = node.GetChildCount(), drawnControls = group.GetChildCount();
             switch (b.Node)
             {
                 case XrUiText t:
@@ -409,7 +415,7 @@ public partial class XrUiHost : Node3D
                     };
                     button.Pressed += () =>
                     {
-                        if (button.Hold) s.Held(bn);
+                        if (button.Hold) s.Held(bn, button.ActivatedByKey ? XrConfirmInput.KeyHold : XrConfirmInput.PointerHold);
                         else s.Tap(bn);
                     };
                     group.AddChild(button);
@@ -466,6 +472,7 @@ public partial class XrUiHost : Node3D
                     break;
                 }
             }
+            AfterBox(b, node, group, drawn, drawnControls);
         }
         return node;
     }

@@ -33,6 +33,9 @@ namespace DataMesh.Xr.Nodes;
 public partial class XrFarPointer : Node3D, IXrArbitrated
 {
     private static readonly IReadOnlyList<FarTarget> NoTargets = Array.Empty<FarTarget>();
+
+    /// <summary>The pointers in the tree, for <see cref="XrUiHost"/>'s list scrolling.</summary>
+    internal static readonly List<XrFarPointer> All = new();
     private static readonly IReadOnlyList<PokeButton> NoButtons = Array.Empty<PokeButton>();
 
     private readonly List<FarTarget> targets = new();
@@ -119,11 +122,16 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
     }
 
     /// <inheritdoc />
-    public override void _EnterTree() => XrArbitration.Join(this);
+    public override void _EnterTree()
+    {
+        All.Add(this);
+        XrArbitration.Join(this);
+    }
 
     /// <inheritdoc />
     public override void _ExitTree()
     {
+        All.Remove(this);
         XrArbitration.Leave(this, arbiter);
         pointer.Reset();
         Result = null;

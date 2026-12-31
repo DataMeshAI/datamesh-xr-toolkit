@@ -159,6 +159,54 @@ public sealed class XrUiVoiceConfirm
     }
 }
 
+/// <summary>
+/// Screen-reader confirmation of the buttons that need one, for <see cref="XrUiHostState.AccessibilityConfirm"/>: the
+/// button offers an action named <see cref="Arm"/>; choosing it arms the button, shows and announces
+/// <see cref="Prompt"/> and replaces the action with <see cref="Confirm"/> and <see cref="Cancel"/>. Choosing
+/// <see cref="Confirm"/> within <see cref="TimeoutMs"/> runs it. A plain activation (a click) never arms or runs it.
+/// Your words, in your app's language.
+/// </summary>
+public sealed class XrUiAccessibilityConfirm
+{
+    /// <summary>Screen-reader confirmation.</summary>
+    /// <param name="arm">The name of the first action, from the button's label.</param>
+    /// <param name="confirm">The name of the action that runs the armed button, from its label.</param>
+    /// <param name="cancel">The name of the action that disarms it.</param>
+    /// <param name="prompt">The text shown under the armed button and announced, from its label.</param>
+    /// <param name="timeoutMs">How long the button stays armed, milliseconds. A starting point (10 s, to leave time to
+    /// open the actions again); tune it with your users.</param>
+    /// <exception cref="ArgumentException">A timeout that is not positive.</exception>
+    public XrUiAccessibilityConfirm(Func<string, string> arm, Func<string, string> confirm, string cancel, Func<string, string> prompt, long timeoutMs = 10_000)
+    {
+        if (timeoutMs <= 0) throw new ArgumentException("timeoutMs must be positive");
+        Arm = arm;
+        Confirm = confirm;
+        Cancel = cancel;
+        Prompt = prompt;
+        TimeoutMs = timeoutMs;
+    }
+
+    /// <summary>The name of the first action, from the button's label.</summary>
+    public Func<string, string> Arm { get; }
+
+    /// <summary>The name of the action that runs the armed button, from its label.</summary>
+    public Func<string, string> Confirm { get; }
+
+    /// <summary>The name of the action that disarms it.</summary>
+    public string Cancel { get; }
+
+    /// <summary>The prompt shown under the armed button and announced.</summary>
+    public Func<string, string> Prompt { get; }
+
+    /// <summary>How long an armed button waits, milliseconds.</summary>
+    public long TimeoutMs { get; }
+}
+
+/// <summary>One action a screen reader offers on a button (<see cref="XrUiHostState.AccessibilityActions"/>).</summary>
+/// <param name="Name">The action's name, in the app's words.</param>
+/// <param name="Run">Runs it; returns whether it did anything.</param>
+public sealed record XrUiAccessibilityAction(string Name, Func<bool> Run);
+
 /// <summary>A view that passed every check, with its cards.</summary>
 public sealed class XrUiView
 {
@@ -237,7 +285,10 @@ public sealed class XrUiHostState
     /// <summary>The app's words for confirming by voice; null leaves voice confirmation off.</summary>
     public XrUiVoiceConfirm? VoiceConfirm { get; set; }
 
-    /// <summary>The label of the button armed by voice, waiting for the confirm word, or null.</summary>
+    /// <summary>The app's words for confirming with a screen reader; null leaves it off.</summary>
+    public XrUiAccessibilityConfirm? AccessibilityConfirm { get; set; }
+
+    /// <summary>The label of the button armed by voice or a screen reader, waiting for its second step, or null.</summary>
     public string? AwaitingConfirmation => Live()?.Button.Label;
 
     /// <summary>The prompt of the armed button, or null.</summary>
@@ -245,6 +296,15 @@ public sealed class XrUiHostState
 
     /// <summary>The armed button, or null.</summary>
     public XrUiButton? Armed => Live()?.Button;
+
+    /// <summary>How the armed button was armed (<see cref="XrConfirmInput.Voice"/> or <see cref="XrConfirmInput.Accessibility"/>), or null.</summary>
+    public XrConfirmInput? ArmedBy => Live()?.Input;
+
+    /// <summary>
+    /// The token of the current arming, or null: give it to <see cref="ConfirmPending"/>, so a second step offered for
+    /// one arming never runs a later one.
+    /// </summary>
+    public long? ArmedToken => Live()?.Token;
 
     /// <summary>Parses and checks <paramref name="json"/>: an <see cref="XrUiView"/>, or the <see cref="XrUiRejection"/> that says why not. Thread-safe.</summary>
     public object Prepare(string json) => Prepare(XrUiDoc.Parse(json));
@@ -306,21 +366,77 @@ public sealed class XrUiHostState
     }
 
     /// <summary>Arms <paramref name="button"/> by voice: its confirm word then runs it. False when voice confirmation is off or it needs none.</summary>
-    public bool Arm(XrUiButton button)
+    public bool Arm(XrUiButton button) => Arm(button, XrConfirmInput.Voice);
+
+    /// <summary>
+    /// Arms <paramref name="button"/> of the current view for its second step by <paramref name="input"/>
+    /// (<see cref="XrConfirmInput.Voice"/> or <see cref="XrConfirmInput.Accessibility"/>), when it needs a
+    /// confirmation and the app gave the words for that input. Replaces any armed button; returns whether it armed.
+    /// </summary>
+    public bool Arm(XrUiButton button, XrConfirmInput input)
     {
-        if (View is not XrUiView v || VoiceConfirm is not XrUiVoiceConfirm voice) return false;
+        if (View is not XrUiView v) return false;
         XrUiConfirm? c = ConfirmationOf(button);
         if (c is null or XrUiConfirm.None || !v.Has(button)) return false;
+        (string Prompt, long TimeoutMs)? words = input switch
+        {
+            XrConfirmInput.Voice => VoiceConfirm is { } voice ? (voice.Prompt(button.Label), voice.TimeoutMs) : null,
+            XrConfirmInput.Accessibility => AccessibilityConfirm is { } a ? (a.Prompt(button.Label), a.TimeoutMs) : null,
+            _ => null,
+        };
+        if (words is not { } w) return false;
         CancelConfirmation();
-        pending = new Pending(button, v.Doc.Id, XrConfirmInput.Voice, voice.Prompt(button.Label), ClockMs(), voice.TimeoutMs, ++tokens);
+        pending = new Pending(button, v.Doc.Id, input, w.Prompt, ClockMs(), w.TimeoutMs, ++tokens);
         return true;
     }
 
-    /// <summary>Speech that matched no command: a confirm word on its own runs the armed button; anything else cancels.</summary>
+    /// <summary>
+    /// The second step by <paramref name="input"/> for the button armed as <paramref name="token"/>
+    /// (<see cref="ArmedToken"/>): runs it if it is still armed by that input, still in the view it was armed in and
+    /// within its timeout. Disarms it either way; a wrong input or token changes nothing.
+    /// </summary>
+    public bool ConfirmPending(XrConfirmInput input, long token)
+    {
+        if (pending is not Pending p || p.Input != input || p.Token != token) return false;
+        return RunPending(token);
+    }
+
+    /// <summary>
+    /// The actions a screen reader offers on <paramref name="button"/> now, with <see cref="AccessibilityConfirm"/>
+    /// set: <c>arm</c> for a button that needs a confirmation, then <c>confirm</c> and <c>cancel</c> while the screen
+    /// reader has it armed (the confirm action is tied to that arming). Empty without the words, for a button that needs
+    /// no confirmation or is not registered, and for a button not in the view on show.
+    /// </summary>
+    public IReadOnlyList<XrUiAccessibilityAction> AccessibilityActions(XrUiButton button)
+    {
+        if (AccessibilityConfirm is not XrUiAccessibilityConfirm words || View is not XrUiView v || !v.Has(button)) return Array.Empty<XrUiAccessibilityAction>();
+        if (ConfirmationOf(button) is null or XrUiConfirm.None) return Array.Empty<XrUiAccessibilityAction>();
+        if (Live() is Pending p && ReferenceEquals(p.Button, button) && p.Input == XrConfirmInput.Accessibility)
+        {
+            long token = p.Token;
+            return new[]
+            {
+                new XrUiAccessibilityAction(words.Confirm(button.Label), () => ConfirmPending(XrConfirmInput.Accessibility, token)),
+                // A cancel offered for one arming never disarms a later one.
+                new XrUiAccessibilityAction(words.Cancel, () =>
+                {
+                    if (pending?.Token != token) return false;
+                    CancelConfirmation();
+                    return true;
+                }),
+            };
+        }
+        return new[] { new XrUiAccessibilityAction(words.Arm(button.Label), () => Arm(button, XrConfirmInput.Accessibility)) };
+    }
+
+    /// <summary>
+    /// Speech that matched no command: with a button armed by voice, a confirm word on its own runs it and anything
+    /// else cancels. A button armed by a screen reader is left alone.
+    /// </summary>
     public bool OnUnmatchedSpeech(string text)
     {
-        if (Live() is not Pending p) return false;
-        if (VoiceConfirm?.Matches(text) == true) return ConfirmPending(p.Token);
+        if (Live() is not Pending p || p.Input != XrConfirmInput.Voice) return false;
+        if (VoiceConfirm?.Matches(text) == true) return ConfirmPending(XrConfirmInput.Voice, p.Token);
         CancelConfirmation();
         return false;
     }
@@ -334,14 +450,14 @@ public sealed class XrUiHostState
         return pending;
     }
 
-    private bool ConfirmPending(long token)
+    private bool RunPending(long token)
     {
         if (pending is not Pending p || p.Token != token) return false;
         CancelConfirmation();
         if (View is not XrUiView v || v.Doc.Id != p.ViewId || !v.Has(p.Button)) return false;
         if (ClockMs() - p.ArmedAtMs >= p.TimeoutMs) return false;
         if (ConfirmationOf(p.Button) is null or XrUiConfirm.None) return false;
-        return Actions.Invoke(p.Button.ActionId, v.Doc.Id, null, XrUiConfirm.Hold, XrConfirmInput.Voice);
+        return Actions.Invoke(p.Button.ActionId, v.Doc.Id, null, XrUiConfirm.Hold, p.Input);
     }
 
     /// <summary>Whether <paramref name="toggle"/> can be used: its action is registered and needs no confirmation.</summary>

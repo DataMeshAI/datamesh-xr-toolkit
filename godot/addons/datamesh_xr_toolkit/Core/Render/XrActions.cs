@@ -17,10 +17,10 @@ public enum XrConfirmInput
     /// <summary>A pointer or a fingertip held the button for the hold time.</summary>
     PointerHold,
 
-    /// <summary>The confirm key held on the focused button (not used by the Godot plugin yet).</summary>
+    /// <summary>The confirm key (ui_accept) held on the focused button for the hold time.</summary>
     KeyHold,
 
-    /// <summary>The screen reader's two steps (not used by the Godot plugin).</summary>
+    /// <summary>The screen reader's two steps (<see cref="XrUiAccessibilityConfirm"/>).</summary>
     Accessibility,
 
     /// <summary>The button's phrase, then a confirm word.</summary>

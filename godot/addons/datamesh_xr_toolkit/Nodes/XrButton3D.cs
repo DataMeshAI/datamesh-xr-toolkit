@@ -102,6 +102,21 @@ public partial class XrButton3D : Node3D
     /// <summary>Whether a finger or pinch holds the button down, even while it is <see cref="Locked"/> or disabled.</summary>
     internal bool RawDown { get; private set; }
 
+    /// <summary>
+    /// Ignores presses without looking disabled, like <see cref="Locked"/> but separate from it: set by
+    /// <see cref="XrUiHost"/> while a pinch scrolls the list the button is in.
+    /// </summary>
+    internal bool Suppressed { get; set; }
+
+    /// <summary>Whether the button has the key focus (<see cref="XrUiHost"/>'s focus navigation): drawn with a full accent border.</summary>
+    internal bool Focused { get; set; }
+
+    /// <summary>Whether the confirm key is held on the button: it holds the button down like a finger, for <see cref="Hold"/>.</summary>
+    internal bool KeyHeld { get; set; }
+
+    /// <summary>Whether the last activation came from the confirm key (a key hold, or <see cref="ActivateByKey"/>), not a hand.</summary>
+    internal bool ActivatedByKey { get; private set; }
+
     /// <summary>The group driving this button, or null when it drives itself.</summary>
     public XrButtonGroup? Group => group;
 
@@ -139,8 +154,11 @@ public partial class XrButton3D : Node3D
     internal void Apply(PressVisual visual, bool isDown, bool clicked, HandSide side, long timeMs)
     {
         RawDown = isDown;
-        bool usable = Enabled && !Locked && IsVisibleInTree();
+        bool usable = Enabled && !Locked && !Suppressed && IsVisibleInTree();
         if (!usable) { visual = PressVisual.Idle; isDown = false; clicked = false; }
+        // The confirm key holds the button down like a finger; a key hold that fires is the key's.
+        bool byKey = usable && KeyHeld && !isDown;
+        if (usable && KeyHeld) isDown = true;
         bool fired = false;
         if (Hold)
         {
@@ -164,16 +182,29 @@ public partial class XrButton3D : Node3D
         if (fired)
         {
             Cue(XrCue.Confirm);
-            Activate();
+            Activate(byKey);
         }
         else if (clicked && !Hold)
         {
-            Activate();
+            Activate(false);
         }
     }
 
-    private void Activate()
+    /// <summary>
+    /// A press of the confirm key released on the focused button: activates it as a click would, unless it is
+    /// disabled, locked, needs a hold or is hidden. Returns whether it activated.
+    /// </summary>
+    internal bool ActivateByKey()
     {
+        if (!Enabled || Locked || Suppressed || Hold || !IsVisibleInTree()) return false;
+        Cue(XrCue.Release);
+        Activate(true);
+        return true;
+    }
+
+    private void Activate(bool byKey)
+    {
+        ActivatedByKey = byKey;
         command?.Run();
         EmitSignal(SignalName.Pressed);
     }
@@ -195,7 +226,9 @@ public partial class XrButton3D : Node3D
         XrPanel f = Face;
         f.Fill = Dim(down && !Hold ? c.PressedFill.ToGodot() : c.Panel.ToGodot());
         // The border lights up as a finger or pinch comes near.
-        f.Border = Dim(c.Edge.ToGodot().Lerp(c.Accent.ToGodot(), visual.Phase == PressPhase.Idle ? 0 : 0.35f + 0.65f * visual.Proximity));
+        // Key focus draws the full accent border, wider.
+        f.Border = Dim(Focused ? c.Accent.ToGodot() : c.Edge.ToGodot().Lerp(c.Accent.ToGodot(), visual.Phase == PressPhase.Idle ? 0 : 0.35f + 0.65f * visual.Proximity));
+        f.BorderWidth = Focused ? 0.0025f : 0.001f;
         f.ProgressColor = c.Accent.ToGodot() with { A = 0.45f * alpha };
         f.Progress = Progress;
         f.Mirror = XrText.IsRightToLeft(Label.EffectiveLocale);
