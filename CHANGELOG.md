@@ -33,8 +33,8 @@ Before 1.0, minor versions may contain breaking API changes.
   - Tested headless on simulated hands (`test_flight_sticks`); expected to work on devices, not yet tested on one.
 - **Godot plugin**: more of the game kit (`Kit/Game/`,
   [console, cues, feedback and radial menu](docs/godot-game.md#console-cues-feedback-and-radial-menu-game-kit)):
-  - `XrConsole`, an `XrButtonGroup` whose slots change role. A slot with a new role is hidden for `SwapArmMs`
-    (2 s), and a press or hold in progress is dropped. Slots that must be held are plain `XrButton3D`s with `Hold`.
+  - `XrConsole`, an `XrButtonGroup` whose slots change role. A slot with a new role, or shown again, stays hidden
+    for `SwapArmMs` (2 s), and a press or hold in progress is dropped. Slots that must be held are plain `XrButton3D`s with `Hold`.
     `Ran(role)` reports a slot that ran; the console runs no registered actions.
   - `XrGameCues`: multi-note cues synthesised at run time (`XrToneCue`; the presets `Start`, `Gate`, `Finish` and
     `Record`; `Tones`).

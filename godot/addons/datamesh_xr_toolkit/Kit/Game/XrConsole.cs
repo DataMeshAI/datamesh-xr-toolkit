@@ -11,8 +11,8 @@ namespace DataMesh.Xr.Kit.Game;
 
 /// <summary>
 /// A game's button console: an <see cref="XrButtonGroup"/> whose buttons are slots that change role with the game's
-/// state (take off becomes land, reset becomes restart). When a slot takes a new role it is hidden for
-/// <see cref="SwapArmMs"/>, and any press or hold on it is dropped, so a finger that was tapping the old role does not
+/// state (take off becomes land, reset becomes restart). When a slot takes a new role, or is shown again, it stays
+/// hidden for <see cref="SwapArmMs"/>, and any press or hold on it is dropped, so a finger that was tapping the old role does not
 /// run the new one. The slots are ordinary <see cref="XrButton3D"/>s, poked or pinched, and a slot with
 /// <c>hold</c> must be held down (<see cref="XrButton3D.Hold"/>, 600 ms by default) for an action that is hard to undo.
 /// They run the game's own code through <see cref="Ran"/>, not registered actions: the console takes no
@@ -82,20 +82,24 @@ public partial class XrConsole : XrButtonGroup
     /// <summary>
     /// Sets slot <paramref name="index"/>: its <paramref name="role"/> (what <see cref="Ran"/> reports), its
     /// <paramref name="text"/> (a translation key or finished text), whether it must be held, and whether it is
-    /// shown. A role other than the slot's current one hides the slot for <see cref="SwapArmMs"/> and drops any press
-    /// or hold on it; a slot's first role, and the same role with other text, apply at once. Call it whenever the
-    /// game's state changes (calling it every frame with the same values changes nothing).
+    /// shown. A role other than the slot's current one, or a hidden slot shown again, keeps the slot hidden for
+    /// <see cref="SwapArmMs"/> and drops any press or hold on it; a slot's first role, and the same role with other
+    /// text, apply at once. Call it whenever the game's state changes (calling it every frame with the same values
+    /// changes nothing).
     /// </summary>
     public void SetSlot(int index, string role, string text, bool hold, bool visible)
     {
         SlotState s = State(index);
-        if (s.Role != null && s.Role != role) s.ArmAtMs = XrHandSource.Clock() + SwapArmMs;
+        // A slot that takes a new role, or appears again, waits: a finger may be right where it shows up.
+        bool appears = s.Role != null && visible && (s.Role != role || !s.Visible);
+        if (appears) s.ArmAtMs = XrHandSource.Clock() + SwapArmMs;
         s.Role = role;
         s.Visible = visible;
         XrButton3D b = s.Button;
-        b.Command = null;
-        b.Text = text;
-        b.Hold = hold;
+        // Only what changed: setting a label's text lays it out again.
+        if (b.Command != null) b.Command = null;
+        if (b.Text != text) b.Text = text;
+        if (b.Hold != hold) b.Hold = hold;
         Show(s);
     }
 

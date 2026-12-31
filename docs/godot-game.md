@@ -139,9 +139,10 @@ on one.
 - **`XrConsole`**: a button console whose slots change role with the game's state, for example take off and land in
   the same place. It is an `XrButtonGroup`, and its slots are ordinary `XrButton3D`s: poke or pinch them.
   - `SetSlot(index, role, text, hold, visible)` sets a slot. `Ran(role)` reports the slot that ran.
-  - When a slot takes a new role, it is hidden for `SwapArmMs` (2 s, a starting point), and a press or hold in
-    progress on it is dropped. A finger that was tapping the old role then cannot run the new one, even if it stays in
-    the slot through the wait. A slot's first role, and the same role with new text, apply at once.
+  - When a slot takes a new role, or is shown again after being hidden, it stays hidden for `SwapArmMs` (2 s, a
+    starting point), and a press or hold in progress on it is dropped. A finger that was tapping the old role then
+    cannot run the new one, even if it stays in the slot through the wait, and neither can a pinch held there. A
+    slot's first role, and the same role with new text, apply at once.
   - A slot with `hold` must be held down (`XrButton3D.Hold`, 600 ms) for actions that are hard to undo, such as land
     or reset. The slots run the game's own code, not registered actions, so the console takes no registry.
   - Size slots by angle: at about 0.5 m, an 11.5 x 5 cm slot is about 13 x 6 degrees, well above the 1.5 degree
@@ -162,7 +163,7 @@ on one.
   palm up, follow `XrHandMenuProfile`'s limits.
 
 ```csharp
-var console = new XrConsole { Position = new Vector3(0, -0.34f, -0.36f) };   // fixed in the XR origin's space
+var console = new XrConsole { Position = new Vector3(0, -0.3f, -0.45f) };   // fixed in the XR origin's space, below the line of sight
 origin.AddChild(console);
 console.AddSlot(new Vector3(-0.06f, 0, 0));
 console.Ran += role => { if (role == "land") drone.Land(); else if (role == "takeoff") drone.TakeOff(); };

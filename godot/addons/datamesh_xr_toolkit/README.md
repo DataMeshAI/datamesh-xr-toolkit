@@ -123,7 +123,7 @@ values are starting points to tune on your device; see [flight sticks](../../../
 ### XrConsole, XrGameCues, XrFeedback, XrRadialMenu (game kit)
 
 - `XrConsole`: an `XrButtonGroup` of slots that change role (`SetSlot(index, role, text, hold, visible)`, `Ran(role)`).
-  A new role hides the slot for `SwapArmMs` (2 s) and drops a press or hold in progress.
+  A new role, or a slot shown again, keeps it hidden for `SwapArmMs` (2 s) and drops a press or hold in progress.
 - `XrGameCues`: multi-note cues (`Start`, `Gate`, `Finish`, `Record`, or `Tones(eachS, notes...)`).
 - `XrFeedback.Pulse(target, cue)`: XR controllers and ordinary gamepads vibrate; a bare hand hears the cue.
 - `XrRadialMenu`: a ring of registered `XrAction`s that need no confirmation.

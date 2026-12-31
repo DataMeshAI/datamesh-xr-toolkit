@@ -13,9 +13,9 @@ using Pose = DataMesh.Xr.Nodes.XrHandSim.HandPose;
 namespace DataMesh.Xr.Demo.Tests;
 
 /// <summary>
-/// XrConsole on simulated hands (virtual 16 ms clock): a slot's first role works at once, a new role waits SwapArmMs
-/// hidden, a role change drops a hold in progress, a hold slot ignores a short press, and a finger from behind presses
-/// nothing.
+/// XrConsole on simulated hands (virtual 16 ms clock): a slot's first role works at once, a new role or a slot shown
+/// again waits SwapArmMs hidden, a role change drops a hold in progress, neither a finger nor a pinch held through the
+/// wait runs the new role, a hold slot ignores a short press, and a finger from behind presses nothing.
 /// </summary>
 public partial class ConsoleTest : XrTest
 {
@@ -84,12 +84,23 @@ public partial class ConsoleTest : XrTest
         await Pose3(Away, Pose.Open, 10);
         Check("a finger from behind presses nothing", ran.Count == 2 && !console.Slot(1).IsDown, string.Join(",", ran));
 
-        // Hidden on request: no presses, and it shows again without a wait (same role).
+        // A pinch held on the slot through the wait does not run the new role either.
+        await Pose3(at + new Vector3(0, 0, 0.02f), Pose.Open, 3);
+        await Pose3(at + new Vector3(0, 0, 0.02f), Pose.Pinch, 10);
+        console.SetSlot(1, "skip", "Skip", hold: false, visible: true);
+        await Frames((int)(console.SwapArmMs / 16) + 20);
+        await Pose3(at + new Vector3(0, 0, 0.02f), Pose.Open, 3);
+        await Pose3(Away, Pose.Open, 10);
+        Check("a pinch held through the wait runs nothing when it opens", ran.Count == 2 && console.IsArmed(1), string.Join(",", ran));
+
+        // Hidden on request: no presses, and shown again it waits too (a finger may be where it appears).
         console.SetSlot(0, "land", "Land", true, visible: false);
         Check("a hidden slot is not armed", !console.IsArmed(0) && !console.Slot(0).Visible);
         console.SetSlot(0, "land", "Land", true, visible: true);
         await Frames(1);
-        Check("shown again with the same role, armed at once", console.IsArmed(0));
+        Check("shown again, it waits", !console.IsArmed(0) && !console.Slot(0).Visible);
+        await Frames((int)(console.SwapArmMs / 16) + 2);
+        Check("then it is armed", console.IsArmed(0) && console.Slot(0).Visible);
         await Frames(2);
     }
 
