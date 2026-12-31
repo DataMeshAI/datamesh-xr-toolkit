@@ -37,7 +37,7 @@ public partial class UiHostTest : XrTest
         var actions = new XrActionRegistry();
         foreach (string id in new[] { "view.sensor", "view.details", "view.note", "view.record", "view.overview" })
             actions.Register(new XrAction(id, XrUiConfirm.None, calls.Add));
-        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, calls.Add));
+        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", calls.Add));
         var data = new MutableXrUiData();
         data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));
         data.Set("pump-b.temp.series", new XrUiDatum("rising"));
@@ -97,6 +97,10 @@ public partial class UiHostTest : XrTest
         // View 3: Submit needs a hold. A short pinch runs nothing, a full one runs it once.
         XrButton3D submit = host.Buttons.Single(b => b.Node.Label == "Submit").Button;
         Check("submit is held to confirm", submit.Hold && submit.Enabled);
+        // Its registered name is drawn beside it, outside its face: what the wearer confirms, whatever the label.
+        XrLabel? name = host.Cards[0].FindChildren("*", nameof(XrLabel), true, false).OfType<XrLabel>().FirstOrDefault(l => l.Content == "Submit record");
+        Check("the registered name is beside the held button", name != null && name.GlobalPosition.X > submit.GlobalPosition.X + submit.Size.X / 2 - 1e-4f,
+            name == null ? "no label" : $"{name.GlobalPosition.X} vs {submit.GlobalPosition.X}");
         Check("the kit node shows its fallback", host.Cards[0].FindChildren("*", nameof(XrLabel), true, false).OfType<XrLabel>().Any(l => l.Content.StartsWith("Say the gauge")));
         await Settle(host);
         calls.Clear();
@@ -133,7 +137,8 @@ public partial class UiHostTest : XrTest
         voice.Submit("Submit");
         await Frames(2);
         var bar = host.GetNode<XrMessageBar>("Prompt");
-        Check("voice arms", host.AwaitingConfirmation == "Submit" && calls.Count == 0 && bar.Visible && bar.CurrentText == "Say Confirm to Submit", bar.CurrentText);
+        // The prompt names the registered action, not the label that armed it.
+        Check("voice arms", host.AwaitingConfirmation == "Submit record" && calls.Count == 0 && bar.Visible && bar.CurrentText == "Say Confirm to Submit record", bar.CurrentText);
         voice.Submit("confirm");
         await Frames(2);
         Check("the confirm word runs it", calls.Count == 1 && calls[0].ConfirmedWith == XrConfirmInput.Voice, string.Join(", ", calls));
@@ -157,7 +162,7 @@ public partial class UiHostTest : XrTest
         var all = new XrActionRegistry();
         foreach (string id in new[] { "alarm.ack", "fan.set", "lights.set", "step.open", "view.close" })
             all.Register(new XrAction(id, XrUiConfirm.None, calls.Add));
-        all.Register(new XrAction("line.stop", XrUiConfirm.Hold, calls.Add));
+        all.Register(new XrAction("line.stop", XrUiConfirm.Hold, "Stop the line", calls.Add));
         var lineData = new MutableXrUiData();
         lineData.Set("line.speed", new XrUiDatum("1.2", XrUiLevel.Warning));
         lineData.Set("lights.on", XrUiDatum.Of(true));

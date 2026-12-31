@@ -283,14 +283,14 @@ public partial class XrUiHost : Node3D
             // transform, so the cards are where the head and the entities say, wherever the host stands.
             Transform3D head = HeadOverride ?? (XrHandSource.Shared.Head is Pose3 h ? GetParentSpace().AffineInverse() * h.ToGodot() : Transform3D.Identity);
             root.Transform = Transform.AffineInverse();
-            Placement = XrUiPlacement.Place(view.Doc, limits, head.ToXr(), EntityPose, PlacementConfig, s.DefaultSlot);
+            Placement = XrUiPlacement.Place(view.Doc, limits, head.ToXr(), EntityPose, PlacementConfig, s.DefaultSlot, s.Actions);
         }
         Placement = Settle(view, Placement);
         float column = 0f;
         for (int i = 0; i < view.Cards.Count; i++)
         {
             XrUiRenderCard card = view.Cards[i];
-            List<XrUiBox> boxes = XrUiBoxes.Layout(card, fontScale, true, out XrUiSizeDp size);
+            List<XrUiBox> boxes = XrUiBoxes.Layout(card, fontScale, true, s.Actions.Levels, s.Actions.Names, out XrUiSizeDp size);
             Node3D node;
             if (Placement != null)
             {
@@ -402,16 +402,27 @@ public partial class XrUiHost : Node3D
                 case XrUiButton bn:
                 {
                     XrUiConfirm? need = s.ConfirmationOf(bn);
+                    // A button that needs a confirmation shows its action's registered name beside its face, in the
+                    // secondary style: what the wearer confirms, whatever the label says.
+                    XrUiBox faceBox = b;
+                    if (s.NameOf(bn) is string actionName)
+                    {
+                        double nameW = XrUiBoxes.NameWidth(actionName, fontScale);
+                        faceBox = b with { Width = b.Width - nameW };
+                        var nameBox = b with { X = b.X + faceBox.Width + 8, Width = nameW - 8, Y = b.Y + (b.Height - 20 * fontScale) / 2, Height = 20 * fontScale };
+                        XrLabel name = Text(node, nameBox, At(nameBox), m, Sp(14), c.Meta);
+                        name.Content = Ellipsize(actionName, name.TextHeightM, (float)nameBox.Width * m);
+                    }
                     var button = new XrButton3D
                     {
                         Name = "Button" + buttons.Count,
                         Text = bn.Label,
-                        Size = new Vector2((float)b.Width * m, (float)b.Height * m),
+                        Size = new Vector2((float)faceBox.Width * m, (float)faceBox.Height * m),
                         TextHeightM = Sp(17),
                         Hold = need is XrUiConfirm.Confirm or XrUiConfirm.Hold,
                         Enabled = need != null,
                         Sounds = Sounds,
-                        Position = At(b, 0.002f),
+                        Position = At(faceBox, 0.002f),
                     };
                     button.Pressed += () =>
                     {

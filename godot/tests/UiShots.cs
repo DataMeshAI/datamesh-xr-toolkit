@@ -34,7 +34,7 @@ public partial class UiShots : Node3D
         var actions = new XrActionRegistry();
         foreach (string id in new[] { "view.sensor", "view.details", "view.note", "view.record", "view.overview" })
             actions.Register(new XrAction(id, XrUiConfirm.None, _ => { }));
-        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, _ => { }));
+        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", _ => { }));
         var data = new MutableXrUiData();
         data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));
         data.Set("pump-b.temp.series", new XrUiDatum("rising"));
