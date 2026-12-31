@@ -45,8 +45,31 @@ public fun XrDirectionalArrow(
     contentDescription: String? = null,
     size: Dp = 40.dp,
     fadeMs: Int = 150,
+): Unit = XrDirectionalArrow(state, HighlightTone.NORMAL, modifier, contentDescription, size, fadeMs)
+
+/**
+ * [XrDirectionalArrow] in a [tone]: [HighlightTone.ALERT] fills the arrow with the theme's failure colour, for an
+ * entity in alarm (as [XrEntityHighlight] outlines it); [HighlightTone.NORMAL] is the accent. Colour is never the only
+ * cue: the arrow showing is the cue, and the view says why.
+ *
+ * @param state where the arrow goes, from [DirectionalIndicator.update].
+ * @param tone the arrow's fill colour.
+ * @param modifier the overlay's modifier.
+ * @param contentDescription what the arrow points at, or null for a decorative arrow.
+ * @param size the arrow's length.
+ * @param fadeMs how long it takes to fade in or out, milliseconds.
+ */
+@Composable
+public fun XrDirectionalArrow(
+    state: IndicatorState,
+    tone: HighlightTone,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    size: Dp = 40.dp,
+    fadeMs: Int = 150,
 ) {
     val colors = LocalXrTheme.current.colors
+    val fill = if (tone == HighlightTone.ALERT) colors.fail else colors.accent
     val alpha by animateFloatAsState(if (state.outOfView) 1f else 0f, tween(fadeMs), label = "arrow")
     val described = if (contentDescription != null && state.outOfView) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     Canvas(modifier.fillMaxSize().then(described)) {
@@ -62,7 +85,7 @@ public fun XrDirectionalArrow(
             close()
         }
         rotate(-state.rotationDeg, pivot = c) {
-            drawPath(path, colors.accent.copy(alpha = colors.accent.alpha * alpha))
+            drawPath(path, fill.copy(alpha = fill.alpha * alpha))
             drawPath(path, colors.textHi.copy(alpha = alpha), style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round))
         }
     }

@@ -140,6 +140,13 @@ val state = arrow.update(head, fix)
 XrDirectionalArrow(state, Modifier.fillMaxSize(), contentDescription = "Unit 3")
 ```
 
+For an entity in alarm, pass `HighlightTone.ALERT`: the arrow is filled with the theme's failure colour, as the
+highlight is. Colour is not the only cue: the arrow showing is the cue, and the view says why.
+
+```kotlin
+XrDirectionalArrow(state, HighlightTone.ALERT, Modifier.fillMaxSize(), contentDescription = "Unit 3")
+```
+
 ## A card beside it
 
 `BesideAnchor` places a card for the `beside-anchor` slot: level with the entity's centre, just past its left or right
@@ -213,5 +220,7 @@ On a device: not checked yet.
 `FixedPoseLocatorTest` (core), `EntityAnchoringTest` and `ManualLocatorTest` (solvers) run on a plain JVM with a fixed
 locator and a turning head. `EntityAnchoringLimitsTest` (render) covers the bridge, `SolverWidgetsTest` (ui) the
 highlight's semantics, and `EntityHighlightShotTest` (render) renders the highlight styles and the arrow in the Additive
-and Passthrough themes to `toolkit-render/build/screenshots`. On a device: not checked yet; expected to work wherever
+and Passthrough themes to `toolkit-render/build/screenshots`, and `DirectionalArrowToneShotTest` (render) the arrow's
+two tones. The [pump-alarm example](../examples/pump-alarm/README.md) draws the arrow toward pump B with the device's
+half angles; `PumpArrowTest` turns the head away and back. On a device: not checked yet; expected to work wherever
 the toolkit's solvers do.
