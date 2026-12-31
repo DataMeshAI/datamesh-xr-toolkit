@@ -6,6 +6,12 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tests**: `CardViewHostTest` no longer fails now and then on a busy machine. After the rule profile changed, it
+  checked for the new host's view right after the UI was idle, but the host prepares a view off the main thread,
+  which idle does not wait for. It now waits for the view, up to 5 s.
+
 ## [0.13.0] - 2026-12-31
 
 Actions run only through the registry, and a rough cover check. **Breaking** (see Changed): app code can no longer run

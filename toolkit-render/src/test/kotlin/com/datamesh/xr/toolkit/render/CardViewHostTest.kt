@@ -58,7 +58,10 @@ class CardViewHostTest {
 
         rule.runOnIdle { rule0 = RuleProfiles.ImmersiveVR }
         rule.waitForIdle()
-        rule.runOnIdle { check(hosts.size == 2 && hosts[1].current != null) { "a new host showing the view" } }
+        // Idle makes the new host (waitUntil alone does not apply the change here); the host then prepares its view off
+        // the main thread, which idle does not wait for.
+        rule.waitUntil(5_000) { hosts.size == 2 && hosts[1].current != null }
+        rule.waitForIdle()
         assertNotSame(hosts[0], hosts[1])
         rule.onNodeWithTag("kit:industrial.trend").assertExists()
         rule.onNodeWithText("Rising for 30 min").assertDoesNotExist()
