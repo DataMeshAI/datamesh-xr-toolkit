@@ -30,6 +30,8 @@ namespace DataMesh.Xr.Kit.Game;
 public partial class XrFlightSticks : Node3D
 {
     private FlightSticksConfig config = FlightSticks.Mode2Hands;
+    // The radial shape to restore when RightRadial is turned on again.
+    private AxisShape radialShape = FlightSticks.Mode2Hands.RightRadial!;
     private readonly XrPinchStick left = new() { Name = "Left", Side = HandSide.Left, RingUpright = true };
     private readonly XrPinchStick right = new() { Name = "Right", Side = HandSide.Right };
 
@@ -47,6 +49,7 @@ public partial class XrFlightSticks : Node3D
         set
         {
             config = value ?? throw new ArgumentNullException(nameof(value));
+            if (value.RightRadial is AxisShape r) radialShape = r;
             ApplyConfig();
         }
     }
@@ -77,7 +80,7 @@ public partial class XrFlightSticks : Node3D
     public bool RightRadial
     {
         get => config.RightRadial != null;
-        set => Config = config with { RightRadial = value ? config.RightRadial ?? config.Roll : null };
+        set => Config = config with { RightRadial = value ? config.RightRadial ?? radialShape : null };
     }
 
     /// <summary>Left stick smoothing for a still hand, hertz.</summary>
@@ -131,6 +134,15 @@ public partial class XrFlightSticks : Node3D
     {
         Quat rightFrame = RightFrame is { } f ? f().Orthonormalized().GetRotationQuaternion().ToXr() : right.Frame.Rotation;
         Axes = FlightSticks.Axes(left.State, left.TrackedNow, left.Frame.Rotation, right.State, right.TrackedNow, rightFrame, config);
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // Sticks never added (the node freed before _Ready) are not freed with it.
+        if (what != NotificationPredelete) return;
+        if (left.GetParent() == null) left.Free();
+        if (right.GetParent() == null) right.Free();
     }
 
     private void ApplyConfig()

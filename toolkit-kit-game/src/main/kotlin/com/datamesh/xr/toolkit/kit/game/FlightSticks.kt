@@ -8,11 +8,13 @@ import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.input.PinchDragStick
 import com.datamesh.xr.toolkit.input.PinchDragStickConfig
-import com.datamesh.xr.toolkit.input.PinchRecognizer
+import com.datamesh.xr.toolkit.input.HandJoint
 import com.datamesh.xr.toolkit.input.StickState
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Tuning for [FlightSticks]: two pinch sticks in "mode 2" (left hand: throttle up and down, yaw left and right; right
@@ -109,7 +111,7 @@ public class FlightSticks(config: FlightSticksConfig = Mode2Hands) {
      * Feeds both hands of [hands] and returns the axes. [leftFrame] and [rightFrame] are the reference orientations
      * (only their rotations are used; x right, y up, z toward the user).
      */
-    public fun update(hands: HandsFrame, leftFrame: Pose3 = Pose3(), rightFrame: Pose3 = leftFrame): FlightAxes {
+    public fun update(hands: HandsFrame, leftFrame: Pose3 = LEVEL, rightFrame: Pose3 = leftFrame): FlightAxes {
         left = leftStick.update(hands.left, hands.timeMs, leftFrame)
         right = rightStick.update(hands.right, hands.timeMs, rightFrame)
         return axes(left, tracked(hands.left), leftFrame.rotation, right, tracked(hands.right), rightFrame.rotation, config)
@@ -124,6 +126,7 @@ public class FlightSticks(config: FlightSticksConfig = Mode2Hands) {
     /** Presets and the shaping step on its own. */
     public companion object {
         private val INACTIVE = StickState(false, null, Vec3.ZERO, Vec3.ZERO)
+        private val LEVEL = Pose3()
 
         /**
          * Two-hand mode 2 flight: yaw 7 cm travel, 15 mm dead zone, cross cone 0.45 and expo 0.5; throttle 6 cm, 8 mm,
@@ -144,24 +147,34 @@ public class FlightSticks(config: FlightSticksConfig = Mode2Hands) {
             right: StickState, rightTracked: Boolean, rightFrame: Quat,
             config: FlightSticksConfig,
         ): FlightAxes {
-            val out = FloatArray(3)
+            if (!left.active && !right.active) return FlightAxes.NONE
+            // StickShaping.shapeInto and radialInto, written out so that only the result is allocated.
             var throttle = 0f; var yaw = 0f; var pitch = 0f; var roll = 0f
             if (left.active && leftTracked) {
-                StickShaping.shapeInto(left.offset, leftFrame, config.yaw, config.throttle, UNUSED, out)
-                yaw = out[0]; throttle = out[1]
+                val o = left.offset
+                val lx = StickShaping.localX(o, leftFrame); val ly = StickShaping.localY(o, leftFrame)
+                yaw = StickShaping.axis(lx, abs(ly), config.yaw)
+                throttle = StickShaping.axis(ly, abs(lx), config.throttle)
             }
             if (right.active && rightTracked) {
+                val o = right.offset
+                val lx = StickShaping.localX(o, rightFrame); val lz = StickShaping.localZ(o, rightFrame)
                 val radial = config.rightRadial
-                if (radial != null) StickShaping.radialInto(right.offset, rightFrame, radial, out)
-                else StickShaping.shapeInto(right.offset, rightFrame, config.roll, UNUSED, config.pitch, out)
-                roll = out[0]; pitch = -out[2]
+                if (radial != null) {
+                    val length = sqrt(lx * lx + lz * lz)
+                    val k = if (length > 0f) StickShaping.axis(length, 0f, radial) / length else 0f
+                    roll = lx * k; pitch = -(lz * k)
+                } else {
+                    val ly = StickShaping.localY(o, rightFrame)
+                    roll = StickShaping.axis(lx, abs(ly), config.roll)
+                    pitch = -StickShaping.axis(lz, maxOf(abs(lx), abs(ly)), config.pitch)
+                }
             }
-            if (!left.active && !right.active) return FlightAxes.NONE
             return FlightAxes(throttle, yaw, pitch, roll, left.active, right.active)
         }
 
-        private val UNUSED = AxisShape()
-
-        private fun tracked(hand: HandFrame?): Boolean = PinchRecognizer.distance(hand) != null
+        /** The shared "tracked" (conformance/README.md): both tips present. Without PinchRecognizer.distance, which boxes. */
+        private fun tracked(hand: HandFrame?): Boolean =
+            hand != null && hand.tracked && hand[HandJoint.THUMB_TIP] != null && hand[HandJoint.INDEX_TIP] != null
     }
 }

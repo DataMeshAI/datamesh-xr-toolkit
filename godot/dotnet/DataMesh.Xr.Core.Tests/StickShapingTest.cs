@@ -55,7 +55,7 @@ public class StickShapingTest
         Assert.Equal(amount / MathF.Sqrt(2f), r.X, 1e-5f);
         Assert.Equal(r.X, r.Z, 1e-6f);
         Assert.Equal(0f, r.Y);
-        Assert.Equal(Vec3.Zero, StickShaping.Radial(new Vec3(0.005f, 0f, -0.005f), Quat.Identity, Plain) with { });
+        Assert.Equal(Vec3.Zero, StickShaping.Radial(new Vec3(0.005f, 0f, -0.005f), Quat.Identity, Plain));
     }
 
     [Fact]

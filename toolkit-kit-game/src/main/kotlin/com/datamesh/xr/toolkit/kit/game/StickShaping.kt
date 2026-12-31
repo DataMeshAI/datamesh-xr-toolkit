@@ -98,7 +98,7 @@ public object StickShaping {
     private fun tx(o: Vec3, q: Quat) = (-q.y * o.z + q.z * o.y) * 2f
     private fun ty(o: Vec3, q: Quat) = (-q.z * o.x + q.x * o.z) * 2f
     private fun tz(o: Vec3, q: Quat) = (-q.x * o.y + q.y * o.x) * 2f
-    private fun localX(o: Vec3, q: Quat) = o.x + tx(o, q) * q.w + (-q.y * tz(o, q) + q.z * ty(o, q))
-    private fun localY(o: Vec3, q: Quat) = o.y + ty(o, q) * q.w + (-q.z * tx(o, q) + q.x * tz(o, q))
-    private fun localZ(o: Vec3, q: Quat) = o.z + tz(o, q) * q.w + (-q.x * ty(o, q) + q.y * tx(o, q))
+    internal fun localX(o: Vec3, q: Quat) = o.x + tx(o, q) * q.w + (-q.y * tz(o, q) + q.z * ty(o, q))
+    internal fun localY(o: Vec3, q: Quat) = o.y + ty(o, q) * q.w + (-q.z * tx(o, q) + q.x * tz(o, q))
+    internal fun localZ(o: Vec3, q: Quat) = o.z + tz(o, q) * q.w + (-q.x * ty(o, q) + q.y * tx(o, q))
 }

@@ -82,6 +82,8 @@ nanoseconds are noise): the JVM runs without escape analysis here, and a headset
 | `PokeOrPinchButtons.update`, no hand | no hands | 177 | 33.6 | 96 ns | 105 ns | 37 |
 | `PinchDragStick.update` | stick-drag-right | 342 | 154 | 150 ns | 120 ns | 170 |
 | `PinchDragStick.update`, no hand | no hands | 32 | 0 | 15 ns | 9 ns | 0 |
+| `FlightSticks.update` (game kit; two sticks and their shaping) | flight-two-hands | new | 320 | new | 215 ns | 352 |
+| `FlightSticks.update`, no hand | no hands | new | 0 | new | 29 ns | 0 |
 | `HandRay.update` | far-pointer | 1,082 | 378 | 271 ns | 138 ns | 416 |
 | `HandRay.update`, no hand | no hands | 0 | 0 | 8 ns | 4 ns | 0 |
 | `FarPointer.update` | far-pointer | 2,211 | 907 | 982 ns | 303 ns | 998 |

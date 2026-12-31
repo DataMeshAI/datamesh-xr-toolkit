@@ -13,6 +13,7 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.testing.Allocations
+import com.datamesh.xr.toolkit.testing.Recordings
 import kotlin.math.PI
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
@@ -93,7 +94,7 @@ class StickShapingTest {
         assertEquals(0f, drift.z, 0f)
         val full = StickShaping.radial(Vec3(0.2f, 0f, 0.2f), Quat.IDENTITY, AxisShape(expo = 0.5f))
         assertEquals(1f, sqrt(full.x * full.x + full.z * full.z), eps)
-        assertEquals(Vec3.ZERO, StickShaping.radial(Vec3.ZERO, Quat.IDENTITY, plain).let { Vec3(it.x, it.y, it.z) })
+        assertEquals(Vec3.ZERO, StickShaping.radial(Vec3.ZERO, Quat.IDENTITY, plain))
     }
 
     @Test fun lostHandGivesZeroAtOnceAndAShortLossCarriesOn() {
@@ -140,6 +141,16 @@ class StickShapingTest {
         }, 0.0)
         Allocations.assertAtMost("StickShaping.axis", Allocations.perFrame(offsets) { o -> sink += StickShaping.axis(o.x, o.y, c.yaw) }, 0.0)
         assertTrue(sink.isFinite())
+    }
+
+    @Test fun flightSticksUpdateBudget() {
+        // Two PinchDragStick updates (their StickStates) and the FlightAxes: measured plus 10 %.
+        var sink: Any? = null
+        val step = { f: FlightSticks, h: HandsFrame -> sink = f.update(h) }
+        val m = Allocations.perFrame(Recordings.frames("flight-two-hands"), { FlightSticks() }, step = step)
+        Allocations.assertAtMost("FlightSticks.update", m, 352.0)
+        Allocations.assertAtMost("FlightSticks.update, no hand", Allocations.perFrame(List(90) { HandsFrame(timeMs = it * 33L) }, { FlightSticks() }, step = step), 0.0)
+        assertTrue(sink != null)
     }
 
     /** A hand with only the two tips, [gap] apart along y around [point]. */
