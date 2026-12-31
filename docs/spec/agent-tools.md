@@ -11,7 +11,8 @@ are plain `name`, `description`, `inputSchema` and `outputSchema`; an app maps t
 generates its views.
 
 The Kotlin implementation is in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain Kotlin/JVM), so it runs
-in an app, on the command line and on a server.
+in an app, on the command line and on a server. The Godot plugin has a C# port that writes the same text: see
+[Godot](#godot).
 
 **Status: released in 0.12.0.**
 
@@ -102,6 +103,33 @@ The [industrial kit](../kit-industrial.md) describes its five nodes this way: `X
 A view that uses a kit node still lists its kit in `kits`; the schema cannot check that, the parser does
 (`kit.undeclared`).
 
+## Godot
+
+The Godot plugin's pure C# core has the same types in `DataMesh.Xr.Spec`, with C# casing: `XrToolAction`,
+`XrNodeCatalog.Core`, `catalog.Plus(kit)`, `catalog.KitIds`, `XrToolKit`, `XrToolKitNode`, `XrToolSchema.Export`,
+`XrToolSchema.ValidateUi` and `XrToolSchema.Result`. For the same inputs the export is the Kotlin text, byte for byte,
+and a `validate_ui` call gets the same result (findings, messages and hash), so a model sees the same catalog and the
+same findings on both.
+
+```csharp
+using DataMesh.Xr.Spec;
+
+var actions = new[]
+{
+    new XrToolAction("view.sensor", XrUiConfirm.None, "Shows where the temperature sensor is"),
+    new XrToolAction("record.submit", XrUiConfirm.Hold, "Submits the record; refuses an empty one"),
+};
+LayoutLimits limits = LayoutLimits.Of(RuleProfiles.IndustrialGlasses, device).OrThrow();
+string tools = XrToolSchema.Export(actions, XrNodeCatalog.Core, limits);
+
+var validator = new XrUiValidator(limits, actions.ToDictionary(a => a.Id, a => a.Consequence), data.Contains,
+    audit: true, kits: XrNodeCatalog.Core.KitIds);
+string result = XrToolSchema.ValidateUi(validator, toolCallArgumentsJson); // on a validate_ui call
+```
+
+The industrial kit's `IndustrialToolKit` is Kotlin only: a Godot app that uses kit nodes describes them with its own
+`XrToolKit`. As on Kotlin, no action is exported as a tool.
+
 ## Checks
 
 - `XrToolSchemaTest` keeps the published [ui.schema.json](ui.schema.json) equal to the schema the export narrows (it
@@ -110,8 +138,10 @@ A view that uses a kit node still lists its kit in `kits`; the schema cannot che
 - `scripts/check-ui-schema.py` validates every example of the [format](ui.md#examples) as the example export's
   `view`, and every parse fixture (with its own actions registered): accepted fixtures validate, refused ones and a
   view with an unregistered action are refused.
+- The Godot plugin's `XrToolSchemaTest` (in `dotnet test`) checks that the C# port writes ui.schema.json and the
+  example export byte for byte, and that `validate_ui` gives the Kotlin result and findings on every `ui-validate`
+  case in `conformance/ui`.
 
 ## Not yet
 
 - The toolkit does not let a model invoke actions: the app does that, behind its own confirmation.
-- The Godot plugin has no port of the export.

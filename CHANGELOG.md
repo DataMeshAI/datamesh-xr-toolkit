@@ -46,6 +46,13 @@ Before 1.0, minor versions may contain breaking API changes.
   now takes no far-ray or poke hits (before, it stopped a far ray as a disabled button).
 - **Godot plugin**: these are tested in `dotnet test` and headless with simulated hands and synthetic key events;
   expected to work on devices, not yet tested on one.
+- **Godot plugin**: the C# port of the [agent tool schemas](docs/spec/agent-tools.md#godot) in `DataMesh.Xr.Spec`:
+  `XrToolAction`, `XrNodeCatalog`, `XrToolKit`, `XrToolKitNode` and `XrToolSchema` (`Export`, `ValidateUi`,
+  `Result`). A Godot app can hand a model the same node catalog and `validate_ui` tool as a Kotlin app: for the same
+  inputs the export is the Kotlin text byte for byte, and `validate_ui` gives the same result. As on Kotlin, no action
+  is exported as a tool. New test `XrToolSchemaTest` (`dotnet test`) compares the C# output with the pinned
+  `docs/spec/ui.schema.json` and `docs/spec/agent-tools.example.json`, and runs `validate_ui` on every `ui-validate`
+  case. Kotlin's `IndustrialToolKit` is not ported. All additions; nothing changed or removed.
 - **toolkit-ui**: `XrDirectionalArrow(state, tone, ...)`, an overload that takes a `HighlightTone`: `ALERT` fills the
   arrow with the theme's failure colour, for an entity in alarm, as `XrEntityHighlight` and the Godot plugin's
   `XrDirectionalArrow.Tone` already do. The existing signature is unchanged and draws `NORMAL` (the accent).

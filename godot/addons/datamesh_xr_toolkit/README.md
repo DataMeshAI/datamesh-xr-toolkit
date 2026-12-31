@@ -28,7 +28,7 @@ The folder has two parts:
 
 | Folder | Content |
 |---|---|
-| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets; UI descriptions, their validator and the rule and device profiles (`DataMesh.Xr.Spec`); slot poses, actions, data and the renderer's logic (`DataMesh.Xr.Render`). Namespaces `DataMesh.Xr.*` |
+| `Core/` | Pure C# (no Godot references): hands, recordings, pinch, poke, stick, hold, grace, palm up, hand ray, far pointer, interaction state, commands and the hand-menu engine, solvers and solver chains, the voice command matcher, theme presets; UI descriptions, their validator, the rule and device profiles and the agent tool export (`DataMesh.Xr.Spec`); slot poses, actions, data and the renderer's logic (`DataMesh.Xr.Render`). Namespaces `DataMesh.Xr.*` |
 | `Nodes/` | The Godot nodes and helpers below. Namespace `DataMesh.Xr.Nodes` |
 
 Inside `DataMesh.Xr.*` namespaces, `Input` means the core's `DataMesh.Xr.Input`: write `Godot.Input` for Godot's.

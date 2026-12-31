@@ -278,6 +278,16 @@ give the same findings and hash, and no conformance case depends on kit sizes.
 
 Kotlin's `XrUi` builder is not ported: write the JSON. To show a description, see [Showing a view](#showing-a-view).
 
+### Agent tool schemas
+
+The [agent tool export](spec/agent-tools.md) is ported too: `XrToolSchema.Export(actions, catalog, limits)` writes the
+document a program that generates views is handed (the node catalog, the registered actions and the confirmation each
+gets, the effective limits and the `validate_ui` tool definition), and `XrToolSchema.ValidateUi(validator, arguments)`
+runs a `validate_ui` call. For the same inputs both give the Kotlin text byte for byte; see
+[the spec's Godot section](spec/agent-tools.md#godot) for an example. `dotnet test` compares the export with the pinned
+`docs/spec/agent-tools.example.json` and runs `validate_ui` on every `ui-validate` case. No action is exported as a
+tool a model can call. Kotlin's `IndustrialToolKit` is not ported: describe kit nodes with your own `XrToolKit`.
+
 ### Slot poses
 
 `DataMesh.Xr.Render.XrUiPlacement` is the C# port of Kotlin's [slot poses](render.md#slot-poses): where each card of a
