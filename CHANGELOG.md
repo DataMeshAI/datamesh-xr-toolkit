@@ -39,8 +39,9 @@ Before 1.0, minor versions may contain breaking API changes.
     `pump-record.immersive-no-name` (a warning). The pump record view's cards are wider on every device.
   - **Godot plugin**: the same in C#: `new XrAction(id, consequence, name, onInvoke)`, `XrActionRegistry.NameOf` and
     `Names`, the validator overload with `names` and `V-ACT-004`, the estimate, `XrUiBoxes.Layout` and
-    `XrUiPlacement.Place` overloads that take the registry, the name beside the button, and the voice prompt and
-    `AwaitingConfirmation` with the name. The C# runner passes the new cases.
+    `XrUiPlacement.Place` and `XrUiProbe.Probe` overloads that take the registry, the name beside the button, and the
+    voice prompt, the screen reader's actions and prompt and `AwaitingConfirmation` with the name. The C# runner
+    passes the new cases.
   - Tested on the emulator and in the JVM, .NET and Godot headless tests; expected to work on devices, not yet tested
     on one.
 - **Render**: `XrActionCall.confirmedBy` is documented as what it is, the strength of the confirmation (`HOLD` for

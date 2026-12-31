@@ -223,16 +223,17 @@ public class XrUiHostStateTest
         Assert.True(host.Arm(submit, XrConfirmInput.Accessibility));
         Assert.Empty(pump.Calls);
         Assert.Equal(XrConfirmInput.Accessibility, host.ArmedBy);
-        Assert.Equal("Choose Confirm Submit to finish", host.Prompt);
+        // The prompt names the registered action, not the label.
+        Assert.Equal("Choose Confirm Submit record to finish", host.Prompt);
         long token = host.ArmedToken!.Value;
         // A voice confirm word never runs a button the screen reader armed, and does not disarm it.
         host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, l => $"Say Confirm to {l}");
         Assert.False(host.OnUnmatchedSpeech("Confirm"));
-        Assert.Equal("Submit", host.AwaitingConfirmation);
+        Assert.Equal("Submit record", host.AwaitingConfirmation);
         // The wrong input or an old token changes nothing.
         Assert.False(host.ConfirmPending(XrConfirmInput.Voice, token));
         Assert.False(host.ConfirmPending(XrConfirmInput.Accessibility, token + 1));
-        Assert.Equal("Submit", host.AwaitingConfirmation);
+        Assert.Equal("Submit record", host.AwaitingConfirmation);
         pump.Now += 9_000;
         Assert.True(host.ConfirmPending(XrConfirmInput.Accessibility, token));
         XrActionCall call = Assert.Single(pump.Calls);
@@ -383,22 +384,36 @@ public class XrUiHostStateTest
         Assert.DoesNotContain("View", host.Prompt);
         Assert.True(host.OnUnmatchedSpeech("confirm"));
         Assert.Equal(XrConfirmInput.Voice, Assert.Single(pump.Calls).ConfirmedWith);
+        // The screen reader's actions and prompt name it too.
+        host.AccessibilityConfirm = new XrUiAccessibilityConfirm(
+            arm: l => $"{l}, needs confirmation", confirm: l => $"Confirm {l}", cancel: "Cancel", prompt: l => $"Choose Confirm {l} to finish");
+        Assert.Equal(new[] { "Submit record, needs confirmation" }, host.AccessibilityActions(view).Select(a => a.Name).ToArray());
+        Assert.True(host.AccessibilityActions(view)[0].Run());
+        Assert.Equal("Choose Confirm Submit record to finish", host.Prompt);
+        Assert.Equal(new[] { "Confirm Submit record", "Cancel" }, host.AccessibilityActions(view).Select(a => a.Name).ToArray());
+        Assert.True(host.AccessibilityActions(view)[0].Run());
+        Assert.Equal(XrConfirmInput.Accessibility, pump.Calls[1].ConfirmedWith);
     }
 
     [Fact]
     public void EveryPathReportsHowItWasConfirmed()
     {
-        // ConfirmedBy is the strength; ConfirmedWith how the wearer gave it: a pointer hold or voice here, none for a tap.
+        // ConfirmedBy is the strength; ConfirmedWith how the wearer gave it, on every path; none for a tap.
         var pump = new Pump();
         XrUiHostState host = pump.Host(Aura, new XrUiPreDisplayCheck(audit: true).Check);
         host.VoiceConfirm = new XrUiVoiceConfirm(new[] { "Confirm" }, label => $"Say \"Confirm\" to {label}");
         XrUiView v = Shown(host, Json("pump-record"));
+        host.AccessibilityConfirm = new XrUiAccessibilityConfirm(l => l, l => l, "Cancel", l => l);
         Assert.True(host.Held(Button(v, "Submit")));
+        Assert.True(host.Held(Button(v, "Submit"), XrConfirmInput.KeyHold));
+        Assert.True(host.Arm(Button(v, "Submit"), XrConfirmInput.Accessibility));
+        Assert.True(host.ConfirmPending(XrConfirmInput.Accessibility, host.ArmedToken!.Value));
         Assert.True(host.Arm(Button(v, "Submit")));
         Assert.True(host.OnUnmatchedSpeech("confirm"));
         Assert.True(host.Tap(Button(v, "Back")));
-        Assert.Equal(new XrConfirmInput?[] { XrConfirmInput.PointerHold, XrConfirmInput.Voice, null }, pump.Calls.Select(c => c.ConfirmedWith).ToArray());
-        Assert.Equal(new[] { XrUiConfirm.Hold, XrUiConfirm.Hold, XrUiConfirm.None }, pump.Calls.Select(c => c.ConfirmedBy).ToArray());
+        Assert.Equal(new XrConfirmInput?[] { XrConfirmInput.PointerHold, XrConfirmInput.KeyHold, XrConfirmInput.Accessibility, XrConfirmInput.Voice, null },
+            pump.Calls.Select(c => c.ConfirmedWith).ToArray());
+        Assert.Equal(new[] { XrUiConfirm.Hold, XrUiConfirm.Hold, XrUiConfirm.Hold, XrUiConfirm.Hold, XrUiConfirm.None }, pump.Calls.Select(c => c.ConfirmedBy).ToArray());
     }
 
     [Fact]

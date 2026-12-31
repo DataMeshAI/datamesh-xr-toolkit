@@ -36,7 +36,7 @@ public partial class UiTransitionTest : XrTest
         var actions = new XrActionRegistry();
         foreach (string id in new[] { "view.sensor", "view.details", "view.note", "view.record", "view.overview" })
             actions.Register(new XrAction(id, XrUiConfirm.None, calls.Add));
-        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, calls.Add));
+        actions.Register(new XrAction("record.submit", XrUiConfirm.Hold, "Submit record", calls.Add));
         var data = new MutableXrUiData();
         data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));
         data.Set("pump-b.temp.series", new XrUiDatum("rising"));
