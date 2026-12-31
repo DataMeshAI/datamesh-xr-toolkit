@@ -62,6 +62,42 @@ public partial class TextTest : XrTest
         bar.Clear();
         Check("cleared bar hidden", !bar.Visible);
 
+        // Timed messages, on a clock the test steps.
+        Func<long> clock = XrHandSource.Clock;
+        long now = 10_000;
+        XrHandSource.Clock = () => now;
+        try
+        {
+            bar.Post("hint", "Pinch to fly");
+            bar.Post("crash", "Crashed", priority: 9, durationMs: 2000);
+            Check("a timed message shows", bar.CurrentId == "crash", bar.CurrentId);
+            now += 1999;
+            await Frames(1);
+            Check("still up before its time", bar.CurrentId == "crash", bar.CurrentId);
+            now += 1;
+            await Frames(1);
+            Check("gone at its time, the next one shows", bar.CurrentId == "hint", bar.CurrentId);
+            bar.Post("tip", "Hold to land", 5, 1000);
+            now += 800;
+            bar.Post("tip", "Hold to land", 5, 1000);
+            now += 800;
+            await Frames(1);
+            Check("posting again starts the time over", bar.CurrentId == "tip", bar.CurrentId);
+            now += 200;
+            await Frames(1);
+            Check("then it goes", bar.CurrentId == "hint", bar.CurrentId);
+            bar.Post("tip", "Hold to land", 5, 1000);
+            bar.Post("tip", "Hold to land", 5);
+            now += 5000;
+            await Frames(1);
+            Check("posting without a time keeps it", bar.CurrentId == "tip", bar.CurrentId);
+            bar.Clear();
+        }
+        finally
+        {
+            XrHandSource.Clock = clock;
+        }
+
         var panel = XrPanel.Create(new Vector2(0.1f, 0.04f), 0.01f, Colors.Black, Colors.White);
         AddChild(panel);
         panel.Progress = 1.5f;

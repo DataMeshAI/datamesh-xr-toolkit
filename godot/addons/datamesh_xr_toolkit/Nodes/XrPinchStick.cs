@@ -121,6 +121,18 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
     /// <summary>Whether the hand counts as tracked (short losses bridged by the grace).</summary>
     public bool Tracked { get; private set; }
 
+    /// <summary>
+    /// Whether the hand was tracked on the latest update, with no grace: false on every frame the hand is lost, also
+    /// while the stick stays placed (for shaping <see cref="StickState.Offset"/> yourself, as <c>XrFlightSticks</c> does).
+    /// </summary>
+    public bool TrackedNow { get; private set; }
+
+    /// <summary>
+    /// The frame the stick measures its axes in (tracking space): while a stick is placed, the one taken when it started
+    /// (see <see cref="FollowCamera"/>).
+    /// </summary>
+    public Pose3 Frame => frame;
+
     /// <summary>Ends the stick now (for example when the app pauses); a new one needs a fresh pinch.</summary>
     public void Release()
     {
@@ -178,7 +190,8 @@ public partial class XrPinchStick : Node3D, IXrArbitrated
             s = StickState.Inactive;
         }
         State = s;
-        Tracked = grace.Update(HandFrame.IsTracked(hand), hands.TimeMs);
+        TrackedNow = HandFrame.IsTracked(hand);
+        Tracked = grace.Update(TrackedNow, hands.TimeMs);
         if (!wasActive && s.Active) EmitSignal(SignalName.Started);
         if (wasActive && !s.Active) EmitSignal(SignalName.Ended);
         Draw(hand);

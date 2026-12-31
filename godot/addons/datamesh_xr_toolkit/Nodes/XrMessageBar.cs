@@ -4,6 +4,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DataMesh.Xr.Themes;
 using Godot;
 
@@ -18,6 +19,8 @@ namespace DataMesh.Xr.Nodes;
 public partial class XrMessageBar : Node3D
 {
     private readonly List<(string Id, string Text, int Priority, long Order)> messages = new();
+    // The timed messages' ends, on XrHandSource.Clock.
+    private readonly Dictionary<string, long> ends = new();
     private long order;
     private XrPanel? back;
     private XrLabel? label;
@@ -58,6 +61,7 @@ public partial class XrMessageBar : Node3D
     public override void _Process(double delta)
     {
         // Follow the theme (an override, or the blend mode once the XR session starts).
+        Expire();
         if (back == null || label == null) return;
         XrColors c = XrStyle.Theme.Colors;
         back.Fill = c.Panel.ToGodot();
@@ -71,14 +75,28 @@ public partial class XrMessageBar : Node3D
     /// </summary>
     public void Post(string id, string text, int priority = 0)
     {
+        ends.Remove(id);
         messages.RemoveAll(m => m.Id == id);
         if (text != "") messages.Add((id, text, priority, ++order));
         Refresh();
     }
 
+    /// <summary>
+    /// Posts or replaces the message <paramref name="id"/> for <paramref name="durationMs"/> milliseconds, then removes
+    /// it (on <see cref="XrHandSource.Clock"/>), so the next most important message shows again. Posting the same id
+    /// again starts the time over; posting it without a duration keeps it until removed. A duration of 0 or less
+    /// removes it.
+    /// </summary>
+    public void Post(string id, string text, int priority, long durationMs)
+    {
+        Post(id, durationMs > 0 ? text : "", priority);
+        if (durationMs > 0 && text != "") ends[id] = XrHandSource.Clock() + durationMs;
+    }
+
     /// <summary>Removes the message <paramref name="id"/>, if posted.</summary>
     public void Remove(string id)
     {
+        ends.Remove(id);
         messages.RemoveAll(m => m.Id == id);
         Refresh();
     }
@@ -86,7 +104,25 @@ public partial class XrMessageBar : Node3D
     /// <summary>Removes every message.</summary>
     public void Clear()
     {
+        ends.Clear();
         messages.Clear();
+        Refresh();
+    }
+
+    /// <summary>Removes the timed messages whose time is up.</summary>
+    private void Expire()
+    {
+        if (ends.Count == 0) return;
+        long now = XrHandSource.Clock();
+        bool any = false;
+        // Every frame while a timed message is up: no allocation until one is due.
+        foreach (KeyValuePair<string, long> e in ends) any |= now >= e.Value;
+        if (!any) return;
+        foreach (string id in ends.Where(e => now >= e.Value).Select(e => e.Key).ToArray())
+        {
+            ends.Remove(id);
+            messages.RemoveAll(m => m.Id == id);
+        }
         Refresh();
     }
 
