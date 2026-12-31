@@ -102,6 +102,86 @@ public static class XrText
         return found;
     }
 
+    /// <summary>
+    /// The characters of <paramref name="text"/> that <paramref name="font"/> (with its fallbacks) has no glyph for, in
+    /// the order they first appear, each once; empty when every character is drawn. Spaces and control characters are
+    /// not counted. Where the font allows it (<see cref="Font.AllowSystemFallback"/>), the engine's own lookup of system
+    /// fonts counts too, as it does on screen. The text is shaped as the engine shapes a label (right to left for a right-to-left
+    /// <paramref name="locale"/>), so a missing glyph here shows as a box or a gap on screen. Fonts differ between
+    /// systems: run it on each device you ship on (for example with <c>XrDeviceCheck</c> in a debug build).
+    /// </summary>
+    public static string MissingGlyphs(string text, Font font, string locale = "")
+    {
+        if (text.Length == 0) return "";
+        TextServer server = TextServerManager.GetPrimaryInterface();
+        Rid line = server.CreateShapedText(direction: IsRightToLeft(locale) ? TextServer.Direction.Rtl : TextServer.Direction.Auto);
+        var missing = new System.Text.StringBuilder();
+        try
+        {
+            Godot.Collections.Array<Rid> fonts = font.GetRids();
+            using var features = new Godot.Collections.Dictionary();
+            string language = CjkVariant(locale) ?? (locale == "" ? "" : Language(locale));
+            server.ShapedTextAddString(line, text, fonts, 32, features, language);
+            server.ShapedTextShape(line);
+            Godot.Collections.Array<Godot.Collections.Dictionary> glyphs = server.ShapedTextGetGlyphs(line);
+            foreach (Godot.Collections.Dictionary glyph in glyphs)
+            {
+                using (glyph)
+                {
+                    if (glyph["font_rid"].AsRid().IsValid) continue;
+                    int start = glyph["start"].AsInt32(), end = glyph["end"].AsInt32();
+                    if (start < 0 || start >= text.Length) continue;
+                    string ch = text.Substring(start, Math.Max(1, Math.Min(end, text.Length) - start));
+                    if (char.IsWhiteSpace(ch[0]) || char.IsControl(ch[0])) continue;
+                    if (missing.ToString().Contains(ch, StringComparison.Ordinal)) continue;
+                    missing.Append(ch);
+                }
+            }
+        }
+        finally
+        {
+            server.FreeRid(line);
+        }
+        return missing.ToString();
+    }
+
+    /// <summary>
+    /// Shapes every translated message of each of <paramref name="locales"/> (the translations loaded in
+    /// <see cref="TranslationServer"/> for exactly that locale) with the default font and returns the messages with
+    /// characters it cannot draw (<see cref="MissingGlyphs(string, Font, string)"/>). With
+    /// <paramref name="useCjkFallback"/>, each locale is checked with the fallback <see cref="UseCjkFallback"/> sets for
+    /// it, as the app shows it; without, with the default font's fallbacks as they are. The locale and the fallbacks
+    /// are restored afterwards. Not for a frame loop: it shapes every message.
+    /// </summary>
+    public static IReadOnlyList<(string Locale, string Text, string Missing)> MissingGlyphs(IEnumerable<string> locales, bool useCjkFallback = true)
+    {
+        var found = new List<(string, string, string)>();
+        string before = TranslationServer.GetLocale();
+        Font font = ThemeDB.FallbackFont;
+        Godot.Collections.Array<Font> fallbacks = font.Fallbacks;
+        try
+        {
+            foreach (string locale in locales)
+            {
+                if (useCjkFallback) UseCjkFallback(locale);
+                foreach (Translation t in TranslationServer.FindTranslations(locale, true))
+                {
+                    foreach (string text in t.GetTranslatedMessageList())
+                    {
+                        string missing = MissingGlyphs(text, font, locale);
+                        if (missing != "") found.Add((locale, text, missing));
+                    }
+                }
+            }
+        }
+        finally
+        {
+            font.Fallbacks = fallbacks;
+            TranslationServer.SetLocale(before);
+        }
+        return found;
+    }
+
     private static string[] Families(string variant) => variant switch
     {
         "ja" => new[] { "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic" },
@@ -110,7 +190,7 @@ public static class XrText
         _ => new[] { "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", "Microsoft YaHei" },
     };
 
-        private static string Language(string locale)
+    private static string Language(string locale)
     {
         int cut = locale.IndexOfAny(new[] { '_', '-' });
         return (cut < 0 ? locale : locale[..cut]).ToLowerInvariant();

@@ -9,6 +9,8 @@ godot="${1:?usage: run.sh <godot binary> [tests...]}"
 shift
 cd "$(dirname "$0")/.."
 dotnet build DataMeshXrToolkitDemo.csproj -nologo -v quiet
+# Debug-only classes (XrDeviceCheck) must not reach a release export.
+tests/check-release-build.sh
 # Import twice: the first run on a fresh checkout creates the script class cache the second one needs.
 import_log=$(mktemp)
 "$godot" --headless --path . --import > "$import_log" 2>&1 || true

@@ -98,6 +98,58 @@ public partial class TextTest : XrTest
             XrHandSource.Clock = clock;
         }
 
+        // Missing glyphs. A font with no data and no system fallback draws nothing; with the default font as its
+        // fallback it draws Latin.
+        Font defaultFont = ThemeDB.FallbackFont;
+        using (var empty = new FontFile { AllowSystemFallback = false })
+        {
+            Check("a font without glyphs misses every letter, each once", XrText.MissingGlyphs("Hello, hi", empty) == "Helo,hi",
+                XrText.MissingGlyphs("Hello, hi", empty));
+            empty.Fallbacks = new() { defaultFont };
+            Check("its fallback fills them in", XrText.MissingGlyphs("Hello, hi", empty) == "", XrText.MissingGlyphs("Hello, hi", empty));
+            empty.Fallbacks = new();
+        }
+        Check("spaces and empty text miss nothing", XrText.MissingGlyphs("", defaultFont) == "" && XrText.MissingGlyphs(" \n", defaultFont) == "");
+        // Every message of a locale: the default font has no CJK glyphs; the system CJK fallback, when found, draws them.
+        var en = new Translation { Locale = "en" };
+        en.AddMessage("TAKEOFF", "Take off");
+        en.AddMessage("LAND", "Hold to land");
+        var zh = new Translation { Locale = "zh_CN" };
+        zh.AddMessage("TAKEOFF", "\u8D77\u98DE");
+        zh.AddMessage("LAND", "\u6309\u4F4F\u964D\u843D\uFF08\u7EA6 1 s\uFF09");
+        TranslationServer.AddTranslation(en);
+        TranslationServer.AddTranslation(zh);
+        string localeBefore = TranslationServer.GetLocale();
+        try
+        {
+            ThemeDB.FallbackFont.Fallbacks = new();
+            var plain = XrText.MissingGlyphs(new[] { "en", "zh_CN" }, useCjkFallback: false);
+            Check("without a CJK font both Chinese messages miss glyphs, English none",
+                plain.Count == 2 && plain[0].Locale == "zh_CN" && plain[1].Locale == "zh_CN", plain.Count);
+            Check("the missing characters are listed", plain.Count == 2 && plain[0].Missing.Length > 0 && !plain[0].Missing.Contains(' '));
+            Check("the full-width brackets are counted", plain.Count == 2 && (plain[0].Missing + plain[1].Missing).Contains('\uFF08'));
+            FontFile? cjk = XrText.LoadCjkFont("zh_CN");
+            var withFallback = XrText.MissingGlyphs(new[] { "en", "zh_CN" });
+            Check("with the system CJK fallback none are missing (when the system has one)", cjk == null ? withFallback.Count == 2 : withFallback.Count == 0,
+                withFallback.Count);
+            Check("the fallbacks and the locale are restored", ThemeDB.FallbackFont.Fallbacks.Count == 0 && TranslationServer.GetLocale() == localeBefore);
+#if DEBUG
+            var check = new XrDeviceCheck { Locales = new[] { "zh_CN" }, UseCjkFallback = false };
+            AddChild(check);
+            Check("the debug device check reports the same", check.CheckGlyphs().Count == 2);
+            Check("no OpenXR here: the render scale keys do nothing", !check.ChangeRenderScale(0.1));
+            check.QueueFree();
+#endif
+        }
+        finally
+        {
+            TranslationServer.RemoveTranslation(en);
+            TranslationServer.RemoveTranslation(zh);
+            TranslationServer.SetLocale(localeBefore);
+            en.Dispose();
+            zh.Dispose();
+        }
+
         var panel = XrPanel.Create(new Vector2(0.1f, 0.04f), 0.01f, Colors.Black, Colors.White);
         AddChild(panel);
         panel.Progress = 1.5f;

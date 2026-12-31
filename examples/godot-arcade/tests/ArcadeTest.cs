@@ -38,6 +38,12 @@ public partial class ArcadeTest : XrTest
         AddChild(game);
         Check("simulated hands without an OpenXR runtime", game.Sim != null);
         sim = game.Sim!;
+        Check("no passthrough on the desktop: the room is drawn", !XrSession.InXr && !XrSession.Passthrough);
+        // XrSession's pause: the system UI over the game pauses the tree, focus back resumes it.
+        XrSession.OnSessionVisible();
+        Check("paused while the system has the focus", GetTree().Paused);
+        XrSession.OnSessionFocussed();
+        Check("resumed with the focus", !GetTree().Paused);
         sim.KeyboardEnabled = false;
         sim.FixedStepMs = 16;
         sim.SetHand(true, LeftRest, Pose.Open);

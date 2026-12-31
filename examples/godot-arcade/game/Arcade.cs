@@ -134,7 +134,15 @@ public partial class Arcade : Node3D
     /// <inheritdoc />
     public override void _Ready()
     {
-        bool xr = StartXr();
+        // Passthrough (AlphaBlend, else Additive) unless immersive; pause while the system UI has the focus or the app is
+        // in the background.
+        bool xr = XrSession.Start(GetViewport(), new XrSessionOptions(PreferPassthrough: !Immersive));
+        XrSession.Paused += OnSessionPaused;
+        XrSession.Resumed += OnSessionResumed;
+#if DEBUG
+        // Debug builds: adb keys 0 (missing glyphs), 7 and 8 (render scale); see XrDeviceCheck.
+        AddChild(new XrDeviceCheck { Name = "DeviceCheck" });
+#endif
         BuildWorld(xr);
         if (!xr)
         {
@@ -311,22 +319,16 @@ public partial class Arcade : Node3D
     private Vector3 HeadPosition() =>
         XrHandSource.Shared.Head is { } h ? h.Position.ToGodot() : new Vector3(0, SimHeadHeightM, 0);
 
-    private bool StartXr()
+    /// <inheritdoc />
+    public override void _ExitTree()
     {
-        XRInterface? xr = XRServer.FindInterface("OpenXR");
-        if (xr == null || !xr.IsInitialized()) return false;
-        GetViewport().UseXR = true;
-        if (!Immersive)
-        {
-            foreach (Variant m in xr.GetSupportedEnvironmentBlendModes())
-            {
-                if ((XRInterface.EnvironmentBlendModeEnum)(int)m != XRInterface.EnvironmentBlendModeEnum.AlphaBlend) continue;
-                xr.EnvironmentBlendMode = XRInterface.EnvironmentBlendModeEnum.AlphaBlend;
-                GetViewport().TransparentBg = true;
-            }
-        }
-        return true;
+        XrSession.Paused -= OnSessionPaused;
+        XrSession.Resumed -= OnSessionResumed;
     }
+
+    private void OnSessionPaused() => GetTree().Paused = true;
+
+    private void OnSessionResumed() => GetTree().Paused = false;
 
     /// <summary>The colour of each ring, near to far.</summary>
     public static readonly Color[] RingColors = { new(0.3f, 0.8f, 0.5f), new(0.95f, 0.55f, 0.2f), new(0.8f, 0.3f, 0.85f) };
@@ -347,7 +349,7 @@ public partial class Arcade : Node3D
     {
         // Passthrough shows the room only on a headset; on a desktop the mixed-reality version gets the sky and floor too.
         // With passthrough the background stays clear: no sky, no fog, no floor.
-        bool drawRoom = Immersive || !xr;
+        bool drawRoom = Immersive || !XrSession.Passthrough;
         var env = new Godot.Environment
         {
             BackgroundMode = drawRoom ? Godot.Environment.BGMode.Sky : Godot.Environment.BGMode.ClearColor,
