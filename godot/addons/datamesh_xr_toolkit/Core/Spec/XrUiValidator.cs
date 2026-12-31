@@ -493,15 +493,20 @@ public sealed class XrUiValidator
                         $"the card is a full-view panel (about {F(w)} x {F(h)} degrees, over {(int)(f * 100)}% of the " +
                         $"{F(budgetH)} x {F(budgetV)} degree budget), which is not allowed here: split it into small cards");
                 }
-                if ((c.Slot == XrUiSlot.Below || c.Slot == XrUiSlot.Dock) && On(XrUiRules.Layout002))
+                // A beside-anchor card goes in the below row when its entity is lost or it fits beside it on neither side.
+                bool inBand = c.Slot == XrUiSlot.Below || c.Slot == XrUiSlot.Dock || c.Slot == XrUiSlot.BesideAnchor;
+                if (inBand && On(XrUiRules.Layout002))
                 {
                     double top = Math.Max(limits.BelowBandDeg.Start, limits.CentralKeepOutDeg);
                     double room = limits.BelowBandDeg.EndInclusive - top;
                     if (h > room)
                     {
+                        bool beside = c.Slot == XrUiSlot.BesideAnchor;
+                        string band = beside ? XrUiSlot.Below.ToJson() : c.Slot.ToJson();
                         Add(XrUiRules.Layout002, c.Path,
-                            $"the card is about {F(h)} degrees tall and the \"{c.Slot.ToJson()}\" band has {F(room)}: " +
-                            $"it would reach into the {F(limits.CentralKeepOutDeg)} degree keep-out at the centre of view; shorten it");
+                            $"the card is about {F(h)} degrees tall and the \"{band}\" band has {F(room)}: " +
+                            (beside ? "a \"beside-anchor\" card moves into that band when its entity is lost, so it must fit there too, and this one " : "it ") +
+                            $"would reach into the {F(limits.CentralKeepOutDeg)} degree keep-out at the centre of view; shorten it");
                     }
                 }
             }

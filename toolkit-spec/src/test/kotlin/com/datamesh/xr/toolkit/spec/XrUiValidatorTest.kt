@@ -54,6 +54,10 @@ class XrUiValidatorTest {
 
     private fun pump(name: String) = File(fixtures, "$name.json").readBytes()
 
+    /** The V-LAYOUT-002 message for the tall beside-anchor card on the Aura; the C# validator test holds the same text. */
+    private val besideMessage =
+        "the card is about 12.6 degrees tall and the \"below\" band has 9.4: a \"beside-anchor\" card moves into that band when its entity is lost, so it must fit there too, and this one would reach into the 10.0 degree keep-out at the centre of view; shorten it"
+
     @Test fun thePumpViewsPassOnTheAuraWithItsBandClampedToTheFieldOfView() {
         val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura) as LimitsResult.Ok
         val fovV = BuiltInDeviceProfiles.XrealAura.display.fovVDeg!!.value
@@ -197,11 +201,18 @@ class XrUiValidatorTest {
         assertTrue(validator().validate(card(*lines(6))).ok)
         val tall = validator().validate(card(*lines(10)))
         assertEquals(listOf(XrUiRules.LAYOUT_002 to "root"), tall.findings.map { it.rule to it.path })
-        // Beside the anchor or in the hand, the keep-out does not apply; under ImmersiveVR the rule is off.
+        // A beside-anchor card goes in the below row when its entity is lost, so it must fit the band too; under
+        // ImmersiveVR the rule is off.
         val beside = XrUi.doc("t", XrUi.card(*lines(10), slot = XrUiSlot.BESIDE_ANCHOR, anchor = "a"),
             anchors = listOf(XrUi.anchor("a", "entity:pump-b")))
-        assertTrue(validator().validate(beside).ok)
+        assertEquals(listOf(XrUiRules.LAYOUT_002 to "root"), validator().validate(beside).findings.map { it.rule to it.path })
         assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(card(*lines(10))).ok)
+        assertTrue(validator(RuleProfiles.ImmersiveVR, glasses).validate(beside).ok)
+        // The same wording as the Godot plugin's C# validator.
+        val aura = (LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura) as LimitsResult.Ok).limits
+        val tallBeside = XrUiValidator(aura, mapOf("view.sensor" to XrUiConfirm.NONE, "view.overview" to XrUiConfirm.NONE),
+            { it == "pump-b.temp" }).validate(pump("validate-beside-tall"))
+        assertEquals(listOf(besideMessage), tallBeside.findings.map { it.message })
     }
 
     @Test fun fullViewPanelsAndTheWorldSlotNeedTheProfileAndTheDevice() {

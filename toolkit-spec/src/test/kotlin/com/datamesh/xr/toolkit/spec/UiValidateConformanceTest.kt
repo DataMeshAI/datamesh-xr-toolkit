@@ -70,6 +70,10 @@ class UiValidateConformanceTest {
         Case("pump-note", "industrial-aura", ind, aura, pumpActions, pumpData),
         // The earlier, taller overview (status, value, trend, buttons and a hint in one card) does not fit that band.
         Case("pump-overview-tall", "industrial-aura", ind, aura, pumpActions, pumpData),
+        // A beside-anchor card goes in that band when its entity is lost, so it must fit it too: a tall one is refused,
+        // the gauge card passes.
+        Case("validate-beside-tall", "industrial-aura", ind, aura, pumpActions, pumpData),
+        Case("gauge-beside", "industrial-aura", ind, aura, pickActions("view.overview"), """["gauge-7.pressure"]"""),
         // A vertical field of view too short for the band: an empty intersection.
         Case("pump-overview", "industrial-short-fov", ind,
             """{"id":"short-fov-stub","kind":"optical-see-through","fovVDeg":22}""", pumpActions, pumpData),

@@ -119,10 +119,12 @@ For example, a horizontal budget of 60 degrees (`IndustrialGlasses`) and 55 (a g
 headset profile) it gives 60. The same view may be wider on the headset than on the glasses.
 
 On the XREAL Aura (vertical field of view about 40.7 degrees, derived from the press diagonal) the `below` band of
-`IndustrialGlasses` becomes 10 to 19.35 degrees instead of 10 to 30: a `below` card may be at most 9.35 degrees tall. The
+`IndustrialGlasses` becomes 10 to 19.35 degrees instead of 10 to 30: a `below` or `beside-anchor` card may be at most 9.35 degrees tall. The
 pump example's cards are made for that: at the Aura's text scale (1.3) the overview card is one row, about 5.6 degrees
 tall and 41 wide; the record card and the note card are about 8.1 tall. The earlier overview, with the value, the trend
-and a hint in the same card (about 18.9 degrees), is refused with `V-LAYOUT-002` (the `pump-overview-tall` case).
+and a hint in the same card (about 18.9 degrees), is refused with `V-LAYOUT-002` (the `pump-overview-tall` case), and so
+is a `beside-anchor` card with a value, a caption and a row of two buttons (about 12.6 degrees, the
+`validate-beside-tall` case).
 
 ```kotlin
 when (val r = LayoutLimits.of(RuleProfiles.IndustrialGlasses, device)) {
@@ -182,7 +184,7 @@ validation used. The same inputs always give the same hash, so a verdict can be 
 | `V-DATA-001` | A `bind` or `{data:<id>}` placeholder the data source does not have | error | error |
 | `V-VOICE-001` | Two voice phrases (button and toggle labels, voice aliases) of one view, for different actions, that are the same or one edit apart (see below) | error | error |
 | `V-LAYOUT-001` | The view spans more than `viewBudgetHDeg` or `viewBudgetVDeg` (path `root`) | error | error |
-| `V-LAYOUT-002` | A `below` or `dock` card too tall for the band below the keep-out (`centralKeepOutDeg`) | error | off |
+| `V-LAYOUT-002` | A `below`, `dock` or `beside-anchor` card too tall for the band below the keep-out (`centralKeepOutDeg`) | error | off |
 | `V-LAYOUT-003` | A full-view panel where `allowFullscreen` is off, or the `world` slot where `allowWorld` is off | error | error (only on optical see-through, where full-view panels are off) |
 | `V-LAYOUT-004` | More cards than `maxCards` (path `root`) | error | error |
 | `V-TEXT-001` | Text whose em height is below `minTextArcmin` | error | error |
@@ -257,7 +259,7 @@ The slots, for the rules:
 | Slot | Keep-out (`V-LAYOUT-002`) | In the view span (`V-LAYOUT-001`) |
 |---|---|---|
 | `below`, `dock` | The card's top sits at the larger of the band's top and `centralKeepOutDeg`; a card taller than the room down to the band's bottom would reach into the keep-out | Yes |
-| `beside-anchor` | Exempt: it sits beside its entity | Yes |
+| `beside-anchor` | As `below`: the renderer puts it in the `below` row when its entity is lost or not found, or when it fits beside it on neither side | Yes |
 | `hand` | Exempt: it moves with the hand | No |
 | `world` | Exempt: it is in the scene | No |
 

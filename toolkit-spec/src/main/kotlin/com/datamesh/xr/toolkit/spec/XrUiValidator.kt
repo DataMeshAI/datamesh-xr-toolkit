@@ -261,13 +261,18 @@ public class XrUiValidator @JvmOverloads constructor(
                         "the card is a full-view panel (about ${XrUiMetrics.fmt(w)} x ${XrUiMetrics.fmt(h)} degrees, over ${pct(f)} of the " +
                             "${XrUiMetrics.fmt(budgetH)} x ${XrUiMetrics.fmt(budgetV)} degree budget), which is not allowed here: split it into small cards")
                 }
-                if ((c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK) && on(XrUiRules.LAYOUT_002)) {
+                // A beside-anchor card goes in the below row when its entity is lost or it fits beside it on neither side.
+                val inBand = c.slot == XrUiSlot.BELOW || c.slot == XrUiSlot.DOCK || c.slot == XrUiSlot.BESIDE_ANCHOR
+                if (inBand && on(XrUiRules.LAYOUT_002)) {
                     val top = max(limits.belowBandDeg.start, limits.centralKeepOutDeg)
                     val room = limits.belowBandDeg.endInclusive - top
                     if (h > room) {
+                        val beside = c.slot == XrUiSlot.BESIDE_ANCHOR
+                        val band = if (beside) XrUiSlot.BELOW.json else c.slot.json
                         add(XrUiRules.LAYOUT_002, c.path,
-                            "the card is about ${XrUiMetrics.fmt(h)} degrees tall and the \"${c.slot.json}\" band has ${XrUiMetrics.fmt(room)}: " +
-                                "it would reach into the ${XrUiMetrics.fmt(limits.centralKeepOutDeg)} degree keep-out at the centre of view; shorten it")
+                            "the card is about ${XrUiMetrics.fmt(h)} degrees tall and the \"$band\" band has ${XrUiMetrics.fmt(room)}: " +
+                                (if (beside) "a \"beside-anchor\" card moves into that band when its entity is lost, so it must fit there too, and this one " else "it ") +
+                                "would reach into the ${XrUiMetrics.fmt(limits.centralKeepOutDeg)} degree keep-out at the centre of view; shorten it")
                     }
                 }
             }

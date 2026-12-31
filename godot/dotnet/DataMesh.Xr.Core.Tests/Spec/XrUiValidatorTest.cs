@@ -59,6 +59,18 @@ public class XrUiValidatorTest
     }
 
     [Fact]
+    public void ABesideAnchorCardMustFitTheBelowBand()
+    {
+        // It goes in the below row when its entity is lost; the same wording as the Kotlin validator test.
+        ValidationReport r = Validator(device: BuiltInDeviceProfiles.XrealAura).Validate(Pump("validate-beside-tall"));
+        Assert.Equal(new[] { (XrUiRules.Layout002, "root") }, r.Findings.Select(f => (f.Rule, f.Path)));
+        Assert.Equal(
+            "the card is about 12.6 degrees tall and the \"below\" band has 9.4: a \"beside-anchor\" card moves into that band when its entity is lost, so it must fit there too, and this one would reach into the 10.0 degree keep-out at the centre of view; shorten it",
+            r.Findings.Single().Message);
+        Assert.True(Validator(RuleProfiles.ImmersiveVR, ProfilesTest.Glasses).Validate(Pump("validate-beside-tall")).Ok);
+    }
+
+    [Fact]
     public void StructureFindingsComeFromTheParser()
     {
         XrUiValidator v = Validator();

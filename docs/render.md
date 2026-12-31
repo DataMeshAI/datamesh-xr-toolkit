@@ -498,9 +498,9 @@ val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> 
   A card whose entity is not found goes in the row the same way, so a `beside-anchor` card must also fit the band:
   the pre-display probe, which has no entities unless given them, checks it there. A view whose cards fit nowhere in the field of view
   (a tall card that fits beside its entity on neither side and not in the band either) is not shown past it: the
-  geometry probe refuses it. The validator's layout estimate still exempts `beside-anchor` cards from the keep-out and
-  the band ([`V-LAYOUT-002`](spec/validation.md#layout-estimate)); the probe checks a card in the row against both,
-  so a view can pass the validator and still be refused by the probe ([not yet](#not-yet) aligned).
+  geometry probe refuses it. The validator's layout estimate checks a `beside-anchor` card against the band as a
+  `below` card ([`V-LAYOUT-002`](spec/validation.md#layout-estimate)), so a card too tall for the band is refused
+  before the probe runs, whether or not its entity is found.
 
   In a scene with several similar assets side by side, a card beside one covers its neighbours (beside Pump B it
   reaches Pump C, 17.6 degrees away at 5 m): use a compact `below` card there and let the entity's highlight show
@@ -547,9 +547,6 @@ moves. Input on the panels is the system's pointer. The sample shows the pump vi
 
 ## Not yet
 
-- **The validator's estimate for `beside-anchor` cards** (Kotlin and the Godot plugin's C# core): it exempts them from
-  the keep-out and the `below` band, while the renderer puts a card whose entity is not found, or that fits beside it
-  on neither side, in the band, where the probe checks it. They are to agree.
 - **Audit events** (view shown, view rejected, action invoked, fallback used) for an app's audit store.
 - **Input arbitration** (`InputArbiter`) between the view's controls and other engines inside the renderer: the app
   claims the hands for the view's engines (the [view transition](#switching-views) reads and releases those claims).

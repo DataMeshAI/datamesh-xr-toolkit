@@ -6,6 +6,16 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Spec**: the validator checks a `beside-anchor` card against the `below` band, as a `below` card
+  (`V-LAYOUT-002`): the renderer puts it in the `below` row when its entity is lost or not found, and the pre-display
+  probe, which has no entities unless given them, checks it there. A view the validator passed could be refused by
+  the probe. On the XREAL Aura a `beside-anchor` card may now be at most 9.35 degrees tall. The message says why. The
+  Godot plugin's C# validator does the same. New `ui-validate` cases: `validate-beside-tall` on the Aura (refused)
+  and `gauge-beside` on the Aura (passes); no existing case changed. The format and rule profile versions are
+  unchanged.
+
 ## [0.12.0] - 2026-12-31
 
 Generated views. A program or an AI can describe a view as JSON in the [UI description format](docs/spec/ui.md); the
