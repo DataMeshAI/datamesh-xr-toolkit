@@ -9,11 +9,11 @@ What it shows, and where it is:
 
 | Piece | File | What it does |
 |---|---|---|
-| Radial menu | `game/RadialMenu.cs` | A ring of buttons whose entries are the app's registered `XrAction`s. The left palm turned up opens it beside the palm (on the left controller, the Y button). Poke or pinch an entry; on a controller, point the stick and pull the trigger. "New round" is consequential: it runs only after hold to confirm |
+| Radial menu | `game/RadialMenu.cs` | A ring of buttons whose entries are the app's registered `XrAction`s. The left palm turned up opens it beside the palm (on the left controller, the Y button). Poke or pinch an entry; on a controller, point the stick and pull the trigger. Entries run on one press through the registry, so the menu takes only actions that need no confirmation and refuses the others |
 | Inventory | `game/Bag.cs` | A grid with one slot per ball. One slot has the focus (stick on a controller, trigger takes the ball). With a bare hand, pinch a ball and drag it out of the grid; let go close to the grid and it goes back |
 | Throwing | `game/HandGripTracker.cs` | Godot XR Tools' `function_pickup`, unchanged. Controllers use it directly. For bare hands, simulated or tracked, a controller tracker of the example's own follows the pinch point, with its `grip` input on while the hand pinches, so XR Tools grabs, carries and throws with its own release velocity |
 | Haptics | `game/Feedback.cs` | `XRController3D.TriggerHapticPulse` on a controller; a bare hand cannot vibrate, so it hears a synthesised cue (`XrSynth`) instead |
-| HUD | `game/views/hud.json` | A [UI description](../../docs/spec/ui.md) shown by the plugin's `XrUiHost`: the score card in the scene (`world` slot) and a row of buttons below the line of sight |
+| HUD | `game/views/hud.json` | A [UI description](../../docs/spec/ui.md) shown by the plugin's `XrUiHost`: the score card in the scene (`world` slot) and a row of buttons below the line of sight. "New round" is consequential (registered `CONFIRM`): the host runs it only after hold to confirm |
 | Rules | `game/ArcadeRules.cs` | Score, rounds and the bag, in plain C# |
 
 ## Rule profiles

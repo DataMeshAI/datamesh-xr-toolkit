@@ -4,7 +4,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using DataMesh.Xr.Interaction;
+using DataMesh.Xr.Commands;
 using DataMesh.Xr.Nodes;
 using DataMesh.Xr.Render;
 using DataMesh.Xr.Spec;
@@ -18,11 +18,12 @@ namespace DataMesh.Xr.Arcade;
 public sealed record RadialEntry(string ActionId, string Label);
 
 /// <summary>
-/// A ring of buttons around a point, each entry an <see cref="XrAction"/> of the app's registry. Hands poke or pinch an
-/// entry; a controller points its stick at one (<see cref="Point"/>) and presses the trigger (<see cref="Trigger"/>).
-/// An entry whose action needs a confirmation (its registered level raised to the rule profile's least,
-/// <see cref="LayoutLimits.ConfirmationFor"/>) runs only after hold to confirm, with either input; the others run on a
-/// press. The menu closes after it runs an entry.
+/// A ring of buttons around a point, each entry an <see cref="XrAction"/> of the app's registry, run through the
+/// registry (<see cref="XrActionRegistry.ToCommand"/>). Hands poke or pinch an entry; a controller points its stick at
+/// one (<see cref="Point"/>) and presses the trigger (<see cref="Trigger"/>). The menu runs entries on one press, so it
+/// takes only actions that need no confirmation: <see cref="Setup"/> refuses an action registered as, or raised by the
+/// rule profile to, <c>CONFIRM</c> or <c>HOLD</c>. Consequential actions belong where the toolkit confirms them, such
+/// as a UI description shown by <see cref="XrUiHost"/>. The menu closes after it runs an entry.
 /// </summary>
 public partial class RadialMenu : Node3D
 {
@@ -32,11 +33,7 @@ public partial class RadialMenu : Node3D
     /// <summary>How far the stick must be pushed to point at an entry.</summary>
     public const float StickDeadZone = 0.5f;
 
-    private static readonly IReadOnlyDictionary<string, string> NoFields = new Dictionary<string, string>();
-
-    private readonly List<(RadialEntry Entry, XrButton3D Button, XrUiConfirm Confirm)> items = new();
-    private readonly HoldToConfirm triggerHold = new();
-    private XrActionRegistry? actions;
+    private readonly List<(RadialEntry Entry, XrButton3D Button)> items = new();
     private bool triggerWasDown;
 
     /// <summary>Emitted when an entry ran.</summary>
@@ -51,41 +48,32 @@ public partial class RadialMenu : Node3D
     /// <summary>The entries' buttons, in entry order (entry 0 at the top, then clockwise).</summary>
     public IReadOnlyList<XrButton3D> Buttons => items.ConvertAll(i => i.Button);
 
-    /// <summary>The confirmation each entry needs, in entry order.</summary>
-    public IReadOnlyList<XrUiConfirm> Confirmations => items.ConvertAll(i => i.Confirm);
-
-    /// <summary>Hold time of the entries that need a confirmation, milliseconds.</summary>
-    public long HoldMs { get; set; } = 600;
-
-    /// <summary>Builds the ring. Each entry's action must be registered.</summary>
+    /// <summary>
+    /// Builds the ring. Each entry's action must be registered and need no confirmation under
+    /// <paramref name="limits"/> (<see cref="LayoutLimits.ConfirmationFor"/>).
+    /// </summary>
+    /// <exception cref="ArgumentException">An action is not registered, or needs a confirmation.</exception>
     public void Setup(XrActionRegistry registry, LayoutLimits? limits, IReadOnlyList<RadialEntry> entries)
     {
-        actions = registry;
+        var commands = new List<XrCommand>(entries.Count);
+        foreach (RadialEntry e in entries)
+        {
+            XrUiConfirm registered = registry.ConsequenceOf(e.ActionId)
+                ?? throw new ArgumentException($"radial menu: action \"{e.ActionId}\" is not registered");
+            XrUiConfirm needed = limits?.ConfirmationFor(registered, null) ?? registered;
+            if (needed != XrUiConfirm.None)
+                throw new ArgumentException($"radial menu: action \"{e.ActionId}\" needs {needed}; a radial menu runs entries on one press");
+            commands.Add(registry.ToCommand(e.ActionId, e.Label));
+        }
         foreach (var i in items) i.Button.QueueFree();
         items.Clear();
         for (int k = 0; k < entries.Count; k++)
         {
-            RadialEntry e = entries[k];
-            XrUiConfirm registered = registry.ConsequenceOf(e.ActionId)
-                ?? throw new ArgumentException($"radial menu: action \"{e.ActionId}\" is not registered");
-            XrUiConfirm confirm = limits?.ConfirmationFor(registered, null) ?? registered;
-            var b = new XrButton3D { Name = $"Entry{k}", Size = new Vector2(0.075f, 0.04f), Position = Slot(k, entries.Count) };
-            if (confirm == XrUiConfirm.None)
-            {
-                b.Command = registry.ToCommand(e.ActionId, e.Label);
-                string id = e.ActionId;
-                b.Pressed += () => Done(id);
-            }
-            else
-            {
-                b.Text = e.Label;
-                b.Hold = true;
-                b.HoldMs = HoldMs;
-                string id = e.ActionId;
-                b.Pressed += () => RunConfirmed(id, XrConfirmInput.PointerHold);
-            }
+            string id = entries[k].ActionId;
+            var b = new XrButton3D { Name = $"Entry{k}", Size = new Vector2(0.075f, 0.04f), Position = Slot(k, entries.Count), Command = commands[k] };
+            b.Pressed += () => Done(id);
             AddChild(b);
-            items.Add((e, b, confirm));
+            items.Add((entries[k], b));
         }
         Close();
     }
@@ -98,7 +86,7 @@ public partial class RadialMenu : Node3D
         if (toEye.LengthSquared() > 1e-6f) LookAt(centre - toEye, Vector3.Up);
         Visible = true;
         Highlighted = -1;
-        triggerHold.Reset();
+        Paint();
     }
 
     /// <summary>Closes the ring.</summary>
@@ -106,7 +94,6 @@ public partial class RadialMenu : Node3D
     {
         Visible = false;
         Highlighted = -1;
-        triggerHold.Reset();
         Paint();
     }
 
@@ -128,38 +115,18 @@ public partial class RadialMenu : Node3D
         int now = EntryAt(stick, items.Count);
         if (now == Highlighted) return;
         Highlighted = now;
-        triggerHold.Reset();
         Paint();
     }
 
-    /// <summary>
-    /// A controller's trigger at <paramref name="timeMs"/>: a press runs the highlighted entry, or, when it needs a
-    /// confirmation, holding it for <see cref="HoldMs"/> does.
-    /// </summary>
-    public void Trigger(bool down, long timeMs)
+    /// <summary>A controller's trigger: a pull runs the highlighted entry.</summary>
+    public void Trigger(bool down)
     {
-        bool pressed = down && !triggerWasDown;
+        bool pulled = down && !triggerWasDown;
         triggerWasDown = down;
-        if (!IsOpen || Highlighted < 0) return;
+        if (!pulled || !IsOpen || Highlighted < 0) return;
         var item = items[Highlighted];
-        if (item.Confirm == XrUiConfirm.None)
-        {
-            if (pressed && item.Button.Command is { } c)
-            {
-                c.Run();
-                Done(item.Entry.ActionId);
-            }
-            return;
-        }
-        triggerHold.Config = new HoldConfig(HoldMs);
-        if (triggerHold.Update(down, timeMs).Fired) RunConfirmed(item.Entry.ActionId, XrConfirmInput.KeyHold);
-    }
-
-    private void RunConfirmed(string id, XrConfirmInput with)
-    {
-        if (actions?.Get(id) is not { } action) return;
-        action.OnInvoke(new XrActionCall(id, null, null, XrUiConfirm.Hold, NoFields, with));
-        Done(id);
+        item.Button.Command?.Run();
+        Done(item.Entry.ActionId);
     }
 
     private void Done(string id)

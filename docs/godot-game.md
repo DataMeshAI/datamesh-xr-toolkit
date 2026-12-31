@@ -12,9 +12,11 @@ Everything in it is drawn from Godot primitives; it has no imported models, text
 
 - **A radial menu** (`game/RadialMenu.cs`): a ring of buttons, each entry an `XrAction` from the app's
   `XrActionRegistry`. The left palm turned up opens it beside the palm; on the left controller, the Y button. Poke or
-  pinch an entry, or point the right stick at it and pull the trigger. An entry whose action needs a confirmation
-  (its registered level, raised to the rule profile's least with `LayoutLimits.ConfirmationFor`) runs only after hold
-  to confirm, with a hand or the trigger. In the example that is "New round", which throws the score away.
+  pinch an entry, or point the right stick at it and pull the trigger. Entries run through the registry
+  (`XrActionRegistry.ToCommand`) on one press, so the menu takes only actions that need no confirmation: it refuses
+  one registered as `CONFIRM` or `HOLD`, or raised to it by the rule profile (`LayoutLimits.ConfirmationFor`).
+  "New round", which throws the score away, is consequential, so it is on the HUD, where `XrUiHost` holds it to
+  confirm.
 - **An inventory** (`game/Bag.cs`): a grid with one slot per ball and a focused slot. A controller's stick moves the
   focus and the trigger takes the ball out. A bare hand pinches a ball and drags it out; let go close to the grid and
   it goes back.
@@ -26,7 +28,8 @@ Everything in it is drawn from Godot primitives; it has no imported models, text
 - **Haptics** (`game/Feedback.cs`): `XRController3D.TriggerHapticPulse` on a controller. A hand cannot vibrate, so it
   hears a synthesised cue (`XrSynth`) where it is.
 - **A HUD** (`game/views/hud.json`): a [UI description](spec/ui.md) shown by `XrUiHost`: the score card in the scene
-  (`world` slot) and a row of buttons below the line of sight, "New round" held to confirm.
+  (`world` slot) and a row of buttons below the line of sight: "New round" (registered `CONFIRM`, so held to confirm)
+  and "Bag".
 
 These pieces live in the example, not in the plugin.
 
@@ -47,8 +50,9 @@ tests/run.sh <path to the Godot 4.8 .NET binary>
 ```
 
 Open the folder in the Godot 4.8 .NET editor and press Play: without an OpenXR runtime the game starts simulated hands,
-moved with the keyboard (see `XrHandSim`). The headless test opens the radial menu with the palm, pokes an entry, holds
-"New round" (a short pinch runs nothing), drives the stick and trigger, moves the bag's focus, drags a ball out and one
+moved with the keyboard (see `XrHandSim`). The headless test holds the HUD's "New round" (a short pinch runs
+nothing), checks that the radial menu refuses a consequential action, opens it with the palm, pokes and pinches entries,
+drives the stick and trigger, moves the bag's focus, drags a ball out and one
 back, picks a ball up with XR Tools' pickup, throws it into a ring and checks the score and the cues. It runs at a
 fixed 60 frames a second, because XR Tools measures the throw from frame times. CI runs it next to the plugin's tests.
 

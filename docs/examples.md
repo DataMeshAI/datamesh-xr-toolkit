@@ -63,6 +63,6 @@ and run it.
 ## Target toss (Godot)
 
 [examples/godot-arcade](https://github.com/DataMeshAI/datamesh-xr-toolkit/tree/main/examples/godot-arcade) is a small
-Godot game made with the Godot plugin: a radial menu whose entries are actions, an inventory grid to drag balls out
+Godot game made with the Godot plugin: a radial menu whose entries are actions that need no confirmation, an inventory grid to drag balls out
 of, throwing with Godot XR Tools' pickup (for bare hands too) and a HUD under the `MixedRealityGame@1` rule profile.
 It runs in the editor with simulated hands; see [Godot game example](godot-game.md).

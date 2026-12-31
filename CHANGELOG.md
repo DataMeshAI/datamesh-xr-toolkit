@@ -121,13 +121,14 @@ Before 1.0, minor versions may contain breaking API changes.
   against the keep-out (they are in the scene); the renderer places them above it when a view is shown. New
   `ui-validate` cases set it apart from the other two profiles (`game-hud`, `validate-world-panel`,
   `validate-four-cards`, `validate-five-cards` and existing inputs under it); both runners pass them. `RuleProfiles.all`
-  has three profiles now, so a custom profile can `extend` it. The format and rule profile versions are unchanged.
+  has three profiles now, and a custom profile can extend `MixedRealityGame@1`. The format and rule profile versions
+  are unchanged.
 - **Examples**: [`examples/godot-arcade`](examples/godot-arcade/README.md), a small Godot 4.8 .NET game made with the
-  Godot plugin: a radial menu whose entries are registered actions (a consequential one held to confirm), an
+  Godot plugin: a radial menu whose entries are registered actions that need no confirmation (it refuses the others), an
   inventory grid with a focus and drag-out, throwing with Godot XR Tools 4.5.2's `function_pickup` for controllers and,
   through a controller tracker that follows the pinch, for bare hands, controller haptics with a synthesised cue for
-  hands, and a HUD under `MixedRealityGame@1`. XR Tools (MIT) is downloaded by the example's `setup.sh` and checked
-  against a pinned SHA-256, not included. A headless test drives the menu, the inventory and a throw with simulated
+  hands, and a HUD under `MixedRealityGame@1` whose consequential "New round" `XrUiHost` holds to confirm. XR Tools
+  (MIT) is downloaded by the example's `setup.sh` and checked against a pinned SHA-256, not included. A headless test drives the menu, the inventory and a throw with simulated
   hands, and CI runs it. Tested in the editor with simulated hands; on Meta Quest 3 and Galaxy XR expected to work,
   not yet tested on a device. See [Godot game example](docs/godot-game.md).
 

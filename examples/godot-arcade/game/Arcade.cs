@@ -16,8 +16,8 @@ namespace DataMesh.Xr.Arcade;
 /// <summary>
 /// Target toss: take a ball out of the bag, throw it into one of three rings on the floor. The near ring scores 1, the
 /// others 2 and 3; gold balls score double. The left palm turned up (or the left controller's Y button) opens the
-/// radial menu; the HUD is a UI description shown by the toolkit's <see cref="XrUiHost"/> under the
-/// <c>MixedRealityGame@1</c> rule profile (<see cref="Immersive"/>: <c>ImmersiveVR@1</c>). Grabbing and throwing are Godot
+/// radial menu (actions that need no confirmation); the HUD is a UI description shown by the toolkit's
+/// <see cref="XrUiHost"/> under the <c>MixedRealityGame@1</c> rule profile (<see cref="Immersive"/>: <c>ImmersiveVR@1</c>). Grabbing and throwing are Godot
 /// XR Tools' <c>function_pickup</c>, for controllers as they are and for bare hands through <see cref="HandGripTracker"/>.
 /// Without an OpenXR runtime the game starts simulated hands (keyboard: see the add-on's XrHandSim).
 /// </summary>
@@ -127,7 +127,6 @@ public partial class Arcade : Node3D
         AddChild(Menu);
         Menu.Setup(Actions, Limits, new[]
         {
-            new RadialEntry("round.new", "New round"),
             new RadialEntry("bag.toggle", "Bag"),
             new RadialEntry("balls.recall", "Recall"),
             new RadialEntry("sound.toggle", "Sound"),
@@ -160,7 +159,6 @@ public partial class Arcade : Node3D
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        long now = XrHandSource.Clock();
         if (hudPending != null && XrHandSource.Shared.Head != null)
         {
             SubmitHud(hudPending);
@@ -194,7 +192,7 @@ public partial class Arcade : Node3D
                 if (Menu.IsOpen)
                 {
                     Menu.Point(stick);
-                    Menu.Trigger(trigger, now);
+                    Menu.Trigger(trigger);
                 }
                 else
                 {

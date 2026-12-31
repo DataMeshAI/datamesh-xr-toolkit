@@ -15,8 +15,8 @@ namespace DataMesh.Xr.Arcade.Tests;
 
 /// <summary>
 /// The game with simulated hands (virtual 16 ms clock, 60 fps): the HUD passes both rule profiles and keeps clear of the
-/// centre of view; the left palm opens the radial menu, a poke runs an entry, the consequential entry needs a full hold,
-/// the stick and trigger work too; the bag's focus moves, a short drag puts the ball back and a long one takes it out;
+/// centre of view, and its New round needs a hold; the left palm opens the radial menu, which refuses consequential
+/// actions, a poke or a pinch runs an entry, the stick and trigger work too; the bag's focus moves, a short drag puts the ball back and a long one takes it out;
 /// a hand picks the ball up with Godot XR Tools' pickup, throws it into a ring and scores, with hand cues instead of
 /// vibration.
 /// </summary>
@@ -34,8 +34,8 @@ public partial class ArcadeTest : XrTest
     {
         game = GD.Load<PackedScene>("res://game/arcade.tscn").Instantiate<Arcade>();
         AddChild(game);
+        Check("simulated hands without an OpenXR runtime", game.Sim != null);
         sim = game.Sim!;
-        Check("simulated hands without an OpenXR runtime", sim != null);
         sim.KeyboardEnabled = false;
         sim.FixedStepMs = 16;
         sim.SetHand(true, LeftRest, Pose.Open);
@@ -67,17 +67,40 @@ public partial class ArcadeTest : XrTest
             placement.Cards[0].BottomDeg);
         XrButton3D newRound = game.Hud.Buttons.Single(b => b.Node.Label == "New round").Button;
         Check("the HUD's New round needs a hold", newRound.Hold);
+
+        // The consequential action runs only through the host's hold to confirm.
+        for (int i = 0; i < 120 && (game.Hud.Arming || game.Hud.FadingIn); i++) await Frames(1);
+        int round = game.Rules.Round;
+        await Pinch(newRound, 10);
+        Check("a short pinch on New round runs nothing", game.Rules.Round == round);
+        await Pinch(newRound, 50);
+        Check("a full hold runs New round", game.Rules.Round == round + 1 && game.Rules.Score == 0, game.Rules.Round);
     }
 
     private async Task RadialMenu()
     {
         RadialMenu menu = game.Menu;
         Check("closed at first", !menu.IsOpen);
-        Check("four entries, New round held, the rest pressed",
-            menu.Buttons.Count == 4 && menu.Confirmations[0] == XrUiConfirm.Confirm && menu.Confirmations.Skip(1).All(c => c == XrUiConfirm.None));
-        Check("stick up is entry 0, right 1, down 2, left 3, the dead zone none",
-            Arcade_EntryAt(new Vector2(0, 1)) == 0 && Arcade_EntryAt(new Vector2(1, 0)) == 1 && Arcade_EntryAt(new Vector2(0, -1)) == 2
-            && Arcade_EntryAt(new Vector2(-1, 0)) == 3 && Arcade_EntryAt(new Vector2(0.2f, 0.2f)) == -1);
+        Check("three entries, none of them consequential", menu.Buttons.Count == 3
+            && menu.Buttons.All(b => b.Command != null && !b.Hold));
+        Check("stick up is entry 0, then clockwise; the dead zone none",
+            EntryAt(new Vector2(0, 1), 3) == 0 && EntryAt(new Vector2(0.87f, -0.5f), 3) == 1 && EntryAt(new Vector2(-0.87f, -0.5f), 3) == 2
+            && EntryAt(new Vector2(0.2f, 0.2f), 3) == -1 && EntryAt(new Vector2(1, 0), 4) == 1);
+
+        // It runs entries on one press, so it refuses an action that needs a confirmation, before building anything.
+        var refused = new RadialMenu();
+        AddChild(refused);
+        bool threw = false;
+        try { refused.Setup(game.Actions, game.Limits, new[] { new RadialEntry("bag.toggle", "Bag"), new RadialEntry("round.new", "New round") }); }
+        catch (System.ArgumentException) { threw = true; }
+        Check("a consequential action is refused", threw && refused.Buttons.Count == 0);
+        var strict = new XrActionRegistry();
+        strict.Register(new XrAction("light", XrUiConfirm.None, _ => { }));
+        threw = false;
+        try { refused.Setup(strict, LayoutLimits.Of(RuleProfiles.IndustrialGlasses, null).OrThrow(), new[] { new RadialEntry("missing", "Missing") }); }
+        catch (System.ArgumentException) { threw = true; }
+        Check("an unregistered action is refused", threw);
+        refused.QueueFree();
 
         // The left palm turned up opens the ring beside it.
         Vector3 palm = new(-0.15f, 1.35f, -0.35f);
@@ -85,51 +108,42 @@ public partial class ArcadeTest : XrTest
         await Frames(30);
         Check("the palm opens the menu", menu.IsOpen);
         Check("beside the palm, facing the eye", menu.GlobalPosition.DistanceTo(palm) < 0.2f
-            && menu.GlobalBasis.Z.Dot((new Vector3(0, Arcade.SimHeadHeightM, 0) - menu.GlobalPosition).Normalized()) > 0.9f, menu.GlobalPosition);
+            && menu.GlobalBasis.Z.Dot((Arcade.SimHead.Origin - menu.GlobalPosition).Normalized()) > 0.9f, menu.GlobalPosition);
         await Frames(20);
 
-        // Poke "Bag": it runs at once and the menu closes.
+        // Poke "Bag": it runs at once, through the registry, and the menu closes.
         var ran = new List<string>();
         menu.Ran += id => ran.Add(id);
-        await Poke(menu.Buttons[1]);
+        await Poke(menu.Buttons[0]);
         Check("a poke runs Bag", ran.SequenceEqual(new[] { "bag.toggle" }) && !game.Bag.Visible && !menu.IsOpen, string.Join(",", ran));
         game.Bag.Visible = true;
 
-        // Re-open: the palm goes down and up again.
+        // Re-open: the palm goes down and up again; a pinch runs an entry too.
         sim.SetHand(true, LeftRest, Pose.Open);
         await Frames(40);
         sim.SetHand(true, palm, Pose.PalmUp);
         await Frames(30);
         Check("opens again", menu.IsOpen);
         await Frames(20);
-        game.Rules.Landed(BallKind.Blue, 2);
-        int round = game.Rules.Round;
-        await Pinch(menu.Buttons[0], 10);
-        Check("a short pinch on New round runs nothing", game.Rules.Round == round && menu.IsOpen);
-        await Pinch(menu.Buttons[0], 50);
-        Check("a full hold runs New round", game.Rules.Round == round + 1 && game.Rules.Score == 0 && !menu.IsOpen, game.Rules.Round);
+        bool sounds = game.Feedback.Sounds;
+        await Pinch(menu.Buttons[2], 5);
+        Check("a pinch runs Sound", game.Feedback.Sounds != sounds && ran.Last() == "sound.toggle" && !menu.IsOpen, string.Join(",", ran));
+        game.Feedback.Sounds = sounds;
 
-        // A controller: stick at an entry, trigger. New round needs the trigger held.
-        menu.Open(new Vector3(0, 1.3f, -0.4f), new Vector3(0, Arcade.SimHeadHeightM, 0));
-        round = game.Rules.Round;
-        menu.Point(new Vector2(0, 1));
-        menu.Trigger(true, 1000);
-        menu.Trigger(true, 1300);
-        menu.Trigger(false, 1310);
-        Check("a short trigger on New round runs nothing", game.Rules.Round == round && menu.IsOpen && menu.Highlighted == 0);
-        menu.Trigger(true, 2000);
-        menu.Trigger(true, 2700);
-        Check("a held trigger runs it", game.Rules.Round == round + 1 && !menu.IsOpen);
-        menu.Open(new Vector3(0, 1.3f, -0.4f), new Vector3(0, Arcade.SimHeadHeightM, 0));
-        menu.Point(new Vector2(0, -1));
-        menu.Trigger(false, 3000);
-        menu.Trigger(true, 3016);
-        Check("a trigger press runs Recall", ran.Last() == "balls.recall" && !menu.IsOpen, string.Join(",", ran));
+        // A controller: stick at an entry, one pull of the trigger.
+        menu.Open(new Vector3(0, 1.3f, -0.4f), Arcade.SimHead.Origin);
+        menu.Point(new Vector2(0.87f, -0.5f));
+        menu.Trigger(false);
+        menu.Trigger(true);
+        Check("a trigger pull runs Recall", ran.Last() == "balls.recall" && !menu.IsOpen && ran.Count == 3, string.Join(",", ran));
+        menu.Trigger(true);
+        Check("holding the trigger runs nothing more", ran.Count == 3);
+        menu.Trigger(false);
         sim.SetHand(true, LeftRest, Pose.Open);
         await Frames(10);
     }
 
-    private static int Arcade_EntryAt(Vector2 stick) => DataMesh.Xr.Arcade.RadialMenu.EntryAt(stick, 4);
+    private static int EntryAt(Vector2 stick, int count) => DataMesh.Xr.Arcade.RadialMenu.EntryAt(stick, count);
 
     private async Task Inventory()
     {

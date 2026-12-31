@@ -6,6 +6,10 @@ using DataMesh.Xr.Input;
 using DataMesh.Xr.Nodes;
 using Godot;
 
+// Godot's C# binding marks SetInput obsolete on XRPositionalTracker and points at XRControllerTracker, which is what
+// this tracker is; the call is the controller tracker's input.
+#pragma warning disable CS0618
+
 namespace DataMesh.Xr.Arcade;
 
 /// <summary>
