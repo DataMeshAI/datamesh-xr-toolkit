@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DataMesh.Xr.Kit.Game;
 using DataMesh.Xr.Nodes;
 using DataMesh.Xr.Render;
 using DataMesh.Xr.Spec;
@@ -116,7 +117,7 @@ public partial class ArcadeTest : XrTest
 
     private async Task RadialMenu()
     {
-        RadialMenu menu = game.Menu;
+        XrRadialMenu menu = game.Menu;
         Check("closed at first", !menu.IsOpen);
         Check("three entries, none of them consequential", menu.Buttons.Count == 3
             && menu.Buttons.All(b => b.Command != null && !b.Hold));
@@ -125,7 +126,7 @@ public partial class ArcadeTest : XrTest
             && EntryAt(new Vector2(0.2f, 0.2f), 3) == -1 && EntryAt(new Vector2(1, 0), 4) == 1);
 
         // It runs entries on one press, so it refuses an action that needs a confirmation, before building anything.
-        var refused = new RadialMenu();
+        var refused = new XrRadialMenu();
         AddChild(refused);
         bool threw = false;
         try { refused.Setup(game.Actions, game.Limits, new[] { new RadialEntry("bag.toggle", "Bag"), new RadialEntry("round.new", "New round") }); }
@@ -203,7 +204,7 @@ public partial class ArcadeTest : XrTest
         await Frames(10);
     }
 
-    private static int EntryAt(Vector2 stick, int count) => DataMesh.Xr.Arcade.RadialMenu.EntryAt(stick, count);
+    private static int EntryAt(Vector2 stick, int count) => XrRadialMenu.EntryAt(stick, count);
 
     private async Task Inventory()
     {
@@ -256,12 +257,13 @@ public partial class ArcadeTest : XrTest
         RigidBody3D ball = game.Balls[0];
         Vector3 at = ball.GlobalPosition;
         var right = game.Grabbers.Single(g => g.Grip == game.Grips.Right);
-        int logged = game.Feedback.Log.Count;
+        var log = new List<(XrFeedbackTarget Target, bool Haptic)>();
+        game.Feedback.Pulsed += (t, h) => log.Add((t, h));
         await Right(at + new Vector3(0, 0.05f, 0), Pose.Open, 3);
         await Right(at, Pose.Open, 5);
         await Right(at, Pose.Pinch, 5);
         Check("XR Tools' pickup holds the ball", right.Pickup.Get("picked_up_object").AsGodotObject() == ball, right.Pickup.Get("picked_up_object"));
-        Check("a bare hand hears a cue instead of a vibration", game.Feedback.Log.Count == logged + 1 && !game.Feedback.Log[^1].Haptic);
+        Check("a bare hand hears a cue instead of a vibration", log.Count == 1 && log[0].Target.Kind == XrFeedbackKind.Hand && !log[0].Haptic);
 
         var landed = new List<(BallKind Kind, int Ring, int Points)>();
         game.Landed += (k, r, p) => landed.Add((k, r, p));
@@ -279,7 +281,7 @@ public partial class ArcadeTest : XrTest
         {
             Check("in a ring, and scores", landed[0].Ring > 0 && game.Rules.Score == score + landed[0].Points && landed[0].Kind == BallKind.Red,
                 $"{landed[0]} at {ball.GlobalPosition}");
-            Check("the hit cue is a sound for a hand", !game.Feedback.Log[^1].Haptic);
+            Check("the hit cue is a sound for a hand", log[^1].Target.Kind == XrFeedbackKind.Hand && !log[^1].Haptic);
             Check("a hit plays its effect", game.HitEffects == 1, game.HitEffects);
             for (int i = 0; i < 120 && game.HitEffects > 0; i++) await Frames(1);
             Check("the effect ends and leaves nothing behind", game.HitEffects == 0 && game.FindChild("HitRipple", false, false) == null);
@@ -287,8 +289,8 @@ public partial class ArcadeTest : XrTest
 
         // A controller vibrates instead (no runtime here: the pulse goes to an idle controller).
         var pad = game.Grabbers.First(g => !g.IsHand).Controller;
-        game.Feedback.Pulse(pad, false, XrCue.Press);
-        Check("a controller gets a haptic pulse", game.Feedback.Log[^1] == ("left_hand", true), game.Feedback.Log[^1]);
+        game.Pulse(pad, false, XrCue.Press);
+        Check("a controller gets a haptic pulse", log[^1].Target.Node == pad && pad.Tracker == "left_hand" && log[^1].Haptic, log[^1]);
     }
 
     /// <summary>The rings and their numbers as the simulated head sees them, in viewport pixels.</summary>

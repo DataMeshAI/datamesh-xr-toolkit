@@ -10,9 +10,9 @@ using DataMesh.Xr.Render;
 using DataMesh.Xr.Spec;
 using Godot;
 
-namespace DataMesh.Xr.Arcade;
+namespace DataMesh.Xr.Kit.Game;
 
-/// <summary>One entry of a <see cref="RadialMenu"/>: a registered action and its label.</summary>
+/// <summary>One entry of an <see cref="XrRadialMenu"/>: a registered action and its label.</summary>
 /// <param name="ActionId">The action, registered in the app's <see cref="XrActionRegistry"/>.</param>
 /// <param name="Label">What the entry says.</param>
 public sealed record RadialEntry(string ActionId, string Label);
@@ -24,8 +24,15 @@ public sealed record RadialEntry(string ActionId, string Label);
 /// takes only actions that need no confirmation: <see cref="Setup"/> refuses an action registered as, or raised by the
 /// rule profile to, <c>CONFIRM</c> or <c>HOLD</c>. Consequential actions belong where the toolkit confirms them, such
 /// as a UI description shown by <see cref="XrUiHost"/>. The menu closes after it runs an entry.
+/// <para>
+/// The app decides when it opens (<see cref="Open"/>): the godot-arcade example opens it beside the left palm turned up
+/// (on headsets whose system gesture starts the same way, follow <see cref="XrHandMenuProfile"/>'s limits) or on the
+/// left controller's Y button. Expected to work on devices, not yet tested on one.
+/// </para>
 /// </summary>
-public partial class RadialMenu : Node3D
+[GlobalClass]
+[Icon("res://addons/datamesh_xr_toolkit/icon.svg")]
+public partial class XrRadialMenu : Node3D
 {
     /// <summary>Ring radius, metres.</summary>
     public const float RadiusM = 0.1f;
@@ -47,6 +54,9 @@ public partial class RadialMenu : Node3D
 
     /// <summary>The entries' buttons, in entry order (entry 0 at the top, then clockwise).</summary>
     public IReadOnlyList<XrButton3D> Buttons => items.ConvertAll(i => i.Button);
+
+    /// <summary>The entries, in order.</summary>
+    public IReadOnlyList<RadialEntry> Entries => items.ConvertAll(i => i.Entry);
 
     /// <summary>
     /// Builds the ring. Each entry's action must be registered and need no confirmation under

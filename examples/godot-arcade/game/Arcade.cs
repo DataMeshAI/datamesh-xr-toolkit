@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using DataMesh.Xr.Input;
+using DataMesh.Xr.Kit.Game;
 using DataMesh.Xr.Nodes;
 using DataMesh.Xr.Render;
 using DataMesh.Xr.Spec;
@@ -92,14 +93,14 @@ public partial class Arcade : Node3D
     /// <summary>The simulated hands, or null on a device.</summary>
     public XrHandSim? Sim { get; private set; }
 
-    /// <summary>The radial menu.</summary>
-    public RadialMenu Menu { get; private set; } = null!;
+    /// <summary>The radial menu (the plugin's game kit).</summary>
+    public XrRadialMenu Menu { get; private set; } = null!;
 
     /// <summary>The inventory.</summary>
     public Bag Bag { get; private set; } = null!;
 
-    /// <summary>Haptics and hand cues.</summary>
-    public Feedback Feedback { get; private set; } = null!;
+    /// <summary>Haptics and hand cues (the plugin's game kit).</summary>
+    public XrFeedback Feedback { get; private set; } = null!;
 
     /// <summary>The HUD.</summary>
     public XrUiHost Hud { get; private set; } = null!;
@@ -159,7 +160,7 @@ public partial class Arcade : Node3D
         Limits = limits is LimitsResult.Ok ok ? ok.Limits : null;
         if (Limits == null) GD.PushWarning($"arcade: {Profile.Name} does not fit this device: {limits}");
 
-        Menu = new RadialMenu { Name = "RadialMenu" };
+        Menu = new XrRadialMenu { Name = "RadialMenu" };
         AddChild(Menu);
         Menu.Setup(Actions, Limits, new[]
         {
@@ -514,14 +515,14 @@ public partial class Arcade : Node3D
             }
             c.AddChild(pickup);
             pickup.Connect("has_picked_up", Callable.From((Node3D what) => OnPicked(c, isHand, what)));
-            pickup.Connect("has_dropped", Callable.From(() => Feedback.Pulse(c, isHand, XrCue.Release, 0.3, 0.03)));
+            pickup.Connect("has_dropped", Callable.From(() => Pulse(c, isHand, XrCue.Release, 0.3, 0.03)));
             grabbers.Add((c, pickup, isHand, grip));
         }
         Add("LeftHand", Grips.Left.TrackerName, true, Grips.Left);
         Add("RightHand", Grips.Right.TrackerName, true, Grips.Right);
         Add("LeftController", "left_hand", false, null);
         Add("RightController", "right_hand", false, null);
-        Feedback = new Feedback { Name = "Feedback" };
+        Feedback = new XrFeedback { Name = "Feedback" };
         AddChild(Feedback);
         // A small marker at each hand's pinch point, so simulated (and tracked) hands can be seen.
         for (int i = 0; i < 2; i++)
@@ -568,9 +569,17 @@ public partial class Arcade : Node3D
         balls.Add(ball);
     }
 
+    /// <summary>
+    /// A short pulse for a hand or controller node: a vibration for a controller, <paramref name="cue"/> at the hand
+    /// for a bare hand.
+    /// </summary>
+    public void Pulse(XRController3D node, bool isHand, XrCue cue, double amplitude = 0.5, double durationS = 0.06) =>
+        Feedback.Pulse(isHand ? XrFeedbackTarget.Hand(node.GlobalPosition) : XrFeedbackTarget.Controller(node),
+            XrSynth.CueStream(cue), amplitude, durationS);
+
     private void OnPicked(XRController3D by, bool isHand, Node3D what)
     {
-        Feedback.Pulse(by, isHand, XrCue.Press);
+        Pulse(by, isHand, XrCue.Press);
         what.SetMeta("thrower", by.GetPath());
         what.SetMeta("thrower_hand", isHand);
         what.SetMeta("landed", false);
@@ -588,7 +597,7 @@ public partial class Arcade : Node3D
             int ring = RingAt(b.GlobalPosition);
             int points = ring == 0 ? 0 : Rules.Landed(kind, ring);
             if (ring > 0 && GetNodeOrNull<XRController3D>(b.GetMeta("thrower").AsNodePath()) is { } c)
-                Feedback.Pulse(c, b.GetMeta("thrower_hand").AsBool(), XrCue.Confirm, 0.8, 0.12);
+                Pulse(c, b.GetMeta("thrower_hand").AsBool(), XrCue.Confirm, 0.8, 0.12);
             if (ring > 0) PlayHit(ring, points);
             Landed?.Invoke(kind, ring, points);
         }
