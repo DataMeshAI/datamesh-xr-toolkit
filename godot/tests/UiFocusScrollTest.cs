@@ -237,6 +237,30 @@ public partial class UiFocusScrollTest : XrTest
         await Frames(2);
         Check("confirm runs it, confirmed by the screen reader", calls.Count == 1 && calls[0].ConfirmedWith == XrConfirmInput.Accessibility && !bar.Visible,
             string.Join(", ", calls));
+
+        // A card kept across a view change (the same view again, from the same head, on the Aura's limits) keeps its
+        // pose only: as in Kotlin, where the card's contents are drawn anew for each view, its list's scroll and the
+        // focus start fresh.
+        host.QueueFree();
+        var placed = new XrUiHost { Sounds = false, HeadOverride = Transform3D.Identity };
+        AddChild(placed);
+        // Placed by the limits, but not checked: the industrial profile refuses a list this long (V-LAYOUT-002, V-TGT-002).
+        placed.Configure(actions, new MutableXrUiData(), LayoutLimits.Of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).OrThrow(),
+            check: (_, _) => System.Array.Empty<XrUiIssue>());
+        var refused = new List<XrUiRejection>();
+        placed.OnRejected += refused.Add;
+        Check("the long list is shown on the Aura's limits", await placed.Submit(View), refused.FirstOrDefault());
+        await Settle(placed);
+        Vector3 cardAt = placed.Cards[0].GlobalPosition;
+        placed.Scrolls[0].Set(100);
+        placed.MoveFocus(1);
+        await Frames(2);
+        Check("scrolled and focused before the change", placed.Scrolls[0].OffsetDp == 100 && placed.FocusedControl != null);
+        Check("the same view again is shown", await placed.Submit(View), refused.FirstOrDefault());
+        Check("its card is kept in place", placed.KeptCards.Count == 1 && placed.KeptCards[0] && placed.Cards[0].GlobalPosition.DistanceTo(cardAt) < 1e-5f,
+            placed.Cards[0].GlobalPosition);
+        Check("the kept card's list starts at the top, with no focus", placed.Scrolls.Count == 1 && placed.Scrolls[0].OffsetDp == 0 && placed.FocusedControl == null
+            && placed.FocusOrder.All(c => !c.Focused), placed.Scrolls.Count > 0 ? placed.Scrolls[0].OffsetDp : -1);
     }
 
     private async Task<XrUiHost> Reshow(XrUiHost host)
