@@ -5,9 +5,6 @@ The industrial kit, `industrial/1.0`: five [kit nodes](spec/ui.md#kit-nodes-and-
 shows every node's `fallback`, exactly as before. Package `com.datamesh.xr.toolkit.kit.industrial`; it depends on
 `toolkit-render`, `toolkit-solvers` and `toolkit-voice`.
 
-!!! note "0.12 preview"
-    This module is on `main` ahead of the 0.12 release and may still change before it.
-
 !!! warning "No precision claims"
     Nothing in the kit measures anything. A trend shows only the values the app's data source gives, with no cursor
     readout, fit or error band. A highlight or a cutaway only shows **roughly** where a part is

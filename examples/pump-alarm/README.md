@@ -75,8 +75,8 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 
 ## Build and run
 
-The example needs `toolkit-render`, which is first released with toolkit 0.11.0. Until then, build it against a local
-build of the toolkit, as CI does:
+The example needs `toolkit-render` and `toolkit-kit-industrial`, first released with toolkit 0.12.0, from Maven
+Central (`xrToolkitVersion` in `gradle.properties`). CI builds it against a local build of the toolkit instead:
 
 ```bash
 # In the repository root: publish the toolkit to the local Maven repository.

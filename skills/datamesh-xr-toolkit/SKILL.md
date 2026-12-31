@@ -50,7 +50,7 @@ The current version is the `val xrToolkit` in the block below. All `com.datamesh
 ```kotlin
 // app/build.gradle.kts (compileSdk 37.1, Android Gradle Plugin 9.1+, Kotlin 2.2+, minSdk 30)
 dependencies {
-    val xrToolkit = "0.10.1"
+    val xrToolkit = "0.12.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers and core
     implementation("com.datamesh.xr:toolkit-voice:$xrToolkit")   // optional: speech to commands
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands: never in release builds
@@ -250,7 +250,7 @@ Do not ask a person to put on a headset to check a change you can check yourself
 
 Commands, file layouts and the emulator steps: [references/verification.md](references/verification.md).
 
-**Generated views (UI descriptions, unreleased, for 0.11).** Make the host with layout limits,
+**Generated views (UI descriptions, since 0.12).** Make the host with layout limits,
 `rememberXrUiHost(LayoutLimits.of(rule, device).orThrow(), actions, data)`: every description then passes the
 validator and the geometry probe (`XrUiPreDisplayCheck`) before it is shown, in release builds too, and a refused one is
 never shown in part. Never pass `XrUiCheck.None` for generated views. Pass your own `XrUiPreDisplayCheck` to say that

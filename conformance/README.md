@@ -77,8 +77,8 @@ instead.
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
 failed. The Godot plugin implements every subject but `view-transition`: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
-`ui-parse` since 0.6, and `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` on `main` (after
-0.6). It does not implement `view-transition` ([view transition cases](#view-transition-cases)) yet: those cases are
+`ui-parse`, `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` since 0.7 (0.6 was never
+released). It does not implement `view-transition` ([view transition cases](#view-transition-cases)) yet: those cases are
 skipped.
 
 ## Shared definitions

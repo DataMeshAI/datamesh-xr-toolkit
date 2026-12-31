@@ -27,9 +27,9 @@ as `com.github.DataMeshAI.datamesh-xr-toolkit:<module>:<tag>`.
 | [`toolkit-solvers`](solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors, constant view size, directional indicator, surface magnetism, solver chain, object manipulation | core |
 | [`toolkit-commands`](commands.md) | `XrCommand`, presenter policy, `HandMenuEngine`, hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
-| [`toolkit-render`](render.md) | The renderer of [UI descriptions](spec/ui.md): `XrUiHost`, `XrActionRegistry`, `XrUiData` (unreleased, for 0.11) | spec, ui |
+| [`toolkit-render`](render.md) | The renderer of [UI descriptions](spec/ui.md): `XrUiHost`, `XrActionRegistry`, `XrUiData` | spec, ui |
 | [`toolkit-voice`](voice.md) | `SpeechEngine`, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations | commands |
-| [`toolkit-kit-industrial`](kit-industrial.md) | Optional industrial kit for `toolkit-render`: trend, part highlight, cutaway, voice field, manual number (0.12 preview) | render, solvers, voice |
+| [`toolkit-kit-industrial`](kit-industrial.md) | Optional industrial kit for `toolkit-render`: trend, part highlight, cutaway, voice field, manual number | render, solvers, voice |
 | [`toolkit-voice-vosk`](voice.md#vosk-offline) | Optional Vosk offline recognizer | voice |
 | [`toolkit-sim`](sim.md) | Simulated hands, keyboard and adb control, recording and replay, debug overlay (**debug builds only**) | core |
 

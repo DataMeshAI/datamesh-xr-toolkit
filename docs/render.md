@@ -4,7 +4,7 @@ The renderer of the [UI description format](spec/ui.md): it shows a parsed descr
 runs only the actions the app registered and reads only the data the app supplies. Package
 `com.datamesh.xr.toolkit.render`; it depends on `toolkit-spec` and `toolkit-ui`.
 
-**Status: Unreleased** (with 0.11). What is not in it yet is listed [at the end](#not-yet).
+**Status: released in 0.12.0.** What is not in it yet is listed [at the end](#not-yet).
 
 ```kotlin
 implementation("com.datamesh.xr:toolkit-render:$xrToolkit")   // brings spec and ui

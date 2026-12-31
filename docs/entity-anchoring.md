@@ -1,8 +1,5 @@
 # Anchor to an entity
 
-!!! note "0.12 preview"
-    These types are on `main` ahead of the 0.12 release and may still change before it.
-
 To point a wearer at one machine in a row of identical ones, two things must happen: something must work out **which**
 one is meant and where it is, and the UI must be **put** there. The first is your app's job (or a connector's): reading
 a marker or code, visual recognition, the pose from a digital twin. The second is the toolkit's: a highlight on the

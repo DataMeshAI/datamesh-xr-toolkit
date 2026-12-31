@@ -17,8 +17,8 @@ Two layers, both C#:
   hand ray and far pointer (`HandRay`, `FarPointer`), the solvers a hand menu and a near menu need
   (`HandConstraintSolver`, `FollowSolver`, `NearMenuPlacement`), solver chaining (`SolverChain`, `PoseSteps`) and voice
   command matching (`CommandMatcher`); since 0.3 also input modality tracking (`InputModalityTracker`) and hand
-  arbitration (`InputArbiter`); since 0.6 also the [UI description](spec/ui.md) parser (`Core/Spec`, see
-  [UI descriptions](#ui-descriptions)); on `main` also anchoring to an entity: the locator types (`Core/Entity`),
+  arbitration (`InputArbiter`); since 0.7 also the [UI description](spec/ui.md) parser (`Core/Spec`, see
+  [UI descriptions](#ui-descriptions)), anchoring to an entity: the locator types (`Core/Entity`),
   `BesideAnchor`, `DirectionalIndicator`, `EntityIndicator`, `EntityHighlight` and `HighlightFrame` (see
   [anchor to an entity](entity-anchoring.md#godot)); and the context inputs (`Core/Context`: `IGazeTargetSource`,
   `IRecognisedPartSource`, `ITaskStepSource` and their settable sources, see [context inputs](context-inputs.md#godot);
@@ -33,8 +33,8 @@ Two layers, both C#:
   profiles from `XrDevice`), `XrFarPointer` (hand ray and pinch on button groups), the placement nodes `XrFollow`,
   `XrNearMenu`, `XrHandConstraint` and `XrSolverChain`, and `XrVoiceCommands` (transcripts to commands); since 0.3
   also `XrInputModality` (the active input modality) and object manipulation: `XrObjectManipulator`,
-  `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); on `main` also
-  `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
+  `XrBoundsControl` and `XrAppBar` (see [Object manipulation](#object-manipulation)); since 0.7
+  also `XrEntityHighlight` and `XrDirectionalArrow` (see [anchor to an entity](entity-anchoring.md#godot)) and `XrUiHost`,
   the renderer of UI descriptions (see [Showing a view](#showing-a-view)).
 
 ![Godot demo: a simulated left palm raises the hand menu and the right index finger pokes "Next"](images/godot-hand-menu.png)

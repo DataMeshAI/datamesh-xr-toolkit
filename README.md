@@ -15,7 +15,7 @@ without a headset. The design is inspired by
 [MRTK3](https://github.com/MixedRealityToolkit/MixedRealityToolkit-Unity) and built for AI-assisted development: no game
 engine, all plain Kotlin, testable from the command line.
 
-> **Status: 0.10 (pre-release, 0.10.1); Godot plugin 0.6.** The API may change between 0.x versions (so far every release has only added API).
+> **Status: 0.12 (pre-release, 0.12.0); Godot plugin 0.7.** The API may change between 0.x versions (so far every release has only added API).
 > Default thresholds are starting points: tune them on your device.
 
 Documentation, tutorials and a gallery of every component: **<https://datameshai.github.io/datamesh-xr-toolkit/>**
@@ -128,7 +128,7 @@ Android projects), then add the modules you need:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val xrToolkit = "0.10.1"
+    val xrToolkit = "0.12.0"
     implementation("com.datamesh.xr:toolkit-ui:$xrToolkit")      // brings commands, solvers, core
     debugImplementation("com.datamesh.xr:toolkit-sim:$xrToolkit") // simulated hands, debug only
 }
@@ -146,13 +146,13 @@ Every release is also available from [JitPack](https://jitpack.io) as
 
 | Module | What it contains | Depends on |
 |---|---|---|
-| [`toolkit-spec`](docs/spec/ui.md) | The [UI description format](docs/spec/ui.md) for generated views (`datamesh-xr-ui/1.0`): its model, a strict JSON parser with issue codes and paths, a canonical writer and a builder (`XrUiDoc`, `XrUi`); [rule and device profiles](docs/spec/validation.md) and their intersection (`RuleProfile`, `DeviceProfile`, `LayoutLimits`); a [validator](docs/spec/validation.md#the-validator) with a layout estimate (`XrUiValidator`, `XrUiLayout`); plain Kotlin/JVM with no other dependency. Unreleased, for 0.11 | none |
+| [`toolkit-spec`](docs/spec/ui.md) | The [UI description format](docs/spec/ui.md) for generated views (`datamesh-xr-ui/1.0`): its model, a strict JSON parser with issue codes and paths, a canonical writer and a builder (`XrUiDoc`, `XrUi`); [rule and device profiles](docs/spec/validation.md) and their intersection (`RuleProfile`, `DeviceProfile`, `LayoutLimits`); a [validator](docs/spec/validation.md#the-validator) with a layout estimate (`XrUiValidator`, `XrUiLayout`); plain Kotlin/JVM with no other dependency. New in 0.12 | none |
 | [`toolkit-core`](docs/core.md) | Hand input (`HandSource`, `ArCoreHandSource`), recognizers (palm up, pinch, poke), [far pointing](docs/far-interaction.md) (`HandRay`, `FarPointer`), head-gaze [dwell](docs/dwell.md) with an optional eye-gaze source (`EyeGazeSource`), a [pinch-drag stick, tracking grace and poke-or-pinch buttons](docs/core.md#pinch-drag-stick-tracking-grace-and-poke-or-pinch), [interaction state](docs/interaction-state.md) (`InteractionState`, `InteractionRegistry`, `HoldToConfirm`), [input modality](docs/input-modality.md) (`InputModalityTracker`), [arbitration between engines](docs/far-interaction.md#several-engines-on-one-hand-inputarbiter) (`InputArbiter`), [hand recording and replay](docs/recording.md), a hand shape model (`HandShapeModel`), vector maths | spec, Jetpack XR ARCore |
 | [`toolkit-solvers`](docs/solvers.md) | Hand constraint, head follow, near-menu follow and pin, tap to place, world anchors rendered on Jetpack XR's `AnchorSpace` ([placement](docs/placement.md)), panel-attached placement, panel frames, constant view size, directional indicator, surface magnetism, solver chain, [object manipulation](docs/manipulation.md) (grab, move, turn, scale, bounds handles, constraints) | core |
 | [`toolkit-commands`](docs/commands.md) | `XrCommand`, presenter policy, `HandMenuEngine` (poke, optional far select), hand-menu and dock layout | core, solvers |
 | [`toolkit-ui`](docs/ui.md) | Compose components and themes, hand coach, voice hints, audio feedback, diagnostics overlay | commands |
-| [`toolkit-render`](docs/render.md) | The renderer of UI descriptions: `XrUiHost` shows a parsed view with the toolkit's components, runs only actions registered in `XrActionRegistry` (an action that needs a confirmation only after a hold), reads values from the app's `XrUiData`, refuses a view that fails a check as a whole and keeps the last one. Unreleased, for 0.11 | spec, ui |
-| [`toolkit-kit-industrial`](docs/kit-industrial.md) | Optional industrial kit (`industrial/1.0`) for `toolkit-render`: a trend readable on glasses (at most 2 lines, current value and threshold lines only), a part highlighted, the app's cutaway model, a voice field and a manually read number confirmed digit by digit; no precision claims. 0.12 preview | render, solvers, voice |
+| [`toolkit-render`](docs/render.md) | The renderer of UI descriptions: `XrUiHost` shows a parsed view with the toolkit's components, runs only actions registered in `XrActionRegistry` (an action that needs a confirmation only after a hold), reads values from the app's `XrUiData`, refuses a view that fails a check as a whole and keeps the last one. New in 0.12 | spec, ui |
+| [`toolkit-kit-industrial`](docs/kit-industrial.md) | Optional industrial kit (`industrial/1.0`) for `toolkit-render`: a trend readable on glasses (at most 2 lines, current value and threshold lines only), a part highlighted, the app's cutaway model, a voice field and a manually read number confirmed digit by digit; no precision claims. New in 0.12; tested on the emulator, not yet on a device | render, solvers, voice |
 | [`toolkit-voice`](docs/voice.md) | `SpeechEngine` interface, platform recognizer adapter, `CommandMatcher`, `VoiceCommands`, spoken confirmations (`SystemTextToSpeech`), heard commands as `InteractionState` | commands |
 | [`toolkit-voice-vosk`](docs/voice.md#vosk-offline) | Optional Vosk offline recognizer (brings Vosk's native libraries) | voice |
 | [`toolkit-sim`](docs/sim.md) | Simulated hands (palm up, poke, aim and pinch), keyboard and adb control, adb recording and replay, debug overlay (**debug builds only**) | core |
@@ -160,15 +160,15 @@ Every release is also available from [JitPack](https://jitpack.io) as
 ## Godot plugin
 
 [`godot/addons/datamesh_xr_toolkit/`](godot/addons/datamesh_xr_toolkit/) is a Godot 4.8 .NET add-on for OpenXR
-hand tracking, made for Android XR, Meta Quest and Pico, currently **0.6**. It has not been run on a device yet: on each
+hand tracking, made for Android XR, Meta Quest and Pico, currently **0.7**. It has not been run on a device yet: on each
 of them it is expected to work, untested (see [Devices](#devices)). It has the palm-up hand menu, far pointing with ray and
 pinch, solvers and solver chaining, object manipulation (near, far, two hands, bounds handles, constraints, an app
 bar), input-modality tracking and an input arbiter, pinch, a pinch-drag stick, poke-or-pinch buttons with hold to
 confirm, tracking-loss grace, voice commands from the app's own transcripts, Additive and Passthrough themes chosen
 from the display's blend mode, panel and text helpers (right-to-left text, a CJK font fallback), a hint bar,
-synthesised cues, simulated hands and replay that drive Godot's own `XRHandTracker`, and the parser and validator of
-[UI descriptions](docs/spec/ui.md) with the built-in device profiles. Its pure C# core has the
-same type names and semantics as the Kotlin libraries, and both replay the same [conformance fixtures](conformance/)
+synthesised cues, simulated hands and replay that drive Godot's own `XRHandTracker`, the parser, validator and a
+renderer of [UI descriptions](docs/spec/ui.md) with the built-in device profiles and slot poses, anchoring to an entity
+and the context inputs. Its pure C# core has the same type names and semantics as the Kotlin libraries, and both replay the same [conformance fixtures](conformance/)
 frame by frame. It is released separately (tags `godot-<version>`); see [Godot](docs/godot.md) for what is verified
 headless and what still needs a device.
 
@@ -392,13 +392,23 @@ its tab. To switch tabs from a computer while the sample runs, send the same `am
 
 Feedback decides the order.
 
-**New in Godot plugin 0.6**: UI descriptions in C#.
+**New in 0.12** (see the [changelog](CHANGELOG.md)): generated views. 0.11 was never released.
 
-- `XrUiDoc.Parse` and `XrUiValidator`: the same parse and validation as `toolkit-spec`, with the same issues, findings
-  and report hash; the C# core passes every `ui-parse` and `ui-validate` conformance case
-  ([Godot: UI descriptions](docs/godot.md#ui-descriptions)).
-- The five built-in device profiles and the model table, and `XrDeviceProfiles`, which picks the profile on the
-  headset (expected to work, untested on a device). No renderer yet.
+- [UI descriptions](docs/spec/ui.md) (`toolkit-spec`): a view as JSON that an AI can write and a program can check
+  before anything is shown, with [rule and device profiles](docs/spec/validation.md), a validator and five built-in
+  [device profiles](docs/spec/device-profiles.md).
+- The renderer (`toolkit-render`): `XrUiHost` shows a view that passed the checks with the toolkit's components, runs
+  only registered actions (a consequential one only after a hold), puts cards at their slots' poses and switches views
+  without a stray press ([toolkit-render](docs/render.md)).
+- The optional industrial kit (`toolkit-kit-industrial`): a trend readable on glasses, a part highlight, the app's
+  cutaway model, a voice field and a manually read number ([toolkit-kit-industrial](docs/kit-industrial.md)).
+- UI [anchored to an entity](docs/entity-anchoring.md), [context inputs](docs/context-inputs.md) and
+  [agent tool schemas](docs/spec/agent-tools.md). Overlays only show roughly where an entity is: no precision claims.
+- The [pump-alarm example](examples/pump-alarm/README.md): generated views on synthetic data.
+- Tested on the emulator; expected to work on Android XR devices, not yet tested on one.
+- Godot plugin 0.7 (0.6 was never released): the parser and validator of UI descriptions with the same issues,
+  findings and report hash, the built-in device profiles, slot poses, a renderer (`XrUiHost`, core nodes only),
+  anchoring to an entity and the context inputs ([Godot](docs/godot.md)); expected to work, untested on a device.
 
 **New in 0.10** (see the [changelog](CHANGELOG.md)): one pointer on a device.
 

@@ -6,8 +6,21 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
-The Godot plugin is 0.6.0: the C# port of the UI description parser and validator and the built-in device profiles
-(the **Godot plugin** entries below). All its API changes are additions; nothing changed or removed.
+## [0.12.0] - 2026-12-31
+
+Generated views. A program or an AI can describe a view as JSON in the [UI description format](docs/spec/ui.md); the
+toolkit checks it for the device before anything is shown, draws it with its own components and runs only the actions
+the app registered. New modules: `toolkit-spec` (the format, its parser and validator, rule and device profiles),
+`toolkit-render` (the renderer) and the optional `toolkit-kit-industrial` (the kit `industrial/1.0`). Also new: UI
+anchored to an entity, context inputs and agent tool schemas. Overlays only show roughly where an entity is: no
+precision claims. The existing modules only gained API; nothing in them changed or was removed. Tested on the
+emulator; expected to work on Android XR devices, not yet tested on one, except where an entry says otherwise. 0.11.0
+was never released: 0.12.0 holds everything since 0.10.1.
+
+Godot plugin 0.7.0 is released alongside (the **Godot plugin** entries below): the C# port of the UI description
+parser and validator, the built-in device profiles, slot poses, the renderer (`XrUiHost`), anchoring to an entity and
+the context inputs. All its API changes are additions; nothing changed or removed. Godot plugin 0.6.0 was never
+released: 0.7.0 holds everything since 0.5.1.
 
 ### Added
 
@@ -106,18 +119,13 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - `BesideAnchor` follows the Kotlin field-of-view rule: `BesideAnchorConfig.MaxPitchFromGazeDeg` and
     `HalfLimitDeg(fovDeg, viewBudgetDeg)`, `Update(head, fix, cardWidthM, cardHeightM)` and `Fits` (false when the card
     fits on neither side, so it goes in the row). The runner implements `beside-anchor`.
-  - On `main`, not in 0.6.0: slot poses ([Godot: slot poses](docs/godot.md#slot-poses)): `DataMesh.Xr.Render.XrUiPlacement`, the port of
+  - Slot poses ([Godot: slot poses](docs/godot.md#slot-poses)): `DataMesh.Xr.Render.XrUiPlacement`, the port of
     toolkit-render's `XrUiPlacement`, with `XrUiPlacementConfig`, `XrUiPlacementReference` and `XrUiCardPose`, and
     `XrUiCards.Of`, a view's cards with the renderer's own check (`render.unsupported`). A `beside-anchor` card that
     fits on neither side of its entity within the field of view goes in the row (`XrUiCardPose.InRowInstead`,
     `XrUiPlacement.Notes`), as in Kotlin. New conformance subject
-    `ui-place`: 29 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
-  - On `main`, not in 0.6.0: slot poses ([Godot: slot poses](docs/godot.md#slot-poses)):
-    `DataMesh.Xr.Render.XrUiPlacement`, the port of
-    toolkit-render's `XrUiPlacement`, with `XrUiPlacementConfig`, `XrUiPlacementReference` and `XrUiCardPose`, and
-    `XrUiCards.Of`, a view's cards with the renderer's own check (`render.unsupported`). New conformance subject
-    `ui-place`: 28 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
-  - On `main`, not in 0.6.0: the renderer ([Godot: showing a view](docs/godot.md#showing-a-view)):
+    `ui-place`: 33 cases in `conformance/ui`, written by the Kotlin renderer, which the C# port matches within 0.001.
+  - The renderer ([Godot: showing a view](docs/godot.md#showing-a-view)):
     `XrUiHost`, a node that shows a UI
     description with `XrPanel`, `XrButton3D`, `XrLabel` and `XrMessageBar`, the core node set only (a kit node shows
     its fallback). `Submit(json)` parses and checks on the thread pool and swaps the view on the main thread; a refused
@@ -131,7 +139,7 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     ignore presses for `ArmDelayMs` (250 ms) and until the hands let go, so a pinch held across a view change never
     presses the new view. Not ported yet: the confirm key, the screen reader's two steps, the geometry probe and the
     other view-change rules. Expected to work on Meta Quest, Pico and Android XR, untested on a device.
-  - On `main`, not in 0.6.0: the context inputs ([context inputs](docs/context-inputs.md#godot)):
+  - The context inputs ([context inputs](docs/context-inputs.md#godot)):
     `DataMesh.Xr.Context` with `IGazeTargetSource`, `IRecognisedPartSource`, `ITaskStepSource`, `PartGuess` and the
     settable `FixedGazeTargetSource`, `FixedRecognisedPartSource` and `FixedTaskStepSource`. Each interface has the
     current value and a changed event in place of Kotlin's `StateFlow`. No recognition. Kotlin's
@@ -249,9 +257,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
 - **Examples**: [examples/maintenance-app-run2](examples/maintenance-app-run2/README.md), the same prompt as the
   maintenance example, run again by an AI coding agent at 0.10.1 with the current skill. Its README lists the prompt,
   the follow-up prompt and the manual changes, and compares it with run 1. CI builds and tests it.
-- **Anchor to an entity** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it):
-  [anchor UI to an entity](docs/entity-anchoring.md) that the app or a connector finds. Overlays only show roughly
-  where the entity is: no precision claim.
+- **Anchor to an entity**: [anchor UI to an entity](docs/entity-anchoring.md) that the app or a connector finds.
+  Overlays only show roughly where the entity is: no precision claim.
   - `EntityLocator` (toolkit-core, package `entity`): `locate(entity)` is a `Flow<EntityFix>`; `EntityFix` (a plain
     class) holds the pose in ActivitySpace, a rough extent, a `FixConfidence` (`LOCKED`, `APPROXIMATE`, `LOST`) and a
     time. The toolkit ships `FixedPoseLocator` (fixes you set: samples, tests, the emulator) and, in toolkit-solvers,
@@ -285,9 +292,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     entity's own geometry never hides it. The Godot `XrEntityHighlight` does the same: a quad with room for the halo,
     clamped corners, and its caption below a small frame (`CaptionOutside`, `CaptionPosition`, `QuadSizeM`), wrapped at
     `CaptionMaxLineEm`, never smaller.
-- **Kit renderers** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it): a host can
-  install kits, which draw their nodes in place of the fallbacks ([kits](docs/render.md#kits)). Without kits every view
-  is drawn, checked and placed as before.
+- **Kit renderers**: a host can install kits, which draw their nodes in place of the fallbacks
+  ([kits](docs/render.md#kits)). Without kits every view is drawn, checked and placed as before.
   - `XrUiKitRenderer` (toolkit-render): a kit's name and version, its nodes' sizes, the node types it has, which are 3D
     content, a check before the view is shown, and an `XrUiKitBinding` per node of each view (its drawing, voice
     commands and dictated speech). `XrUiHost(..., kits)` and `rememberXrUiHost(..., kits = ...)` take them; a kit
@@ -302,9 +308,8 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     action in `XrActionCall.fields`; they stay across views until `clearField` or `clearFields`. A kit node's voice
     commands come ahead of the view's, and speech that matched no command goes to its nodes when no button waits for a
     voice confirmation.
-- **Render**: switching views without a stray action (0.12 preview: on `main` ahead of the 0.12 release, and may
-  still change before it). A generated view that arrives while the wearer still pinches on the old one no longer
-  appears under the hand ready to fire. [Switching views](docs/render.md#switching-views):
+- **Render**: switching views without a stray action. A generated view that arrives while the wearer still pinches on
+  the old one no longer appears under the hand ready to fire. [Switching views](docs/render.md#switching-views):
   - `XrUiViewTransition` and `XrUiViewTransitionConfig` (pure logic, the caller's millisecond clock). With the app's
     `InputArbiter`, a new view waits while a hand has an owner there, keeps only the latest, and swaps in when the hands
     are free or after `deferMaxMs` (2000 ms) anyway (`forced`). The swap releases the old view's claims (`own`) from
@@ -324,14 +329,13 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   - Unit tests: the queue, the timeout, the arming with the real engines, node IDs and shared keys, kept cards, the
     released claims, the fade, the host, and an allocation budget (`update` allocates nothing while a view waits).
     Expected to work on Android XR devices; not yet tested on one.
-- **Core**: [context inputs](docs/context-inputs.md) (0.12 preview: on `main` ahead of the 0.12 release, and may still
-  change before it), package `com.datamesh.xr.toolkit.context`: three interfaces that carry the wearer's context, each
-  a `StateFlow` with a `kind` for logs. `GazeTargetSource.target` is the entity looked at,
-  `RecognisedPartSource.part` a `PartGuess` (a plain class: an opaque part ID, the source's own score from 0 to 1, not
-  calibrated, and a time) and `TaskStepSource.step` the current step. IDs are opaque. The toolkit ships the settable
+- **Core**: [context inputs](docs/context-inputs.md), package `com.datamesh.xr.toolkit.context`: three interfaces that
+  carry the wearer's context, each a `StateFlow` with a `kind` for logs. `GazeTargetSource.target` is the entity looked
+  at, `RecognisedPartSource.part` a `PartGuess` (a plain class: an opaque part ID, the source's own score from 0 to 1,
+  not calibrated, and a time) and `TaskStepSource.step` the current step. IDs are opaque. The toolkit ships the settable
   `FixedGazeTargetSource`, `FixedRecognisedPartSource` and `FixedTaskStepSource`, and no recognition or eye tracking:
   apps and connectors implement the sources.
-  - `HeadGazeTargetSource` (0.12 preview, kind `"head"`): the entity the head points at, from the hit the app already
+  - `HeadGazeTargetSource` (kind `"head"`): the entity the head points at, from the hit the app already
     has each frame (`DwellResult.hit` of `HeadGazeDwell`, or `FarPointer.hitTest` with `HeadGazeDwell.ray`).
     `update(hit, entities, timeMs)` takes a list of entity IDs aligned with the targets. A new entity, or none,
     replaces the target only after the look has stayed on it for `DwellConfig.graceMs`, so jitter on an edge and
@@ -342,25 +346,25 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
     null entry or an index past the end. A new member function; `FarHit`'s constructor and properties are unchanged.
   - Not done yet: an eye-gaze `GazeTargetSource` (it needs a device with eye tracking). The Godot plugin's C#
     core has no `HeadGazeTargetSource` or `FarHit.EntityIn` yet, because `HeadGazeDwell` is not ported.
-- **Spec**: [agent tool schemas](docs/spec/agent-tools.md) (0.12 preview: on `main` ahead of the 0.12 release, and may
-  still change before it). `XrToolSchema.export(actions, catalog, limits)` writes one JSON document for a program that
-  generates views: the node catalog, the registered actions with the confirmation each gets, the effective layout
-  limits and rule levels, and a `validate_ui` tool definition (plain JSON Schema `inputSchema` and `outputSchema`, no
-  model SDK or vendor format). Its input schema is the description schema narrowed to the registered actions and the
-  catalog's kits. `XrToolSchema.validateUi(validator, arguments)` runs a call and returns the findings as JSON. No
-  action is exported as a tool a model can call: a model can only put an action in a view, where a person invokes and
-  confirms it. Actions are plain data (`XrToolAction`), so `toolkit-spec` stays independent of the renderer; kits
-  describe their nodes with `XrToolKit` and `XrToolKitNode` (`XrNodeCatalog.plus`), wired to no kit yet.
+- **Spec**: [agent tool schemas](docs/spec/agent-tools.md). `XrToolSchema.export(actions, catalog, limits)` writes one
+  JSON document for a program that generates views: the node catalog, the registered actions with the confirmation each
+  gets, the effective layout limits and rule levels, and a `validate_ui` tool definition (plain JSON Schema
+  `inputSchema` and `outputSchema`, no model SDK or vendor format). Its input schema is the description schema narrowed
+  to the registered actions and the catalog's kits. `XrToolSchema.validateUi(validator, arguments)` runs a call and
+  returns the findings as JSON. No action is exported as a tool a model can call: a model can only put an action in a
+  view, where a person invokes and confirms it. Actions are plain data (`XrToolAction`), so `toolkit-spec` stays
+  independent of the renderer; kits describe their nodes with `XrToolKit` and `XrToolKitNode` (`XrNodeCatalog.plus`),
+  wired to no kit yet.
   - `docs/spec/ui.schema.json` is now generated from the Kotlin format (`XrToolSchemaTest` keeps it equal) and gains a
     description of each node and an `action` definition; what it accepts is unchanged.
   - `scripts/check-ui-schema.py` also checks the example export, `docs/spec/agent-tools.example.json`, against the
     spec's examples and every parse fixture.
 - **Render**: `XrUiKitBinding.capturesSpeech`: while a kit node captures speech (a field being dictated),
   `host.voiceCommands` holds only its own commands and unmatched speech goes to it first.
-- **Industrial kit** (0.12 preview): a new optional module, `toolkit-kit-industrial`, the kit `industrial/1.0`
-  ([toolkit-kit-industrial](docs/kit-industrial.md)), installed with `IndustrialKit(trends, cutaways, words, voice)`.
-  It stays out of the core: a host without it shows every node's fallback as before. No precision claims: the trend
-  shows only the data source's values, overlays are approximate, and a confirmed number is tagged as a manual reading.
+- **Industrial kit**: a new optional module, `toolkit-kit-industrial`, the kit `industrial/1.0`
+  ([toolkit-kit-industrial](docs/kit-industrial.md)), installed with `IndustrialKit(trends, cutaways, words, voice)`. It
+  stays out of the core: a host without it shows every node's fallback as before. No precision claims: the trend shows
+  only the data source's values, overlays are approximate, and a confirmed number is tagged as a manual reading.
   - `industrial.trend`: at most 2 lines and 1 threshold line, only the current value and the threshold labelled, no
     grid, cursor or error band; the stroke at least the device profile's `minStrokeArcmin`; the theme's additive
     palette. Points from `IndustrialTrendData` (`MutableIndustrialTrendData`), the current value from the host's data.
@@ -392,20 +396,19 @@ The Godot plugin is 0.6.0: the C# port of the UI description parser and validato
   both rule profiles and all five device profiles, the full check with simulated hands, the data, the layout and the
   models, and draw the app with Robolectric. CI builds and tests it. Tested on the emulator; expected to work on
   Android XR devices, not yet tested on one.
-- **Examples**: the pump-alarm example's full flow (0.12 preview: on `main` ahead of the 0.12 release, and may still
-  change before it), with the [industrial kit](docs/kit-industrial.md): the details' trend is `industrial.trend`
-  (30 minutes of synthetic points and the alarm line); the sensor view shows pump B's cutaway in place of the whole
-  pump (`industrial.cutaway`, `mode: variant`: a second model, `pump-cutaway.glb`, built by `make_pump.py --cutaway`,
-  2.1 MB, the casing and discharge cut open to the sensor's probe) with the sensor highlighted on it, once, and the
-  compact card that says its position is indicative; the record's reading is confirmed digit by digit and its note
-  dictated and confirmed, and Submit is held (or confirmed in two steps by voice) and refuses an empty record; a
-  record submitted clears the fields and goes back to the overview. The record and note views anchor to pump B, so
-  their cards go below it, never over the pumps. Both pump models now have the temperature
-  sensor. The pumps and the sensor are in a `FixedPoseLocator`, the view transition has the app's `InputArbiter`, and
-  "Swap view in 2 s (test)" in the status strip is for the device check of a pinch held across a swap. A debug build
-  takes speech typed in with adb for the emulator. The pump note's button is "Save note" (in the fixture too), no
-  longer a second "Done" beside the voice field's. Tested on the emulator; the device checks (D1 to D10) are still to
-  be run on the XREAL Aura.
+- **Examples**: the pump-alarm example's full flow, with the [industrial kit](docs/kit-industrial.md): the details'
+  trend is `industrial.trend` (30 minutes of synthetic points and the alarm line); the sensor view shows pump B's
+  cutaway in place of the whole pump (`industrial.cutaway`, `mode: variant`: a second model, `pump-cutaway.glb`, built
+  by `make_pump.py --cutaway`, 2.1 MB, the casing and discharge cut open to the sensor's probe) with the sensor
+  highlighted on it, once, and the compact card that says its position is indicative; the record's reading is confirmed
+  digit by digit and its note dictated and confirmed, and Submit is held (or confirmed in two steps by voice) and
+  refuses an empty record; a record submitted clears the fields and goes back to the overview. The record and note views
+  anchor to pump B, so their cards go below it, never over the pumps. Both pump models now have the temperature sensor.
+  The pumps and the sensor are in a `FixedPoseLocator`, the view transition has the app's `InputArbiter`, and "Swap view
+  in 2 s (test)" in the status strip is for the device check of a pinch held across a swap. A debug build takes speech
+  typed in with adb for the emulator. The pump note's button is "Save note" (in the fixture too), no longer a second
+  "Done" beside the voice field's. Tested on the emulator; the device checks (D1 to D10) are still to be run on the
+  XREAL Aura.
 
 ### Changed
 
@@ -1396,7 +1399,8 @@ First public version.
   - A component gallery, a hand-menu demo driven by the simulated hand and a voice-command demo.
 - Explicit API mode and binary-compatibility validation for every library module.
 
-[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...HEAD
+[Unreleased]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.12.0...HEAD
+[0.12.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.1...0.12.0
 [0.10.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.1...0.10.0
 [0.9.1]: https://github.com/DataMeshAI/datamesh-xr-toolkit/compare/0.9.0...0.9.1

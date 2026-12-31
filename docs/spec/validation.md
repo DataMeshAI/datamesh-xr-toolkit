@@ -8,7 +8,7 @@ of **layout limits**, which the [validator](#the-validator), the renderer's slot
 The Kotlin implementation is in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain Kotlin/JVM): it runs in
 CI, on the command line and on a server as well as in an app.
 
-**Status: Unreleased** (with 0.11).
+**Status: released in 0.12.0.**
 
 ## Rule profiles
 

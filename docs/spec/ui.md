@@ -12,7 +12,7 @@ implementation; [agent tool schemas](agent-tools.md) narrow it to an app's actio
 device profiles, layout, references) checks a parsed description, and the [renderer](../render.md) (`toolkit-render`)
 shows it.
 
-**Status: Unreleased** (with 0.11). The format is version 1.0.
+**Status: released in 0.12.0.** The format is version 1.0.
 
 ## A description
 

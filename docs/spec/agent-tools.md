@@ -13,7 +13,7 @@ generates its views.
 The Kotlin implementation is in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain Kotlin/JVM), so it runs
 in an app, on the command line and on a server.
 
-**Status: Unreleased** (0.12 preview: on `main` ahead of the 0.12 release, and may still change before it).
+**Status: released in 0.12.0.**
 
 ## Exporting
 

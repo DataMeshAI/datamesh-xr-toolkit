@@ -8,7 +8,7 @@ profile says what a scene allows; the validator intersects the two (`LayoutLimit
 The types and the five built-in profiles are in `toolkit-spec` (package `com.datamesh.xr.toolkit.spec`, plain
 Kotlin/JVM). Detection on Android is in `toolkit-core` (package `com.datamesh.xr.toolkit.device`).
 
-**Status: Unreleased** (with 0.11).
+**Status: released in 0.12.0.**
 
 ## Every value has a source
 

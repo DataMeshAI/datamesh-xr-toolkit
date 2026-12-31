@@ -1,8 +1,5 @@
 # Context inputs
 
-!!! note "0.12 preview"
-    These types are on `main` ahead of the 0.12 release and may still change before it.
-
 A generated view is more useful when it knows the wearer's context: **which** entity they look at, **which** part
 they are dealing with, and **which** step of a task they are on. Working that out is your app's job (or a
 connector's): a hit test of the head or a pointer, eye tracking, a recogniser, a work order. The toolkit defines
