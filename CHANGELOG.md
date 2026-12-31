@@ -45,6 +45,11 @@ Before 1.0, minor versions may contain breaking API changes.
   Godot plugin's C# validator does the same. New `ui-validate` cases: `validate-beside-tall` on the Aura (refused)
   and `gauge-beside` on the Aura (passes); no existing case changed. The format and rule profile versions are
   unchanged.
+- **Godot plugin**: `XrUiHost` swaps views with the transition by default (see Added). `Submit` may now complete
+  later than before (when the hands let go of the current view) and may return false for a checked view that a
+  later one replaced while it waited; `ViewShown` comes at the swap. The default pre-display check now also refuses
+  a view whose cards, as placed, reach past the field of view or into the keep-out (`probe.fov`, `probe.keep-out`).
+  Set `host.Transition = XrUiViewTransition.None` for the previous swap at once.
 
 ## [0.12.0] - 2026-12-31
 

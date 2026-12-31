@@ -62,6 +62,7 @@ public partial class UiTransitionTest : XrTest
         await Hand(at, Pose.Pinch, 3);
         Check("the pinch holds Submit", submit.RawDown);
         Task<bool> note = host.Submit(Fixture("pump-note"));
+        await UntilPending(host, "pump-alarm.note");
         await Hand(at, Pose.Pinch, 20);
         Check("the note view waits while the pinch is held", !note.IsCompleted && host.Doc?.Id == "pump-alarm.record" && host.PendingViewId == "pump-alarm.note",
             $"{note.IsCompleted} {host.Doc?.Id} {host.PendingViewId}");
@@ -97,6 +98,7 @@ public partial class UiTransitionTest : XrTest
         await Hand(at, Pose.Open, 3);
         await Hand(at, Pose.Pinch, 3);
         Task<bool> again = host.Submit(Fixture("pump-overview"));
+        await UntilPending(host, "pump-alarm.overview");
         await Hand(at, Pose.Pinch, 10);
         Check("it still waits", !again.IsCompleted, hostRejected.LastOrDefault());
         await Hand(at, Pose.Pinch, 15);
@@ -115,7 +117,7 @@ public partial class UiTransitionTest : XrTest
         await Hand(at, Pose.Pinch, 3);
         Check("the pinch holds Details", details.RawDown);
         Task<bool> first = host.Submit(Fixture("pump-details"));
-        await Frames(2);
+        await UntilPending(host, "pump-alarm.details");
         Check("details waits", !first.IsCompleted && host.PendingViewId == "pump-alarm.details", $"{host.Doc?.Id} {details.RawDown}");
         Task<bool> second = host.Submit(Fixture("pump-sensor"));
         for (int i = 0; i < 30 && host.PendingViewId != "pump-alarm.sensor"; i++) await Frames(1);
@@ -124,6 +126,12 @@ public partial class UiTransitionTest : XrTest
         await Hand(new Vector3(0.4f, -0.5f, 0), Pose.Open, 3);
         bool[] results = await Task.WhenAll(first, second);
         Check("only the latest waiting view is shown", !results[0] && results[1] && host.Doc?.Id == "pump-alarm.sensor", $"{results[0]} {results[1]} {host.Doc?.Id}");
+
+        // Without a fade (fadeMs 0) a card still keeps its place.
+        host.Transition = new XrUiViewTransition(new XrUiViewTransitionConfig(fadeMs: 0));
+        host.Clear();
+        await host.Submit(Fixture("pump-note"));
+        Check("with fadeMs 0 the same card is still kept", await host.Submit(Fixture("pump-note")) && host.KeptCards[0] && !host.FadingIn);
 
         // XrUiViewTransition.None: at once, without a fade.
         host.Transition = XrUiViewTransition.None;
@@ -143,6 +151,12 @@ public partial class UiTransitionTest : XrTest
         Check("the report has the probe's", check.Last?.Probe is { Ok: false } && check.Last.ProbeNanos > 0);
         // The default check probes too, and passes the pump views on the Aura.
         Check("the default check passes the overview", await host.Submit(Fixture("pump-overview")));
+    }
+
+    /// <summary>Waits (bounded) until the check on the thread pool has passed <paramref name="viewId"/> and it waits for the hands.</summary>
+    private async Task UntilPending(XrUiHost host, string viewId)
+    {
+        for (int i = 0; i < 120 && host.PendingViewId != viewId; i++) await Frames(1);
     }
 
     private async Task Settle(XrUiHost host)

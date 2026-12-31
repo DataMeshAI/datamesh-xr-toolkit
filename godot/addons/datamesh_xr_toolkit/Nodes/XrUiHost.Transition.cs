@@ -22,6 +22,7 @@ public partial class XrUiHost
     private XrUiPlacement? lastPlacement;
     private string?[] lastCardIds = System.Array.Empty<string?>();
     private bool fadesIn;
+    private bool settles;
     private bool[] keptCards = System.Array.Empty<bool>();
 
     /// <summary>
@@ -47,10 +48,10 @@ public partial class XrUiHost
     {
         CancelPending();
         XrUiViewTransition tr = Transition;
-        if (ReferenceEquals(tr, XrUiViewTransition.None)) return Swap(view, fades: false);
+        if (ReferenceEquals(tr, XrUiViewTransition.None)) return Swap(view, fades: false, fromPrevious: false);
         (HashSet<string> nodes, string?[] ids) = XrUiViewTransition.Ids(view.Cards);
         foreach (string? id in ids) if (id != null) nodes.Add(id);
-        if (tr.Submit(view.Doc.Id, nodes)) return Swap(view, fades: false);
+        if (tr.Submit(view.Doc.Id, nodes)) return Swap(view, fades: false, fromPrevious: false);
         pendingView = view;
         pendingShown = new TaskCompletionSource<bool>();
         Task<bool> shown = pendingShown.Task;
@@ -66,13 +67,15 @@ public partial class XrUiHost
         TaskCompletionSource<bool>? done = pendingShown;
         pendingView = null;
         pendingShown = null;
-        Swap(next, fades: Transition.Config.FadeMs > 0);
+        Swap(next, fades: Transition.Config.FadeMs > 0, fromPrevious: true);
         done?.TrySetResult(true);
     }
 
-    private Task<bool> Swap(XrUiView view, bool fades)
+    /// <summary>Shows <paramref name="view"/>: <paramref name="fromPrevious"/> when the transition swapped it in for a view shown before (its cards may keep their place).</summary>
+    private Task<bool> Swap(XrUiView view, bool fades, bool fromPrevious)
     {
         fadesIn = fades;
+        settles = fromPrevious;
         Show(view);
         EmitSignal(SignalName.ViewShown, view.Doc.Id);
         return Task.FromResult(true);
@@ -95,6 +98,7 @@ public partial class XrUiHost
         lastPlacement = null;
         lastCardIds = System.Array.Empty<string?>();
         fadesIn = false;
+        settles = false;
         FadingIn = false;
     }
 
@@ -117,7 +121,7 @@ public partial class XrUiHost
         string?[] ids = XrUiViewTransition.Ids(view.Cards).Cards;
         keptCards = new bool[view.Cards.Count];
         XrUiViewTransition tr = Transition;
-        if (fadesIn && !ReferenceEquals(tr, XrUiViewTransition.None))
+        if (settles && !ReferenceEquals(tr, XrUiViewTransition.None))
         {
             if (placement != null)
             {
