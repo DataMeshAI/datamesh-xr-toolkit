@@ -32,4 +32,6 @@ dependencies {
     testImplementation(libs.coroutines.test)
     // Tests that lay out real hand-menu buttons (test scope only; the library itself depends on no other module).
     testImplementation(project(":toolkit-commands"))
+    // The flight-sticks conformance cases (test scope only).
+    testImplementation(project(":toolkit-kit-game"))
 }

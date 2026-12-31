@@ -11,6 +11,7 @@ using DataMesh.Xr.Commands;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
+using DataMesh.Xr.Kit.Game;
 using DataMesh.Xr.Recording;
 using DataMesh.Xr.Solvers.Manipulation;
 
@@ -58,6 +59,7 @@ internal abstract class Subject
             "hand-menu" => new HandMenuSubject(config, scene),
             "far-pointer" => new FarPointerSubject(Hand(), config, scene),
             "object-manipulation" => new ManipulationSubject(config, scene),
+            "flight-sticks" => new FlightSticksSubject(config, scene),
             _ => null,
         };
     }
@@ -187,6 +189,37 @@ internal sealed class StickSubject : Subject
             ["anchor"] = s.Anchor is Vec3 a ? V(a) : null,
             ["offset"] = V(s.Offset),
             ["axes"] = V(s.Axes),
+        };
+    }
+}
+
+/// <summary>The game kit's two-hand flight sticks: <see cref="FlightSticks.Mode2Hands"/> with the overrides, on both hands.</summary>
+internal sealed class FlightSticksSubject : Subject
+{
+    private readonly Pose3 leftFrame, rightFrame;
+    private readonly FlightSticks sticks;
+
+    public FlightSticksSubject(JsonElement config, JsonElement scene)
+    {
+        leftFrame = ScenePose(scene, "leftFrame", required: false);
+        rightFrame = ScenePose(scene, "rightFrame", required: false);
+        sticks = new FlightSticks(ConfigBinder.Bind<FlightSticksConfig>(config));
+    }
+
+    public override string[] DiscreteKeys => new[] { "left", "right" };
+    public override string[] ContinuousKeys => new[] { "throttle", "yaw", "pitch", "roll" };
+
+    public override Dictionary<string, object?> Step(HandsFrame f)
+    {
+        FlightAxes a = sticks.Update(f, leftFrame, rightFrame);
+        return new()
+        {
+            ["left"] = a.LeftActive,
+            ["right"] = a.RightActive,
+            ["throttle"] = a.Throttle,
+            ["yaw"] = a.Yaw,
+            ["pitch"] = a.Pitch,
+            ["roll"] = a.Roll,
         };
     }
 }

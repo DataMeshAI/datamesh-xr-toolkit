@@ -30,7 +30,11 @@ import com.datamesh.xr.toolkit.input.PressVisual
 import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.input.TrackingGrace
 import com.datamesh.xr.toolkit.input.recording.MiniJson
+import com.datamesh.xr.toolkit.input.StickState
 import com.datamesh.xr.toolkit.interaction.HoldConfig
+import com.datamesh.xr.toolkit.kit.game.AxisShape
+import com.datamesh.xr.toolkit.kit.game.FlightSticks
+import com.datamesh.xr.toolkit.kit.game.FlightSticksConfig
 import com.datamesh.xr.toolkit.interaction.HoldToConfirm
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
@@ -58,7 +62,7 @@ import kotlin.math.abs
  */
 internal object ConformanceRunner {
     /** Subjects the margin guard applies to: every subject but `anchor-arrow`, which is scripted with margins instead. */
-    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer", "object-manipulation") +
+    val sharedSubjects = setOf("pinch", "poke", "pinch-drag-stick", "tracking-grace", "hold", "poke-or-pinch", "palm-up", "hand-menu", "far-pointer", "object-manipulation", "flight-sticks") +
         ScriptSubjects.names
 
     /** Keys holding continuous values, per subject; every other key is discrete. */
@@ -73,6 +77,7 @@ internal object ConformanceRunner {
         "hand-menu" to setOf("position"),
         "far-pointer" to emptySet(),
         "object-manipulation" to setOf("position", "rotation", "scale"),
+        "flight-sticks" to setOf("throttle", "yaw", "pitch", "roll"),
         "anchor-arrow" to setOf("x", "y", "rotationDeg"),
         "beside-anchor" to setOf("x", "y", "z"),
     ) + ScriptSubjects.names.associateWith { emptySet<String>() }
@@ -127,6 +132,7 @@ internal object ConformanceRunner {
             "hand-menu" -> handMenu(s, margins)
             "far-pointer" -> farPointer(s, margins)
             "object-manipulation" -> objectManipulation(s, margins)
+            "flight-sticks" -> flightSticks(s, margins)
             else -> throw IllegalArgumentException("unknown subject ${s.subject}")
         }
         val lines = frames.mapIndexed { i, f -> linkedMapOf<String, Any?>("i" to i, "t" to f.timeMs) + step(i, f) }
@@ -172,6 +178,43 @@ internal object ConformanceRunner {
                 if (st.active && dt > 0) margins += Margin(i, "opening speed", stick.openingSpeed, config.openingFreezeSpeed)
             }
             linkedMapOf("active" to st.active, "anchor" to st.anchor?.list(), "offset" to st.offset.list(), "axes" to st.axes.list())
+        }
+    }
+
+    /**
+     * Two sticks and their shaping, as [FlightSticks.update] runs them (checked against it on every frame), with the
+     * pinch and opening-speed margins of each hand.
+     */
+    private fun flightSticks(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
+        val config = flightConfig(s.config)
+        val identity = listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+        val leftFrame = pose(s.scene["leftFrame"] ?: identity); val rightFrame = pose(s.scene["rightFrame"] ?: identity)
+        val sticks = FlightSticks(config)
+        class Hand(val side: HandSide, val c: PinchDragStickConfig) {
+            val stick = PinchDragStick(c)
+            val shadow = GuardedPinch(c.pinch, c.adaptive, side.name.lowercase(Locale.ROOT))
+            var lastT: Long? = null
+            fun update(i: Int, f: HandsFrame, frame: Pose3): Pair<StickState, Boolean> {
+                val hand = f.hand(side)
+                val tracked = PinchRecognizer.distance(hand) != null
+                if (tracked) shadow.update(i, hand, margins)
+                val st = stick.update(hand, f.timeMs, frame)
+                if (tracked) {
+                    val dt = lastT?.let { f.timeMs - it } ?: 0L
+                    lastT = f.timeMs
+                    if (st.active && dt > 0) margins += Margin(i, "${shadow.name} opening speed", stick.openingSpeed, c.openingFreezeSpeed)
+                }
+                return st to tracked
+            }
+        }
+        val left = Hand(HandSide.LEFT, config.left); val right = Hand(HandSide.RIGHT, config.right)
+        return { i, f ->
+            val (l, lt) = left.update(i, f, leftFrame); val (r, rt) = right.update(i, f, rightFrame)
+            val a = FlightSticks.axes(l, lt, leftFrame.rotation, r, rt, rightFrame.rotation, config)
+            val b = sticks.update(f, leftFrame, rightFrame)
+            check(a.toString() == b.toString()) { "frame $i: FlightSticks.update gave $b, the runner $a" }
+            linkedMapOf("left" to a.leftActive, "right" to a.rightActive,
+                "throttle" to a.throttle, "yaw" to a.yaw, "pitch" to a.pitch, "roll" to a.roll)
         }
     }
 
@@ -528,21 +571,45 @@ internal object ConformanceRunner {
         )
     }
 
-    private fun stickConfig(m: Map<*, *>): PinchDragStickConfig {
+    /** A stick config: [d] (the defaults, or a preset's stick) with the overrides in [m]. */
+    private fun stickConfig(m: Map<*, *>, d: PinchDragStickConfig = PinchDragStickConfig()): PinchDragStickConfig {
         m.only(
             "pinch", "adaptive", "travelM", "deadZoneM", "crossConeY", "crossConeX", "smoothingHz", "smoothingSpeedGain",
             "openingFreezeSpeed", "openingFreezeMs", "lostGraceMs",
             "followHand", // a property of the stick, not of its config
         )
-        val d = PinchDragStickConfig()
+        val pinch = m.obj("pinch").also { it.only("pinchM", "releaseM") }
         return PinchDragStickConfig(
-            pinch = pinchConfig(m.obj("pinch").also { it.only("pinchM", "releaseM") }),
-            adaptive = adaptive(m),
+            pinch = PinchConfig(pinch.float("pinchM", d.pinch.pinchM), pinch.float("releaseM", d.pinch.releaseM)),
+            adaptive = if ("adaptive" in m) adaptive(m) else d.adaptive,
             travelM = m.float("travelM", d.travelM), deadZoneM = m.float("deadZoneM", d.deadZoneM),
             crossConeY = m.float("crossConeY", d.crossConeY), crossConeX = m.float("crossConeX", d.crossConeX),
             smoothingHz = m.float("smoothingHz", d.smoothingHz), smoothingSpeedGain = m.float("smoothingSpeedGain", d.smoothingSpeedGain),
             openingFreezeSpeed = m.float("openingFreezeSpeed", d.openingFreezeSpeed),
             openingFreezeMs = m.long("openingFreezeMs", d.openingFreezeMs), lostGraceMs = m.long("lostGraceMs", d.lostGraceMs),
+        )
+    }
+
+    /** An axis shape: [d] with the overrides in [m]. */
+    private fun axisShape(m: Map<*, *>, d: AxisShape): AxisShape {
+        m.only("travelM", "deadZoneM", "crossCone", "expo")
+        return AxisShape(m.float("travelM", d.travelM), m.float("deadZoneM", d.deadZoneM), m.float("crossCone", d.crossCone), m.float("expo", d.expo))
+    }
+
+    /** The flight sticks' config: [FlightSticks.Mode2Hands] with the overrides in [m] (`rightRadial` null: per axis). */
+    private fun flightConfig(m: Map<*, *>): FlightSticksConfig {
+        m.only("left", "right", "yaw", "throttle", "roll", "pitch", "rightRadial")
+        val d = FlightSticks.Mode2Hands
+        val radial = when {
+            "rightRadial" !in m -> d.rightRadial
+            m["rightRadial"] == null -> null
+            else -> axisShape(m.obj("rightRadial"), d.rightRadial ?: AxisShape())
+        }
+        return FlightSticksConfig(
+            left = stickConfig(m.obj("left"), d.left).also { require("followHand" !in m.obj("left")) { "no followHand here" } },
+            right = stickConfig(m.obj("right"), d.right).also { require("followHand" !in m.obj("right")) { "no followHand here" } },
+            yaw = axisShape(m.obj("yaw"), d.yaw), throttle = axisShape(m.obj("throttle"), d.throttle),
+            roll = axisShape(m.obj("roll"), d.roll), pitch = axisShape(m.obj("pitch"), d.pitch), rightRadial = radial,
         )
     }
 

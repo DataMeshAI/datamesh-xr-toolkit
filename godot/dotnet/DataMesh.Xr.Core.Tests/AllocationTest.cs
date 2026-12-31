@@ -12,6 +12,7 @@ using DataMesh.Xr.Context;
 using DataMesh.Xr.Geometry;
 using DataMesh.Xr.Input;
 using DataMesh.Xr.Interaction;
+using DataMesh.Xr.Kit.Game;
 using DataMesh.Xr.Recording;
 using DataMesh.Xr.Solvers;
 using DataMesh.Xr.Solvers.Manipulation;
@@ -131,6 +132,26 @@ public class AllocationTest
     }
 
     /// <summary>Bytes allocated per step by <paramref name="step"/> over <paramref name="count"/> steps, after a warm-up of the same length.</summary>
+    [Fact]
+    public void FlightSticksAllocateNothing()
+    {
+        // The shaping on its own, per axis and radial, then both sticks with it (the game kit's per-frame path).
+        FlightSticksConfig c = FlightSticks.Mode2Hands;
+        Quat frame = Quat.AxisAngle(Vec3.Up, 0.3f);
+        var shapingStick = new PinchDragStick();
+        float sink = 0f;
+        Assert.Equal(0, Measure("StickShaping.Shape", Looped("flight-two-hands.jsonl"), f =>
+        {
+            StickState s = shapingStick.Update(f.Left, f.TimeMs);
+            sink += StickShaping.Shape(s.Offset, frame, c.Yaw, c.Throttle, c.Pitch).X + StickShaping.Radial(s.Offset, frame, c.RightRadial!).Z;
+        }));
+        var sticks = new FlightSticks();
+        Assert.Equal(0, Measure("FlightSticks.Update", Looped("flight-two-hands.jsonl"), f => sink += sticks.Update(f).Throttle));
+        var perAxis = new FlightSticks(c with { RightRadial = null });
+        Assert.Equal(0, Measure("FlightSticks.Update, per axis", Looped("flight-right.jsonl"), f => sink += perAxis.Update(f).Pitch));
+        Assert.True(float.IsFinite(sink));
+    }
+
     private double MeasureSteps(string name, int count, Action<int> step)
     {
         for (int i = 0; i < count; i++) step(i);

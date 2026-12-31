@@ -11,7 +11,7 @@ import org.junit.Test
 /**
  * Guards the module graph. Library modules never depend on the sample app, and their main-scope project dependencies
  * follow the layering spec <- core <- solvers <- commands <- ui, with spec on nothing, the industrial kit on render, solvers
- * and voice, sim on core only, voice on
+ * and voice, the game kit on core, sim on core only, voice on
  * commands (ui never depends on voice) and voice-vosk on voice. Sources may only import toolkit packages of the modules
  * they depend on. Test-scope dependencies are not checked.
  *
@@ -33,6 +33,8 @@ class ArchitectureTest {
         "toolkit-render" to setOf("toolkit-spec", "toolkit-ui"),
         // The optional industrial kit: a kit renderer for toolkit-render, with solvers' highlights and voice's read-backs.
         "toolkit-kit-industrial" to setOf("toolkit-render", "toolkit-solvers", "toolkit-voice"),
+        // The optional game kit: plain stick logic on core's PinchDragStick for now.
+        "toolkit-kit-game" to setOf("toolkit-core"),
         "toolkit-sim" to setOf("toolkit-core"),
         "toolkit-voice" to setOf("toolkit-commands"),
         "toolkit-voice-vosk" to setOf("toolkit-voice"),
@@ -46,7 +48,9 @@ class ArchitectureTest {
         "toolkit-commands" to setOf("commands"),
         "toolkit-ui" to setOf("ui", "theme"),
         "toolkit-render" to setOf("render"),
-        "toolkit-kit-industrial" to setOf("kit"),
+        // The kits share the package kit: the check reads kit.<name> as one segment.
+        "toolkit-kit-industrial" to setOf("kit.industrial"),
+        "toolkit-kit-game" to setOf("kit.game"),
         "toolkit-sim" to setOf("sim"),
         "toolkit-voice" to setOf("voice"),
         // Package voice.vosk: the check reads only the first segment after "toolkit.", so it counts as "voice".
@@ -78,6 +82,8 @@ class ArchitectureTest {
             // Reads a panel's frame as drawn through a child entity of a SceneCore PanelEntity.
             "src/main/kotlin/com/datamesh/xr/toolkit/solvers/RenderedPanelProbe.kt",
         ),
+        // Plain stick logic: no Android at all.
+        "toolkit-kit-game" to emptySet(),
         // XrCommand.icon is a Compose ImageVector.
         "toolkit-commands" to setOf("src/main/kotlin/com/datamesh/xr/toolkit/commands/Commands.kt"),
     )
@@ -134,7 +140,7 @@ class ArchitectureTest {
 
     @Test fun sourcesImportOnlyReachableModules() {
         val ownerOf = packages.flatMap { (m, ps) -> ps.map { it to m } }.toMap()
-        val ref = Regex("""com\.datamesh\.xr\.toolkit\.(\w+)""")
+        val ref = Regex("""com\.datamesh\.xr\.toolkit\.(kit\.\w+|\w+)""")
         for (module in allowed.keys) {
             val reachable = transitive(module) + module
             val offenders = mainSources(module).flatMap { f ->

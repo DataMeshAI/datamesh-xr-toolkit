@@ -197,7 +197,7 @@ internal object ConformanceCases {
 
     // ---- Recordings ----
 
-    val recordings: List<RecordingSpec> by lazy { buildRecordings() }
+    val recordings: List<RecordingSpec> by lazy { buildRecordings() + flightRecordings() }
 
     private fun buildRecordings(): List<RecordingSpec> {
         val list = mutableListOf<RecordingSpec>()
@@ -364,7 +364,7 @@ internal object ConformanceCases {
     private fun List<Map<*, *>>.peak(k: Int) = filter { it["active"] == true }.maxOf { kotlin.math.abs(axes(it)[k]) }
     private fun List<Map<*, *>>.peakSigned(k: Int) = filter { it["active"] == true }.map { axes(it)[k] }.maxBy { kotlin.math.abs(it) }
 
-    val cases: List<CaseSpec> by lazy { buildCases() }
+    val cases: List<CaseSpec> by lazy { buildCases() + flightCases() }
 
     private fun buildCases(): List<CaseSpec> = listOf(
         CaseSpec("pinch-basic", "pinch-basic.jsonl", "pinch", null, about = "Both hands: a full pinch (right) and a light one (left), plain hysteresis: release beyond releaseM") {
@@ -721,11 +721,131 @@ internal object ConformanceCases {
         },
     )
 
+    // ---- Flight sticks (toolkit-kit-game) ----
+
+    /**
+     * A flight pinch: closed to 16 mm by 250 ms, just past the 20 mm start, so closing further does not slide the pinch
+     * point after the stick is placed (as fake hands with fixed fingertips do not); opened from 1100 ms.
+     */
+    private val flightGap = Track.gaps(150L to 0.045f, 250L to 0.016f, 1100L to 0.016f, 1300L to 0.045f)
+
+    /** A left-hand stick dragged by [by] from 300 to 700 ms, held, and opened at 1100 ms. */
+    private fun leftDrag(name: String, by: Vec3, noiseMm: Float = 0.3f, seed: Long = 61, lost: List<LongRange> = emptyList(), endMs: Long = 1500) =
+        RecordingSpec(name, endMs, listOf(stickHand(L, drag(L, by), noiseMm = noiseMm, seed = seed, lost = lost, gap = flightGap)))
+
+    private fun flightRecordings(): List<RecordingSpec> {
+        val list = mutableListOf<RecordingSpec>()
+        // The rules a two-hand flight game checks with fake hands: a slanted climb (20 degrees right, then left), a
+        // slanted descent and a hovering hand's drift must not yaw; a sideways push only yaws.
+        list += leftDrag("flight-slant-right", Vec3(0.022f, 0.06f, 0f), seed = 61)
+        list += leftDrag("flight-slant-left", Vec3(-0.022f, 0.06f, 0f), seed = 72)
+        list += leftDrag("flight-slant-down", Vec3(-0.016f, -0.045f, 0f), seed = 63)
+        list += leftDrag("flight-drift", Vec3(0.014f, 0.003f, 0f), seed = 64)
+        list += leftDrag("flight-sideways", Vec3(0.06f, 0.015f, 0f), seed = 65)
+        list += leftDrag("flight-climb-yaw", Vec3(0.045f, 0.045f, 0f), seed = 66)
+        // Letting go: the fingers open fast while the pinch point slides 2 cm up and right (60 Hz).
+        val p = mirror(stickPalm, L)
+        list += RecordingSpec("flight-release", 1100, listOf(stickHand(L,
+            Track.moves(700L to p, 800L to p + Vec3(0.02f, 0.02f, 0f)),
+            gap = Track.gaps(150L to 0.045f, 250L to 0.016f, 700L to 0.016f, 800L to 0.045f))), hz = 60)
+        // Tracking lost while climbing: 200 ms (the stick carries on) and 500 ms (released; a new pinch is needed).
+        list += leftDrag("flight-lost-short", Vec3(0f, 0.06f, 0f), noiseMm = 0f, lost = listOf(801L..999L))
+        list += RecordingSpec("flight-lost-long", 2000, listOf(stickHand(L, drag(L, Vec3(0f, 0.06f, 0f)), lost = listOf(801L..1299L),
+            gap = Track.gaps(150L to 0.045f, 250L to 0.016f, 1450L to 0.016f, 1600L to 0.045f, 1700L to 0.016f))))
+        // The right hand forward and to the right, the left climbing and yawing, at irregular frame intervals.
+        list += RecordingSpec("flight-right", 1500, listOf(stickHand(R, drag(R, Vec3(0.03f, 0f, -0.05f)), noiseMm = 0.3f, seed = 67, gap = flightGap)))
+        list += RecordingSpec("flight-two-hands", 1500, listOf(
+            stickHand(L, drag(L, Vec3(0.045f, 0.045f, 0f)), noiseMm = 0.3f, seed = 78, gap = flightGap),
+            stickHand(R, drag(R, Vec3(0f, 0.004f, -0.05f)), noiseMm = 0.3f, seed = 69,
+                gap = Track.gaps(200L to 0.045f, 300L to 0.016f, 1150L to 0.016f, 1350L to 0.045f)),
+        ), irregularSeed = 70)
+        return list
+    }
+
+    private fun throttle(o: Map<*, *>) = o["throttle"] as Double
+    private fun yaw(o: Map<*, *>) = o["yaw"] as Double
+    private fun pitch(o: Map<*, *>) = o["pitch"] as Double
+    private fun roll(o: Map<*, *>) = o["roll"] as Double
+    private fun List<Map<*, *>>.max(f: (Map<*, *>) -> Double) = maxOf { abs(f(it)) }
+
+    private fun flightCase(name: String, recording: String, about: String, config: String = "{}", scene: String? = null, check: (List<Map<*, *>>) -> Unit) =
+        CaseSpec(name, "$recording.jsonl", "flight-sticks", null, config, scene, about = about) { lines ->
+            try { check(lines) } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("${e.message}; peaks: throttle ${lines.max(::throttle)}, yaw ${lines.max(::yaw)}, " +
+                    "pitch ${lines.max(::pitch)}, roll ${lines.max(::roll)}")
+            }
+        }
+
+    private fun flightCases(): List<CaseSpec> = listOf(
+        flightCase("flight-slant-right", "flight-slant-right", "Mode2Hands, left hand up 6 cm and 2.2 cm right (20 degrees): it climbs and does not yaw") {
+            require(it.max(::yaw) == 0.0 && it.max(::throttle) > 0.8)
+        },
+        flightCase("flight-slant-left", "flight-slant-left", "Up and 2.2 cm left: no yaw either way") {
+            require(it.max(::yaw) == 0.0 && it.max(::throttle) > 0.8)
+        },
+        flightCase("flight-slant-down", "flight-slant-down", "Down 4.5 cm and 1.6 cm left: it descends without yawing") {
+            require(it.max(::yaw) == 0.0 && it.minOf(::throttle) < -0.6)
+        },
+        flightCase("flight-drift", "flight-drift", "A hovering hand drifting 14 mm sideways and 3 mm up: inside the dead zones, nothing moves") {
+            require(it.max(::yaw) == 0.0 && it.max(::throttle) == 0.0 && it.any { o -> o["left"] == true })
+        },
+        flightCase("flight-drift-linear", "flight-drift", "The same drift with yaw's dead zone at 8 mm and no cone: now it yaws (the dead zone is what holds it)",
+            config = """{"yaw":{"deadZoneM":0.008,"crossCone":0}}""") {
+            require(it.max(::yaw) > 0.02)
+        },
+        flightCase("flight-sideways", "flight-sideways", "Sideways 6 cm and 1.5 cm up: only yaw (about 0.68 with the expo), no throttle") {
+            require(it.max(::throttle) == 0.0 && it.max(::yaw) in 0.6..0.75)
+        },
+        flightCase("flight-sideways-no-expo", "flight-sideways", "The same without expo: yaw is linear (about 0.82)", config = """{"yaw":{"expo":0}}""") {
+            require(it.max(::yaw) in 0.78..0.86)
+        },
+        flightCase("flight-climb-yaw", "flight-climb-yaw", "Up and right 4.5 cm each: climbs and yaws together") {
+            require(it.max(::yaw) > 0.2 && it.max(::throttle) > 0.5)
+        },
+        flightCase("flight-release", "flight-release", "Letting go while the pinch point slides 2 cm: the stick does not twist") {
+            require(it.max(::yaw) == 0.0 && it.max(::throttle) < 0.02 && it.any { o -> o["left"] == true } && it.last()["left"] == false)
+        },
+        flightCase("flight-lost-short", "flight-lost-short", "Lost for 200 ms while climbing: throttle is 0 at once, the stick stays, and it climbs again when the hand is back") {
+            val lost = it.filter { o -> (o["t"] as Double) in 801.0..999.0 }
+            require(lost.isNotEmpty() && lost.all { o -> throttle(o) == 0.0 && o["left"] == true })
+            require(it.filter { o -> (o["t"] as Double) in 1050.0..1100.0 }.all { o -> throttle(o) > 0.8 })
+        },
+        flightCase("flight-lost-long", "flight-lost-long", "Lost for 500 ms: released after the grace; back while still pinching, nothing until a new pinch") {
+            val release = it.fallIndex("left")
+            require((it[release]["t"] as Double) in 1101.0..1299.0) { "released at ${it[release]["t"]}" }
+            require(it.filter { o -> (o["t"] as Double) in 1300.0..1600.0 }.all { o -> o["left"] == false && throttle(o) == 0.0 })
+            require(it.any { o -> (o["t"] as Double) > 1750.0 && o["left"] == true })
+        },
+        flightCase("flight-right-radial", "flight-right", "Mode2Hands, right hand 5 cm forward and 3 cm right: radial, so the direction is kept (pitch about 0.83, roll about 0.5)") {
+            val last = it.filter { o -> o["right"] == true }.last()
+            require(pitch(last) in 0.78..0.88 && roll(last) in 0.45..0.55) { "radial $last" }
+            require(it.max(::throttle) == 0.0 && it.max(::yaw) == 0.0)
+        },
+        flightCase("flight-right-per-axis", "flight-right", "The same with rightRadial null: each axis on its own (pitch about 0.81, roll about 0.42)",
+            config = """{"rightRadial":null}""") {
+            val last = it.filter { o -> o["right"] == true }.last()
+            require(pitch(last) in 0.76..0.86 && roll(last) in 0.37..0.5) { "per axis $last" }
+        },
+        flightCase("flight-right-turned", "flight-right", "Radial in a right frame turned 90 degrees to the left (a map whose forward is the user's left): forward becomes right",
+            scene = """{"rightFrame":[0,0,0,0,0.707107,0,0.707107]}""") {
+            val last = it.filter { o -> o["right"] == true }.last()
+            require(roll(last) in 0.78..0.88 && pitch(last) in -0.55..-0.45) { "turned $last" }
+        },
+        flightCase("flight-two-hands", "flight-two-hands", "Both hands at once, irregular frame intervals: climb and yaw on the left, forward on the right") {
+            require(it.any { o -> o["left"] == true && o["right"] == true })
+            require(it.max(::throttle) > 0.5 && it.max(::yaw) > 0.2 && it.max(::pitch) > 0.7 && it.max(::roll) < 0.1)
+        },
+    )
+
     private fun vec(o: Map<*, *>, key: String) = (o[key] as List<*>).map { it as Double }
     private fun dist(p: List<Double>) = Math.sqrt(p[0] * p[0] + (p[1] - 1.6) * (p[1] - 1.6) + p[2] * p[2])
 
     /** Checks across cases. */
     fun crossChecks(outputs: Map<String, List<Map<*, *>>>) {
+        // Radial shaping keeps the drag's direction, so the minor axis keeps more than when shaped on its own.
+        val radial = outputs.getValue("flight-right-radial").last { it["right"] == true }
+        val perAxis = outputs.getValue("flight-right-per-axis").last { it["right"] == true }
+        require(roll(radial) - roll(perAxis) > 0.03) { "radial roll ${roll(radial)} vs per-axis ${roll(perAxis)}" }
         for (hand in listOf("left", "right")) {
             val plain = outputs.getValue("pinch-basic").fallIndex(hand)
             val adaptive = outputs.getValue("pinch-adaptive").fallIndex(hand)

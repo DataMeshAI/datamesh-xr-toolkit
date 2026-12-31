@@ -1,0 +1,69 @@
+public final class com/datamesh/xr/toolkit/kit/game/AxisShape {
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCrossCone ()F
+	public final fun getDeadZoneM ()F
+	public final fun getExpo ()F
+	public final fun getTravelM ()F
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/FlightAxes {
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/game/FlightAxes$Companion;
+	public static final field NONE Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
+	public fun <init> (FFFFZZ)V
+	public final fun getActive ()Z
+	public final fun getLeftActive ()Z
+	public final fun getPitch ()F
+	public final fun getRightActive ()Z
+	public final fun getRoll ()F
+	public final fun getThrottle ()F
+	public final fun getYaw ()F
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/FlightAxes$Companion {
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/FlightSticks {
+	public static final field Companion Lcom/datamesh/xr/toolkit/kit/game/FlightSticks$Companion;
+	public static final field Mode2Hands Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;
+	public final fun getLeft ()Lcom/datamesh/xr/toolkit/input/StickState;
+	public final fun getRight ()Lcom/datamesh/xr/toolkit/input/StickState;
+	public final fun release ()V
+	public final fun setConfig (Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;)V
+	public final fun update (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
+	public static synthetic fun update$default (Lcom/datamesh/xr/toolkit/kit/game/FlightSticks;Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/FlightSticks$Companion {
+	public final fun axes (Lcom/datamesh/xr/toolkit/input/StickState;ZLcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/input/StickState;ZLcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/kit/game/FlightSticksConfig;)Lcom/datamesh/xr/toolkit/kit/game/FlightAxes;
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/FlightSticksConfig {
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLeft ()Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public final fun getPitch ()Lcom/datamesh/xr/toolkit/kit/game/AxisShape;
+	public final fun getRight ()Lcom/datamesh/xr/toolkit/input/PinchDragStickConfig;
+	public final fun getRightRadial ()Lcom/datamesh/xr/toolkit/kit/game/AxisShape;
+	public final fun getRoll ()Lcom/datamesh/xr/toolkit/kit/game/AxisShape;
+	public final fun getThrottle ()Lcom/datamesh/xr/toolkit/kit/game/AxisShape;
+	public final fun getYaw ()Lcom/datamesh/xr/toolkit/kit/game/AxisShape;
+}
+
+public final class com/datamesh/xr/toolkit/kit/game/StickShaping {
+	public static final field INSTANCE Lcom/datamesh/xr/toolkit/kit/game/StickShaping;
+	public final fun axis (FFLcom/datamesh/xr/toolkit/kit/game/AxisShape;)F
+	public final fun radial (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun radialInto (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;[F)V
+	public final fun shape (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;)Lcom/datamesh/xr/toolkit/math/Vec3;
+	public final fun shapeInto (Lcom/datamesh/xr/toolkit/math/Vec3;Lcom/datamesh/xr/toolkit/math/Quat;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;Lcom/datamesh/xr/toolkit/kit/game/AxisShape;[F)V
+}
+
