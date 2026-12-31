@@ -15,6 +15,8 @@ uniform bool mirror = false;
 uniform vec4 fill : source_color = vec4(0.04, 0.05, 0.07, 0.8);
 uniform vec4 border : source_color = vec4(0.55, 0.8, 1.0, 1.0);
 uniform vec4 progress_color : source_color = vec4(0.55, 0.8, 1.0, 0.45);
+// The whole panel's opacity (a fade in); 1 draws it as it is.
+uniform float opacity = 1.0;
 
 void fragment() {
 	// Signed distance to a rounded rectangle centred on the quad.
@@ -24,5 +26,5 @@ void fragment() {
 	vec4 c = (mirror ? 1.0 - UV.x : UV.x) < progress ? progress_color : fill;
 	c = mix(c, border, smoothstep(-border_width - aa, -border_width, d));
 	ALBEDO = c.rgb;
-	ALPHA = c.a * (1.0 - smoothstep(-aa, 0.0, d));
+	ALPHA = c.a * (1.0 - smoothstep(-aa, 0.0, d)) * opacity;
 }

@@ -153,6 +153,7 @@ public partial class XrUiHost : Node3D
         state = new XrUiHostState(actions, data, limits, check ?? (limits != null ? new XrUiPreDisplayCheck(audit).Check : null),
             clockMs: () => XrHandSource.Clock()) { VoiceConfirm = words };
         submitted++;
+        ResetTransition();
         Show(null);
     }
 
@@ -166,6 +167,7 @@ public partial class XrUiHost : Node3D
     public void Clear()
     {
         submitted++;
+        ResetTransition();
         Show(null);
     }
 
@@ -185,7 +187,9 @@ public partial class XrUiHost : Node3D
     /// <inheritdoc />
     public override void _Process(double delta)
     {
+        StepTransition();
         if (state?.View == null) return;
+        UpdateFade();
         if (Arming) Arm();
         long v = state.Data.Version;
         if (v != dataVersion)
@@ -211,10 +215,8 @@ public partial class XrUiHost : Node3D
             return false;
         }
         if (seq != submitted || s != state || !IsInsideTree()) return false;
-        var view = (XrUiView)result;
-        Show(view);
-        EmitSignal(SignalName.ViewShown, view.Doc.Id);
-        return true;
+        // Shown now, or once the hands let go of the current view (see Transition).
+        return await Offer((XrUiView)result);
     }
 
     private void Show(XrUiView? view)
@@ -234,7 +236,8 @@ public partial class XrUiHost : Node3D
             root = null;
         }
         if (view != null && state != null) Build(view, state);
-        // A new view's controls wait for the hands (the first of the view-change rules; the others are not ported).
+        UpdateFade();
+        // A new view's controls wait for the hands (ArmDelayMs), and while its cards fade in (Transition).
         Arming = view != null;
         armedAtMs = XrHandSource.Clock() + ArmDelayMs;
         SetLocked(Arming);
@@ -253,8 +256,8 @@ public partial class XrUiHost : Node3D
 
     private void SetLocked(bool locked)
     {
-        foreach (var b in buttons) b.Button.Locked = locked;
-        foreach (var t in toggles) t.Button.Locked = locked;
+        foreach (var b in buttons) b.Button.Locked = locked || FadeLocked(b.Card);
+        foreach (var t in toggles) t.Button.Locked = locked || FadeLocked(t.Button.GetParent()?.GetParent() as Node3D);
     }
 
     private void UpdateVoice()
@@ -278,6 +281,7 @@ public partial class XrUiHost : Node3D
             root.Transform = Transform.AffineInverse();
             Placement = XrUiPlacement.Place(view.Doc, limits, head.ToXr(), EntityPose, PlacementConfig, s.DefaultSlot);
         }
+        Placement = Settle(view, Placement);
         float column = 0f;
         for (int i = 0; i < view.Cards.Count; i++)
         {

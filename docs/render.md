@@ -332,8 +332,9 @@ slot is `XrUiInput.SYSTEM` (the default for every slot but `hand`) get the stati
 reported as `system-input target: not probed` (`XrUiProbedTarget.detail`). They are not tested by a press. On the
 XREAL Aura, where the [one-pointer advice](far-interaction.md) leaves the system's pointer on the panels, that means
 every button of a card is checked only statically before it is shown; only the hand menu and controls an app gives to
-`POKE` or `FAR` are probed. In the [Godot plugin](godot.md) the plugin handles its own buttons, so all of them can be
-probed. The XREAL Aura's profile has a field of view of 61.4 by 40.7 degrees, derived from the press diagonal and
+`POKE` or `FAR` are probed. In the [Godot plugin](godot.md) the plugin handles its own buttons, so all of them could be
+probed; its port of the probe has the card checks (`probe.fov`, `probe.keep-out`) and not yet the checks of each
+control. The XREAL Aura's profile has a field of view of 61.4 by 40.7 degrees, derived from the press diagonal and
 aspect (assumed, not measured), so there `probe.fov` checks the cards against it.
 
 **What it proves.** That the toolkit's engines reach every control with ideal hand data. It does not prove that real

@@ -47,7 +47,8 @@ public partial class UiShots : Node3D
         {
             string json = FileAccess.GetFileAsString(ProjectSettings.GlobalizePath("res://") + "../conformance/ui/" + view + ".json");
             bool shown = await host.Submit(json);
-            for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            // After the fade in (each view but the first fades in over the transition's fadeMs).
+            for (int i = 0; i < 4 || (host.FadingIn && i < 600); i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             string path = $"{dir}/godot-{view}.png";
             Error e = GetViewport().GetTexture().GetImage().SavePng(path);

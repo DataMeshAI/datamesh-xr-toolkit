@@ -6,6 +6,29 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Godot plugin**: the view transition of Kotlin's [switching views](docs/render.md#switching-views).
+  `XrUiViewTransition` and `XrUiViewTransitionConfig` (`deferMaxMs` 2000, `fadeMs` 200, `maxJumpDeg` 2) are in the
+  C# core. `XrUiHost.Transition` is on by default. A checked view waits while a finger or pinch holds one of the
+  current view's controls, or, given the app's `InputArbiter`, while another engine has a hand, for up to
+  `deferMaxMs`. The swap releases the old view's registered owners. A card with the same node ID (`action:`, `data:`,
+  or the card's slot and anchor) that has not moved keeps its place. The other cards fade in over `fadeMs` and take
+  no pointer input until they have; the 250 ms arm delay stays the only arm delay. `Submit` now completes when the
+  view is swapped in, and returns false when a later view or `Clear` replaces it. New: `PendingViewId`, `FadingIn` and
+  `KeptCards`. `XrPanel`'s shader has an `opacity` uniform, 1 by default. The C# runner now runs the
+  `view-transition` conformance cases instead of skipping them. Tested on the desktop and headless; expected to work
+  on Meta Quest, Pico and Android XR devices, not yet tested on one.
+- **Godot plugin**: the geometry probe's card checks. `XrUiProbe` and `XrUiProbeConfig` place the cards with
+  `XrUiPlacement` and check them against the field of view (`probe.fov`; without one, the view budget with the 1 %
+  bulge allowance and the vertical span) and the central keep-out (`probe.keep-out`). `XrUiPreDisplayCheck` runs the
+  probe after the validator, as in Kotlin, so `XrUiHost.Submit` refuses a view that fails it. It takes the probe's
+  settings (`probe:`). Its report has `Probe` and `ProbeNanos`. Kotlin's checks of each control (`probe.size`, the
+  engine runs) are not ported.
+- **Conformance**: `ui-probe` cases in `conformance/ui` (`<input>.probe-<suffix>.expected.jsonl`): the probe's card
+  checks on the XREAL Aura, the Meta Quest 3 and inline devices, written by Kotlin's `UiProbeConformanceTest` and read
+  by both runners. The spec version is unchanged.
+
 ### Changed
 
 - **Render**: [performance](docs/performance.md#from-submit-to-swap) gives the time from `XrUiHost.submit` to the

@@ -329,10 +329,31 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   validator under the limits, with the registry's actions and the data source's IDs) unless `Configure` is given
   another `XrUiCheck`. A refused description changes nothing: the current view stays and `Rejected` (a signal) and
   `OnRejected` (an event with the `XrUiRejection`) say why. When descriptions arrive faster than they are checked,
-  only the last one submitted is shown. Kotlin's second check stage, the geometry probe, is not ported yet.
-  Kotlin's [view transition](render.md#switching-views) (`XrUiViewTransition`: wait for the hands, release the old
-  view's claims, keep same-ID cards, fade in) is not ported yet either: a checked view is swapped in at once, and its
-  buttons wait `ArmDelayMs` and for the hands as before. The `view-transition` conformance cases are skipped.
+  only the last one submitted is shown. After the validator passes, `XrUiProbe` (the geometry probe) places the
+  cards as the renderer does and checks them against the field of view (`probe.fov`; without one, the view budget:
+  each card within half the horizontal budget plus 1 % for the bulge of a tilted card, all the cards within the
+  vertical budget as a span, with the note `fov unknown, used view budget`) and the central keep-out
+  (`probe.keep-out`), at the levels of `V-LAYOUT-001` and `V-LAYOUT-002`. `XrUiPreDisplayCheck(probe: new
+  XrUiProbeConfig(BelowTopDeg: ...))` tells it where your app puts the `below` row; `Last.Probe` and
+  `Last.ProbeNanos` report what it found. Kotlin's checks of each control (`probe.size`) and its runs of the input
+  engines over each control (`probe.reach`, `probe.missed`, `probe.wrong-target`, `probe.repeated`) are not ported.
+  The `ui-probe` conformance cases pin the card checks to Kotlin's.
+- **Switching views.** `host.Transition` is an `XrUiViewTransition`, as in Kotlin's [switching
+  views](render.md#switching-views), and is on by default. *Wait for the hands*: a checked view waits while a finger
+  or pinch holds one of the current view's controls down, and, with `new XrUiViewTransition(arbiter: arbiter)`, while
+  a hand has an owner in the app's `InputArbiter` (a hand menu, a stick, an object being moved). Only the latest
+  waiting view is kept. It is swapped in when the hands are free, or after `deferMaxMs` (2000 ms) anyway
+  (`Transition.Forced`). `Submit` returns true when the view is swapped in, false when a later view or `Clear`
+  replaces it; `PendingViewId` names the waiting view, and `ViewShown` is emitted at the swap. *Release*: the swap
+  releases every owner registered with `Transition.Own` from both hands (the host's own buttons claim nothing in the
+  arbiter, so register any engine of yours that belongs to the view). *Same IDs*: a card with the same [node
+  ID](render.md#node-ids), slot and size in both views, placed from the same head pose, that moved no more than
+  `maxJumpDeg` (2 degrees) and overlaps no card placed anew, keeps its pose and does not fade (`KeptCards`); a head
+  pose taken from the tracked head changes between views, so this happens mostly with `HeadOverride`. *Fade*: the
+  other cards fade in over `fadeMs` (200 ms) and take no pointer input until they have (`FadingIn`); the first view
+  after `Configure` or `Clear` shows at once. The arm delay below is the only arm delay.
+  `XrUiViewTransition.None` swaps every view in at once, without a fade. The `view-transition` conformance cases pin
+  the logic to Kotlin's.
 - **Placement.** With layout limits, each card goes to its [slot pose](#slot-poses), taken once from the head when
   the view is shown (`HeadOverride` replaces the tracked head; `EntityPose` gives the anchored entities' fixes). The
   head, the fixes and the cards are in the host's parent space, so moving the host does not move the cards. A
@@ -359,9 +380,8 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   button's phrase arms a button that needs a confirmation, its prompt shows in an `XrMessageBar` under its card, and a
   confirm word said on its own runs it (`ConfirmedWith` `Voice`); anything else, the timeout and a new view cancel.
 - **Not ported yet**: the confirm key held on a focused button (the add-on has no D-pad focus), the screen reader's
-  two steps, the geometry probe, the other view-change rules (deferring a view while a hand interacts, keeping nodes
-  with the same ID in place, releasing arbiter claims, fading), kit renderers, and scrolling in a long `list` (it shows
-  the items that fit). On Meta Quest, Pico and Android XR the renderer is expected to work and is
+  two steps, the geometry probe's checks of each control (`probe.size` and the engine runs), kit renderers, and
+  scrolling in a long `list` (it shows the items that fit). On Meta Quest, Pico and Android XR the renderer is expected to work and is
   untested on a device.
 
 `XrUiHostState` holds the same logic without the engine (the checks, which actions run on what, commands and voice

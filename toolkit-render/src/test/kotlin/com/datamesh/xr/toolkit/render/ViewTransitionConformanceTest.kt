@@ -17,8 +17,7 @@ import org.junit.Test
 /**
  * The `view-transition` script cases in conformance/ui (conformance/README.md, "view-transition"): a hand presses on one
  * view, a new view is submitted, the hand lets go, and nothing fires on the new view. Kotlin's [XrUiViewTransition]
- * and the arm delay of [XrUiTargetEngines] write them; the Godot plugin reports them as skipped until it ports the
- * subject.
+ * and the arm delay of [XrUiTargetEngines] write them; the Godot plugin's C# port reads the same files.
  *
  * From the repository root,
  * `./gradlew :toolkit-render:testDebugUnitTest --tests '*ViewTransitionConformanceTest*' -Pconformance.write=true`

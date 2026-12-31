@@ -318,9 +318,11 @@ validator. `XrDeviceProfiles.Detected` gives how it was chosen and the evidence;
 ### XrUiHost
 
 Shows a UI description (`datamesh-xr-ui/1.0` JSON, for example one an AI generated) with the nodes below, after the
-parser, the renderer's own check and the validator have passed it; otherwise the current view stays and `Rejected`
-says why. Buttons run only actions registered in an `XrActionRegistry`; one that needs a confirmation is held to
-confirm. Cards go to their slots' poses from the layout limits and the device profile.
+parser, the renderer's own check, the validator and the geometry probe's card checks (field of view, keep-out) have
+passed it; otherwise the current view stays and `Rejected` says why. Buttons run only actions registered in an
+`XrActionRegistry`; one that needs a confirmation is held to confirm. Cards go to their slots' poses from the layout
+limits and the device profile. A new view waits while a hand holds a control (`Transition`, up to 2 s), keeps a card
+that has not moved in place, and fades the others in.
 
 ```csharp
 var host = new XrUiHost();

@@ -75,11 +75,11 @@ guard covers every subject except `anchor-arrow`, whose cases are scripted with 
 instead.
 
 A runner that does not implement a subject reports the case as **skipped** with the subject's name, not as passed or
-failed. The Godot plugin implements every subject but `view-transition`: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
+failed. The Godot plugin implements every subject: `pinch`, `poke`, `pinch-drag-stick`, `tracking-grace`, `hold` and
 `poke-or-pinch` since 0.1, `palm-up`, `hand-menu` and `far-pointer` since 0.2, and the UI description cases'
 `ui-parse`, `ui-place` and the script subjects `anchor-arrow` and `beside-anchor` since 0.7 (0.6 was never
-released). It does not implement `view-transition` ([view transition cases](#view-transition-cases)) yet: those cases are
-skipped.
+released), and `view-transition` ([view transition cases](#view-transition-cases)) and `ui-probe`
+([UI probe cases](#ui-probe-cases)) since the next release.
 
 ## Shared definitions
 
@@ -754,13 +754,55 @@ has no fix or a lost one and goes in the row the same way, lost fixes). From the
 them, and the same command without the property verifies them.
 
 
+## UI probe cases
+
+`ui/<input>.probe-<suffix>.expected.jsonl` files with the subject `ui-probe` are the card checks of the geometry probe
+([pre-display checks](../docs/render.md#pre-display-checks)): the cards placed as `ui-place` places them, against the
+field of view and the central keep-out. The scenario line:
+
+```json
+{"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"ui-probe","input":"pump-overview.json",
+ "rules":"IndustrialGlasses@1","device":"xreal-aura","head":[0,1600,0,0,0,0,1],"belowTopDeg":4,
+ "reference":"ANCHORED_ENTITY","entities":{}}
+```
+
+| Key | Value |
+|---|---|
+| `input`, `rules`, `device`, `head`, `entities` | As in the [UI placement cases](#ui-placement-cases) |
+| `belowTopDeg` | Where the top of the `below` and `dock` row is, degrees below the line of sight (`XrUiProbeConfig.belowTopDeg`), or `null` for where `XrUiPlacement` puts it |
+| `reference` | The centre of view of the row: `ANCHORED_ENTITY` or `HEADING` |
+
+A runner places the input with the profile's default slot, the head, the fixes, `belowTopDeg` as the placement's
+`rowTopDeg` and the reference, and checks each card in view:
+
+- **Field of view known** (the device has both `fovHDeg` and `fovVDeg`): each card's corners, seen from the centre of
+  view (the line of sight to the anchored entity with `ANCHORED_ENTITY` and a fix, the head otherwise), as yaw and
+  pitch; a card whose largest yaw is more than 0.05 degrees past half `fovHDeg`, or whose largest pitch is past half
+  `fovVDeg`, is a `probe.fov` issue at the card's path.
+- **Field of view unknown**: the note `fov unknown, used view budget`; a card whose `leftDeg` or `rightDeg` is more
+  than 0.05 degrees past half the horizontal budget times 1.01 (the bulge of a tilted card) is a `probe.fov` issue at
+  its path; when the highest `topDeg` minus the lowest `bottomDeg` is more than 0.05 degrees over the vertical budget,
+  one `probe.fov` issue at `root`.
+- **Keep-out**: a `below` or `dock` card, or a `beside-anchor` card put in the row, whose face comes nearer the
+  centre of view's line of sight than the central keep-out less 0.05 degrees (0 when the line meets the face,
+  otherwise the nearest of 33 points along each edge) is a `probe.keep-out` issue at its path.
+
+The issues come in that order (field of view, then keep-out, cards in document order), at the levels the rule
+profile gives `V-LAYOUT-001` and `V-LAYOUT-002` (none when a rule is off). A card's path is `root`, `root.children[i]`,
+or `root.children[i].fallback` for a node that is not a card (it is a card of `max(120, w + 48)` by `h + 48` dp).
+The expected file holds a summary line, `{"ok":false,"issues":1,"notes":[]}` (`ok`: no issue is an error), then one
+line per issue, `{"severity":"error","code":"probe.keep-out","path":"root"}`, compared by value. Messages are not
+compared. Kotlin's probe also checks each control and runs the input engines; those results are not in these cases.
+The writer refuses a case whose decision sits within 1e-3 degrees of its threshold. From the repository root,
+`./gradlew :toolkit-render:testDebugUnitTest --tests '*UiProbeConformanceTest*' -Pconformance.write=true` rewrites
+them, and the same command without the property verifies them.
+
 ## View transition cases
 
 `ui/view-transition-*.expected.jsonl` are script cases (as [above](#script-cases): `"recording": null`, a `script`,
 one line per step) of the subject `view-transition`: how a new view replaces the shown one while a hand is on it
 ([switching views](../docs/render.md#switching-views)). They live in `ui/` because their steps submit the
-descriptions there. Only the Kotlin runner implements the subject so far; the Godot plugin reports the cases as
-skipped.
+descriptions there. The Kotlin and the Godot runners implement the subject.
 
 ```json
 {"format":"datamesh-xr-conformance","version":1,"recording":null,"subject":"view-transition","config":{},
