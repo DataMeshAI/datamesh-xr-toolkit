@@ -272,7 +272,9 @@ public partial class ReplayTest : XrTest
     private static Node3D BuildFar(JsonElement scene, HandSide side, List<string> outputs)
     {
         Node3D group = BuildPanel(scene, outputs);
-        var pointer = new XrFarPointer { Side = side, ShowRay = false };
+        // The case's press slop: the core's default (0) unless the scene sets one, not the node's 1 degree.
+        float slop = scene.ValueKind == JsonValueKind.Object && scene.TryGetProperty("pressSlopDeg", out JsonElement s) ? (float)s.GetDouble() : 0f;
+        var pointer = new XrFarPointer { Side = side, ShowRay = false, PressSlopDeg = slop };
         ClickRecorder recorder = group.GetChildren().OfType<ClickRecorder>().First();
         recorder.Describe = c => $"{(pointer.Result?.Pinching == true ? "true" : "false")} {(c == "null" ? "null" : $"[0,{c}]")}";
         var root = new Node3D();
