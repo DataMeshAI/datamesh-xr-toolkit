@@ -17,43 +17,52 @@ import kotlinx.coroutines.delay
 
 /**
  * The rough cover check while the app runs: once a second, the cards where [placement] put them against the pumps'
- * fixes in [locator], seen from the wearer's live, tracked eye ([hands]), not from the eye the cards were placed from
- * (the pre-display check's `probe.cover` sees them from that eye, where they are clear by construction). A card that
- * may cover a pump is logged as a warning, with how far the live eye is from the one the pumps were placed from
- * ([latched]); again when the set changes, or every [PumpCoverWatchRepeatMs] while it lasts, and once when it clears.
- * A rough check: see `XrUiPlacement.covers`.
+ * fixes in [locator], seen from where the wearer's live, tracked eye is ([hands]), not from the eye the cards were
+ * placed from (the pre-display check's `probe.cover` sees them from that eye, where they are clear by construction).
+ * The angles are measured facing the way the cards were placed (`XrUiPlacement.covers` with an eye position), and
+ * only while the wearer faces roughly that way (within [PumpCoverWatchFacingDeg]): looking elsewhere, the wearer does
+ * not see the cards over the pumps. It logs a change of state only, once it has held for two checks in a row: a
+ * warning when a card starts to cover a pump (with how far the live eye is from the eye the pumps were placed from,
+ * [latched]), a line when none does any more; at most one line every [PumpCoverWatchQuietMs]. A rough check: see
+ * `XrUiPlacement.covers`.
  */
 @Composable
 fun PumpCoverWatch(placement: XrUiPlacement, hands: HandSource?, locator: FixedPoseLocator, latched: Pose3?) {
     LaunchedEffect(placement, hands) {
         val source = hands ?: return@LaunchedEffect
-        var last: List<String> = emptyList()
+        var reported: Set<String> = emptySet()
+        var seen: Set<String>? = null
         var loggedAt = Long.MIN_VALUE
         while (true) {
             delay(1_000)
             val f = source.frames.value
             val live = f.head?.takeIf { f.headTracked } ?: continue
+            if (kotlin.math.abs(XrUiHeadDrift.headingDeltaDeg(placement.head, live)) > PumpCoverWatchFacingDeg) continue
             val fixes = PumpViews.sceneEntities.associateWith { locator.fix(it) }
-            val found = placement.covers(fixes, XrUiCoverConfig.DEFAULT, live).covers
+            val found = placement.covers(fixes, XrUiCoverConfig.DEFAULT, live.position).covers
+            val ids = found.mapTo(sortedSetOf()) { it.entityId }
+            val stable = ids == seen
+            seen = ids
             val now = SystemClock.uptimeMillis()
-            val ids = found.map { "card ${it.cardIndex} over ${it.entityId}" }
+            if (!stable || ids == reported || (loggedAt != Long.MIN_VALUE && now - loggedAt < PumpCoverWatchQuietMs)) continue
             if (ids.isEmpty()) {
-                if (last.isNotEmpty()) Log.i(PumpDevice.LogTag, "cover watch: no card covers a pump any more")
-                last = ids
-                continue
+                Log.i(PumpDevice.LogTag, "cover watch: no card covers a pump any more")
+            } else {
+                val delta = latched?.let {
+                    "live eye ${"%.2f".format((live.position - it.position).length)} m from the eye the pumps were placed from " +
+                        "(${"%+.2f".format(live.position.y - it.position.y)} m up)"
+                } ?: "no latched eye"
+                Log.w(PumpDevice.LogTag, "COVER: a card may cover a pump as seen from where the wearer's eye is now (a rough check): " +
+                    found.joinToString("; ") + "; $delta")
             }
-            if (ids == last && now - loggedAt < PumpCoverWatchRepeatMs) continue
-            val delta = latched?.let {
-                "live eye ${"%.2f".format(XrUiHeadDrift.moveM(it, live))} m from the eye the pumps were placed from " +
-                    "(${"%+.2f".format(live.position.y - it.position.y)} m up), heading ${"%+.1f".format(XrUiHeadDrift.headingDeltaDeg(it, live))} deg"
-            } ?: "no latched eye"
-            Log.w(PumpDevice.LogTag, "COVER: a card may cover a pump as seen from the wearer's eye now (a rough check): " +
-                found.joinToString("; ") + "; $delta")
-            last = ids
+            reported = ids
             loggedAt = now
         }
     }
 }
 
-/** How often a cover that lasts is logged again, milliseconds. */
-const val PumpCoverWatchRepeatMs = 10_000L
+/** The cover watch checks only while the wearer's heading is within this of the cards' heading, degrees. */
+const val PumpCoverWatchFacingDeg = 30.0
+
+/** The least time between two lines of the cover watch, milliseconds. */
+const val PumpCoverWatchQuietMs = 10_000L

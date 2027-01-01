@@ -254,12 +254,12 @@ class PumpLayoutTest {
         val p = place(latched)
         assertTrue(p.covers(fixes).covers.isEmpty())
         val live = Pose3(latched.position + Vec3(0f, -0.3f, 0f), latched.rotation)
-        val seen = p.covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live)
+        val seen = p.covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live.position)
         assertTrue("$seen", seen.covers.any { it.entityId == Pump.B.id })
         val drift = com.datamesh.xr.toolkit.render.XrUiHeadDrift()
         assertEquals(null, drift.update(latched, live, true, 0L, busy = false))
-        val again = drift.update(latched, live, true, 1_500L, busy = false)!!
-        assertTrue(place(again).covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live).covers.isEmpty())
+        val again = drift.update(latched, live, true, 2_000L, busy = false)!!
+        assertTrue(place(again).covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live.position).covers.isEmpty())
     }
 
     @Test fun pumpBIsOutlinedFromItsFix() {

@@ -327,6 +327,13 @@ class ContinuousListeningTest {
         assertEquals(engine.state, gate.state)
     }
 
+    @Test fun withNoShortSilentAttemptsOnlySpeechGetsTheShortGap() {
+        // The pump example on the glasses: after a command, one attempt 300 ms later for a follow-up; after a silent
+        // attempt, 10 s doubling to 30 s.
+        val c = ContinuousListeningConfig(quietAttemptsBeforeLongerGaps = 0, quietFirstGapMs = 10_000, quietMaxGapMs = 30_000)
+        assertEquals(listOf(300L, 10_000L, 20_000L, 30_000L, 30_000L), (0..4).map { restartDelayMs(it, c) })
+    }
+
     @Test fun retryDelaysDoubleUpToTheCap() {
         assertEquals(listOf(1_000L, 2_000L, 4_000L, 8_000L, 8_000L), (1..5).map { retryDelayMs(it, config) })
         assertEquals(8_000L, retryDelayMs(1_000, config))

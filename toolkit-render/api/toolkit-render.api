@@ -164,6 +164,8 @@ public final class com/datamesh/xr/toolkit/render/XrUiDatum$Companion {
 public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift {
 	public static final field $stable I
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiHeadDrift$Companion;
+	public static final field NECK_BACK_M F
+	public static final field NECK_DOWN_M F
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -171,6 +173,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift {
 	public final fun getDrifted ()Z
 	public static final fun headingDeltaDeg (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)D
 	public static final fun moveM (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)F
+	public static final fun neck (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun reset ()V
 	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;ZJZ)Lcom/datamesh/xr/toolkit/math/Pose3;
 }
@@ -178,21 +181,20 @@ public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift {
 public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift$Companion {
 	public final fun headingDeltaDeg (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)D
 	public final fun moveM (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)F
+	public final fun neck (Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/math/Vec3;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHeadDriftConfig {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (FDJ)V
-	public synthetic fun <init> (FDJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FJ)V
+	public synthetic fun <init> (FJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
-	public final fun component2 ()D
-	public final fun component3 ()J
-	public final fun copy (FDJ)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;FDJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
+	public final fun component2 ()J
+	public final fun copy (FJ)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;FJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDwellMs ()J
-	public final fun getMaxHeadingDeg ()D
 	public final fun getMaxMoveM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -342,7 +344,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;
 	public final fun covers (Ljava/util/Map;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
-	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
+	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public static synthetic fun covers$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement;Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public final fun getCards ()Ljava/util/List;
 	public final fun getClearOfKeepOut ()Z

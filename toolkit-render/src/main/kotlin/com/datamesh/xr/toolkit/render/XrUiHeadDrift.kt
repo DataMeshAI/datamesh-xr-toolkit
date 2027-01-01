@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Pose3
-import kotlin.math.abs
+import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.atan2
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -19,49 +19,50 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The thresholds of [XrUiHeadDrift]. Starting points; tune them on a device.
  *
- * @property maxMoveM how far the eye may move from where the cards were placed from, metres.
- * @property maxHeadingDeg how far the heading (the level direction the wearer faces) may turn from it, degrees.
- * @property dwellMs how long the eye must stay past either limit, tracked all the time, before the cards are placed
- *   again, milliseconds.
+ * @property maxMoveM how far the wearer's neck may move from where it was when the cards were placed, metres: a change
+ *   of posture (sitting down, standing up) or a step aside. Turning or tilting the head does not count (see
+ *   [XrUiHeadDrift.neck]).
+ * @property dwellMs how long the neck must stay past that, tracked all the time, before the cards are placed again,
+ *   milliseconds.
  */
 public data class XrUiHeadDriftConfig(
-    val maxMoveM: Float = 0.2f,
-    val maxHeadingDeg: Double = 10.0,
-    val dwellMs: Long = 1_500L,
+    val maxMoveM: Float = 0.25f,
+    val dwellMs: Long = 2_000L,
 ) {
     init {
         require(maxMoveM > 0f) { "maxMoveM must be positive: $maxMoveM" }
-        require(maxHeadingDeg > 0.0) { "maxHeadingDeg must be positive: $maxHeadingDeg" }
         require(dwellMs >= 0) { "dwellMs must not be negative: $dwellMs" }
     }
 }
 
 /**
  * Decides when to place the cards again from the live head, for an app whose cards are placed once from a head pose
- * ([XrUiHeadLatch]) but whose wearer moves on: sits down, stands up, steps aside or turns. Opt-in: the default is still
+ * ([XrUiHeadLatch]) but whose wearer changes posture: sits down, stands up or steps aside. Opt-in: the default is still
  * to place once. Pure logic with no Android types; time is the caller's millisecond clock. Use it on one thread.
  *
- * [update] returns the live head once it has been more than [XrUiHeadDriftConfig.maxMoveM] from the head the cards were
- * placed from, or its heading more than [XrUiHeadDriftConfig.maxHeadingDeg] from that head's, for
- * [XrUiHeadDriftConfig.dwellMs] in a row, with the head tracked all the time. While the caller says it is busy (a press
- * or a hold on a control, a view transition running) it waits, and returns the head on the first update after. Only
- * the cards move: content fixed in the world (the entities they are about) stays where it is, so the cards are placed
- * again about the same entities. [rememberXrUiDriftingHead] does this for [XrUiSpatialPanels], with the view
- * transition's fade.
+ * Cards placed in the world stay put when the wearer turns or tilts the head; only a lasting change of where the wearer
+ * is counts. The eye itself moves when the head turns (it is in front of the neck), so [update] compares the neck
+ * ([neck]: a point [NECK_DOWN_M] below and [NECK_BACK_M] behind the eye, in the head's axes, an approximate model)
+ * rather than the eye. It returns the live head once the neck has been more than [XrUiHeadDriftConfig.maxMoveM] from
+ * where it was when the cards were placed for [XrUiHeadDriftConfig.dwellMs] in a row, with the head tracked all the
+ * time. While the caller says it is busy (a press or a hold on a control, a view transition running) it waits, and
+ * returns the head on the first update after. Only the cards move: content fixed in the world (the entities they are
+ * about) stays where it is, so the cards are placed again about the same entities. [rememberXrUiDriftingHead] does
+ * this for [XrUiSpatialPanels], with the view transition's fade.
  *
  * @param config the thresholds.
  */
 public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHeadDriftConfig = XrUiHeadDriftConfig()) {
     private var sinceMs = Long.MIN_VALUE
 
-    /** Whether the live head was past a limit at the last [update] (tracked). */
+    /** Whether the neck was past the limit at the last [update] (tracked). */
     public var drifted: Boolean = false
         private set
 
     /**
      * Compares the [live] head ([liveTracked]: tracked now) with [placedFrom], the head the cards were placed from, at
      * [timeMs]. Returns [live] when the cards should be placed again from it, otherwise null. Returning it starts the
-     * count again, as does a head back within the limits or not tracked.
+     * count again, as does a neck back within the limit or a head not tracked.
      */
     public fun update(placedFrom: Pose3, live: Pose3?, liveTracked: Boolean, timeMs: Long, busy: Boolean): Pose3? {
         if (live == null || !liveTracked || !XrUiHeadLatch.plausible(live)) {
@@ -69,7 +70,7 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
             drifted = false
             return null
         }
-        drifted = moveM(placedFrom, live) > config.maxMoveM || abs(headingDeltaDeg(placedFrom, live)) > config.maxHeadingDeg
+        drifted = moveM(placedFrom, live) > config.maxMoveM
         if (!drifted) {
             sinceMs = Long.MIN_VALUE
             return null
@@ -86,11 +87,21 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
         drifted = false
     }
 
-    /** Pure helpers. */
+    /** The neck model and pure helpers. */
     public companion object {
-        /** How far the eye of [b] is from that of [a], metres. */
+        /** How far below the eye the neck's pivot is taken, in the head's axes, metres (an approximate model). */
+        public const val NECK_DOWN_M: Float = 0.10f
+
+        /** How far behind the eye the neck's pivot is taken, in the head's axes, metres (an approximate model). */
+        public const val NECK_BACK_M: Float = 0.08f
+
+        /** The neck's pivot of [head]: [NECK_DOWN_M] below and [NECK_BACK_M] behind the eye, in the head's axes. */
         @JvmStatic
-        public fun moveM(a: Pose3, b: Pose3): Float = (b.position - a.position).length
+        public fun neck(head: Pose3): Vec3 = head.position + head.rotation.rotate(Vec3(0f, -NECK_DOWN_M, NECK_BACK_M))
+
+        /** How far the neck of [b] is from that of [a], metres: how far the wearer moved, turning the head aside. */
+        @JvmStatic
+        public fun moveM(a: Pose3, b: Pose3): Float = (neck(b) - neck(a)).length
 
         /**
          * How far the heading of [b] is turned from that of [a], degrees, -180 to 180 (positive: to the left). A head
@@ -113,7 +124,7 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
 
 /**
  * The head to place [host]'s cards from ([XrUiSpatialPanels]): [latched] at first, then the live head from [frames]
- * each time [XrUiHeadDrift] says the wearer has moved on. Opt-in; pass [latched] straight to [XrUiSpatialPanels] to
+ * each time [XrUiHeadDrift] says the wearer has changed posture (never for turning the head). Opt-in; pass [latched] straight to [XrUiSpatialPanels] to
  * place once.
  *
  * When the head changes, the current view is submitted again, so it goes through the host's view transition: it waits

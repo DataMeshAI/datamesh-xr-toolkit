@@ -88,18 +88,19 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   again after each one, so the switch stays on. It listens only while the app is in front. Listen is off at first
   launch (the microphone is opt-in); the wearer's choice is then kept across launches (`ListenChoice`, in shared
   preferences), and turned back off if the recording permission is refused or missing (`PumpListen`). The
-  recogniser on the glasses plays a short sound at every start and stop, so after two silent attempts the gaps grow
-  to 10 s, doubling up to 30 s, and only a final result shortens them again. It does not listen while a read-back is
+  recogniser on the glasses plays a short sound at every start and stop, so after a silent attempt the gaps grow to
+  10 s, doubling up to 30 s, and only a final result shortens them again (one quick attempt after a command). It does not listen while a read-back is
   spoken, and what it hears meanwhile is dropped (`ReadBackGate`): otherwise it hears the app's own voice.
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
   on low concrete pads on the floor 5 m ahead, with a label just above each one's highlight (0.5 degrees clear of the frame and its glow, as seen from the eye), its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the head
   pose once it has been tracked for several frames in a row (`XrUiHeadLatch`; [device
   tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on), and stay there; the
-  renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)). When the wearer has
-  moved on (the eye 0.2 m away or turned 10 degrees, for 1.5 s) the cards and the status strip are placed again from
-  the live eye, about the same pumps, fading in ([when the wearer moves on](../../docs/render.md#when-the-wearer-moves-on));
-  never during a hold or a view swap. Once a second `PumpCoverWatch` checks the cards against the pumps from the live
-  eye and logs a `COVER:` warning while a card may cover one (a rough check).
+  renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)). When the wearer
+  changes posture (sits down, stands up or steps aside: 0.25 m for 2 s; looking around does not count) the cards and
+  the status strip are placed again from the live eye, about the same pumps, fading in ([when the wearer moves
+  on](../../docs/render.md#when-the-wearer-moves-on)); never during a hold or a view swap. Once a second, while the
+  wearer faces the cards, `PumpCoverWatch` checks them against the pumps from where the eye is and logs a `COVER:`
+  warning when a card starts to cover one, and a line when none does any more (a rough check).
 - **The theme follows the display.** Additive on optical see-through glasses, Passthrough (nearly opaque dark plates)
   on video see-through headsets and the emulator; the cards' panels take it too.
 - **No empty main panel.** Until the cards have panels of their own, the main panel shows them, sized once per

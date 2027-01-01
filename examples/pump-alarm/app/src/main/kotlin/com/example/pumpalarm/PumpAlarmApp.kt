@@ -241,15 +241,16 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // The panels draw with the current host, so a new host (after a rule profile switch) needs nothing more.
     //
     // The pumps stand for equipment fixed in the world and never move. The cards are placed from the same eye at first;
-    // when the wearer has moved on (sat down, stepped aside, turned: XrUiHeadDrift) they are placed again from the
-    // live eye, about the same pumps, fading in through the view transition, never during a press, a hold or a swap.
+    // when the wearer has changed posture (sat down, stood up, stepped aside: XrUiHeadDrift; turning the head does not
+    // count) they are placed again from the live eye, about the same pumps, fading in through the view transition,
+    // never during a press, a hold or a swap.
     // Not on the emulator: its eye is estimated from the main panel, not the head the frames report.
     val cardsHead = rememberXrUiDriftingHead(
         host, eye, if (eyeFromPanel) null else hands?.frames,
         busy = { swap?.isActive == true },
         onReplace = { from, to ->
-            Log.i(PumpDevice.LogTag, "cards placed again from the live eye: moved ${"%.2f".format(XrUiHeadDrift.moveM(from, to))} m, " +
-                "turned ${"%.1f".format(XrUiHeadDrift.headingDeltaDeg(from, to))} deg (eye ${to.position}, was ${from.position})")
+            Log.i(PumpDevice.LogTag, "cards placed again from the live eye: the wearer moved ${"%.2f".format(XrUiHeadDrift.moveM(from, to))} m " +
+                "(eye ${to.position}, was ${from.position})")
         },
     )
     SideEffect { sceneHead.set(cardsHead) }

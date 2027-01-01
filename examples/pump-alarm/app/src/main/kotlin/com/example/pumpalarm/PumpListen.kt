@@ -30,8 +30,8 @@ import com.datamesh.xr.toolkit.voice.SpeechEngine
  * something back.
  *
  * The recogniser on the glasses plays a short sound at every start and stop, and ends an attempt after about five
- * seconds of silence. So, after a couple of silent attempts, the gaps between attempts grow to [PumpListenConfig]'s,
- * and only a final result (not a partial, which noise gives) counts as speech that shortens them again.
+ * seconds of silence. So, after a silent attempt, the gaps between attempts grow ([PumpListenConfig]), and only a
+ * final result (not a partial, which noise gives) counts as speech that shortens them again.
  *
  * The choice is kept across launches ([ListenChoice]). It is off at first launch, since the microphone is opt-in, and
  * turned back off when the recording permission is refused or missing.
@@ -42,10 +42,12 @@ import com.datamesh.xr.toolkit.voice.SpeechEngine
 class PumpListen(val listening: ContinuousListening, val onListen: (Boolean) -> Unit)
 
 /**
- * The gaps between attempts on the glasses: two silent attempts 300 ms apart, then 10 s, doubling up to 30 s, so a
- * quiet room hears the start and stop sounds about twice a minute at most. Speech (a final result) resets them.
+ * The gaps between attempts on the glasses. After speech (a final result: a command, a dictated reading) the next
+ * attempt starts 300 ms later, for a follow-up; after the first silent attempt the gap is 10 s, doubling up to 30 s.
+ * Each attempt costs a start and a stop sound, so a quiet room hears them about twice a minute at most, and a command
+ * adds one more attempt, not three.
  */
-val PumpListenConfig = ContinuousListeningConfig(quietAttemptsBeforeLongerGaps = 2, quietFirstGapMs = 10_000, quietMaxGapMs = 30_000)
+val PumpListenConfig = ContinuousListeningConfig(quietAttemptsBeforeLongerGaps = 0, quietFirstGapMs = 10_000, quietMaxGapMs = 30_000)
 
 /**
  * [PumpListen] for [engine], restored from [ListenChoice] and run for as long as it is in the composition; it does not

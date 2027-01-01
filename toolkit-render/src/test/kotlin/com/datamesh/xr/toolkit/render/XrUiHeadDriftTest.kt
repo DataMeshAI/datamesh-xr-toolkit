@@ -80,30 +80,47 @@ class XrUiHeadDriftTest {
         assertTrue(latch.timedOut)
     }
 
-    @Test fun driftWaitsForTheDwellAndForTheHandsToBeFree() {
-        val drift = XrUiHeadDrift(XrUiHeadDriftConfig(maxMoveM = 0.2f, maxHeadingDeg = 10.0, dwellMs = 1_500))
+    /** A head turned [yawDeg] and tilted [pitchDeg] about the neck of [from]: where the eye goes when only the head turns. */
+    private fun turned(from: Pose3, yawDeg: Float, pitchDeg: Float = 0f): Pose3 {
+        val r = Quat.axisAngle(Vec3.UP, Math.toRadians(yawDeg.toDouble()).toFloat()) * from.rotation *
+            Quat.axisAngle(Vec3.RIGHT, Math.toRadians(pitchDeg.toDouble()).toFloat())
+        val neck = XrUiHeadDrift.neck(from)
+        return Pose3(neck + r.rotate(Vec3(0f, XrUiHeadDrift.NECK_DOWN_M, -XrUiHeadDrift.NECK_BACK_M)), r)
+    }
+
+    @Test fun turningTheHeadNeverPlacesTheCardsAgain() {
+        // On the glasses the cards jumped whenever the wearer looked around: a turn moves the eye (it is in front of the
+        // neck) and turned the heading past the old limit. Looking around, however far and however long, is no drift.
+        val drift = XrUiHeadDrift()
         val from = head()
-        // Small moves and turns: never.
-        for (t in 0L..5_000L step 100) assertNull(drift.update(from, head(8f, eye + Vec3(0.1f, -0.1f, 0f)), true, t, busy = false))
-        // Sat down 0.3 m: after 1.5 s in a row.
-        val sat = head(0f, eye + Vec3(0f, -0.3f, 0f))
+        var t = 0L
+        for (yaw in listOf(65f, -14f, 11f, -40f, 36f, 32f, 90f, -120f, 180f)) for (pitch in listOf(-40f, 0f, 30f)) {
+            val h = turned(from, yaw, pitch)
+            repeat(30) { assertNull("turned $yaw, tilted $pitch", drift.update(from, h, true, t, busy = false)); t += 100 }
+            assertEquals(0f, XrUiHeadDrift.moveM(from, h), 1e-4f)
+        }
+    }
+
+    @Test fun aChangeOfPostureWaitsForTheDwellAndForTheHandsToBeFree() {
+        val drift = XrUiHeadDrift(XrUiHeadDriftConfig(maxMoveM = 0.25f, dwellMs = 2_000))
+        val from = head()
+        // Small moves (swaying, leaning a little): never.
+        for (t in 0L..5_000L step 100) assertNull(drift.update(from, head(8f, eye + Vec3(0.1f, -0.15f, 0f)), true, t, busy = false))
+        // Sat down 0.35 m, looking about meanwhile: after 2 s in a row.
+        val sat = head(0f, eye + Vec3(0f, -0.35f, 0f))
         assertNull(drift.update(from, sat, true, 10_000, busy = false))
-        assertNull(drift.update(from, sat, true, 11_000, busy = false))
+        assertNull(drift.update(from, turned(sat, 40f), true, 11_000, busy = false))
         // Not tracked for a moment: the count starts again.
         assertNull(drift.update(from, sat, false, 11_200, busy = false))
         assertNull(drift.update(from, sat, true, 11_300, busy = false))
-        assertNull(drift.update(from, sat, true, 12_700, busy = false))
+        assertNull(drift.update(from, sat, true, 13_200, busy = false))
         // Busy (a hold, a transition): it waits, then goes on the first free update.
-        assertNull(drift.update(from, sat, true, 12_800, busy = true))
+        assertNull(drift.update(from, sat, true, 13_400, busy = true))
         assertNull(drift.update(from, sat, true, 14_000, busy = true))
         assertSame(sat, drift.update(from, sat, true, 14_100, busy = false))
-        // Returned once; from the new head, being there is no drift.
-        assertNull(drift.update(sat, sat, true, 20_000, busy = false))
-        // A turn of more than 10 degrees counts too.
-        val turned = head(15f)
-        assertNull(drift.update(from, turned, true, 30_000, busy = false))
-        assertSame(turned, drift.update(from, turned, true, 31_500, busy = false))
-        assertEquals(15.0, XrUiHeadDrift.headingDeltaDeg(from, turned), 1e-3)
+        // Returned once; from the new head, being there (and looking about) is no drift.
+        assertNull(drift.update(sat, turned(sat, -60f), true, 20_000, busy = false))
+        assertNull(drift.update(sat, turned(sat, -60f), true, 30_000, busy = false))
         assertEquals("wraps round", 10.0, XrUiHeadDrift.headingDeltaDeg(head(175f), head(-175f)), 1e-3)
     }
 
@@ -119,8 +136,8 @@ class XrUiHeadDriftTest {
         val fixes = mapOf("pump-b" to b)
         val p = XrUiPlacement.place(XrUiDoc.parse(Pump.json("pump-overview")).orThrow(), limits, latched, { fixes[it.entityId] })
         assertTrue(p.covers(fixes).covers.isEmpty())
-        assertTrue(p.covers(fixes, XrUiCoverConfig.DEFAULT, latched).covers.isEmpty())
-        val lower = Pose3(latched.position + Vec3(0f, -0.3f, 0f), latched.rotation)
+        assertTrue(p.covers(fixes, XrUiCoverConfig.DEFAULT, latched.position).covers.isEmpty())
+        val lower = latched.position + Vec3(0f, -0.3f, 0f)
         val live = p.covers(fixes, XrUiCoverConfig.DEFAULT, lower)
         assertEquals("$live", listOf("pump-b"), live.covers.map { it.entityId })
     }

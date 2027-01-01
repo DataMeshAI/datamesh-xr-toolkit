@@ -185,13 +185,15 @@ public class XrUiPlacement internal constructor(
         XrUiCovers.check(this, entities, config, head)
 
     /**
-     * [covers] seen from [eye] instead of [head]: the cards where this placement put them, from where the wearer's eye
-     * is now. For a check while the app runs: a wearer who has moved since the cards were placed (or a head pose that
-     * was off when it was taken) can see a card over an entity that [covers] from [head] passes. Pass the live, tracked
-     * head and the fixes of the same moment.
+     * [covers] seen from the eye at [eyePosition] instead of [head]'s: the cards where this placement put them, from
+     * where the wearer's eye is now. The angles are still measured in [head]'s axes, as if the wearer faced the same
+     * way as when the cards were placed, so turning the head changes nothing: only where the eye is counts (what the
+     * wearer sees, facing the cards). For a check while the app runs: a wearer who has moved since the cards were placed
+     * (or a head pose that was off when it was taken) can see a card over an entity that [covers] from [head] passes.
+     * Pass the live, tracked head's position and the fixes of the same moment.
      */
-    public fun covers(entities: Map<String, EntityFix>, config: XrUiCoverConfig, eye: Pose3): XrUiCoverReport =
-        XrUiCovers.check(this, entities, config, eye)
+    public fun covers(entities: Map<String, EntityFix>, config: XrUiCoverConfig, eyePosition: Vec3): XrUiCoverReport =
+        XrUiCovers.check(this, entities, config, Pose3(eyePosition, head.rotation))
 
     override fun toString(): String =
         "XrUiPlacement(${f(spanHDeg)} x ${f(spanVDeg)} deg${if (inBudget) "" else ", over budget"}${if (clearOfKeepOut) "" else ", in keep-out"}:\n" +

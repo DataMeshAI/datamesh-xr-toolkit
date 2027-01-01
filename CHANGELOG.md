@@ -26,12 +26,14 @@ Before 1.0, minor versions may contain breaking API changes.
   on the emulator with typed speech; expected to work, not yet tested on a device.
 
 - **Render**: `rememberXrUiDriftingHead` and `XrUiHeadDrift`, an opt-in that places the cards again from the live
-  head when the wearer has moved on: the eye more than 0.2 m from where the cards were placed from, or the heading
-  more than 10 degrees from it, for 1.5 s (`XrUiHeadDriftConfig`, starting values). Only the cards move; the view is
-  submitted again, so the cards fade in through the view transition, and it never starts during a hold, an armed
-  confirmation or a transition ([when the wearer moves on](docs/render.md#when-the-wearer-moves-on)).
-  `XrUiPlacement.covers(entities, config, eye)` runs the cover check from another eye, such as the live head. Tested
-  on the JVM; expected to work, not yet tested on a device.
+  head when the wearer changes posture: the neck (an approximate point below and behind the eye, so turning the head
+  does not count) more than 0.25 m from where it was when the cards were placed, for 2 s (`XrUiHeadDriftConfig`,
+  starting values). Looking around never moves the cards. Only the cards move; the view is submitted again, so the
+  cards fade in through the view transition, and it never starts during a hold, an armed confirmation or a transition
+  ([when the wearer moves on](docs/render.md#when-the-wearer-moves-on)). `XrUiPlacement.covers(entities, config,
+  eyePosition)` runs the cover check from another eye position, such as the live head's. Tested on the JVM; an
+  earlier version with a heading limit re-placed the cards on ordinary head turns on an XREAL Aura, this one is not yet
+  tested on a device.
 - **Voice**: `SystemTextToSpeech.speaking`, and `ReadBackGate`, which drops the results a recogniser hears while the
   app speaks ([while the app speaks](docs/voice.md#keeping-a-listen-switch-on)).
 - **Core**: `HandsFrame.headTracked`. `ArCoreHandSource` keeps the last head pose while device tracking is lost, and
@@ -52,12 +54,13 @@ Before 1.0, minor versions may contain breaking API changes.
   scene at all). The head is now taken from tracked frames (`XrUiHeadLatch`); the pumps stay where they are, the cards
   and the status strip are placed again from the live eye when the wearer moves on (`rememberXrUiDriftingHead`); the
   view is checked again once the pumps are placed; and a watch logs a warning once a second while a card may cover a
-  pump as seen from the live eye. Tested on the JVM; expected to work, not yet tested on a device.
+  pump as seen from the live eye, logging only a change, while the wearer faces the cards. Tested on the JVM; expected
+  to work, not yet tested on a device.
 - **Pump example**: a pump's temperature label sat on its outline's top edge, over the red frame of a pump in alarm.
   It now sits above the highlight as drawn, 0.5 degrees clear of it as seen from the eye.
 - **Pump example**: with Listen on, the glasses beeped every few seconds. The recogniser is no longer started while a
-  read-back is spoken, what it hears meanwhile is dropped, and the gaps after silent attempts grow to 10 s, doubling up
-  to 30 s. Tested on the JVM; expected to work, not yet tested on a device.
+  read-back is spoken, what it hears meanwhile is dropped, and after a silent attempt the gaps grow to 10 s, doubling
+  up to 30 s (a command is followed by one quick attempt, not three). Tested on the JVM; expected to work, not yet tested on a device.
 - **Render, Godot plugin, core**: a hold to confirm or a tap could be cancelled by the small slip of the ray as a
   pinch closes. On an XREAL Aura one hold through the system pointer lasted 1.2 s but was cancelled because the
   pointer moved about 29 px between press and release, and one tap of 35 slipped off its button. A press that went down
