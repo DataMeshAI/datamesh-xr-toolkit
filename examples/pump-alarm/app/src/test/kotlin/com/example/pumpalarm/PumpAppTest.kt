@@ -10,14 +10,19 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +90,8 @@ class PumpAppTest {
         // Held past HoldConfig.holdMs: it runs, and the app refuses the record, which has no confirmed field.
         rule.onNodeWithText("Submit").performTouchInput { down(center); advanceEventTime(900); up() }
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Not submitted", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // The audit says the hold was refused, not that a record went through.
+        assertEquals(listOf("outcome=refused: empty record"), submitOutcomes())
         shoot("pump-alarm-record-refused.png")
     }
 
@@ -100,12 +107,42 @@ class PumpAppTest {
         rule.onAllNodes(hasText("submitted", substring = true)).assertCountEquals(0)
         rule.onNodeWithText("Submit").performTouchInput { down(center); advanceEventTime(900); up() }
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Record submitted: reading", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("outcome=submitted"), submitOutcomes())
         // Submitted: back on the overview, and the next record starts empty.
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Pump B temperature high", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         shoot("pump-alarm-record-submitted.png")
         go("Fill in record", "Say the number you read")
         rule.onAllNodes(hasText("86.4 °C", substring = true)).assertCountEquals(0)
     }
+
+    /**
+     * The wearer sees why a hold did nothing: on the status strip (the panel beside the cards in Full Space) the
+     * refusal is in the body text colour, whole, on at most two lines and within the strip's height.
+     */
+    @Test fun theStripShowsARefusalWholeInTheBodyColour() {
+        val refusal = PumpActions.submitMessage(emptyMap())
+        var body = Color.Unspecified
+        rule.setContent {
+            PumpTheme {
+                body = com.datamesh.xr.toolkit.theme.LocalXrTheme.current.colors.text
+                Box(Modifier.testTag("strip")) { StatusStrip("not Android XR", refusal, listening = true, voiceAvailable = true, onListen = {}) }
+            }
+        }
+        rule.waitForIdle()
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithText(refusal).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertEquals(body, layout.layoutInput.style.color)
+        assertFalse("the refusal is cut off", layout.isLineEllipsized(layout.lineCount - 1))
+        assertTrue(layout.lineCount <= 2)
+        val strip = rule.onNodeWithTag("strip").fetchSemanticsNode().size.height / rule.density.density
+        assertTrue("strip is $strip dp", strip <= StripHeightDp)
+    }
+
+    /** The outcome of each `record.submit` line in the audit log (logcat, tag `PumpAlarm`). */
+    private fun submitOutcomes(): List<String> = org.robolectric.shadows.ShadowLog.getLogsForTag(PumpDevice.LogTag)
+        .map { it.msg }.filter { it.startsWith("audit: ") && " ${PumpActions.RecordSubmit} " in it }
+        .map { it.substringAfter(" outcome=", "no outcome").let { o -> "outcome=$o" } }
 
     private fun say(text: String) {
         rule.activity.sendBroadcast(android.content.Intent("com.example.pumpalarm.SAY").putExtra("text", text).setPackage(rule.activity.packageName))

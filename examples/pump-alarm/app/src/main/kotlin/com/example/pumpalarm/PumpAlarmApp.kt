@@ -3,12 +3,8 @@
 
 package com.example.pumpalarm
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
-import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.entity.FixedPoseLocator
 import com.datamesh.xr.toolkit.interaction.InputArbiter
 import com.datamesh.xr.toolkit.kit.industrial.IndustrialKit
@@ -111,7 +106,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val shown = remember { arrayOfNulls<XrUiHost>(1) }   // the host, for the submit action (made before it)
     val actions = remember {
         PumpActions.registry(
-            onInvoke = { call -> audit.record(call, clock()) },
+            onInvoke = { call -> audit.record(call, clock(), PumpActions.outcome(call.actionId, call.fields)) },
             navigate = { next -> message = null; view = next },
             submit = { fields ->
                 message = PumpActions.submitMessage(fields)
@@ -208,9 +203,10 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val speechState by speech.state.collectAsState()
     val heard by voice.heard.collectAsState()
     host.heard = heard
-    val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) speech.start()
-    }
+    // Listen: the switch is the wearer's choice, kept across launches and off at first; the recogniser is started
+    // again after each utterance while it is on (PumpListen).
+    val listen = rememberPumpListen(speech)
+    val listening by listen.listening.on.collectAsState()
 
     // The device's hands give the head pose the pumps are placed from.
     val hands = device?.hands
@@ -255,16 +251,8 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
         }
     }
     val deviceLine = device?.detected?.summary() ?: "not Android XR"
-    val listening = speechState == SpeechState.LISTENING
     val voiceAvailable = speechState != SpeechState.UNAVAILABLE
-    val onListen: (Boolean) -> Unit = { on ->
-        when {
-            !on -> speech.stop()
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED -> speech.start()
-            else -> microphone.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
+    val onListen = listen.onListen
     if (session != null) {
         StatusStripPanel(session, placement) { StatusStrip(deviceLine, message, listening, voiceAvailable, onListen, onSwapLater) }
     }

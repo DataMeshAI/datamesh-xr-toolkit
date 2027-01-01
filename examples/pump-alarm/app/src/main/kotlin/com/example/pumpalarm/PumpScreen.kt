@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.datamesh.xr.toolkit.spec.DeviceProfile
 import com.datamesh.xr.toolkit.spec.DisplayKind
@@ -92,7 +93,13 @@ fun StatusStrip(
             if (voiceAvailable) XrSwitch("Listen", listening, onListen)
             SwapLaterButton(onSwapLater)
         }
-        Text(message ?: "Device: $device", style = XrType.Meta, color = colors.meta, maxLines = 1)
+        // The app's message (a refused submit, a view swap) in the body text colour, on up to two lines, so the wearer
+        // reads why a hold did nothing; the device line, when there is no message, stays dim.
+        if (message != null) {
+            Text(message, style = XrType.Meta, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else {
+            Text("Device: $device", style = XrType.Meta, color = colors.meta, maxLines = 1)
+        }
     }
 }
 

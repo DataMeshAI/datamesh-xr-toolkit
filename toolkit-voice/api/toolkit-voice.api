@@ -10,6 +10,52 @@ public final class com/datamesh/xr/toolkit/voice/CommandMatcher {
 	public final fun phrases (Ljava/util/List;)Ljava/util/List;
 }
 
+public final class com/datamesh/xr/toolkit/voice/ContinuousListening {
+	public fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/ContinuousListeningConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/voice/SpeechEngine;Lcom/datamesh/xr/toolkit/voice/ContinuousListeningConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getOn ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getPaused ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getStoppedBy ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun pause ()V
+	public final fun resume ()V
+	public final fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setOn (Z)V
+}
+
+public final class com/datamesh/xr/toolkit/voice/ContinuousListeningConfig {
+	public fun <init> ()V
+	public fun <init> (JJJIJJ)V
+	public synthetic fun <init> (JJJIJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()I
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun copy (JJJIJJ)Lcom/datamesh/xr/toolkit/voice/ContinuousListeningConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/voice/ContinuousListeningConfig;JJJIJJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/voice/ContinuousListeningConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstRetryMs ()J
+	public final fun getMaxRetryMs ()J
+	public final fun getQuietAttemptsBeforeLongerGaps ()I
+	public final fun getQuietFirstGapMs ()J
+	public final fun getQuietMaxGapMs ()J
+	public final fun getRestartDelayMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/voice/ListeningStatus : java/lang/Enum {
+	public static final field LISTENING Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+	public static final field OFF Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+	public static final field PAUSED Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+	public static final field WAITING Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/voice/ListeningStatus;
+}
+
 public final class com/datamesh/xr/toolkit/voice/NoSpokenFeedback : com/datamesh/xr/toolkit/voice/SpokenFeedback {
 	public static final field INSTANCE Lcom/datamesh/xr/toolkit/voice/NoSpokenFeedback;
 	public fun close ()V

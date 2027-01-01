@@ -25,7 +25,7 @@ one) and `isFinal`. Hearing nothing is not an error: the engine goes back to `ID
 
 | Engine | Module | Notes |
 |---|---|---|
-| `SystemSpeechEngine(context, language, partialResults, maxResults)` | toolkit-voice | The platform `SpeechRecognizer`, one utterance per `start()`. Main thread only. Online or on-device depending on the device's recognition service |
+| `SystemSpeechEngine(context, language, partialResults, maxResults)` | toolkit-voice | The platform `SpeechRecognizer`, one utterance per `start()` (keep it listening with [`ContinuousListening`](#keeping-a-listen-switch-on)). Main thread only. Online or on-device depending on the device's recognition service |
 | `VoskSpeechEngine(model, grammar, sampleRate)` | toolkit-voice-vosk | [Vosk](https://alphacephei.com/vosk/) offline recognition. Keeps listening until `stop()`. Optional grammar of command phrases |
 | your own | | Implement `SpeechEngine` (a cloud service, a wake-word engine, a test fake) |
 
@@ -89,7 +89,41 @@ CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on 
 ```
 
 `voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
-talk button, a wake word) stays with your app. The sample's Voice tab shows the whole flow.
+talk button, a wake word, a Listen switch) stays with your app. The sample's Voice tab shows the whole flow.
+
+## Keeping a Listen switch on
+
+`SystemSpeechEngine` hears one utterance per `start()` and then goes back to `IDLE`. A switch bound to
+`state == LISTENING` therefore turns itself off after every phrase. `ContinuousListening` separates what the user chose
+from what the engine is doing. Bind the switch to its `on`, and while `on` is set, `run()` starts the engine again
+after each result, after "nothing heard" and after a timeout:
+
+```kotlin
+val listening = remember(engine) { ContinuousListening(engine) }
+LaunchedEffect(listening) { listening.run() }            // on the main thread for SystemSpeechEngine
+val on by listening.on.collectAsState()
+XrSwitch("Listen", on) { listening.setOn(it) }           // request RECORD_AUDIO before turning it on
+// listening.pause() on the activity's ON_PAUSE, listening.resume() on ON_RESUME
+```
+
+- **Between attempts** it waits `restartDelayMs` (300 ms), longer in a long silence (below). After an error (busy, network, audio, any other) it waits
+  `firstRetryMs` (1 s), doubling with each error in a row up to `maxRetryMs` (15 s), instead of retrying in a tight
+  loop. A result resets the wait. The values are in `ContinuousListeningConfig`; they are starting points to tune on
+  a device.
+- **Without the permission** (`SpeechError.NO_PERMISSION`) retrying cannot help: it turns `on` off and sets
+  `stoppedBy`. Ask for the permission, then set `on` again.
+- **Off, paused or cancelled**: `setOn(false)`, `pause()` and cancelling `run()` stop the engine. A final result for
+  what was already heard may still arrive, and nothing restarts.
+- **`status`** (`OFF`, `LISTENING`, `WAITING`, `PAUSED`) is for a subtle hint next to the switch, not for the switch.
+- An engine that keeps listening by itself (`VoskSpeechEngine`) is simply left listening.
+- Whether to remember the choice across launches is your app's decision. Keep it off at first launch: the
+  microphone is opt-in. The [pump-alarm example](../examples/pump-alarm/README.md) keeps it in shared preferences.
+- **Long silence**: many recognition services play a short sound each time listening starts and stops (the Android
+  XR emulator's does), and nothing in the platform API turns it off. In silence a one-shot engine ends an attempt
+  every few seconds, so after `quietAttemptsBeforeLongerGaps` (2) silent attempts in a row the gap grows:
+  `quietFirstGapMs` (5 s), doubling up to `quietMaxGapMs` (15 s). Any partial or final result resets it. Speech in a
+  gap is not heard: `status` is `WAITING` then, for a hint. Set both to `restartDelayMs` to keep the short gap.
+- Spoken feedback (`SystemTextToSpeech`) may be heard by the recognizer while it is listening.
 
 ## Heard controls in an InteractionRegistry
 

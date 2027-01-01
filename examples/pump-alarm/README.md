@@ -48,7 +48,9 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   record with no confirmed field; a record submitted clears the fields and goes back to the overview, so the next
   record starts empty. Hands-free, Submit is confirmed in two steps: say "Submit", then "Confirm". `PumpAudit` logs
   every action with how it was confirmed (`confirmedWith`: a pointer or key hold, TalkBack or voice; industrial
-  glasses allow consequential actions only with an audit store). `FakeDataSource` supplies each pump's temperature and
+  glasses allow consequential actions only with an audit store). A completed hold on Submit runs the action either
+  way, so its line also says how it ended: `outcome=submitted` or `outcome=refused: empty record`. A refusal is also
+  shown in the status strip, in the body text colour: "Not submitted: confirm a reading or a note first". `FakeDataSource` supplies each pump's temperature and
   its 30 minutes of points as a pure function of the time; the overview's text takes the value through a
   `{data:pump-b.temp}` placeholder.
 - **The industrial kit** ([toolkit-kit-industrial](../../docs/kit-industrial.md)). `IndustrialKit` gets the trend's
@@ -81,6 +83,11 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   the details two seconds after it is pressed: for device check D5, pinch on a button and hold while the view changes.
 - **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
   While a field is dictated it captures speech, so a remark with a button's label in it is dictated, not run.
+  Listen is the wearer's choice, not the recogniser's moment-to-moment state: the platform recogniser hears one
+  utterance at a time, and `ContinuousListening` ([voice](../../docs/voice.md#keeping-a-listen-switch-on)) starts it
+  again after each one, so the switch stays on. It listens only while the app is in front. Listen is off at first
+  launch (the microphone is opt-in); the wearer's choice is then kept across launches (`ListenChoice`, in shared
+  preferences), and turned back off if the recording permission is refused or missing (`PumpListen`).
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
   on low concrete pads on the floor 5 m ahead, with a label on the top edge of each one's outline frame, its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the first head
   pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
@@ -130,6 +137,14 @@ same path as heard speech (a release build has none of this; `PumpKitTest` check
 ```bash
 adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'Sensor location'"
 adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'eight six point four'"   # then 'Correct', three times
+```
+
+To try the Listen switch on the emulator, make the typed speech stand in for the recogniser, one utterance per start
+as on a device: the switch appears, typed text is heard only while listening, and logcat logs `debug speech: start`
+for each restart.
+
+```bash
+adb shell am broadcast -a com.example.pumpalarm.ONE_SHOT_SPEECH
 ```
 
 A debug build also has adb hooks for device checks (`DebugHooks`; a release build has none):

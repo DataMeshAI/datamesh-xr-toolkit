@@ -18,11 +18,21 @@ class PumpAudit {
 
     private val log = ArrayList<String>()
 
-    /** Records [call] at [timeMs]. */
-    fun record(call: XrActionCall, timeMs: Long) {
+    /**
+     * Records [call] at [timeMs], with its [outcome] when the action can end more than one way (a submit that was
+     * refused is logged as refused, not as if it went through; [PumpActions.outcome]).
+     */
+    fun record(call: XrActionCall, timeMs: Long, outcome: String? = null) {
         // confirmedBy is only the strength (HOLD for every confirmation); confirmedWith is how it was given.
-        val line = "$timeMs ${call.actionId} view=${call.viewId} confirmedBy=${call.confirmedBy} confirmedWith=${call.confirmedWith?.name ?: "none"}"
+        val line = line(timeMs, call.actionId, call.viewId, call.confirmedBy.name, call.confirmedWith?.name, outcome)
         synchronized(log) { log += line }
         runCatching { Log.i(PumpDevice.LogTag, "audit: $line") }
+    }
+
+    companion object {
+        /** One audit line: `outcome=` is added only when there is one. */
+        fun line(timeMs: Long, actionId: String, viewId: String?, confirmedBy: String, confirmedWith: String?, outcome: String?): String =
+            "$timeMs $actionId view=$viewId confirmedBy=$confirmedBy confirmedWith=${confirmedWith ?: "none"}" +
+                (outcome?.let { " outcome=$it" } ?: "")
     }
 }

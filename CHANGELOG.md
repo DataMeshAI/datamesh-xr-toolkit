@@ -14,6 +14,15 @@ Before 1.0, minor versions may contain breaking API changes.
   whether its view took it. It is off by default and adds nothing to the view tree while off
   ([render](docs/render.md#slot-poses)).
 
+- **Voice**: `ContinuousListening` keeps a `SpeechEngine` listening while a Listen switch is on
+  ([voice](docs/voice.md#keeping-a-listen-switch-on)). `SystemSpeechEngine` hears one utterance per `start()`, so a
+  switch bound to `SpeechState.LISTENING` turned itself off after every phrase. Bind the switch to `on` instead. While
+  it is on, `run()` restarts the engine after each result, after nothing was heard and after a timeout. Errors back off
+  (`ContinuousListeningConfig`: 1 s doubling to 15 s). After several silent attempts in a row the gap grows (5 s
+  doubling to 15 s, reset by speech), since many recognition services play a sound at every start and stop. A
+  missing recording permission turns it off (`stoppedBy`), and `pause()` / `resume()` follow the activity. It also adds `ListeningStatus`. Tested on the JVM with a fake engine and
+  on the emulator with typed speech; expected to work, not yet tested on a device.
+
 ### Fixed
 
 - **Pump example**: pinches on the overview card's buttons could do nothing on an XREAL Aura. The system's pointer
@@ -35,6 +44,12 @@ Before 1.0, minor versions may contain breaking API changes.
   No SceneCore or Compose for XR API makes a panel ignore the pointer. [Entity anchoring](docs/entity-anchoring.md)
   now says to disable a highlight's panel while it has nothing to draw, as the industrial kit's `IndustrialScene`
   does (now tested).
+- **Pump example**: the Listen switch stays on after an utterance (`ContinuousListening`), and listens only
+  while the app is in front. It is off at first launch, and the wearer's choice is then kept across launches. A
+  debug build's `ONE_SHOT_SPEECH` broadcast makes typed speech act as a one-shot recognizer on the emulator.
+- **Pump example**: a completed hold on Submit for an empty record was written to the audit log like a submit.
+  The line now ends with `outcome=refused: empty record` (or `outcome=submitted`). The refusal shows in the status
+  strip in the body text colour, on up to two lines: "Not submitted: confirm a reading or a note first".
 
 ## [0.14.0] - 2027-01-01
 

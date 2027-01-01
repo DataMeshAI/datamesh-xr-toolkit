@@ -60,12 +60,23 @@ object PumpActions {
     fun submittable(fields: Map<String, String>): Boolean = fields.values.any { it.isNotBlank() }
 
     /**
+     * How a run of [actionId] with [fields] ended, for the audit log: for [RecordSubmit], `submitted` or
+     * `refused: empty record` (the action runs once the hold completes, and the app then refuses an empty record);
+     * null for the other actions, which cannot be refused.
+     */
+    fun outcome(actionId: String, fields: Map<String, String>): String? = when {
+        actionId != RecordSubmit -> null
+        submittable(fields) -> "submitted"
+        else -> "refused: empty record"
+    }
+
+    /**
      * What the app says after a submit with [fields]. The fields are set only once the wearer has confirmed them (the
      * reading digit by digit, the note by "Done"); without the industrial kit they fall back to hints and arrive empty.
      * An empty record is never submitted.
      */
     fun submitMessage(fields: Map<String, String>): String = when {
-        !submittable(fields) -> "Not submitted: the record is empty. Confirm a reading or a note first"
+        !submittable(fields) -> "Not submitted: confirm a reading or a note first"
         else -> "Record submitted: " + listOfNotNull(
             "reading".takeIf { !fields[GaugeReading].isNullOrBlank() },
             "note".takeIf { !fields[Observation].isNullOrBlank() },

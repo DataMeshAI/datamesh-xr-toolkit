@@ -5,6 +5,7 @@ package com.example.pumpalarm
 
 import com.datamesh.xr.toolkit.spec.XrUiConfirm
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,5 +29,22 @@ class PumpActionsTest {
         assertEquals("Record submitted: reading and note",
             PumpActions.submitMessage(mapOf("gaugeReading" to "86.4", "observation" to "Bearing noise")))
         assertEquals("Record submitted: note", PumpActions.submitMessage(mapOf("observation" to "Bearing noise", "gaugeReading" to "")))
+    }
+
+    @Test fun aRefusedSubmitIsAuditedAsRefused() {
+        // The hold completes and the action runs either way; the audit line says how it ended.
+        assertEquals("refused: empty record", PumpActions.outcome(PumpActions.RecordSubmit, emptyMap()))
+        assertEquals("refused: empty record", PumpActions.outcome(PumpActions.RecordSubmit, mapOf("gaugeReading" to " ")))
+        assertEquals("submitted", PumpActions.outcome(PumpActions.RecordSubmit, mapOf("gaugeReading" to "86.4")))
+        assertNull(PumpActions.outcome(PumpActions.ViewDetails, emptyMap()))
+        assertEquals(
+            "5 record.submit view=pump-alarm.record confirmedBy=HOLD confirmedWith=POINTER_HOLD outcome=refused: empty record",
+            PumpAudit.line(5, PumpActions.RecordSubmit, "pump-alarm.record", "HOLD", "POINTER_HOLD", "refused: empty record"),
+        )
+        assertEquals("6 view.details view=null confirmedBy=NONE confirmedWith=none", PumpAudit.line(6, PumpActions.ViewDetails, null, "NONE", null, null))
+    }
+
+    @Test fun theRefusalSaysWhatToDo() {
+        assertEquals("Not submitted: confirm a reading or a note first", PumpActions.submitMessage(emptyMap()))
     }
 }
