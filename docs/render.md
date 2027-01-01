@@ -211,7 +211,8 @@ card by `host.cardHitMarginDeg` on every side, 0.75 degrees by default, drawn em
 wherever it is, drawn or not, so a ray that slips just past a card's edge would otherwise go on to whatever is behind
 it: on an XREAL Aura, pinches meant for the pump example's overview landed on pump B's outline panel 5 m behind the
 card. The margin keeps such a ray on the card's panel. It is kept under half the gap to a neighbouring card, so two
-cards' panels never overlap; leave the same room round your own panels beside the cards.
+cards' panels never overlap: two cards 24 dp apart in a row get under 12 dp (about 0.55 degrees) each. Leave the same
+room round your own panels beside the cards (the pump example's status strip is 32 dp away).
 
 A press that goes down on the card's panel but on no control (in the margin, or in the card's padding round its
 controls) counts as a press on a button only when exactly one button is within `pressSlopDeg` of where it went down,
