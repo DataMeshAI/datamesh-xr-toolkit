@@ -409,6 +409,20 @@ class IndustrialKitTest {
         assertTrue("lost is not drawn", industrialHighlights(host, eye) { EntityFix.lost(0) }.isEmpty())
     }
 
+    @Test fun nothingToDrawMeansNoPanel() = runTest {
+        // IndustrialScene enables a highlight panel only for a draw: an enabled panel takes the system's pointer even
+        // where it draws nothing, so a lost fix, an anchor the view does not give and a view without a 3D node leave
+        // no panel to take it.
+        val host = host()
+        val eye = Vec3(0f, 1.6f, 0f)
+        val fix = EntityFix(Pose3(Vec3(0.1f, 0.9f, -5f)), Vec3(0.2f, 0.2f, 0.2f), FixConfidence.APPROXIMATE, 0)
+        host.show("pump-sensor")
+        assertTrue(industrialHighlights(host, eye) { EntityFix.lost(0) }.isEmpty())
+        assertTrue(industrialHighlights(host, eye) { null }.isEmpty())
+        host.show("pump-overview")
+        assertTrue(industrialHighlights(host, eye) { fix }.isEmpty())
+    }
+
     @Test fun aPartIsHighlightedInFrontOfItsEntity() = runTest {
         val host = host()
         host.show("pump-sensor")

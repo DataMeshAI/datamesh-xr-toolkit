@@ -82,7 +82,7 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 - **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
   While a field is dictated it captures speech, so a remark with a button's label in it is dictated, not run.
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
-  on low concrete pads on the floor 5 m ahead, with a label on the top edge of each one's outline frame, its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards. They are placed once, in Full Space, from the first head
+  on low concrete pads on the floor 5 m ahead, with a label on the top edge of each one's outline frame, its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the first head
   pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
   renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)).
 - **The theme follows the display.** Additive on optical see-through glasses, Passthrough (nearly opaque dark plates)

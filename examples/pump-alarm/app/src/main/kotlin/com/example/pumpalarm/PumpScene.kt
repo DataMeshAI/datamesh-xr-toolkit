@@ -238,7 +238,9 @@ enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
  * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
  * entity ID: pump B in the overview) is outlined ([XrEntityHighlight]). The outline only shows roughly where the pump
  * is (docs/entity-anchoring.md). Pump B's cutaway model is placed with it, hidden, and shown in place of the whole
- * pump while [cutaways] shows it (the industrial kit asks, for the sensor view).
+ * pump while [cutaways] shows it (the industrial kit asks, for the sensor view); its label is hidden meanwhile, as the
+ * cutaway's caption goes there. An outline's panel is enabled only while it has something to draw: a panel takes the
+ * system's pointer even where it draws nothing. The labels are sized by angle from [minTextArcmin] ([PumpLayout.label]).
  */
 @Composable
 fun PumpScene(
@@ -288,6 +290,7 @@ fun PumpScene(
             val poses = PumpLayout.poses(eye)
             val whole = HashMap<String, Entity>()
             val cut = HashMap<String, Entity>()
+            val labels = HashMap<String, Entity>()
             for ((i, pump) in Pump.entries.withIndex()) {
                 if (pad != null) entities += GltfModelEntity.create(session, pad, poses[i].toRuntime(), session.scene.activitySpace)
                 val e = GltfModelEntity.create(session, model, poses[i].toRuntime(), session.scene.activitySpace)
@@ -314,6 +317,7 @@ fun PumpScene(
                     if (scale != 1f) label.size = FloatSize2d(place.widthM / scale, place.heightM / scale)
                     label.setPose(place.pose.toRuntime())
                     label.setEnabled(true)
+                    labels[pump.id] = label
                     entities += label
                 }
             }
@@ -352,7 +356,7 @@ fun PumpScene(
             status = SceneStatus.SHOWN
             launch {
                 snapshotFlow { currentHighlights.value }.collect { h ->
-                    for ((id, outline) in outlines) outline.setEnabled((h[id] ?: HighlightStyle.NONE) != HighlightStyle.NONE)
+                    for ((id, outline) in outlines) outline.setEnabled(EntityHighlight.of(h[id] ?: HighlightStyle.NONE, locator.fix(id)).visible)
                 }
             }
             // The cutaway in place of the whole pump while the kit shows it; the whole pump again after.
@@ -362,6 +366,8 @@ fun PumpScene(
                     val on = id in showing
                     c.setEnabled(on)
                     whole[id]?.setEnabled(!on)
+                    // The cutaway's own caption goes where the label is; the card gives the temperature meanwhile.
+                    labels[id]?.setEnabled(!on)
                     Log.i(PumpDevice.LogTag, "$id: ${if (on) "cutaway" else "whole"} model shown")
                 }
             }

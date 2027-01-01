@@ -61,7 +61,15 @@ val fix by locator.locate("entity:unit-3").collectAsState(EntityFix.lost(0))
 val highlight = EntityHighlight.of(HighlightStyle.OUTLINE, fix)
 val frame = HighlightFrame.of(head.position, fix)   // null while lost: hide the panel
 XrEntityHighlight(highlight, Modifier.fillMaxSize(), contentDescription = "Unit 3")
+// The panel's entity: enabled only while there is something to draw.
+panel.setEnabled(frame != null && highlight.visible)
 ```
+
+**Disable the panel while `highlight.visible` is false** (style `NONE`, a lost fix) or there is no frame: an enabled
+panel takes the system's pointer over its whole rectangle even where it draws nothing, so a highlight left enabled is
+an invisible target in front of whatever is behind it, and can sit beside a card the wearer is aiming at
+([an empty panel still takes the pointer](android-xr-gotchas.md#an-empty-panel-still-takes-the-pointer)). The industrial kit's
+`IndustrialScene` does this, and the pump example shows each outline's panel only while its pump is highlighted.
 
 `XrEntityHighlight` takes the caption as a parameter (`approximateCaption`) for other languages, and is decorative
 unless given a `contentDescription`.

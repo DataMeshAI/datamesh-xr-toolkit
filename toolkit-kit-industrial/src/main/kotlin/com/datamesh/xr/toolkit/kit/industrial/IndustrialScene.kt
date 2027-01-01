@@ -95,6 +95,8 @@ private fun HighlightPanel(session: Session, index: Int, item: Pair<com.datamesh
         val e = panel ?: return@SideEffect
         runCatching {
             val d = item?.second
+            // Nothing to draw (no highlight in the view, a lost fix): disabled, since an enabled panel takes the
+            // system's pointer even where it draws nothing (docs/android-xr-gotchas.md).
             if (d == null) { e.setEnabled(false); return@runCatching }
             // The panel, not the bare frame: room for the line's halo and the captions, outside the frame for a small part.
             e.size = FloatSize2d(d.panel.widthM, d.panel.heightM)

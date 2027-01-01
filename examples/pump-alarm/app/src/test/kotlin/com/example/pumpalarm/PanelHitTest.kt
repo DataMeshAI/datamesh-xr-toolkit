@@ -72,6 +72,13 @@ class PanelHitTest {
             val panel = xrHighlightPanel(frame, EntityHighlight.of(HighlightStyle.GLOW, fix))
             out += Rect("outline $id", panel.pose, panel.widthM, panel.heightM)
         }
+        // The industrial kit's highlight of the sensor in the sensor view: just in front of pump B's outline frame,
+        // the same size as seen (HighlightFrame.toward), with the cutaway's caption above.
+        val sensor = fixes.getValue(PumpLayout.SensorEntity)
+        val pumpB = HighlightFrame.of(eye.position, fixes.getValue(Pump.B.id))!!
+        val kitFrame = HighlightFrame.of(eye.position, sensor)!!.toward(eye.position, pumpB.distanceM - 0.02f)
+        val kit = xrHighlightPanel(kitFrame, EntityHighlight.of(HighlightStyle.GLOW, sensor), topCaption = "Cutaway model, not to scale")
+        out += Rect("kit sensor highlight", kit.pose, kit.widthM, kit.heightM)
         for ((i, p) in poses.withIndex()) {
             val l = PumpLayout.label(p, eye, limits.minTextArcmin)
             out += Rect("label ${Pump.entries[i].id}", l.pose, l.widthM, l.heightM)

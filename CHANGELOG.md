@@ -6,6 +6,36 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Render**: an opt-in log of the system pointer's events on `XrUiSpatialPanels`' card panels, for finding out on a
+  device where a pinch went. Turn it on with `adb shell setprop log.tag.XrToolkitPointer DEBUG` before starting the
+  app. Each card panel then logs the pointer entering and leaving it, and every press, release and cancel, with
+  whether its view took it. It is off by default and adds nothing to the view tree while off
+  ([render](docs/render.md#slot-poses)).
+
+### Fixed
+
+- **Pump example**: pinches on the overview card's buttons could do nothing on an XREAL Aura. The system's pointer
+  takes any enabled panel, drawn or not. The pointer log on the Aura showed the pointer entering the empty outline
+  panels of pumps that were not highlighted, and the transparent edge of pump B's outline panel right beside the card.
+  That those panels took the missed pinches is likely, not confirmed. The fixes:
+  - an outline's panel is now shown only while its pump is highlighted;
+  - the head-locked arrow toward pump B moves to 1.3 m, behind the cards' row;
+  - the new `PanelHitTest` casts rays from the eye and from a hand through every card of every view. It checks that
+    no outline, label, arrow, kit highlight or the status strip is nearer than the card, at the 5 m layout and at
+    nearer ones.
+  - In debug builds the example also logs the pointer on its own panels (`DebugPointerLog`).
+- **Pump example**: the pumps' labels were too small to read on the Aura and sat above the top of the view while the
+  wearer looked at the card. They are now sized by angle: their text is twice the profile's smallest text as seen
+  from the eye (about 1 degree on the Aura). They sit on the top edge of each pump's outline frame, about 2 degrees
+  lower than before, and are checked to fit in the view budget together with the cards. Pump B's label is hidden
+  while its cutaway shows, since the cutaway's caption goes there.
+- **Docs**: a new gotcha, [an empty panel still takes the pointer](docs/android-xr-gotchas.md#an-empty-panel-still-takes-the-pointer).
+  No SceneCore or Compose for XR API makes a panel ignore the pointer. [Entity anchoring](docs/entity-anchoring.md)
+  now says to disable a highlight's panel while it has nothing to draw, as the industrial kit's `IndustrialScene`
+  does (now tested).
+
 ## [0.14.0] - 2027-01-01
 
 The game kit. New: the optional module `toolkit-kit-game` (on `toolkit-core` only) with the stick logic for games

@@ -240,20 +240,29 @@ and keep them in front of and offset from panels
 
 ### An empty panel still takes the pointer
 
-**What happens.** The system hit tests every enabled panel over its whole rectangle, whether or not anything is drawn
-there. A panel that only decorates (an outline round an entity, a label, an arrow), or the transparent part of one,
-takes the pointer like any other: if it is nearer than a card along the system's ray, the pinch goes to the
-decoration and the card's button does nothing. SceneCore 1.0 has no panel that ignores the pointer (`PanelEntity` has
-no input switch, and `InteractableComponent` only adds input to entities), so this cannot be turned off.
+**What happens.** The system's pointer hit tests every enabled panel over its whole rectangle, whether or not anything
+is drawn there. A panel that only decorates (an outline round an entity, a label, an arrow), or the transparent part
+of one, takes the pointer like any other. If it is in the way of a card, the pinch goes to the decoration and the
+card's button does nothing. On an XREAL Aura, the pump example's pointer log showed the system's pointer entering the
+outline panels of pumps that were not highlighted (drawn empty) and the transparent margin of pump B's outline panel,
+right beside the card the wearer was aiming at. A wearer had reported pinches on the card doing nothing at most head
+angles; that the empty panels took those pinches is likely but was not caught in the log.
 
-**How to recognise it.** The cursor is on a button, the pinch does nothing, and it works only from some angles. With
-the toolkit's pointer log on (`adb shell setprop log.tag.XrToolkitPointer DEBUG`, then restart the app), the card
-panels log every press they get (`adb logcat -s XrToolkitPointer`): a pinch they do not log went to another panel.
+No API makes a panel ignore the pointer. SceneCore 1.0.1 (and 1.1.0-alpha03) `PanelEntity` and `Entity` have no input
+switch; `InteractableComponent` only adds input to an entity. Compose for XR 1.0.0-rc02 `SpatialPanel` takes an
+`InteractionPolicy`, but that only adds a listener for the panel's 3D input events; it does not stop the panel taking
+the pointer.
+
+**How to recognise it.** The cursor is on a button, the pinch does nothing, and it works only from some angles. Turn
+on the toolkit's pointer log (`adb shell setprop log.tag.XrToolkitPointer DEBUG`, then restart the app). The card
+panels then log every hover and press they get (`adb logcat -s XrToolkitPointer`). A pinch they do not log went to
+another panel; wrap your own panels' views the same way to see which (the pump example does in debug builds,
+`DebugPointerLog`).
 
 **Fix.** Keep decorative panels out of the way of the ones the wearer presses:
 
 - Disable a decorative panel (`setEnabled(false)`) while it draws nothing, for example an outline whose entity is not
-  highlighted in the current view.
+  highlighted in the current view ([entity anchoring](entity-anchoring.md)).
 - Size it to what it draws, not larger.
 - Put it farther from the eye than the cards it could overlap in view, so a ray through a card meets the card first.
   A head-locked arrow at 1.3 m is behind a card row at 1 m.
