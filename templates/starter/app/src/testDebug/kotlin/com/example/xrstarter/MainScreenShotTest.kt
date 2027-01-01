@@ -3,6 +3,7 @@
 
 package com.example.xrstarter
 
+import com.datamesh.xr.toolkit.voice.PushToTalkStatus
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -55,7 +56,7 @@ class MainScreenShotTest {
         // A dark backdrop for viewing the image only; the app itself draws no full-screen background.
         Box(Modifier.fillMaxSize().background(Color(0xFF202020))) {
             StarterTheme {
-                MainScreen(appCommands {}, menu, status = null, listening = false, voiceAvailable = true, onListen = {})
+                MainScreen(appCommands {}, menu, status = null, talking = PushToTalkStatus.IDLE, voiceAvailable = true, talk = TalkButton.None)
             }
         }
     }

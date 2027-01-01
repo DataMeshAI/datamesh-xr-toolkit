@@ -73,8 +73,8 @@
 
     <!-- Voice demo -->
     <string name="voice_intro">Commands are defined once and shown by every presenter: the dock below, the hand menu and voice. Say a button\'s label, or type it if this device has no speech recognizer.</string>
-    <string name="voice_listen">Listen</string>
-    <string name="voice_listening">Listening…</string>
+    <string name="voice_listen">Hold to talk</string>
+    <string name="voice_listening">Listening</string>
     <string name="voice_unavailable">No speech recognizer on this device: type a command instead.</string>
     <string name="voice_type_hint">Type a command label</string>
     <string name="voice_run">Run</string>

@@ -49,8 +49,24 @@ import com.datamesh.xr.toolkit.ui.audio.XrAudioFeedback
 import com.datamesh.xr.toolkit.ui.audio.rememberXrSoundPlayer
 import com.datamesh.xr.toolkit.ui.audio.toggleSound
 import com.datamesh.xr.toolkit.voice.CommandMatcher
-import com.datamesh.xr.toolkit.voice.ContinuousListening
-import com.datamesh.xr.toolkit.voice.ListeningStatus
+import com.datamesh.xr.toolkit.voice.PushToTalk
+import com.datamesh.xr.toolkit.voice.PushToTalkStatus
+import com.datamesh.xr.toolkit.voice.ReadBackGate
+import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
 import com.datamesh.xr.toolkit.voice.SpeechEngine
 import com.datamesh.xr.toolkit.voice.SpeechResult
@@ -65,8 +81,9 @@ import com.datamesh.xr.toolkit.voice.VoiceCommands
  * [VoiceCommands] runs the command a phrase names ([sampleMatcher]) and highlights it ("heard") in every presenter, and
  * with "Speak confirmations" on, says that it ran ([SystemTextToSpeech]). The switches click with synthesised sounds.
  *
- * The Listen switch is the user's choice, not the recognizer's moment-to-moment state: the platform recognizer hears
- * one utterance per start, and [ContinuousListening] starts it again while the switch is on ([rememberListening]).
+ * The recognizer listens only while "Hold to talk" is held ([HoldToTalkButton], [PushToTalk]): the platform recognizer
+ * hears one utterance per start and plays a sound at every start and stop, so push to talk gives one pair of sounds
+ * per utterance, when the user means to speak. It does not listen while a confirmation is spoken.
  */
 @Composable
 fun VoiceDemo(modifier: Modifier = Modifier) {
@@ -82,8 +99,10 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
     val feedback = if (sounds) XrAudioFeedback() else XrAudioFeedback.Off
     val spokenFormat by rememberUpdatedState(stringResource(R.string.voice_spoken))
     val speakNow by rememberUpdatedState(speak)
+    // What the microphone hears while a confirmation is spoken is the app's own voice: dropped.
+    val gated = remember { ReadBackGate(engine, tts.speaking) }
     val voice = remember {
-        VoiceCommands(engine, sampleMatcher, spoken = tts, confirmation = { if (speakNow) spokenFormat.format(it.label) else null })
+        VoiceCommands(gated, sampleMatcher, spoken = tts, confirmation = { if (speakNow) spokenFormat.format(it.label) else null })
     }
     DisposableEffect(engine) { onDispose { engine.close(); tts.close() } }
     val state by engine.state.collectAsState()
@@ -99,26 +118,17 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
         if (voice.handle(SpeechResult(listOf(SpeechAlternative(text)), isFinal = true), latest) == null) status = noMatch.format(text)
     }
 
-    val listening = rememberListening(engine)
-    val listen by listening.on.collectAsState()
-    val listenStatus by listening.status.collectAsState()
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> listening.setOn(granted) }
+    val talk = rememberTalk(engine, tts.speaking)
+    val talking by talk.status.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.voice_intro), style = XrType.Meta, color = XrThemes.Additive.colors.meta)
         if (state != SpeechState.UNAVAILABLE) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                XrSwitch(stringResource(R.string.voice_listen), listen, { on ->
-                    // Recording permission is your app's job, not the engine's.
-                    when {
-                        !on -> listening.setOn(false)
-                        hasMicrophone(context) -> listening.setOn(true)
-                        else -> permission.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                })
-                // A subtle hint of what the recognizer is doing; the switch itself stays on between utterances.
-                if (listenStatus == ListeningStatus.LISTENING) {
-                    Text(stringResource(R.string.voice_listening), style = XrType.Meta, color = XrThemes.Additive.colors.meta)
+                // Recording permission is your app's job, not the engine's: the first press asks for it.
+                HoldToTalkButton(stringResource(R.string.voice_listen), talking, talk) {
+                    hasMicrophone(context).also { if (!it) permission.launch(Manifest.permission.RECORD_AUDIO) }
                 }
             }
         } else {
@@ -143,34 +153,57 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
 }
 
 /**
- * [engine] kept listening while the Listen switch is on and the activity is resumed. The choice is kept in shared
- * preferences, one for the whole sample (the Voice and Own controls tabs): off at first launch (the microphone is
- * opt-in), then as the user left it, and turned back off when the recording permission is refused or missing.
+ * Push to talk on [engine] for as long as this is composed: [PushToTalk.run] on the main thread, cancelled when the
+ * activity pauses, and waiting for [speaking] (the app's spoken confirmations). The Voice and Own controls tabs use it.
  */
 @Composable
-internal fun rememberListening(engine: SpeechEngine): ContinuousListening {
-    val context = LocalContext.current
-    val listening = remember(engine) { ContinuousListening(engine) }
-    LaunchedEffect(listening) {
-        val prefs = context.applicationContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("listen", false) && hasMicrophone(context)) listening.setOn(true)
-        listening.on.collect { prefs.edit().putBoolean("listen", it).apply() }
-    }
-    LaunchedEffect(listening) { listening.run() }
+internal fun rememberTalk(engine: SpeechEngine, speaking: StateFlow<Boolean>? = null): PushToTalk {
+    val talk = remember(engine, speaking) { PushToTalk(engine, speaking = speaking) }
+    LaunchedEffect(talk) { talk.run() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, listening) {
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) listening.pause()
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE -> listening.pause()
-                Lifecycle.Event.ON_RESUME -> listening.resume()
-                else -> Unit
-            }
-        }
+    DisposableEffect(lifecycle, talk) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) talk.cancel() }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    return listening
+    return talk
+}
+
+/**
+ * "Hold to talk", [label]: [talk] listens while it is held (a pinch held with the system's pointer, or a touch) and
+ * stops a moment after it is let go; TalkBack's double tap listens for one utterance. [allowed] is asked first on each
+ * press (the recording permission). At least 48 dp high; "Listening" while it listens.
+ */
+@Composable
+internal fun HoldToTalkButton(label: String, status: PushToTalkStatus, talk: PushToTalk, allowed: () -> Boolean) {
+    val colors = LocalXrTheme.current.colors
+    val active = status != PushToTalkStatus.IDLE
+    val latestAllowed by rememberUpdatedState(allowed)
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 132.dp)
+            .background(if (active) colors.pressedFill else colors.tonalFill, RoundedCornerShape(24.dp))
+            .border(if (active) 2.dp else 1.dp, if (active) colors.accent else colors.edge, RoundedCornerShape(24.dp))
+            .pointerInput(talk) {
+                detectTapGestures(onPress = {
+                    if (!latestAllowed()) return@detectTapGestures
+                    talk.press()
+                    tryAwaitRelease()
+                    talk.release()
+                })
+            }
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+                onClick(label = "Talk once") { if (latestAllowed()) talk.tapToTalk(); true }
+            }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (active) stringResource(R.string.voice_listening) else label, style = XrType.Meta,
+            color = if (active) colors.textHi else colors.text, maxLines = 1)
+    }
 }
 
 internal fun hasMicrophone(context: Context): Boolean =

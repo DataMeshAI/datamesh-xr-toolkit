@@ -9,5 +9,6 @@
     <!-- tutorial:k2-labels end -->
     <string name="status_idle">Say a command, press it in the dock, or raise your palm for the hand menu.</string>
     <string name="status_ran">Ran: %1$s</string>
-    <string name="listen">Listen for commands</string>
+    <string name="hold_to_talk">Hold to talk</string>
+    <string name="listening">Listening</string>
 </resources>

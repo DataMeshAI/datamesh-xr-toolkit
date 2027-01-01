@@ -28,7 +28,7 @@ const val MenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEng
 
 /**
  * The app: [appCommands] run from the dock, from the hand menu ([HandMenuEngine] on the hands from [rememberAppHands])
- * and by voice ([VoiceCommands] on the platform recognizer, kept listening by [rememberAppListen]), drawn by
+ * and by voice ([VoiceCommands] on the platform recognizer, listening while "Hold to talk" is held, [rememberAppTalk]), drawn by
  * [MainScreen].
  */
 @Composable
@@ -47,10 +47,10 @@ fun StarterApp() {
     LaunchedEffect(voice) { voice.run(commands = { latest }) }
     val speechState by speech.state.collectAsState()
     voice.heard.collectAsState() // recompose when the heard highlight changes
-    // Listen is the wearer's choice: the recognizer hears one utterance per start, and AppListen starts it again
-    // while the switch is on and the app is in front. Off at first launch, then kept across launches.
-    val listen = rememberAppListen(speech)
-    val listening by listen.listening.on.collectAsState()
+    // Push to talk: the recognizer listens only while "Hold to talk" is held (AppTalk), so the wearer hears its
+    // start and stop sounds once per utterance, when they mean to speak.
+    val talk = rememberAppTalk(speech)
+    val talking by talk.talk.status.collectAsState()
     // tutorial:k2-voice end
 
     // tutorial:k1-engine begin
@@ -81,9 +81,9 @@ fun StarterApp() {
             commands = voice.mark(commands),
             menu = menu,
             status = status,
-            listening = listening,
+            talking = talking,
             voiceAvailable = speechState != SpeechState.UNAVAILABLE,
-            onListen = listen.onListen,
+            talk = talk.button,
         )
     }
     // tutorial:k2-screen end

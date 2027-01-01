@@ -20,21 +20,23 @@ the code below). The test needs no microphone and no speech service.
    <string name="cmd_back">Back</string>
    ```
 
-2. **Declare the microphone permission** in `app/src/main/AndroidManifest.xml`. The app asks for it at run time when
-   the wearer turns listening on (step 4).
+2. **Declare the microphone permission** in `app/src/main/AndroidManifest.xml`. The app asks for it at run time the
+   first time the wearer presses "Hold to talk" (step 4).
 
    <!-- snippet: templates/starter/app/src/main/AndroidManifest.xml#k2-permission -->
    ```xml
-   <!-- Voice commands. The app asks for it when the wearer turns listening on. -->
+   <!-- Voice commands. The app asks for it the first time the wearer presses "Hold to talk". -->
    <uses-permission android:name="android.permission.RECORD_AUDIO" />
    ```
 
 3. **Connect the recognizer to the commands** (`app/src/main/.../StarterApp.kt`). `SystemSpeechEngine` uses the
    platform's speech recognizer; `VoiceCommands` matches each final result against the commands (read again at every
-   result, so the list can change) and runs the match. The `toolkit-voice` dependency brings both. The platform
-   recognizer hears one utterance per start, so `rememberAppListen` (`app/src/main/.../AppListen.kt`) keeps it
-   listening with `ContinuousListening` while the switch is on and the app is in front
-   ([voice](../voice.md#keeping-a-listen-switch-on)). `ContinuousListening` is newer than toolkit 0.14.0.
+   result, so the list can change) and runs the match. The `toolkit-voice` dependency brings both. The recognizer
+   listens only while the wearer holds "Hold to talk": `rememberAppTalk` (`app/src/main/.../AppTalk.kt`) drives it
+   with `PushToTalk`, which starts it on the press and stops it a moment after the release
+   ([push to talk](../voice.md#push-to-talk-or-keep-listening)). On Android XR the platform recognizer hears one
+   utterance per start and plays a sound at every start and stop, so push to talk gives one pair of sounds per
+   utterance, only when the wearer means to speak. `PushToTalk` is newer than toolkit 0.14.0.
 
    <!-- snippet: templates/starter/app/src/main/kotlin/com/example/xrstarter/StarterApp.kt#k2-voice -->
    ```kotlin
@@ -45,16 +47,16 @@ the code below). The test needs no microphone and no speech service.
    LaunchedEffect(voice) { voice.run(commands = { latest }) }
    val speechState by speech.state.collectAsState()
    voice.heard.collectAsState() // recompose when the heard highlight changes
-   // Listen is the wearer's choice: the recognizer hears one utterance per start, and AppListen starts it again
-   // while the switch is on and the app is in front. Off at first launch, then kept across launches.
-   val listen = rememberAppListen(speech)
-   val listening by listen.listening.on.collectAsState()
+   // Push to talk: the recognizer listens only while "Hold to talk" is held (AppTalk), so the wearer hears its
+   // start and stop sounds once per utterance, when they mean to speak.
+   val talk = rememberAppTalk(speech)
+   val talking by talk.talk.status.collectAsState()
    ```
 
-4. **Show what was heard and a listen switch.** `voice.mark(commands)` sets `heard` on the command matched last, and
-   the dock and the hand menu draw it highlighted. The switch shows the wearer's choice, not the recognizer's state, so
-   it stays on between utterances. Turning it on asks for the permission first when needed; a refused permission turns
-   it back off. It is off at first launch and then remembered:
+4. **Show what was heard and a "Hold to talk" button.** `voice.mark(commands)` sets `heard` on the command matched
+   last, and the dock and the hand menu draw it highlighted. The button listens while it is held (a pinch held with
+   the system's pointer) and says "Listening" meanwhile; TalkBack's double tap on it listens for one utterance. The
+   first press asks for the permission instead of listening:
 
    <!-- snippet: templates/starter/app/src/main/kotlin/com/example/xrstarter/StarterApp.kt#k2-screen -->
    ```kotlin
@@ -63,19 +65,19 @@ the code below). The test needs no microphone and no speech service.
            commands = voice.mark(commands),
            menu = menu,
            status = status,
-           listening = listening,
+           talking = talking,
            voiceAvailable = speechState != SpeechState.UNAVAILABLE,
-           onListen = listen.onListen,
+           talk = talk.button,
        )
    }
    ```
 
-   In `app/src/main/.../MainScreen.kt` the switch is hidden when the device has no speech service
+   In `app/src/main/.../MainScreen.kt` the button is hidden when the device has no speech service
    (`SpeechState.UNAVAILABLE`), so the app never offers what it cannot do:
 
    <!-- snippet: templates/starter/app/src/main/kotlin/com/example/xrstarter/MainScreen.kt#k2-switch -->
    ```kotlin
-   if (voiceAvailable) XrSwitch(stringResource(R.string.listen), listening, onListen)
+   if (voiceAvailable) HoldToTalkButton(stringResource(R.string.hold_to_talk), talking, talk)
    ```
 
 5. **Test it without a microphone** (`app/src/testDebug/.../VoiceCommandTest.kt`). The test composes the app's real
@@ -108,10 +110,13 @@ the code below). The test needs no microphone and no speech service.
 
 ## Notes
 
-- Whether the Android XR emulator has a speech service depends on its image; without one, the switch stays hidden and
+- Whether the Android XR emulator has a speech service depends on its image; without one, the button stays hidden and
   the commands still run from the dock and the hand menu.
 - Matching ignores case and punctuation, finds a label inside a longer sentence ("next please"), and takes extra
   phrases per command as `CommandMatcher(aliases = ...)`; see [voice](../voice.md#matching-text-to-commands). To confirm a
   command aloud, and for the "say it" hints and the heard chip, see [voice feedback](../voice-feedback.md).
-- `ListenTest` in the starter checks the switch with a one-shot fake recognizer: off at first launch, still on after
-  an utterance, stopped while the app is paused, remembered, and off again without the permission.
+- `TalkTest` in the starter checks the button with a one-shot fake recognizer: nothing listens until it is pressed,
+  it listens while held and stops after the release with no restart, it stops when the app is paused, and without
+  the permission a press does not listen.
+- For an engine that streams without sounds (`VoskSpeechEngine`), a Listen switch with `ContinuousListening` can keep
+  it listening instead ([voice](../voice.md#keeping-a-listen-switch-on)).

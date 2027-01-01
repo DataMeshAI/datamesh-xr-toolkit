@@ -91,7 +91,8 @@ CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on 
 ```
 
 `voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
-talk button, a wake word, a Listen switch) stays with your app. The sample's Voice tab shows the whole flow.
+talk button, a wake word, a Listen switch) stays with your app. The sample's Voice tab shows the whole flow, with a
+"Hold to talk" button.
 
 ## Push to talk or keep listening
 
@@ -162,7 +163,7 @@ XrSwitch("Listen", on) { listening.setOn(it) }           // request RECORD_AUDIO
 - **`status`** (`OFF`, `LISTENING`, `WAITING`, `PAUSED`) is for a subtle hint next to the switch, not for the switch.
 - An engine that keeps listening by itself (`VoskSpeechEngine`) is simply left listening.
 - Whether to remember the choice across launches is your app's decision. Keep it off at first launch: the
-  microphone is opt-in. The [starter](../templates/starter/README.md) keeps it in shared preferences.
+  microphone is opt-in.
 - **Long silence**: many recognition services play a short sound each time listening starts and stops (the Android
   XR emulator's does), and nothing in the platform API turns it off. In silence a one-shot engine ends an attempt
   every few seconds, so after `quietAttemptsBeforeLongerGaps` (2) silent attempts in a row the gap grows:

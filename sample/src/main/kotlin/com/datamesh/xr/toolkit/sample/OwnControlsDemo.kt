@@ -67,7 +67,6 @@ import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.PressableButton
-import com.datamesh.xr.toolkit.ui.XrSwitch
 import com.datamesh.xr.toolkit.ui.xrMinTargetSize
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
 import com.datamesh.xr.toolkit.voice.SpeechResult
@@ -204,10 +203,10 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
     LaunchedEffect(voice) { voice.reportHeardTo(script.registry) { heard -> script.keyOf(heard, latestLabel) } }
     var typed by remember { mutableStateOf("") }
     val speech by engine.state.collectAsState()
-    // The Listen switch is the user's choice; ContinuousListening starts the one-shot recognizer again after each phrase.
-    val listening = rememberListening(engine)
-    val listen by listening.on.collectAsState()
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> listening.setOn(granted) }
+    // Push to talk: the one-shot recognizer listens only while "Hold to talk" is held (rememberTalk, in VoiceDemo.kt).
+    val talk = rememberTalk(engine)
+    val talking by talk.status.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     XrThemeProvider(XrThemes.Additive) {
         val colors = LocalXrTheme.current.colors
@@ -228,14 +227,10 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
                 Button(onClick = {
                     if (typed.isNotBlank()) voice.handle(SpeechResult(listOf(SpeechAlternative(typed)), isFinal = true), latestCommands)
                 }) { Text(stringResource(R.string.voice_run)) }
-                if (speech != SpeechState.UNAVAILABLE) XrSwitch(stringResource(R.string.voice_listen), listen, { on ->
-                    // Asking for the recording permission is up to the app, not the engine.
-                    when {
-                        !on -> listening.setOn(false)
-                        hasMicrophone(context) -> listening.setOn(true)
-                        else -> permission.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                })
+                // Asking for the recording permission is up to the app, not the engine: the first press asks for it.
+                if (speech != SpeechState.UNAVAILABLE) HoldToTalkButton(stringResource(R.string.voice_listen), talking, talk) {
+                    hasMicrophone(context).also { if (!it) permission.launch(Manifest.permission.RECORD_AUDIO) }
+                }
             }
         }
     }

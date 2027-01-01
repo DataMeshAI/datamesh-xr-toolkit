@@ -8,6 +8,7 @@ import android.os.Looper
 import java.time.Duration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.datamesh.xr.toolkit.voice.PushToTalkStatus
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
 import com.datamesh.xr.toolkit.voice.SpeechEngine
 import com.datamesh.xr.toolkit.voice.SpeechError
@@ -16,8 +17,6 @@ import com.datamesh.xr.toolkit.voice.SpeechState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,107 +27,87 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /**
- * The Listen switch ([rememberAppListen]) is the wearer's choice, not the recognizer's moment-to-moment state: it
- * stays on after an utterance while the one-shot recognizer is started again, listens only while the app is in front,
- * is off at first launch, is remembered, and turns itself off without the recording permission.
+ * "Hold to talk" ([rememberAppTalk]): the one-shot recognizer listens while the button is held and stops a moment
+ * after it is let go, never starts again by itself, stops when the app is paused, and without the recording permission
+ * a press asks for it instead of listening.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class ListenTest {
+class TalkTest {
     private val app = RuntimeEnvironment.getApplication()
 
     // One test method: Compose's main dispatcher, which runs the effects here, outlives Robolectric's per-test reset of
-    // the main looper, so only the first test of the class would see its effects run. Each scenario starts with
-    // Listen never chosen and a fresh activity.
-    @Test fun theSwitchIsTheWearersChoice() {
-        for (scenario in listOf(
-            ::offAtFirstLaunch, ::staysOnAfterAnUtteranceAndListensAgain, ::listensOnlyWhileInFront,
-            ::theChoiceIsRestoredAtTheNextLaunch, ::withoutThePermissionItTurnsBackOff,
-            ::aRecognizerWithoutThePermissionTurnsItOff,
-        )) {
-            app.getSharedPreferences("listen", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-            scenario()
-        }
+    // the main looper, so only the first test of the class would see its effects run. Each scenario starts with a
+    // fresh activity.
+    @Test fun theRecognizerListensOnlyWhileHeld() {
+        for (scenario in listOf(::nothingListensUntilPressed, ::holdListensAndReleaseStops, ::pausingStops,
+            ::withoutThePermissionAPressDoesNotListen, ::aRecognizerWithoutThePermissionEndsThePress)) scenario()
     }
 
-    private fun offAtFirstLaunch() {
-        microphone(granted = true)
-        val (controller, listen) = launch(OneShotSpeech())
-        assertFalse(listen.listening.on.value)
-        assertFalse(ListenChoice(app).on)
-        controller.pause().stop().destroy()
-    }
-
-    private fun staysOnAfterAnUtteranceAndListensAgain() {
+    private fun nothingListensUntilPressed() {
         microphone(granted = true)
         val engine = OneShotSpeech()
-        val (controller, listen) = launch(engine)
-        listen.onListen(true)
-        waitFor("the first start") { engine.starts == 1 }
-
-        engine.hear("next")
-        assertTrue("the switch stays on after the utterance", listen.listening.on.value)
-        waitFor("a restart after the utterance") { engine.starts == 2 }
-        assertTrue(listen.listening.on.value)
-        assertTrue("the choice is kept", ListenChoice(app).on)
-        controller.pause().stop().destroy()
-    }
-
-    private fun listensOnlyWhileInFront() {
-        microphone(granted = true)
-        val engine = OneShotSpeech()
-        val (controller, listen) = launch(engine)
-        listen.onListen(true)
-        waitFor("listening") { engine.state.value == SpeechState.LISTENING }
-
-        controller.pause()
-        waitFor("stopped on pause") { engine.state.value != SpeechState.LISTENING }
-        assertTrue("paused, the choice stays on", listen.listening.on.value)
-        controller.resume()
-        waitFor("listening again on resume") { engine.state.value == SpeechState.LISTENING }
-        controller.pause().stop().destroy()
-    }
-
-    private fun theChoiceIsRestoredAtTheNextLaunch() {
-        microphone(granted = true)
-        ListenChoice(app).on = true
-        val engine = OneShotSpeech()
-        val (controller, listen) = launch(engine)
-        assertTrue(listen.listening.on.value)
-        waitFor("listening at launch") { engine.starts == 1 }
-        controller.pause().stop().destroy()
-    }
-
-    private fun withoutThePermissionItTurnsBackOff() {
-        // Left on last time, but the permission was taken away since: off, and saved off.
-        microphone(granted = false)
-        ListenChoice(app).on = true
-        val engine = OneShotSpeech()
-        val (controller, listen) = launch(engine)
-        assertFalse(listen.listening.on.value)
-        assertFalse(ListenChoice(app).on)
+        val (controller, _) = launch(engine)
+        repeat(10) { idle() }
         assertEquals(0, engine.starts)
         controller.pause().stop().destroy()
     }
 
-    private fun aRecognizerWithoutThePermissionTurnsItOff() {
+    private fun holdListensAndReleaseStops() {
         microphone(granted = true)
-        val engine = OneShotSpeech().apply { failOnStart = SpeechError.NO_PERMISSION }
-        val (controller, listen) = launch(engine)
-        listen.onListen(true)
-        waitFor("turned off") { !listen.listening.on.value }
-        assertEquals(SpeechError.NO_PERMISSION, listen.listening.stoppedBy.value)
-        assertFalse(ListenChoice(app).on)
+        val engine = OneShotSpeech()
+        val (controller, talk) = launch(engine)
+        talk.button.onPress()
+        waitFor("listening") { engine.state.value == SpeechState.LISTENING }
+        assertEquals(PushToTalkStatus.LISTENING, talk.talk.status.value)
+        talk.button.onRelease()
+        waitFor("stopped after the grace") { engine.state.value != SpeechState.LISTENING && talk.talk.status.value == PushToTalkStatus.IDLE }
+        repeat(20) { idle() }
+        assertEquals("one start per press: no restart", 1, engine.starts)
         controller.pause().stop().destroy()
     }
 
-    private fun launch(engine: SpeechEngine): Pair<ActivityController<ComponentActivity>, AppListen> {
+    private fun pausingStops() {
+        microphone(granted = true)
+        val engine = OneShotSpeech()
+        val (controller, talk) = launch(engine)
+        talk.button.onPress()
+        waitFor("listening") { engine.state.value == SpeechState.LISTENING }
+        controller.pause()
+        waitFor("stopped on pause") { engine.state.value != SpeechState.LISTENING }
+        controller.stop().destroy()
+    }
+
+    private fun withoutThePermissionAPressDoesNotListen() {
+        microphone(granted = false)
+        val engine = OneShotSpeech()
+        val (controller, talk) = launch(engine)
+        talk.button.onPress()
+        talk.button.onRelease()
+        repeat(10) { idle() }
+        assertEquals(0, engine.starts)
+        controller.pause().stop().destroy()
+    }
+
+    private fun aRecognizerWithoutThePermissionEndsThePress() {
+        microphone(granted = true)
+        val engine = OneShotSpeech().apply { failOnStart = SpeechError.NO_PERMISSION }
+        val (controller, talk) = launch(engine)
+        talk.button.onPress()
+        waitFor("ended") { talk.talk.stoppedBy.value == SpeechError.NO_PERMISSION }
+        assertEquals(PushToTalkStatus.IDLE, talk.talk.status.value)
+        repeat(10) { idle() }
+        assertEquals("no retry loop", 1, engine.starts)
+        controller.pause().stop().destroy()
+    }
+
+    private fun launch(engine: SpeechEngine): Pair<ActivityController<ComponentActivity>, AppTalk> {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).create()
-        var listen: AppListen? = null
-        controller.get().setContent { listen = rememberAppListen(engine) }
+        var talk: AppTalk? = null
+        controller.get().setContent { talk = rememberAppTalk(engine) }
         controller.start().resume().visible()
         idle()
-        return controller to checkNotNull(listen)
+        return controller to checkNotNull(talk)
     }
 
     private fun microphone(granted: Boolean) {
@@ -139,7 +118,7 @@ class ListenTest {
     /** Lets Compose draw a few frames (the looper's clock drives the frames) and run its effects. */
     private fun idle() = repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) }
 
-    /** Runs the main looper until [done]; the restart gaps are real-time delays. */
+    /** Runs the main looper until [done]; the grace after a release is a real-time delay. */
     private fun waitFor(what: String, done: () -> Boolean) {
         val until = System.currentTimeMillis() + 5_000
         while (true) {
