@@ -60,7 +60,8 @@ The swap and `onRejected` run on the dispatcher of the scope you give the host, 
 | `XrUiRejection` | Why a description was refused: `viewId`, `issues`, `errors` |
 | `XrUiPlacement.place(doc, limits, head, entityPose, config)`, `place(doc, limits, head, entityPose, config, kits, actions)`, `host.placement(head, entityPose, config)` | Each card's pose from its slot and the layout limits ([slot poses](#slot-poses)) |
 | `XrUiSpatialPanels(host, session, head, entityPose, config)` | Shows the current view in Full Space, one panel per card at its slot's pose |
-| `XrUiHeadLatch` | Takes the head pose once, for placing |
+| `XrUiHeadLatch(config)`, `XrUiHeadLatchConfig(trackedFrames, timeoutMs)` | Takes the head pose once, for placing: from several tracked frames in a row ([slot poses](#slot-poses)) |
+| `XrUiHeadDrift(config)`, `rememberXrUiDriftingHead(host, latched, frames, ...)` | Opt-in: places the cards again from the live head when the wearer has moved on ([when the wearer moves on](#when-the-wearer-moves-on)) |
 | `XrUiKitRenderer`, `XrUiKitBinding` | A [kit's renderer](#kits): draws its nodes in place of their fallbacks |
 | `host.fields`, `setField`, `clearField`, `clearFields` | The confirmed values of input fields, which every action receives |
 | `XrUiViewTransition(config, arbiter)`, `XrUiViewTransitionConfig(deferMaxMs, fadeMs, maxJumpDeg)`, `XrUiViewTransition.None` | How a new view replaces the shown one ([switching views](#switching-views)): `host.transition` |
@@ -447,7 +448,10 @@ approximate and the toolkit does not know by how much, so the margins only make 
 readily. The check is conservative and approximate. A pass does not show that the entity stays visible (the fix may be
 off, the box may not hold the whole machine), and a report does not show that it is covered (the box is larger than
 the machine, and widened). It runs once, before the view is shown; a wearer who walks up to the machine afterwards is
-not checked again. `probe.cover` is a warning under every rule profile, never an error: a view that may cover the
+not checked again by the probe; `covers(entities, config, eye)` checks the placed cards from another eye, such as
+the wearer's live, tracked head, for an app that watches while it runs (the pump example logs what it finds once a
+second). From the eye the cards were placed from, the cards are clear by construction in most layouts, so only a check
+from the live eye sees a wearer who moved, or a head pose that was off when it was taken. `probe.cover` is a warning under every rule profile, never an error: a view that may cover the
 machine is still shown, and the warning reaches only `onReport` and `XrUiPreDisplayCheck.last`. Refusing an alarm view
 because the wearer stood near the pump when the head pose was taken would be worse. Without a scene nothing changes but
 the note `no scene: cover not checked`.
@@ -576,14 +580,19 @@ a pre-display probe and tests can call it on the same inputs.
 
 ```kotlin
 val latch = remember { XrUiHeadLatch() }
-val head = latch.offer(frame.head, fullSpace)          // the first head pose in Full Space, then the same one
+val head = latch.offer(frame, fullSpace)               // a tracked head pose in Full Space, then the same one
 val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> fixes[anchor.entityId] })
 ```
 
-- **The head pose is taken once.** `XrUiHeadLatch` keeps the first non-null `HandsFrame.head` once the app is in Full
-  Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)), until `reset()`.
-  Later views are placed from the same pose, so cards do not follow the head. Never derive it from the main panel; an
-  estimate is for the emulator only, behind a switch the app owns.
+- **The head pose is taken once.** `XrUiHeadLatch.offer(frame, fullSpace)` takes `HandsFrame.head` once the app is in
+  Full Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)) and the head has
+  been tracked (`HandsFrame.headTracked`) and plausible for `XrUiHeadLatchConfig.trackedFrames` (5) frames in a row,
+  and keeps it until `reset()`. A head that is not tracked is the last pose known, possibly from before Full Space; a
+  pose at the origin of ActivitySpace (within a millimetre) or with values that are not finite is what a runtime
+  reports before it knows the head; neither is taken. After `timeoutMs` (3 s) it takes the latest plausible head
+  anyway and sets `timedOut`, for the log. `offer(head, fullSpace)` takes the first plausible pose, for a pose the
+  app estimated. Later views are placed from the same pose, so cards do not follow the head. Never derive it from the
+  main panel; an estimate is for the emulator only, behind a switch the app owns.
 - **The centre of view** (`XrUiPlacementConfig.reference`) is where the wearer looks. With
   `XrUiPlacementReference.ANCHORED_ENTITY`, the default, it is the line of sight from the eye to the view's anchored
   entity, with its pitch: the first of the document's `anchors` whose `entityPose` is a found `EntityFix`. A pump on
@@ -650,6 +659,32 @@ the card panels' pointer log before starting the app (`adb shell setprop log.tag
 panel then logs the pointer entering and leaving it, and every press, release and cancel, with whether its view took
 it (`adb logcat -s XrToolkitPointer`). The sample shows the pump views this way in Device mode
 (`--es uiView pump-sensor`).
+
+### When the wearer moves on
+
+Cards placed once stay where they were placed: a wearer who sits down, stands up, steps aside or turns sees them from
+somewhere else, and a row that was below the machine can end up over it. `rememberXrUiDriftingHead` is an opt-in that
+places the cards again from the live head. It returns the head to give `XrUiSpatialPanels`: the latched one at first,
+then the live one each time `XrUiHeadDrift` says the wearer has moved on, that is, the eye more than
+`XrUiHeadDriftConfig.maxMoveM` (0.2 m) from where the cards were placed from, or the heading more than
+`maxHeadingDeg` (10 degrees) from it, for `dwellMs` (1.5 s) in a row, tracked all the time. Starting values; tune them
+on your device.
+
+```kotlin
+val latched = latch.offer(frame, fullSpace)
+val head = rememberXrUiDriftingHead(host, latched, hands.frames, busy = { pressing }) { from, to -> Log.i("ui", "placed again") }
+val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> fixes[anchor.entityId] })
+```
+
+- **Only the cards move.** The entities they are about stay where they are in the world, and the cards are placed
+  about them as before, so content the app placed from the latched head (a model, an outline) stays put too.
+- **Through the view transition.** The current view is submitted again, so it waits while a hand holds a control in
+  the transition's arbiter, and the cards that move fade in at their new place instead of jumping. The new head takes
+  effect in the same frame as the view. The fields keep their values.
+- **Never in the middle of something.** It waits while a view is waiting or fading in, while a button is armed for its
+  second step, and while `busy` says so: the system's pointer claims nothing in the arbiter, so pass what the app knows
+  of a press in progress there.
+- **Not for an estimated eye.** On the emulator, whose head pose is fixed and not where its camera is, pass no frames.
 
 ## Voice, focus and accessibility
 

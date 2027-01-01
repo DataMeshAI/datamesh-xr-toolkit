@@ -8,7 +8,9 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.solvers.HighlightFrame
+import com.datamesh.xr.toolkit.solvers.EntityHighlight
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
+import com.datamesh.xr.toolkit.ui.xrHighlightPanel
 import com.datamesh.xr.toolkit.spec.BuiltInDeviceProfiles
 import com.datamesh.xr.toolkit.render.XrUiPlacement
 import com.datamesh.xr.toolkit.render.XrUiProbe
@@ -191,6 +193,73 @@ class PumpLayoutTest {
         val clear = XrUiProbe(limits, XrUiProbeConfig(scene = { far }))
             .probe(XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow(), PumpActions.registry(), kits = kits)
         assertTrue("$clear", clear.issues.none { it.code == "probe.cover" } && clear.notes.isEmpty())
+    }
+
+    /**
+     * The corners of a [w] x [h] rectangle at [pose], seen from [from] and projected along the lines of sight onto the
+     * plane of [onto] (a panel, facing the eye), in that panel's own axes: x right, y up, metres.
+     */
+    private fun projected(pose: Pose3, w: Float, h: Float, from: Vec3, onto: Pose3): List<Pair<Float, Float>> {
+        val normal = onto.rotation.rotate(Vec3(0f, 0f, 1f))
+        val inv = onto.rotation.inverse()
+        return listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f).map { (sx, sy) ->
+            val c = pose.position + pose.rotation.rotate(Vec3(sx * w / 2, sy * h / 2, 0f))
+            val dir = c - from
+            val t = (onto.position - from).dot(normal) / dir.dot(normal)
+            val local = inv.rotate(from + dir * t - onto.position)
+            local.x to local.y
+        }
+    }
+
+    @Test fun noLabelTouchesItsPumpsHighlight() {
+        // Each pump's label, seen from the eye, is clear of its pump's highlight as drawn (the outline frame and the
+        // widest glow round it): projected onto the highlight's panel along the lines of sight, the label is above the
+        // panel's top edge by about LabelGapDeg, from several eyes and distances, and does not intersect it.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        val level = Pose3(Vec3(0f, 1.6f, 0f), Quat.IDENTITY)
+        val up = Pose3(Vec3(0f, 1.6f, 0f), Quat.axisAngle(Vec3.RIGHT, 0.25f))
+        for (from in listOf(eye, level, up)) for (nearer in listOf(0f, 1f, 2f)) {
+            val ahead = (PumpLayout.poses(from)[1].position - from.position).let { Vec3(it.x, 0f, it.z).normalized() }
+            for ((i, p0) in PumpLayout.poses(from).withIndex()) {
+                val pose = Pose3(p0.position - ahead * nearer, p0.rotation)
+                val fix = PumpLayout.fix(pose, 0L)
+                val frame = HighlightFrame.of(from.position, fix)!!
+                val drawn = xrHighlightPanel(frame, EntityHighlight.of(HighlightStyle.GLOW, fix))
+                val l = PumpLayout.label(pose, from, limits.minTextArcmin)
+                val corners = projected(l.pose, l.widthM, l.heightM, from.position, drawn.pose)
+                val bottom = corners.minOf { it.second }
+                val what = "pump $i from $from, ${5f - nearer} m"
+                // Side by side with the frame across, so above it, not beside it.
+                assertTrue(what, corners.minOf { it.first } < drawn.widthM / 2 && corners.maxOf { it.first } > -drawn.widthM / 2)
+                val gapDeg = Math.toDegrees(atan2((bottom - drawn.heightM / 2).toDouble(), frame.distanceM.toDouble()))
+                assertTrue("$what: label bottom $gapDeg deg above the highlight's top", gapDeg >= PumpLayout.LabelGapDeg * 0.8)
+                assertTrue("$what: not far above, $gapDeg deg", gapDeg <= PumpLayout.LabelGapDeg * 2)
+            }
+        }
+    }
+
+    @Test fun theLiveCoverWatchSeesAWearerWhoMovedAndTheDriftPlacesTheCardsAgain() {
+        // The device case: the pumps and cards placed from an eye at y 0.68 (as logged on the glasses), the wearer's
+        // eye later 0.3 m lower. From the latched eye the overview is clear of the pumps (so the pre-display check,
+        // which looks from there, says nothing); from the live eye a card is over pump B, which the app's live cover
+        // watch reports. Placed again from the live eye (XrUiHeadDrift), about the same pumps, the row is clear again.
+        val limits = LayoutLimits.of(RuleProfiles.IndustrialGlasses, BuiltInDeviceProfiles.XrealAura).orThrow()
+        val kits = listOf(com.datamesh.xr.toolkit.kit.industrial.IndustrialKit())
+        val latched = Pose3(Vec3(-0.02f, 0.68f, 1.79f), Quat.axisAngle(Vec3.RIGHT, -0.1f))
+        val poses = PumpLayout.poses(latched)
+        val fixes = Pump.entries.mapIndexed { i, p -> p.id to PumpLayout.fix(poses[i], 0L) }.toMap() +
+            (PumpLayout.SensorEntity to PumpLayout.sensorFix(poses[1], 0L))
+        val doc = XrUiDoc.parse(File("src/main/assets/${PumpViews.Overview}").readText()).orThrow()
+        fun place(from: Pose3) = XrUiPlacement.place(doc, limits, from, { a -> fixes[a.entityId] }, XrUiPlacementConfig.DEFAULT, kits, PumpActions.registry())
+        val p = place(latched)
+        assertTrue(p.covers(fixes).covers.isEmpty())
+        val live = Pose3(latched.position + Vec3(0f, -0.3f, 0f), latched.rotation)
+        val seen = p.covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live)
+        assertTrue("$seen", seen.covers.any { it.entityId == Pump.B.id })
+        val drift = com.datamesh.xr.toolkit.render.XrUiHeadDrift()
+        assertEquals(null, drift.update(latched, live, true, 0L, busy = false))
+        val again = drift.update(latched, live, true, 1_500L, busy = false)!!
+        assertTrue(place(again).covers(fixes, com.datamesh.xr.toolkit.render.XrUiCoverConfig.DEFAULT, live).covers.isEmpty())
     }
 
     @Test fun pumpBIsOutlinedFromItsFix() {

@@ -11,6 +11,9 @@ Hand input, the shared interaction state, device detection and the vector maths 
   back toward the wrist, and +Y points out of the back of the hand. So the palm normal is -Y of `HandJoint.PALM`.
 - `HandsFrame.timeMs` is a monotonic clock. Time-based recognizers (dwell, grace, debounce) run on it, so tests can
   drive them with virtual time.
+- `HandsFrame.headTracked` says whether `head` is the device's current tracked pose. While tracking is lost
+  `ArCoreHandSource` keeps the last pose known and sets it false: do not place content from it (`XrUiHeadLatch` waits
+  for tracked frames). Sources that cannot tell leave it true.
 
 ## Hand sources
 

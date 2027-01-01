@@ -19,12 +19,45 @@ Before 1.0, minor versions may contain breaking API changes.
   switch bound to `SpeechState.LISTENING` turned itself off after every phrase. Bind the switch to `on` instead. While
   it is on, `run()` restarts the engine after each result, after nothing was heard and after a timeout. Errors back off
   (`ContinuousListeningConfig`: 1 s doubling to 15 s). After several silent attempts in a row the gap grows (5 s
-  doubling to 15 s, reset by speech), since many recognition services play a sound at every start and stop. A
-  missing recording permission turns it off (`stoppedBy`), and `pause()` / `resume()` follow the activity. It also adds `ListeningStatus`. Tested on the JVM with a fake engine and
+  doubling to 15 s, reset by a final result; a partial alone, which noise gives, does not), since many recognition
+  services play a sound at every start and stop. With `speaking` (for example `SystemTextToSpeech.speaking`) it does
+  not listen while the app speaks, stops an attempt a read-back interrupts and listens again `afterSpeechMs` (500 ms)
+  after. A missing recording permission turns it off (`stoppedBy`), and `pause()` / `resume()` follow the activity. It also adds `ListeningStatus`. Tested on the JVM with a fake engine and
   on the emulator with typed speech; expected to work, not yet tested on a device.
+
+- **Render**: `rememberXrUiDriftingHead` and `XrUiHeadDrift`, an opt-in that places the cards again from the live
+  head when the wearer has moved on: the eye more than 0.2 m from where the cards were placed from, or the heading
+  more than 10 degrees from it, for 1.5 s (`XrUiHeadDriftConfig`, starting values). Only the cards move; the view is
+  submitted again, so the cards fade in through the view transition, and it never starts during a hold, an armed
+  confirmation or a transition ([when the wearer moves on](docs/render.md#when-the-wearer-moves-on)).
+  `XrUiPlacement.covers(entities, config, eye)` runs the cover check from another eye, such as the live head. Tested
+  on the JVM; expected to work, not yet tested on a device.
+- **Voice**: `SystemTextToSpeech.speaking`, and `ReadBackGate`, which drops the results a recogniser hears while the
+  app speaks ([while the app speaks](docs/voice.md#keeping-a-listen-switch-on)).
+- **Core**: `HandsFrame.headTracked`. `ArCoreHandSource` keeps the last head pose while device tracking is lost, and
+  now says so: it was passed on as if current.
+
+### Changed
+
+- **Render**: `XrUiHeadLatch` takes the head from several tracked frames in a row (`offer(frame, fullSpace)`,
+  `XrUiHeadLatchConfig`: 5 frames, then the latest plausible head after 3 s, with `timedOut`), and never a pose at the
+  origin of ActivitySpace or with values that are not finite ([slot poses](docs/render.md#slot-poses)).
+  `offer(head, fullSpace)` still takes the first plausible pose.
 
 ### Fixed
 
+- **Pump example**: on an XREAL Aura the overview's card row could sit over pump B after a while. The row was placed
+  from the head pose taken at launch, where it cleared the pumps, but the wearer's eye was later about 0.3 m lower, and
+  the pre-display cover check looked only from the eye the row was placed from (and the first check, at launch, had no
+  scene at all). The head is now taken from tracked frames (`XrUiHeadLatch`); the pumps stay where they are, the cards
+  and the status strip are placed again from the live eye when the wearer moves on (`rememberXrUiDriftingHead`); the
+  view is checked again once the pumps are placed; and a watch logs a warning once a second while a card may cover a
+  pump as seen from the live eye. Tested on the JVM; expected to work, not yet tested on a device.
+- **Pump example**: a pump's temperature label sat on its outline's top edge, over the red frame of a pump in alarm.
+  It now sits above the highlight as drawn, 0.5 degrees clear of it as seen from the eye.
+- **Pump example**: with Listen on, the glasses beeped every few seconds. The recogniser is no longer started while a
+  read-back is spoken, what it hears meanwhile is dropped, and the gaps after silent attempts grow to 10 s, doubling up
+  to 30 s. Tested on the JVM; expected to work, not yet tested on a device.
 - **Render, Godot plugin, core**: a hold to confirm or a tap could be cancelled by the small slip of the ray as a
   pinch closes. On an XREAL Aura one hold through the system pointer lasted 1.2 s but was cancelled because the
   pointer moved about 29 px between press and release, and one tap of 35 slipped off its button. A press that went down

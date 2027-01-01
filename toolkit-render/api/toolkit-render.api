@@ -161,12 +161,80 @@ public final class com/datamesh/xr/toolkit/render/XrUiDatum$Companion {
 	public static synthetic fun of$default (Lcom/datamesh/xr/toolkit/render/XrUiDatum$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiDatum;
 }
 
-public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
+public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiHeadDrift$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
+	public final fun getDrifted ()Z
+	public static final fun headingDeltaDeg (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)D
+	public static final fun moveM (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)F
+	public final fun reset ()V
+	public final fun update (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;ZJZ)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadDrift$Companion {
+	public final fun headingDeltaDeg (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)D
+	public final fun moveM (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Pose3;)F
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadDriftConfig {
 	public static final field $stable I
 	public fun <init> ()V
+	public fun <init> (FDJ)V
+	public synthetic fun <init> (FDJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()D
+	public final fun component3 ()J
+	public final fun copy (FDJ)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;FDJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDwellMs ()J
+	public final fun getMaxHeadingDeg ()D
+	public final fun getMaxMoveM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadDriftKt {
+	public static final fun rememberXrUiDriftingHead (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlinx/coroutines/flow/StateFlow;Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/math/Pose3;
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
+	public static final field $stable I
+	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiHeadLatch$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTimedOut ()Z
+	public final fun offer (Lcom/datamesh/xr/toolkit/input/HandsFrame;Z)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun offer (Lcom/datamesh/xr/toolkit/math/Pose3;Z)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static final fun plausible (Lcom/datamesh/xr/toolkit/math/Pose3;)Z
 	public final fun reset ()V
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch$Companion {
+	public final fun plausible (Lcom/datamesh/xr/toolkit/math/Pose3;)Z
+}
+
+public final class com/datamesh/xr/toolkit/render/XrUiHeadLatchConfig {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (IJ)V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()J
+	public final fun copy (IJ)Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;IJILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTimeoutMs ()J
+	public final fun getTrackedFrames ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHost {
@@ -274,6 +342,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiPlacement {
 	public static final field Companion Lcom/datamesh/xr/toolkit/render/XrUiPlacement$Companion;
 	public final fun covers (Ljava/util/Map;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
+	public final fun covers (Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;Lcom/datamesh/xr/toolkit/math/Pose3;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public static synthetic fun covers$default (Lcom/datamesh/xr/toolkit/render/XrUiPlacement;Ljava/util/Map;Lcom/datamesh/xr/toolkit/render/XrUiCoverConfig;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/render/XrUiCoverReport;
 	public final fun getCards ()Ljava/util/List;
 	public final fun getClearOfKeepOut ()Z

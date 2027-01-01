@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -27,7 +28,9 @@ import com.datamesh.xr.toolkit.kit.industrial.MutableIndustrialTrendData
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.MutableXrUiData
+import com.datamesh.xr.toolkit.render.XrUiHeadDrift
 import com.datamesh.xr.toolkit.render.XrUiHost
+import com.datamesh.xr.toolkit.render.rememberXrUiDriftingHead
 import com.datamesh.xr.toolkit.render.XrUiSpatialPanels
 import com.datamesh.xr.toolkit.render.XrUiViewTransition
 import com.datamesh.xr.toolkit.render.XrUiVoiceConfirm
@@ -40,6 +43,7 @@ import com.datamesh.xr.toolkit.spec.RuleProfiles
 import com.datamesh.xr.toolkit.spec.XrUiHighlight
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.voice.CommandMatcher
+import com.datamesh.xr.toolkit.voice.ReadBackGate
 import com.datamesh.xr.toolkit.voice.SpeechState
 import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
 import com.datamesh.xr.toolkit.voice.SystemTextToSpeech
@@ -141,6 +145,8 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // check's worker reads the same locator, and the eye the cards are placed from, for the rough cover check.
     val locator = remember { FixedPoseLocator() }
     val sceneHead = remember { AtomicReference<Pose3?>(null) }
+    // The eye the pumps were placed from, once, for the whole session (PumpScene).
+    var eye by remember { mutableStateOf<Pose3?>(null) }
     val host = if (limits != null) {
         val check = remember {
             PumpViews.check(scene = { PumpViews.scene(sceneHead.get(), locator) }, onReport = { r ->
@@ -166,8 +172,10 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // on the old view still never reaches the new one. Set before the first submit.
     val arbiter = remember { InputArbiter() }
     remember(host) { XrUiViewTransition(arbiter = arbiter).also { host.transition = it } }
-    // The current view: the overview first, then whichever view an action asks for.
-    LaunchedEffect(host, view) { host.submit(PumpViews.load(context.assets, view)) }
+    // The current view: the overview first, then whichever view an action asks for. Submitted again once the pumps are
+    // placed, so the pre-display check's cover check runs with the scene (the first check, at launch, has none).
+    val sceneKnown = eye != null
+    LaunchedEffect(host, view, sceneKnown) { host.submit(PumpViews.load(context.assets, view)) }
 
     // Device check D5: "Swap view in 2 s (test)" swaps to another view two seconds after it is pressed, so the
     // wearer can be pinching on a button when the new view comes. The timer is the app's, not the view's: it runs
@@ -196,7 +204,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // Voice: the buttons' labels are their voice phrases ("Details", "Sensor location", ...). Speech that names no
     // command goes to the host: a held button's confirmation, or a field of the kit being dictated.
     val system = remember { SystemSpeechEngine(context) }
-    val speech = rememberDebugSpeech(system)   // debug builds: speech typed in with adb, for the emulator
+    // Debug builds: speech typed in with adb, for the emulator. Whatever the microphone hears while a read-back is
+    // spoken is dropped (ReadBackGate): it is the app's own voice.
+    val speech = remember(system) { ReadBackGate(system, tts.speaking) }.let { rememberDebugSpeech(it) }
     val voice = remember(speech) { VoiceCommands(speech, CommandMatcher()) }
     DisposableEffect(system) { onDispose { system.close() } }
     LaunchedEffect(voice, host) { voice.run(commands = { host.voiceCommands }, onUnmatched = { host.onUnmatchedSpeech(it.text) }) }
@@ -205,7 +215,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     host.heard = heard
     // Listen: the switch is the wearer's choice, kept across launches and off at first; the recogniser is started
     // again after each utterance while it is on (PumpListen).
-    val listen = rememberPumpListen(speech)
+    val listen = rememberPumpListen(speech, tts.speaking)
     val listening by listen.listening.on.collectAsState()
 
     // The device's hands give the head pose the pumps are placed from.
@@ -218,9 +228,8 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val session = device?.session
     // An anchor the kit highlights (the cutaway's focus: the sensor) is drawn by the kit only: one overlay per part.
     val highlights = appHighlights(host.doc, host.sceneContent)
-    var eye by remember { mutableStateOf<Pose3?>(null) }
     PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways,
-        minTextArcmin = limits?.minTextArcmin ?: PumpLayout.DefaultMinTextArcmin, onEye = { eye = it; sceneHead.set(it) })
+        minTextArcmin = limits?.minTextArcmin ?: PumpLayout.DefaultMinTextArcmin, onEye = { eye = it })
     // The kit's 3D content: pump B's cutaway in place of the whole pump, and the sensor's highlight on it.
     IndustrialScene(host, cutaways, session, eye?.position, entityPose = { a -> locator.fix(a.entityId).takeIf { it.found } })
 
@@ -230,9 +239,25 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // In Full Space, once the eye is known: each card in a panel of its own at its slot's pose, the row centred on the
     // line of sight to the anchored entity (pump B), and the main panel keeps only the status strip, under the cards.
     // The panels draw with the current host, so a new host (after a rule profile switch) needs nothing more.
-    val placement = if (session != null && eye != null) {
-        XrUiSpatialPanels(host, session, eye, entityPose = { anchor -> locator.fix(anchor.entityId).takeIf { it.found } })
+    //
+    // The pumps stand for equipment fixed in the world and never move. The cards are placed from the same eye at first;
+    // when the wearer has moved on (sat down, stepped aside, turned: XrUiHeadDrift) they are placed again from the
+    // live eye, about the same pumps, fading in through the view transition, never during a press, a hold or a swap.
+    // Not on the emulator: its eye is estimated from the main panel, not the head the frames report.
+    val cardsHead = rememberXrUiDriftingHead(
+        host, eye, if (eyeFromPanel) null else hands?.frames,
+        busy = { swap?.isActive == true },
+        onReplace = { from, to ->
+            Log.i(PumpDevice.LogTag, "cards placed again from the live eye: moved ${"%.2f".format(XrUiHeadDrift.moveM(from, to))} m, " +
+                "turned ${"%.1f".format(XrUiHeadDrift.headingDeltaDeg(from, to))} deg (eye ${to.position}, was ${from.position})")
+        },
+    )
+    SideEffect { sceneHead.set(cardsHead) }
+    val placement = if (session != null && cardsHead != null) {
+        XrUiSpatialPanels(host, session, cardsHead, entityPose = { anchor -> locator.fix(anchor.entityId).takeIf { it.found } })
     } else null
+    // Loud, while the app runs: a card over a pump as seen from where the wearer's eye is now (PumpCoverWatch).
+    if (placement != null && !eyeFromPanel) PumpCoverWatch(placement, hands, locator, eye)
 
     // Until the cards have panels of their own the main panel shows them, sized once (no empty main panel). Then it is
     // hidden (docs/android-xr-gotchas.md, "Don't leave an empty main panel"): the app is closed from the system's UI,

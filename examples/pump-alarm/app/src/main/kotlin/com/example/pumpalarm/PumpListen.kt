@@ -19,12 +19,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.datamesh.xr.toolkit.voice.ContinuousListening
+import com.datamesh.xr.toolkit.voice.ContinuousListeningConfig
+import kotlinx.coroutines.flow.StateFlow
 import com.datamesh.xr.toolkit.voice.SpeechEngine
 
 /**
  * The Listen switch. It shows what the wearer chose ([ContinuousListening.on]), not what the recogniser is doing at
  * the moment: the platform recogniser hears one utterance at a time, and [ContinuousListening] starts it again after
- * each one while the switch is on. It listens only while the activity is resumed.
+ * each one while the switch is on. It listens only while the activity is resumed, and not while the app reads
+ * something back.
+ *
+ * The recogniser on the glasses plays a short sound at every start and stop, and ends an attempt after about five
+ * seconds of silence. So, after a couple of silent attempts, the gaps between attempts grow to [PumpListenConfig]'s,
+ * and only a final result (not a partial, which noise gives) counts as speech that shortens them again.
  *
  * The choice is kept across launches ([ListenChoice]). It is off at first launch, since the microphone is opt-in, and
  * turned back off when the recording permission is refused or missing.
@@ -34,12 +41,21 @@ import com.datamesh.xr.toolkit.voice.SpeechEngine
  */
 class PumpListen(val listening: ContinuousListening, val onListen: (Boolean) -> Unit)
 
-/** [PumpListen] for [engine], restored from [ListenChoice] and run for as long as it is in the composition. */
+/**
+ * The gaps between attempts on the glasses: two silent attempts 300 ms apart, then 10 s, doubling up to 30 s, so a
+ * quiet room hears the start and stop sounds about twice a minute at most. Speech (a final result) resets them.
+ */
+val PumpListenConfig = ContinuousListeningConfig(quietAttemptsBeforeLongerGaps = 2, quietFirstGapMs = 10_000, quietMaxGapMs = 30_000)
+
+/**
+ * [PumpListen] for [engine], restored from [ListenChoice] and run for as long as it is in the composition; it does not
+ * listen while [speaking] (the app's read-backs).
+ */
 @Composable
-fun rememberPumpListen(engine: SpeechEngine): PumpListen {
+fun rememberPumpListen(engine: SpeechEngine, speaking: StateFlow<Boolean>? = null): PumpListen {
     val context = LocalContext.current
     val choice = remember { ListenChoice(context) }
-    val listening = remember(engine) { ContinuousListening(engine) }
+    val listening = remember(engine, speaking) { ContinuousListening(engine, PumpListenConfig, speaking) }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         listening.setOn(granted)
     }

@@ -266,13 +266,65 @@ class ContinuousListeningTest {
         endAndMeasure { engine.end(SpeechRecognizer.ERROR_NO_MATCH) }
         endAndMeasure { engine.end(SpeechRecognizer.ERROR_NO_MATCH) }
         assertEquals(listOf(300L, 300L, 300L, 5_000L), gaps)
-        // So is a partial result, even when the attempt then ends without a final one.
+        // A partial result alone is not: on a device the recogniser reports partials from noise and from the app's own
+        // read-backs, which would keep the gap short for ever. The silent count goes on (the fourth silent attempt).
         gaps.clear()
         endAndMeasure {
             engine.results.tryEmit(SpeechResult(listOf(SpeechAlternative("eig")), isFinal = false))
             engine.end(SpeechRecognizer.ERROR_NO_MATCH)
         }
-        assertEquals(listOf(300L), gaps)
+        assertEquals(listOf(10_000L), gaps)
+    }
+
+    @Test fun noListeningWhileTheAppSpeaks() = runTest {
+        val engine = FakeEngine().also { it.clock = { currentTime } }
+        val speaking = MutableStateFlow(false)
+        val listening = ContinuousListening(engine, config.copy(afterSpeechMs = 500), speaking)
+        backgroundScope.launch { listening.run() }
+        listening.setOn(true)
+        runCurrent()
+        assertEquals(1, engine.startTimes.size)
+        // A result, then the app reads it back: the attempt that would start 300 ms later waits for the read-back.
+        engine.hear("reading eight six")
+        speaking.value = true
+        advanceTimeBy(5_000)
+        assertEquals("nothing starts while it speaks", 1, engine.startTimes.size)
+        assertEquals(ListeningStatus.WAITING, listening.status.value)
+        speaking.value = false
+        advanceTimeBy(499)
+        assertEquals(1, engine.startTimes.size)
+        advanceTimeBy(2)
+        assertEquals("listening again a little after", 2, engine.startTimes.size)
+        // A read-back that starts while listening stops the attempt; a result it produces is not speech.
+        speaking.value = true
+        runCurrent()
+        assertEquals(1, engine.stops)
+        engine.hear("reading eight six")
+        advanceTimeBy(3_000)
+        assertEquals(2, engine.startTimes.size)
+        speaking.value = false
+        advanceTimeBy(501)
+        assertEquals(3, engine.startTimes.size)
+        assertTrue(listening.on.value)
+    }
+
+    @Test fun theReadBackGateDropsResultsWhileTheAppSpeaks() = runTest {
+        val engine = FakeEngine()
+        val speaking = MutableStateFlow(false)
+        val gate = ReadBackGate(engine, speaking)
+        val got = mutableListOf<String>()
+        backgroundScope.launch { gate.results.collect { got += it.text } }
+        runCurrent()
+        engine.hear("details")
+        runCurrent()
+        speaking.value = true
+        engine.hear("reading eight six")
+        runCurrent()
+        speaking.value = false
+        engine.hear("back")
+        runCurrent()
+        assertEquals(listOf("details", "back"), got)
+        assertEquals(engine.state, gate.state)
     }
 
     @Test fun retryDelaysDoubleUpToTheCap() {

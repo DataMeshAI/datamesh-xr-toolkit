@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.render
 
 import com.datamesh.xr.toolkit.entity.EntityFix
+import com.datamesh.xr.toolkit.input.HandsFrame
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
@@ -181,7 +182,16 @@ public class XrUiPlacement internal constructor(
      */
     @JvmOverloads
     public fun covers(entities: Map<String, EntityFix>, config: XrUiCoverConfig = XrUiCoverConfig.DEFAULT): XrUiCoverReport =
-        XrUiCovers.check(this, entities, config)
+        XrUiCovers.check(this, entities, config, head)
+
+    /**
+     * [covers] seen from [eye] instead of [head]: the cards where this placement put them, from where the wearer's eye
+     * is now. For a check while the app runs: a wearer who has moved since the cards were placed (or a head pose that
+     * was off when it was taken) can see a card over an entity that [covers] from [head] passes. Pass the live, tracked
+     * head and the fixes of the same moment.
+     */
+    public fun covers(entities: Map<String, EntityFix>, config: XrUiCoverConfig, eye: Pose3): XrUiCoverReport =
+        XrUiCovers.check(this, entities, config, eye)
 
     override fun toString(): String =
         "XrUiPlacement(${f(spanHDeg)} x ${f(spanVDeg)} deg${if (inBudget) "" else ", over budget"}${if (clearOfKeepOut) "" else ", in keep-out"}:\n" +
@@ -296,29 +306,116 @@ public fun XrUiHost.placement(
 }
 
 /**
- * Takes the head pose once, the way docs/android-xr-gotchas.md says to place from it: the first non-null head pose
+ * The thresholds of [XrUiHeadLatch]. Starting points; tune them on a device.
+ *
+ * @property trackedFrames how many frames in a row ([com.datamesh.xr.toolkit.input.HandsFrame]s with a later time)
+ *   must have a tracked, plausible head before one is taken (1 or more).
+ * @property timeoutMs how long after the first frame offered in Full Space the latch waits for them, milliseconds; after
+ *   that it takes the latest plausible head even if it is not tracked, and says so ([XrUiHeadLatch.timedOut]). 0 waits
+ *   for ever.
+ */
+public data class XrUiHeadLatchConfig(
+    val trackedFrames: Int = 5,
+    val timeoutMs: Long = 3_000L,
+) {
+    init {
+        require(trackedFrames >= 1) { "trackedFrames must be at least 1: $trackedFrames" }
+        require(timeoutMs >= 0) { "timeoutMs must not be negative: $timeoutMs" }
+    }
+}
+
+/**
+ * Takes the head pose once, the way docs/android-xr-gotchas.md says to place from it: a tracked head pose
  * (`HandsFrame.head`, with device tracking on) after the app is in Full Space. It is kept until [reset], so the cards
  * of later views are placed from the same pose and do not follow the head. Never derive a head pose from the main
- * panel: on a device, feed `HandsFrame.head`; an estimate (for the emulator, whose head is fixed and not where its
+ * panel: on a device, feed the [HandsFrame]s; an estimate (for the emulator, whose head is fixed and not where its
  * camera is) belongs behind a switch the app owns. Not thread-safe: use it on one thread.
+ *
+ * A pose at the origin of ActivitySpace (within a millimetre), or with values that are not finite, is never taken: it is
+ * what a runtime reports before it knows the head. A head that is not tracked ([HandsFrame.headTracked]) may be a
+ * stale pose from before Full Space: [offer] with a frame waits for [XrUiHeadLatchConfig.trackedFrames] tracked frames
+ * in a row.
+ *
+ * @param config the thresholds.
  */
-public class XrUiHeadLatch {
+public class XrUiHeadLatch @JvmOverloads constructor(public val config: XrUiHeadLatchConfig = XrUiHeadLatchConfig()) {
     /** The head pose taken, or null before the first one. */
     public var head: Pose3? = null
         private set
 
+    /** Whether the pose taken was taken at [XrUiHeadLatchConfig.timeoutMs] without enough tracked frames. */
+    public var timedOut: Boolean = false
+        private set
+
+    private var run = 0
+    private var lastTimeMs = Long.MIN_VALUE
+    private var firstTimeMs = Long.MIN_VALUE
+    private var latest: Pose3? = null
+
     /**
      * Offers the latest [head] pose (null while there is none) and whether the app is in [fullSpace]. Returns the pose
-     * taken: the first non-null one offered in Full Space, then the same one until [reset].
+     * taken: the first plausible one offered in Full Space, then the same one until [reset]. It cannot tell a tracked
+     * pose from a stale one: on a device, offer the [HandsFrame] instead.
      */
     public fun offer(head: Pose3?, fullSpace: Boolean): Pose3? {
-        if (this.head == null && fullSpace && head != null) this.head = head
+        if (this.head == null && fullSpace && head != null && plausible(head)) this.head = head
+        return this.head
+    }
+
+    /**
+     * Offers [frame] and whether the app is in [fullSpace]. Returns the pose taken: the head of the
+     * [XrUiHeadLatchConfig.trackedFrames]-th frame in a row, in Full Space, whose head is tracked and plausible, then
+     * the same one until [reset]. A frame offered again (no later [HandsFrame.timeMs]) does not count twice; a frame
+     * without a tracked, plausible head starts the count again. After [XrUiHeadLatchConfig.timeoutMs] the latest
+     * plausible head is taken anyway, with [timedOut] set.
+     */
+    public fun offer(frame: HandsFrame, fullSpace: Boolean): Pose3? {
+        if (this.head != null) return this.head
+        if (!fullSpace) { run = 0; return null }
+        val t = frame.timeMs
+        if (lastTimeMs != Long.MIN_VALUE && t <= lastTimeMs) return null
+        lastTimeMs = t
+        val h = frame.head
+        if (h != null && firstTimeMs == Long.MIN_VALUE) firstTimeMs = t
+        val ok = h != null && plausible(h)
+        if (ok) latest = h
+        run = if (ok && frame.headTracked) run + 1 else 0
+        if (run >= config.trackedFrames) {
+            this.head = h
+        } else if (config.timeoutMs > 0 && firstTimeMs != Long.MIN_VALUE && t - firstTimeMs >= config.timeoutMs && latest != null) {
+            this.head = latest
+            timedOut = true
+        }
         return this.head
     }
 
     /** Forgets the pose taken, so the next [offer] in Full Space takes a new one: to put the cards in front again. */
     public fun reset() {
         head = null
+        timedOut = false
+        run = 0
+        lastTimeMs = Long.MIN_VALUE
+        firstTimeMs = Long.MIN_VALUE
+        latest = null
+    }
+
+    /** Constants. */
+    public companion object {
+        /**
+         * Whether [head] can be a real head pose: finite, not at the origin of ActivitySpace (within a millimetre, what a
+         * runtime reports before it knows the head), with a unit rotation. An identity rotation alone is allowed: the
+         * emulator's fixed head looks straight ahead.
+         */
+        @JvmStatic
+        public fun plausible(head: Pose3): Boolean {
+            val p = head.position
+            val q = head.rotation
+            val values = floatArrayOf(p.x, p.y, p.z, q.x, q.y, q.z, q.w)
+            if (values.any { !it.isFinite() }) return false
+            if (p.x * p.x + p.y * p.y + p.z * p.z < 1e-6f) return false
+            val n = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w
+            return abs(n - 1f) < 1e-2f
+        }
     }
 }
 

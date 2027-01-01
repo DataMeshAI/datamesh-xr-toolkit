@@ -80,11 +80,11 @@ internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: B
         if (json != null) host.submit(json) else Log.w(ArCoreHandSource.TAG, "no view \"$shown\"")
     }
     val latch = remember { XrUiHeadLatch() }
-    val offered = if (eyeEstimate) device.mainPanel()?.let { main ->
+    // On a device, the head of several tracked frames in a row (a stale pose from before Full Space is not taken).
+    val head = if (eyeEstimate) latch.offer(device.mainPanel()?.let { main ->
         val eye = SidePanels.eye(main, null)
         Pose3(eye, Quat.lookRotation(main.pose.position - eye))
-    } else device.frame.head
-    val head = latch.offer(offered, device.fullSpace)
+    }, device.fullSpace) else latch.offer(device.frame, device.fullSpace)
     val placement = XrUiSpatialPanels(host, session, head, entityPose = { pump(head) })
     LaunchedEffect(placement) { placement?.let { Log.i(ArCoreHandSource.TAG, "ui placement: $it".replace('\n', ' ')) } }
 }

@@ -27,6 +27,12 @@ import kotlinx.coroutines.flow.first
  * retrying in a tight loop. Without the recording permission ([SpeechError.NO_PERMISSION]) it turns [on] off and
  * says so in [stoppedBy]. An engine that keeps listening by itself (`VoskSpeechEngine`) is simply left listening.
  *
+ * Only a final result counts as speech for the gaps: a partial result alone (often noise) does not. With [speaking]
+ * (for example [SystemTextToSpeech.speaking]) it does not listen while the app is speaking: an attempt running when a
+ * read-back starts is stopped, and the next starts [ContinuousListeningConfig.afterSpeechMs] after it ends, so the
+ * microphone does not hear the app's own voice; a result while it speaks does not count as speech either. Drop the
+ * results heard meanwhile with [ReadBackGate].
+ *
  * ```kotlin
  * val listening = remember(engine) { ContinuousListening(engine) }
  * LaunchedEffect(listening) { listening.run() }
@@ -41,10 +47,12 @@ import kotlinx.coroutines.flow.first
  *
  * @param engine the engine to keep listening. Closing it stays with the caller.
  * @param config the delays between attempts.
+ * @param speaking whether the app is speaking (a text-to-speech read-back), or null when it never speaks.
  */
-public class ContinuousListening(
+public class ContinuousListening @JvmOverloads constructor(
     private val engine: SpeechEngine,
     private val config: ContinuousListeningConfig = ContinuousListeningConfig(),
+    private val speaking: StateFlow<Boolean>? = null,
 ) {
     private val _on = MutableStateFlow(false)
     private val _paused = MutableStateFlow(false)
@@ -105,10 +113,18 @@ public class ContinuousListening(
     private suspend fun keepListening(): Unit = coroutineScope {
         // Whether the current attempt heard anything (a partial or a final result), to tell speech from silence.
         var heard = false
-        val watch = launch { engine.results.collect { heard = true } }
+        val watch = launch { engine.results.collect { if (it.isFinal && speaking?.value != true) heard = true } }
         var failures = 0
         var quiet = 0
         while (true) {
+            if (speaking?.value == true) {
+                // The app is speaking: not now. Listen again a little after it stops.
+                _status.value = ListeningStatus.WAITING
+                if (engine.state.value == SpeechState.LISTENING) engine.stop()
+                speaking.first { !it }
+                delay(config.afterSpeechMs)
+                continue
+            }
             when (engine.state.value) {
                 SpeechState.UNAVAILABLE -> {
                     _status.value = ListeningStatus.WAITING
@@ -128,9 +144,19 @@ public class ContinuousListening(
             }
             heard = false
             _status.value = ListeningStatus.LISTENING
-            val end = engine.state.first { it != SpeechState.LISTENING }
+            val talking = speaking ?: NEVER
+            combine(engine.state, talking) { state, speaks -> state != SpeechState.LISTENING || speaks }.first { it }
+            if (engine.state.value == SpeechState.LISTENING) {
+                // A read-back started while listening: stop, and wait for it (at the top of the loop).
+                engine.stop()
+                engine.state.first { it != SpeechState.LISTENING }
+                yield()
+                continue
+            }
+            val end = engine.state.value
             yield()   // let a final result emitted with the end reach the watcher first
             _status.value = ListeningStatus.WAITING
+            if (speaking?.value == true && end != SpeechState.ERROR) continue
             when (end) {
                 SpeechState.ERROR -> if (!retryAfterError(++failures)) break
                 SpeechState.UNAVAILABLE -> Unit
@@ -159,6 +185,9 @@ public class ContinuousListening(
         return true
     }
 }
+
+/** A flow that never says the app is speaking. */
+private val NEVER: StateFlow<Boolean> = MutableStateFlow(false)
 
 /** The gap before listening again after [quiet] silent attempts in a row (0: the last attempt heard speech). */
 internal fun restartDelayMs(quiet: Int, config: ContinuousListeningConfig): Long {
@@ -190,6 +219,8 @@ internal fun retryDelayMs(failures: Int, config: ContinuousListeningConfig): Lon
  * @property quietAttemptsBeforeLongerGaps how many silent attempts in a row keep the short gap.
  * @property quietFirstGapMs the gap after the next silent attempt, ms.
  * @property quietMaxGapMs the longest gap after silent attempts, ms.
+ * @property afterSpeechMs the gap after the app stops speaking before listening again, ms (see
+ *   [ContinuousListening]'s `speaking`): room for the last of the read-back to die away.
  */
 public data class ContinuousListeningConfig(
     val restartDelayMs: Long = 300,
@@ -198,6 +229,7 @@ public data class ContinuousListeningConfig(
     val quietAttemptsBeforeLongerGaps: Int = 2,
     val quietFirstGapMs: Long = 5_000,
     val quietMaxGapMs: Long = 15_000,
+    val afterSpeechMs: Long = 500,
 )
 
 /** What [ContinuousListening] is doing from moment to moment. */

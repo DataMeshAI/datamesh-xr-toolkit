@@ -26,6 +26,7 @@ one) and `isFinal`. Hearing nothing is not an error: the engine goes back to `ID
 | Engine | Module | Notes |
 |---|---|---|
 | `SystemSpeechEngine(context, language, partialResults, maxResults)` | toolkit-voice | The platform `SpeechRecognizer`, one utterance per `start()` (keep it listening with [`ContinuousListening`](#keeping-a-listen-switch-on)). Main thread only. Online or on-device depending on the device's recognition service |
+| `ReadBackGate(engine, speaking)` | toolkit-voice | Another engine, less the results that arrive while the app speaks ([while the app speaks](#keeping-a-listen-switch-on)) |
 | `VoskSpeechEngine(model, grammar, sampleRate)` | toolkit-voice-vosk | [Vosk](https://alphacephei.com/vosk/) offline recognition. Keeps listening until `stop()`. Optional grammar of command phrases |
 | your own | | Implement `SpeechEngine` (a cloud service, a wake-word engine, a test fake) |
 
@@ -121,9 +122,23 @@ XrSwitch("Listen", on) { listening.setOn(it) }           // request RECORD_AUDIO
 - **Long silence**: many recognition services play a short sound each time listening starts and stops (the Android
   XR emulator's does), and nothing in the platform API turns it off. In silence a one-shot engine ends an attempt
   every few seconds, so after `quietAttemptsBeforeLongerGaps` (2) silent attempts in a row the gap grows:
-  `quietFirstGapMs` (5 s), doubling up to `quietMaxGapMs` (15 s). Any partial or final result resets it. Speech in a
-  gap is not heard: `status` is `WAITING` then, for a hint. Set both to `restartDelayMs` to keep the short gap.
-- Spoken feedback (`SystemTextToSpeech`) may be heard by the recognizer while it is listening.
+  `quietFirstGapMs` (5 s), doubling up to `quietMaxGapMs` (15 s). A final result resets it; a partial result alone
+  does not, since recognisers report partials from noise too. Speech in a gap is not heard: `status` is `WAITING`
+  then, for a hint. Set both to `restartDelayMs` to keep the short gap. On an XREAL Aura the recognition service plays
+  a sound at each start and each stop and ends a silent attempt after about 5 s; the pump example lengthens the gaps
+  (10 s doubling to 30 s).
+- **While the app speaks**: a microphone near the speaker hears the app's own read-backs, which come back as commands
+  or as dictated text and keep the gaps short. Pass `speaking` (`SystemTextToSpeech.speaking`): no attempt starts
+  while it is true, an attempt running when it turns true is stopped, and the next starts `afterSpeechMs` (500 ms)
+  after it turns false. A result while the app speaks does not count as speech. Wrap the engine in `ReadBackGate` to
+  drop those results before `VoiceCommands` sees them:
+
+```kotlin
+val tts = remember { SystemTextToSpeech(context) }
+val speech = remember { ReadBackGate(SystemSpeechEngine(context), tts.speaking) }
+val listening = remember { ContinuousListening(speech, speaking = tts.speaking) }
+val voice = remember { VoiceCommands(speech, CommandMatcher()) }
+```
 
 ## Heard controls in an InteractionRegistry
 
@@ -153,6 +168,8 @@ val voice = remember {
 ```
 
 - `confirmation` returns null for commands that need no answer.
+- `SystemTextToSpeech.speaking` is true from `speak` until the engine has finished the text, for a recogniser that
+  should not hear it ([while the app speaks](#keeping-a-listen-switch-on)).
 - The engine starts asynchronously; text spoken before it is ready is kept (only the latest) and spoken once it is.
   Each new text replaces what is still being spoken. If the engine or the language is unavailable it says nothing.
 - On API 30 and later, declare the engine's service in your manifest (package visibility), as for the recognizer:

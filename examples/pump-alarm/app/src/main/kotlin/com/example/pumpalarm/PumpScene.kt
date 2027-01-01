@@ -48,6 +48,7 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.XrUiData
+import com.datamesh.xr.toolkit.render.XrUiHeadLatch
 import com.datamesh.xr.toolkit.render.XrUiPlacement
 import com.datamesh.xr.toolkit.solvers.EntityHighlight
 import com.datamesh.xr.toolkit.solvers.HighlightFrame
@@ -125,15 +126,19 @@ object PumpLayout {
     /**
      * The label of each pump (its name and temperature), sized by angle: its text is [LabelTextScale] times the
      * profile's smallest text (`minTextArcmin`) as seen from the eye, laid out [LabelWidthDp] x [LabelHeightDp] with
-     * [LabelTextDp] text and scaled to fit the panel. It sits on the top edge of the pump's outline frame (a tab on
-     * the outline), [LabelNearerM] in front of it, so it is as low as it can be without covering the pump: the row of
-     * cards below the pumps and the labels above them then fit in the view budget together.
+     * [LabelTextDp] text and scaled to fit the panel. It sits above the pump's highlight as drawn (the outline frame
+     * and the widest line or glow round it, [xrHighlightPanel]), [LabelGapDeg] clear of it as seen from the eye and
+     * [LabelNearerM] in front of it, so it never covers the red frame of a pump in alarm, and it stays low enough that
+     * the row of cards below the pumps and the labels above them fit in the view budget together.
      */
     const val LabelTextScale = 2.0
     const val LabelTextDp = 24f
     const val LabelWidthDp = 240f
     const val LabelHeightDp = 44f
     const val LabelNearerM = 0.05f
+
+    /** The gap between a label's bottom edge and the top of its pump's drawn highlight, seen from the eye, degrees. */
+    const val LabelGapDeg = 0.5
 
     /** The smallest text when there are no layout limits, arcminutes (the Aura's industrial-glasses value). */
     const val DefaultMinTextArcmin = 30.0
@@ -197,18 +202,38 @@ object PumpLayout {
 
     /**
      * Where a pump's label goes and how large it is, for a pump at [pump] seen from [eye] with the profile's smallest
-     * text [minTextArcmin]: centred on the top edge of the pump's outline frame ([HighlightFrame.of] of its [fix]),
-     * [LabelNearerM] nearer the eye, facing it; its size in metres keeps its text [LabelTextScale] times
-     * [minTextArcmin] at that distance.
+     * text [minTextArcmin]: centred above the top of the pump's drawn highlight ([highlightTopM] of its [fix]), its
+     * bottom edge [LabelGapDeg] above it as seen from the eye, [LabelNearerM] nearer the eye, facing it; its size in
+     * metres keeps its text [LabelTextScale] times [minTextArcmin] at that distance.
      */
     fun label(pump: Pose3, eye: Pose3, minTextArcmin: Double = DefaultMinTextArcmin): Label {
         val frame = HighlightFrame.of(eye.position, fix(pump, 0L))!!
-        val top = frame.pose.position + Vec3(0f, frame.heightM / 2, 0f)
-        val at = top + (eye.position - top).normalized() * LabelNearerM
-        val d = (at - eye.position).length
-        val metresPerDp = (d * tan(Math.toRadians(minTextArcmin * LabelTextScale / 60.0))).toFloat() / LabelTextDp
+        val centre = frame.pose.position
+        val top = highlightTopM(frame, fix(pump, 0L))
+        val gapM = frame.sizeForAngleM(LabelGapDeg.toFloat())
+        // On the frame's plane: the label's bottom edge the gap above the highlight's top. The label is then moved
+        // along the line of sight towards the eye, which keeps its angles, and sized for its own distance; its
+        // height on the frame's plane depends on that distance, so it is worked out twice.
+        var heightOnFrame = 0f
+        var at = centre
+        var metresPerDp = 0f
+        repeat(2) {
+            val onFrame = centre + Vec3(0f, top + gapM + heightOnFrame / 2, 0f)
+            val toEye = eye.position - onFrame
+            at = onFrame + toEye.normalized() * LabelNearerM
+            val d = (at - eye.position).length
+            metresPerDp = (d * tan(Math.toRadians(minTextArcmin * LabelTextScale / 60.0))).toFloat() / LabelTextDp
+            heightOnFrame = LabelHeightDp * metresPerDp * toEye.length / d
+        }
         return Label(Pose3(at, frame.pose.rotation), LabelWidthDp * metresPerDp, LabelHeightDp * metresPerDp)
     }
+
+    /**
+     * How far above the centre of [frame] the pump's highlight reaches as drawn, metres on the frame: half the frame's
+     * height plus the widest halo the scene draws round it (a glow's; the outline's line is thinner).
+     */
+    fun highlightTopM(frame: HighlightFrame, fix: EntityFix): Float =
+        xrHighlightPanel(frame, EntityHighlight.of(HighlightStyle.GLOW, fix)).heightM / 2
 
     /** A pump label's [pose] (facing the eye) and size, metres. */
     class Label(val pose: Pose3, val widthM: Float, val heightM: Float)
@@ -231,8 +256,8 @@ enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
 
 /**
  * Shows the three pumps as SceneCore glTF entities, each with a small label, in [session]'s ActivitySpace. Placed
- * once, in Full Space, from the first head pose [hands] report (docs/android-xr-gotchas.md, "Place from the head
- * pose, not the main panel"); with [eyeFromPanel] (the emulator), from an eye in front of the main panel instead.
+ * once, in Full Space, from the head pose [hands] report once it has been tracked for several frames ([XrUiHeadLatch];
+ * docs/android-xr-gotchas.md, "Place from the head pose, not the main panel"); with [eyeFromPanel] (the emulator), from an eye in front of the main panel instead.
  * [onEye] gets that eye, once: the renderer places the view's cards from it too.
  *
  * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
@@ -268,10 +293,17 @@ fun PumpScene(
                 PumpLayout.eyeFromPanel(p.pose, p.widthM)
             }.onFailure { Log.w(PumpDevice.LogTag, "main panel not read", it) }.getOrNull()
         } else {
-            // The head once, from the first frame that has it; the pumps then stay where they are.
+            // The head once, from several tracked frames in a row (XrUiHeadLatch): never a stale pose kept from
+            // before Full Space, nor the origin a runtime reports before it knows the head. The pumps then stay where
+            // they are, for the whole session.
             var source = currentHands
             while (source == null) { delay(200); source = currentHands }
-            source.frames.first { it.head != null }.head
+            val latch = XrUiHeadLatch()
+            val since = SystemClock.uptimeMillis()
+            source.frames.first { latch.offer(it, fullSpace = true) != null }
+            val how = if (latch.timedOut) "TIMED OUT waiting for a tracked head: the last pose known, which may be stale" else "tracked"
+            Log.i(PumpDevice.LogTag, "head taken after ${SystemClock.uptimeMillis() - since} ms ($how)")
+            latch.head
         }
         if (eye == null) {
             status = SceneStatus.FAILED

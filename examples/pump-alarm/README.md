@@ -87,11 +87,19 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   utterance at a time, and `ContinuousListening` ([voice](../../docs/voice.md#keeping-a-listen-switch-on)) starts it
   again after each one, so the switch stays on. It listens only while the app is in front. Listen is off at first
   launch (the microphone is opt-in); the wearer's choice is then kept across launches (`ListenChoice`, in shared
-  preferences), and turned back off if the recording permission is refused or missing (`PumpListen`).
+  preferences), and turned back off if the recording permission is refused or missing (`PumpListen`). The
+  recogniser on the glasses plays a short sound at every start and stop, so after two silent attempts the gaps grow
+  to 10 s, doubling up to 30 s, and only a final result shortens them again. It does not listen while a read-back is
+  spoken, and what it hears meanwhile is dropped (`ReadBackGate`): otherwise it hears the app's own voice.
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
-  on low concrete pads on the floor 5 m ahead, with a label on the top edge of each one's outline frame, its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the first head
-  pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
-  renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)).
+  on low concrete pads on the floor 5 m ahead, with a label just above each one's highlight (0.5 degrees clear of the frame and its glow, as seen from the eye), its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the head
+  pose once it has been tracked for several frames in a row (`XrUiHeadLatch`; [device
+  tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on), and stay there; the
+  renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)). When the wearer has
+  moved on (the eye 0.2 m away or turned 10 degrees, for 1.5 s) the cards and the status strip are placed again from
+  the live eye, about the same pumps, fading in ([when the wearer moves on](../../docs/render.md#when-the-wearer-moves-on));
+  never during a hold or a view swap. Once a second `PumpCoverWatch` checks the cards against the pumps from the live
+  eye and logs a `COVER:` warning while a card may cover one (a rough check).
 - **The theme follows the display.** Additive on optical see-through glasses, Passthrough (nearly opaque dark plates)
   on video see-through headsets and the emulator; the cards' panels take it too.
 - **No empty main panel.** Until the cards have panels of their own, the main panel shows them, sized once per
@@ -175,7 +183,7 @@ hold is the two a second apart).
 | `PumpActionsTest` | Navigation runs without a confirmation, Submit is held, an empty record is refused |
 | `PumpKitTest` | The app with the kit on the JVM: every view shown; one highlight on the sensor (the cutaway's focus, dashed), the anchor's glow skipped there; pump B's cutaway shown with the sensor view only; a note dictated and confirmed, a reading confirmed digit by digit, and the record submitted only at the second step; an empty record refused; typed speech and the other adb hooks in debug builds only; the rule profile hook |
 | `PumpArrowTest` | The arrow toward pump B with the Aura's limits: the head turned away and back shows it outside the Aura's 25 degrees (not the default 30), on the side pump B is and pointing toward it, with 1 degree of hysteresis on the way back; hidden on a level-head return, with pump B 13.2 degrees down; looking up points it down; a lost fix hides it and resets it; its panel head-locked at the view edge. Allocations per frame: 248 B while it turns (the indicator's state and the pose; budget plus 10 %), none with the fix lost (the test JVM runs with `-XX:-DoEscapeAnalysis`) |
-| `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline; the toolkit's rough cover check (`XrUiPlacement.covers`) finds no card over a pump at 5 m, and reports the overview's row over pump B in a made-up layout 3 m ahead (the cards are placed once from the head pose taken, so a wearer that near when it is taken would see it) |
+| `PumpLayoutTest` | The row on its pads from a head pose, within the Aura's view budget; every view's cards placed by the renderer below pump B, in the budget and clear of the keep-out; the status card under them; pump B's outline; the toolkit's rough cover check (`XrUiPlacement.covers`) finds no card over a pump at 5 m, and reports the overview's row over pump B in a made-up layout 3 m ahead (the cards are placed once from the head pose taken, so a wearer that near when it is taken would see it); seen from a live eye 0.3 m lower than the one they were placed from, the check reports the row over pump B, and placed again from that eye it is clear; each label is above its pump's highlight as drawn, projected along the lines of sight |
 | `PumpModelTest` | The pump, its cutaway and the pad are binary glTF 2.0 files with textured PBR materials, the pump under 2 MB and the cutaway under 3 MB |
 | `PumpAppTest` | The whole app off Android XR (Robolectric): the views pass the check and are drawn with the data and the kit's nodes, the buttons move between them, a tap does not submit, and a held Submit of an empty record is refused; the debug hooks swap the view and switch the rule profile, the kit's trend still drawn. Writes `pump-alarm*.png` to `app/build/screenshots` |
 

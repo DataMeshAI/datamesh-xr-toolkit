@@ -103,8 +103,7 @@ internal object XrUiCovers {
     /** Overlaps within this pass: the probe's angle slack, degrees. */
     const val TOLERANCE_DEG: Double = 0.05
 
-    fun check(p: XrUiPlacement, entities: Map<String, EntityFix>, config: XrUiCoverConfig): XrUiCoverReport {
-        val frame = p.head
+    fun check(p: XrUiPlacement, entities: Map<String, EntityFix>, config: XrUiCoverConfig, frame: Pose3): XrUiCoverReport {
         val inv = frame.rotation.inverse()
         val eye = frame.position
         val notes = ArrayList<String>()
