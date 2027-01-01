@@ -223,7 +223,8 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // An anchor the kit highlights (the cutaway's focus: the sensor) is drawn by the kit only: one overlay per part.
     val highlights = appHighlights(host.doc, host.sceneContent)
     var eye by remember { mutableStateOf<Pose3?>(null) }
-    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways, onEye = { eye = it; sceneHead.set(it) })
+    PumpScene(session, hands, data, locator, highlights, eyeFromPanel, cutaways,
+        minTextArcmin = limits?.minTextArcmin ?: PumpLayout.DefaultMinTextArcmin, onEye = { eye = it; sceneHead.set(it) })
     // The kit's 3D content: pump B's cutaway in place of the whole pump, and the sensor's highlight on it.
     IndustrialScene(host, cutaways, session, eye?.position, entityPose = { a -> locator.fix(a.entityId).takeIf { it.found } })
 

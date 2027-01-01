@@ -85,11 +85,14 @@ class PumpArrow(limits: LayoutLimits?) {
          */
         val Base: DirectionalIndicatorConfig = DirectionalIndicatorConfig(hysteresisDeg = 1f)
 
-        /** The arrow's panel this far ahead of the eye, metres. */
-        const val DistanceM = 1f
+        /**
+         * The arrow's panel this far ahead of the eye, metres: behind the cards' row (1 m), so where the arrow and a
+         * card overlap in view the card is nearer and takes the system's pointer (a panel takes it drawn or not).
+         */
+        const val DistanceM = 1.3f
 
         /** The panel's side, metres: about 4 degrees at [DistanceM]. */
-        const val SizeM = 0.07f
+        const val SizeM = 0.09f
     }
 }
 

@@ -62,11 +62,14 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   to the sensor with a glow. The app puts its pumps' and the sensor's poses in a `FixedPoseLocator` and draws each
   anchored entity's highlight ([anchor to an entity](../../docs/entity-anchoring.md)), sized in angle so it stays
   visible a few metres away, in the alarm colour for a pump in alarm, on a panel with room for its caption
-  (`xrHighlightPanel`).
+  (`xrHighlightPanel`). An outline's panel is shown only while its entity is highlighted: a panel takes the system's
+  pointer even where it draws nothing ([gotcha](../../docs/android-xr-gotchas.md#an-empty-panel-still-takes-the-pointer)),
+  and `PanelHitTest` checks that no outline, label, arrow or the status strip is nearer than a card along a ray through
+  it, from the eye and from a hand.
 - **The arrow toward pump B** (device check D6). Turn away from the pumps and a small arrow at the edge of view
   points back toward pump B: `EntityIndicator` on pump B's fix from the `FixedPoseLocator`, with the device's
   indicator half angles (`limits.directionalIndicatorConfig()`: 25 by 15 degrees on the XREAL Aura), drawn by
-  `XrDirectionalArrow` on a small panel of its own, head-locked 1 m ahead at the view edge (`PumpArrow`). It shows
+  `XrDirectionalArrow` on a small panel of its own, head-locked 1.3 m ahead at the view edge (`PumpArrow`), behind the cards' row so a card it overlaps still takes the pointer. It shows
   only while pump B is outside those half angles, hides again 1 degree inside them (the app sets the indicator's
   hysteresis to 1 degree rather than the default 3: pump B's centre is about 13 degrees below a level gaze, close to
   the Aura's 15, and with 3 the arrow would stay while pump B is plainly in view), and hides while pump B's fix is
@@ -79,7 +82,7 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
 - **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
   While a field is dictated it captures speech, so a remark with a button's label in it is dictated, not run.
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
-  on low concrete pads on the floor 5 m ahead, with a label above each. They are placed once, in Full Space, from the first head
+  on low concrete pads on the floor 5 m ahead, with a label on the top edge of each one's outline frame, its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards. They are placed once, in Full Space, from the first head
   pose ([device tracking](../../docs/android-xr-gotchas.md#no-head-pose-without-device-tracking) is turned on); the
   renderer places the cards from the same pose ([slot poses](../../docs/render.md#slot-poses)).
 - **The theme follows the display.** Additive on optical see-through glasses, Passthrough (nearly opaque dark plates)

@@ -238,6 +238,28 @@ A component whose events are ignored stops the ray but leaves two pointers. Give
 and keep them in front of and offset from panels
 ([3D objects and the system's cursor](far-interaction.md#3d-objects-and-the-systems-cursor)).
 
+### An empty panel still takes the pointer
+
+**What happens.** The system hit tests every enabled panel over its whole rectangle, whether or not anything is drawn
+there. A panel that only decorates (an outline round an entity, a label, an arrow), or the transparent part of one,
+takes the pointer like any other: if it is nearer than a card along the system's ray, the pinch goes to the
+decoration and the card's button does nothing. SceneCore 1.0 has no panel that ignores the pointer (`PanelEntity` has
+no input switch, and `InteractableComponent` only adds input to entities), so this cannot be turned off.
+
+**How to recognise it.** The cursor is on a button, the pinch does nothing, and it works only from some angles. With
+the toolkit's pointer log on (`adb shell setprop log.tag.XrToolkitPointer DEBUG`, then restart the app), the card
+panels log every press they get (`adb logcat -s XrToolkitPointer`): a pinch they do not log went to another panel.
+
+**Fix.** Keep decorative panels out of the way of the ones the wearer presses:
+
+- Disable a decorative panel (`setEnabled(false)`) while it draws nothing, for example an outline whose entity is not
+  highlighted in the current view.
+- Size it to what it draws, not larger.
+- Put it farther from the eye than the cards it could overlap in view, so a ray through a card meets the card first.
+  A head-locked arrow at 1.3 m is behind a card row at 1 m.
+- Check it with rays from the eye and from where a hand ray starts, through every card: the pump example's
+  `PanelHitTest` does this.
+
 ### Closing a pinch moves the ray
 
 **What happens.** The wearer points at a small object a metre or more away, sees the cursor on it, pinches, and

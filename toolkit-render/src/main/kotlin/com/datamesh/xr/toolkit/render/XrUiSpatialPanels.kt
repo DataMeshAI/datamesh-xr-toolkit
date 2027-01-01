@@ -106,7 +106,7 @@ private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index
     val composeView = rememberCardView(host, view, index, card?.sizeDp, keeps, session)
     val panel = remember(session) {
         runCatching {
-            PanelEntity.create(session, composeView, FloatSize2d(0.1f, 0.1f), "xr-ui-card-$index", parent = session.scene.activitySpace)
+            PanelEntity.create(session, XrPointerLog.wrap(composeView, "xr-ui-card-$index"), FloatSize2d(0.1f, 0.1f), "xr-ui-card-$index", parent = session.scene.activitySpace)
                 .also { it.cornerRadius = 0f; it.setEnabled(false) }
         }.onFailure { Log.w(TAG, "card panel $index not created", it) }.getOrNull()
     }

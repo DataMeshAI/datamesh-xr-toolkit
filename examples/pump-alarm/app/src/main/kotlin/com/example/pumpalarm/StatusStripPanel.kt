@@ -71,7 +71,7 @@ fun StatusStripPanel(session: Session, placement: XrUiPlacement?, content: @Comp
 
 /** [content] laid out [widthDp] x [heightDp] and scaled to fill the panel, so a dp covers the angle intended. */
 @Composable
-private fun FitContent(widthDp: Float, heightDp: Float, content: @Composable () -> Unit) {
+internal fun FitContent(widthDp: Float, heightDp: Float, content: @Composable () -> Unit) {
     Layout(content = content, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
         val w = (widthDp * density).roundToInt().coerceAtLeast(1)
         val h = (heightDp * density).roundToInt().coerceAtLeast(1)

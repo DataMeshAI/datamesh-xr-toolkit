@@ -26,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.xr.runtime.Session
@@ -64,10 +64,12 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Where the three pumps go: a row on the floor in front of the wearer, at full size, each on a low concrete pad,
@@ -120,10 +122,21 @@ object PumpLayout {
     /** The status strip's text, as a fraction of the cards' text, seen from the eye. */
     const val StatusTextScale = 0.8f
 
-    /** The label above each pump, this far above its base. */
-    const val LabelAboveM = 0.85f
-    const val LabelWidthM = 0.6f
-    const val LabelHeightM = 0.14f
+    /**
+     * The label of each pump (its name and temperature), sized by angle: its text is [LabelTextScale] times the
+     * profile's smallest text (`minTextArcmin`) as seen from the eye, laid out [LabelWidthDp] x [LabelHeightDp] with
+     * [LabelTextDp] text and scaled to fit the panel. It sits on the top edge of the pump's outline frame (a tab on
+     * the outline), [LabelNearerM] in front of it, so it is as low as it can be without covering the pump: the row of
+     * cards below the pumps and the labels above them then fit in the view budget together.
+     */
+    const val LabelTextScale = 2.0
+    const val LabelTextDp = 24f
+    const val LabelWidthDp = 240f
+    const val LabelHeightDp = 44f
+    const val LabelNearerM = 0.05f
+
+    /** The smallest text when there are no layout limits, arcminutes (the Aura's industrial-glasses value). */
+    const val DefaultMinTextArcmin = 30.0
 
     /** The wearer's heading (level), from an [eye] in ActivitySpace (+Y up, -Z ahead). */
     private fun ahead(eye: Pose3): Vec3 {
@@ -182,9 +195,23 @@ object PumpLayout {
     fun statusMetresPerDp(placement: XrUiPlacement): Float? =
         placement.cards.filter { it.inView && it.pose != null }.maxByOrNull { it.rightDeg }?.let { it.metresPerDp * StatusTextScale }
 
-    /** The label's pose for a pump at [pump]: above it, facing the wearer. */
-    fun labelPose(pump: Pose3, eye: Pose3): Pose3 =
-        Pose3(pump.position + Vec3(0f, LabelAboveM * Scale, 0f), Quat.lookRotation(ahead(eye)))
+    /**
+     * Where a pump's label goes and how large it is, for a pump at [pump] seen from [eye] with the profile's smallest
+     * text [minTextArcmin]: centred on the top edge of the pump's outline frame ([HighlightFrame.of] of its [fix]),
+     * [LabelNearerM] nearer the eye, facing it; its size in metres keeps its text [LabelTextScale] times
+     * [minTextArcmin] at that distance.
+     */
+    fun label(pump: Pose3, eye: Pose3, minTextArcmin: Double = DefaultMinTextArcmin): Label {
+        val frame = HighlightFrame.of(eye.position, fix(pump, 0L))!!
+        val top = frame.pose.position + Vec3(0f, frame.heightM / 2, 0f)
+        val at = top + (eye.position - top).normalized() * LabelNearerM
+        val d = (at - eye.position).length
+        val metresPerDp = (d * tan(Math.toRadians(minTextArcmin * LabelTextScale / 60.0))).toFloat() / LabelTextDp
+        return Label(Pose3(at, frame.pose.rotation), LabelWidthDp * metresPerDp, LabelHeightDp * metresPerDp)
+    }
+
+    /** A pump label's [pose] (facing the eye) and size, metres. */
+    class Label(val pose: Pose3, val widthM: Float, val heightM: Float)
 
     /**
      * An eye estimated in front of the main panel: for the emulator only, whose head pose is fixed and not where its
@@ -222,6 +249,7 @@ fun PumpScene(
     highlights: Map<String, HighlightStyle>,
     eyeFromPanel: Boolean,
     cutaways: PumpCutaways? = null,
+    minTextArcmin: Double = PumpLayout.DefaultMinTextArcmin,
     onEye: (Pose3) -> Unit = {},
 ): SceneStatus {
     if (session == null) return SceneStatus.NO_XR
@@ -277,9 +305,14 @@ fun PumpScene(
                 }
                 val fix = PumpLayout.fix(poses[i], SystemClock.uptimeMillis())
                 locator.set(pump.id, fix)
-                val size = PumpLayout.LabelWidthM to PumpLayout.LabelHeightM
-                composePanel(session, activity, parent, pump.label, size) { PumpLabel(pump, data) }?.let { label ->
-                    label.setPose(PumpLayout.labelPose(poses[i], eye).toRuntime())
+                val place = PumpLayout.label(poses[i], eye, minTextArcmin)
+                composePanel(session, activity, parent, pump.label, place.widthM to place.heightM) {
+                    FitContent(PumpLayout.LabelWidthDp, PumpLayout.LabelHeightDp) { PumpLabel(pump, data) }
+                }?.let { label ->
+                    // The size set divided by the panel's drawn scale, so the text covers the angle intended.
+                    val scale = runCatching { RenderedPanelProbe(session, label).read().scale }.getOrNull()?.takeIf { it > 0f } ?: 1f
+                    if (scale != 1f) label.size = FloatSize2d(place.widthM / scale, place.heightM / scale)
+                    label.setPose(place.pose.toRuntime())
                     label.setEnabled(true)
                     entities += label
                 }
@@ -290,6 +323,9 @@ fun PumpScene(
             locator.set(PumpLayout.SensorEntity, sensor)
             val outlined = Pump.entries.map { Triple(it.id, it.label, it.temp) } +
                 Triple(PumpLayout.SensorEntity, "Pump B temperature sensor", null)
+            // Each outline's panel is shown only while its entity is highlighted: a panel drawn empty still takes the
+            // system's pointer (SceneCore has no panel that ignores it), so none is left where nothing is drawn.
+            val outlines = HashMap<String, PanelEntity>()
             for ((entity, label, temp) in outlined) {
                 val fix = locator.fix(entity)
                 val frame = HighlightFrame.of(eye.position, fix) ?: continue
@@ -307,13 +343,18 @@ fun PumpScene(
                     )
                 }?.let { outline ->
                     outline.setPose(panel.pose.toRuntime())
-                    outline.setEnabled(true)
+                    outlines[entity] = outline
                     entities += outline
                 }
             }
             onEye(eye)   // after the fixes are in the locator, so the first placement of the cards finds pump B
             Log.i(PumpDevice.LogTag, "pumps placed from eye ${eye.position}, first at ${poses[0].position}")
             status = SceneStatus.SHOWN
+            launch {
+                snapshotFlow { currentHighlights.value }.collect { h ->
+                    for ((id, outline) in outlines) outline.setEnabled((h[id] ?: HighlightStyle.NONE) != HighlightStyle.NONE)
+                }
+            }
             // The cutaway in place of the whole pump while the kit shows it; the whole pump again after.
             if (cutaways == null) kotlinx.coroutines.awaitCancellation()
             snapshotFlow { cutaways.showing }.collect { showing ->
@@ -347,17 +388,15 @@ fun PumpLabel(pump: Pump, data: XrUiData) {
     val datum by data.observe(pump.temp).collectAsState()
     val alarm = datum?.level == XrUiLevel.ALARM
     Box(
-        Modifier.fillMaxSize().background(colors.panel, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp),
+        Modifier.fillMaxSize().background(colors.panel, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         val text = pump.label + (datum?.let { "  ${it.text} °C" } ?: "")
-        // Large type: the label is read from a few metres away (the panel is drawn at its size in metres).
-        Text(text, style = XrType.Title.copy(fontSize = LabelTextSp.sp), color = if (alarm) colors.fail else colors.textHi, maxLines = 1)
+        // The text's size in dp (a dp is an angle here, PumpLayout.label), whatever the system's font scale.
+        val size = with(LocalDensity.current) { PumpLayout.LabelTextDp.dp.toSp() }
+        Text(text, style = XrType.Title.copy(fontSize = size), color = if (alarm) colors.fail else colors.textHi, maxLines = 1)
     }
 }
-
-/** The labels' text size: about half the label's height. */
-private const val LabelTextSp = 40
 
 /** Loads the model, trying again when a renderer restart cancels the load; null (logged) when it cannot. */
 private suspend fun loadModel(session: Session, asset: String): GltfModel? {
@@ -393,7 +432,7 @@ internal fun composePanel(
     }
     return runCatching {
         PanelEntity.create(
-            session, view, FloatSize2d(size.first, size.second), name, Pose.Identity,
+            session, debugPointerLog(view, name), FloatSize2d(size.first, size.second), name, Pose.Identity,
             session.scene.activitySpace,
         ).also {
             it.cornerRadius = 0f

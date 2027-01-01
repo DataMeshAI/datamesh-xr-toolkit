@@ -616,7 +616,12 @@ measured span can be up to about 1 % wider than the estimate's.
 placement. Following the [gotchas](android-xr-gotchas.md#panels), panels have square corners (`cornerRadius` 0), their
 drawn scale is read with a `RenderedPanelProbe` and divided out of the size set, and a panel is resized only when the
 size it should have changes. The cards are placed again when the view or the head pose changes, not when the head
-moves. Input on the panels is the system's pointer. The sample shows the pump views this way in Device mode
+moves. Input on the panels is the system's pointer, which takes the nearest enabled panel along its ray, drawn or not:
+keep the app's decorative panels out of the way ([an empty panel still takes the
+pointer](android-xr-gotchas.md#an-empty-panel-still-takes-the-pointer)). To see on a device where pinches go, turn on
+the card panels' pointer log before starting the app (`adb shell setprop log.tag.XrToolkitPointer DEBUG`): each card
+panel then logs the pointer entering and leaving it, and every press, release and cancel, with whether its view took
+it (`adb logcat -s XrToolkitPointer`). The sample shows the pump views this way in Device mode
 (`--es uiView pump-sensor`).
 
 ## Voice, focus and accessibility
