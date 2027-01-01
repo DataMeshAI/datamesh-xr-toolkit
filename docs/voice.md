@@ -26,6 +26,7 @@ one) and `isFinal`. Hearing nothing is not an error: the engine goes back to `ID
 | Engine | Module | Notes |
 |---|---|---|
 | `SystemSpeechEngine(context, language, partialResults, maxResults)` | toolkit-voice | The platform `SpeechRecognizer`, one utterance per `start()` (keep it listening with [`ContinuousListening`](#keeping-a-listen-switch-on)). Main thread only. Online or on-device depending on the device's recognition service |
+| `PushToTalk(engine, config, speaking)` | toolkit-voice | Not an engine: listens while a button is held, or for one utterance ([push to talk](#push-to-talk-or-keep-listening)) |
 | `ReadBackGate(engine, speaking)` | toolkit-voice | Another engine, less the results that arrive while the app speaks ([while the app speaks](#keeping-a-listen-switch-on)) |
 | `VoskSpeechEngine(model, grammar, sampleRate)` | toolkit-voice-vosk | [Vosk](https://alphacephei.com/vosk/) offline recognition. Keeps listening until `stop()`. Optional grammar of command phrases |
 | your own | | Implement `SpeechEngine` (a cloud service, a wake-word engine, a test fake) |
@@ -92,6 +93,45 @@ CommandDock(voice.mark(commands), cardWidth)  // mark() sets XrCommand.heard on 
 `voice.handle(result, commands)` runs typed text through the same path. Starting and stopping the engine (a push to
 talk button, a wake word, a Listen switch) stays with your app. The sample's Voice tab shows the whole flow.
 
+## Push to talk or keep listening
+
+Two ways to decide when the recogniser listens:
+
+- **Push to talk** (`PushToTalk`): it listens only while the user holds a button, or for one utterance after a key or
+  an accessibility action. Use it on Android XR glasses and headsets with the platform recogniser, which is a
+  one-shot recogniser (one utterance per `start()`) whose recognition service plays a sound at every start and stop.
+  On an XREAL Aura an attempt also ends after about 5 s of silence, so keeping it listening means a pair of sounds
+  every few seconds and a recogniser that is deaf between attempts; with push to talk the user hears one pair per
+  utterance, when they mean to speak, and nothing is missed while the button is held.
+- **Keep listening** (`ContinuousListening`, [below](#keeping-a-listen-switch-on)): it listens whenever a Listen switch
+  is on. Use it with an engine that streams without sounds (`VoskSpeechEngine`, a cloud stream), or where the sounds
+  and the gaps are acceptable, or when the hands are busy and no button can be held (then say so to the user).
+
+```kotlin
+val talk = remember(engine) { PushToTalk(engine, speaking = tts.speaking) }
+LaunchedEffect(talk) { talk.run() }                      // on the main thread for SystemSpeechEngine
+Box(Modifier
+    .pointerInput(talk) { detectTapGestures(onPress = { talk.press(); tryAwaitRelease(); talk.release() }) }
+    .semantics { role = Role.Button; onClick(label = "Talk once") { talk.tapToTalk(); true } }
+) { Text("Hold to talk") }                              // request RECORD_AUDIO before the first press
+// talk.cancel() on the activity's ON_PAUSE
+```
+
+- **Hold**: `press()` starts the engine; `release()` stops it `PushToTalkConfig.graceMs` (400 ms) later, so the last
+  words are heard, and the final result comes after that from `SpeechEngine.results` (the platform recogniser gives
+  it when stopped). A one-shot engine that ends by itself while still held (the user paused) starts again after
+  `restartDelayMs`. With the system's pointer on Android XR a held pinch is a held press.
+- **Tap**: `tapToTalk()` listens for one utterance, for a key, voice access or TalkBack's double tap (the button's
+  click action). An engine that keeps listening is stopped after its first final result.
+- **While the app speaks**: with `speaking` (`SystemTextToSpeech.speaking`) a press waits for the read-back to end
+  (`PushToTalkStatus.WAITING`) and a read-back that starts while listening stops the engine until it ends. Wrap the
+  engine in `ReadBackGate` so what the microphone hears meanwhile is dropped.
+- **Errors**: without the permission the press ends and `stoppedBy` is `SpeechError.NO_PERMISSION`; any other error
+  ends it too, without retrying. `status` (`IDLE`, `WAITING`, `LISTENING`, `FINISHING`) is for the button's look.
+- A dictated field (the industrial kit's voice field) takes the same gesture: hold, speak, let go.
+
+The [pump-alarm example](../examples/pump-alarm/README.md) has a "Hold to talk" button on its status strip.
+
 ## Keeping a Listen switch on
 
 `SystemSpeechEngine` hears one utterance per `start()` and then goes back to `IDLE`. A switch bound to
@@ -118,15 +158,16 @@ XrSwitch("Listen", on) { listening.setOn(it) }           // request RECORD_AUDIO
 - **`status`** (`OFF`, `LISTENING`, `WAITING`, `PAUSED`) is for a subtle hint next to the switch, not for the switch.
 - An engine that keeps listening by itself (`VoskSpeechEngine`) is simply left listening.
 - Whether to remember the choice across launches is your app's decision. Keep it off at first launch: the
-  microphone is opt-in. The [pump-alarm example](../examples/pump-alarm/README.md) keeps it in shared preferences.
+  microphone is opt-in. The [starter](../templates/starter/README.md) keeps it in shared preferences.
 - **Long silence**: many recognition services play a short sound each time listening starts and stops (the Android
   XR emulator's does), and nothing in the platform API turns it off. In silence a one-shot engine ends an attempt
   every few seconds, so after `quietAttemptsBeforeLongerGaps` (2) silent attempts in a row the gap grows:
   `quietFirstGapMs` (5 s), doubling up to `quietMaxGapMs` (15 s). A final result resets it; a partial result alone
   does not, since recognisers report partials from noise too. Speech in a gap is not heard: `status` is `WAITING`
   then, for a hint. Set both to `restartDelayMs` to keep the short gap. On an XREAL Aura the recognition service plays
-  a sound at each start and each stop and ends a silent attempt after about 5 s; the pump example lengthens the gaps
-  (10 s doubling to 30 s).
+  a sound at each start and each stop and ends a silent attempt after about 5 s: even with gaps of 10 s doubling to
+  30 s the wearer found it beeped too often and missed speech in the gaps, so the pump example moved to
+  [push to talk](#push-to-talk-or-keep-listening).
 - **While the app speaks**: a microphone near the speaker hears the app's own read-backs, which come back as commands
   or as dictated text and keep the gaps short. Pass `speaking` (`SystemTextToSpeech.speaking`): no attempt starts
   while it is true, an attempt running when it turns true is stopped, and the next starts `afterSpeechMs` (500 ms)

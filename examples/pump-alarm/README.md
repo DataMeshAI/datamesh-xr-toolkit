@@ -81,16 +81,14 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   system's pointer, which claims nothing in the arbiter, so views swap at once and fade in; a press that began on the
   old view never reaches the new one. "Swap view in 2 s (test)", in the status strip, swaps between the overview and
   the details two seconds after it is pressed: for device check D5, pinch on a button and hold while the view changes.
-- **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`); turn on Listen and say "Details".
-  While a field is dictated it captures speech, so a remark with a button's label in it is dictated, not run.
-  Listen is the wearer's choice, not the recogniser's moment-to-moment state: the platform recogniser hears one
-  utterance at a time, and `ContinuousListening` ([voice](../../docs/voice.md#keeping-a-listen-switch-on)) starts it
-  again after each one, so the switch stays on. It listens only while the app is in front. Listen is off at first
-  launch (the microphone is opt-in); the wearer's choice is then kept across launches (`ListenChoice`, in shared
-  preferences), and turned back off if the recording permission is refused or missing (`PumpListen`). The
-  recogniser on the glasses plays a short sound at every start and stop, so after a silent attempt the gaps grow to
-  10 s, doubling up to 30 s, and only a final result shortens them again (one quick attempt after a command). It does not listen while a read-back is
-  spoken, and what it hears meanwhile is dropped (`ReadBackGate`): otherwise it hears the app's own voice.
+- **Voice.** The buttons' labels are their voice phrases (`host.voiceCommands`): hold "Hold to talk" on the status
+  strip, say "Details", let go. While a field is dictated it captures speech, so a remark with a button's label in it
+  is dictated, not run; the note is dictated the same way (hold, speak, let go). The recogniser listens only while the
+  button is held ([push to talk](../../docs/voice.md#push-to-talk-or-keep-listening), `PumpTalk`): the platform
+  recogniser on the glasses hears one utterance per start and plays a short sound at every start and stop, so a Listen
+  switch that kept it listening beeped every few seconds and missed speech between attempts. TalkBack's double tap on
+  the button listens for one utterance. The first press asks for the recording permission. It does not listen while a
+  read-back is spoken, and what it hears meanwhile is dropped (`ReadBackGate`).
 - **On a headset.** The three pumps, a CC0 model with PBR materials ([model](model/README.md)), stand at full size
   on low concrete pads on the floor 5 m ahead, with a label just above each one's highlight (0.5 degrees clear of the frame and its glow, as seen from the eye), its text twice the profile's smallest text as seen from the eye (`PumpLayout.label`), low enough to be in view with the cards (hidden while that pump's cutaway shows, whose caption goes there). They are placed once, in Full Space, from the head
   pose once it has been tracked for several frames in a row (`XrUiHeadLatch`; [device
@@ -105,7 +103,7 @@ is illustrative and not to scale, and a reading is what the wearer read by hand,
   on video see-through headsets and the emulator; the cards' panels take it too.
 - **No empty main panel.** Until the cards have panels of their own, the main panel shows them, sized once per
   process. Then it is hidden ([gotcha](../../docs/android-xr-gotchas.md#dont-leave-an-empty-main-panel); the app is
-  closed from the system's UI), and the status strip (Listen and the detected device) is a small panel of its own
+  closed from the system's UI), and the status strip ("Hold to talk" and the detected device) is a small panel of its own
   beside the cards, at their distance, its text a little smaller than theirs. Off Android XR the cards are drawn in
   the main panel.
 
@@ -148,9 +146,9 @@ adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'Sensor location'
 adb shell "am broadcast -a com.example.pumpalarm.SAY --es text 'eight six point four'"   # then 'Correct', three times
 ```
 
-To try the Listen switch on the emulator, make the typed speech stand in for the recogniser, one utterance per start
-as on a device: the switch appears, typed text is heard only while listening, and logcat logs `debug speech: start`
-for each restart.
+To try "Hold to talk" on the emulator, make the typed speech stand in for the recogniser, one utterance per start as
+on a device: the button appears, typed text is heard only while it is held, and logcat logs `debug speech: start` for
+each start.
 
 ```bash
 adb shell am broadcast -a com.example.pumpalarm.ONE_SHOT_SPEECH

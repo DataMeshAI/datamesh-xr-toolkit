@@ -34,6 +34,13 @@ Before 1.0, minor versions may contain breaking API changes.
   eyePosition)` runs the cover check from another eye position, such as the live head's. Tested on the JVM; an
   earlier version with a heading limit re-placed the cards on ordinary head turns on an XREAL Aura, this one is not yet
   tested on a device.
+- **Voice**: `PushToTalk`: the recognizer listens only while a button is held (`press()` / `release()`, with a short
+  grace for the last words), or for one utterance (`tapToTalk()`, for a key or TalkBack), and never restarts by
+  itself: one pair of start and stop sounds per utterance, only when the user means to speak. On Android XR the
+  platform recognizer is one-shot and its service plays a sound at every start and stop, so push to talk is the
+  recommended way there ([push to talk or keep listening](docs/voice.md#push-to-talk-or-keep-listening)). It waits
+  for the app's read-backs (`speaking`) and stops on a missing permission (`stoppedBy`). Tested on the JVM; expected
+  to work, not yet tested on a device.
 - **Voice**: `SystemTextToSpeech.speaking`, and `ReadBackGate`, which drops the results a recogniser hears while the
   app speaks ([while the app speaks](docs/voice.md#keeping-a-listen-switch-on)).
 - **Core**: `HeadTrackingSource` and `HandSource.isHeadTracked()`. `ArCoreHandSource` keeps the last head pose while
@@ -62,9 +69,13 @@ Before 1.0, minor versions may contain breaking API changes.
   to work, not yet tested on a device.
 - **Pump example**: a pump's temperature label sat on its outline's top edge, over the red frame of a pump in alarm.
   It now sits above the highlight as drawn, 0.5 degrees clear of it as seen from the eye.
-- **Pump example**: with Listen on, the glasses beeped every few seconds. The recogniser is no longer started while a
-  read-back is spoken, what it hears meanwhile is dropped, and after a silent attempt the gaps grow to 10 s, doubling
-  up to 30 s (a command is followed by one quick attempt, not three). Tested on the JVM; expected to work, not yet tested on a device.
+- **Pump example**: "Hold to talk" on the status strip replaces the Listen switch (`PushToTalk`): the recognizer
+  listens while it is held, and the spoken note is dictated the same way. TalkBack's double tap on it listens for one
+  utterance.
+- **Pump example**: with Listen on, the glasses beeped every few seconds: the platform recognizer on an XREAL Aura
+  plays a sound at the start and the end of every attempt, and the app's own read-backs kept restarting it. Voice is
+  now push to talk ("Hold to talk", above), which does not listen while a read-back is spoken and drops what it hears
+  meanwhile. Tested on the JVM; expected to work, not yet tested on a device.
 - **Render, Godot plugin, core**: a hold to confirm or a tap could be cancelled by the small slip of the ray as a
   pinch closes. On an XREAL Aura one hold through the system pointer lasted 1.2 s but was cancelled because the
   pointer moved about 29 px between press and release, and one tap of 35 slipped off its button. A press that went down

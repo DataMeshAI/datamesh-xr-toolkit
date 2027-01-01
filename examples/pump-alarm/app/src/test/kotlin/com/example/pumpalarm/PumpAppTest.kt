@@ -27,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.datamesh.xr.toolkit.voice.PushToTalkStatus
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -125,7 +126,7 @@ class PumpAppTest {
         rule.setContent {
             PumpTheme {
                 body = com.datamesh.xr.toolkit.theme.LocalXrTheme.current.colors.text
-                Box(Modifier.testTag("strip")) { StatusStrip("not Android XR", refusal, listening = true, voiceAvailable = true, onListen = {}) }
+                Box(Modifier.testTag("strip")) { StatusStrip("not Android XR", refusal, talking = PushToTalkStatus.IDLE, voiceAvailable = true, talk = TalkButton.None) }
             }
         }
         rule.waitForIdle()
@@ -148,6 +149,37 @@ class PumpAppTest {
         rule.activity.sendBroadcast(android.content.Intent("com.example.pumpalarm.SAY").putExtra("text", text).setPackage(rule.activity.packageName))
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         rule.waitForIdle()
+    }
+
+    @Test fun holdToTalkListensWhileHeldAndTalkBackTalksOnce() {
+        // "Hold to talk" on the status strip: touch down presses, touch up releases, TalkBack's click listens for one
+        // utterance; at least 48 dp high. The strip is drawn listening, for the screenshot.
+        val events = mutableListOf<String>()
+        val button = TalkButton(onPress = { events += "press" }, onRelease = { events += "release" }, onTap = { events += "tap" })
+        rule.setContent {
+            PumpTheme {
+                Box(Modifier.background(Color.Black)) {
+                    androidx.compose.foundation.layout.Column {
+                        StatusStrip("xreal-aura", null, talking = PushToTalkStatus.IDLE, voiceAvailable = true, talk = button)
+                        StatusStrip("xreal-aura", null, talking = PushToTalkStatus.LISTENING, voiceAvailable = true, talk = TalkButton.None)
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val hold = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(HoldToTalkLabel))[0]
+        hold.performTouchInput { down(center) }
+        rule.waitForIdle()
+        assertEquals(listOf("press"), events)
+        hold.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf("press", "release"), events)
+        hold.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertEquals(listOf("press", "release", "tap"), events)
+        val height = hold.fetchSemanticsNode().size.height / rule.density.density
+        assertTrue("the button is $height dp high", height >= 48f)
+        rule.onNodeWithText("Listening").assertExists()
+        shoot("pump-alarm-strip.png")
     }
 
     @Test fun theKitDrawsTheTrendAndTheFields() {

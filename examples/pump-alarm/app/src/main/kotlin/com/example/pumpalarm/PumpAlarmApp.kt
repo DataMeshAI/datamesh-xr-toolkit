@@ -213,10 +213,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val speechState by speech.state.collectAsState()
     val heard by voice.heard.collectAsState()
     host.heard = heard
-    // Listen: the switch is the wearer's choice, kept across launches and off at first; the recogniser is started
-    // again after each utterance while it is on (PumpListen).
-    val listen = rememberPumpListen(speech, tts.speaking)
-    val listening by listen.listening.on.collectAsState()
+    // Voice by push to talk (PumpTalk): the recogniser listens only while "Hold to talk" is held, never between.
+    val talk = rememberPumpTalk(speech, tts.speaking)
+    val talking by talk.talk.status.collectAsState()
 
     // The device's hands give the head pose the pumps are placed from.
     val hands = device?.hands
@@ -278,9 +277,8 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     }
     val deviceLine = device?.detected?.summary() ?: "not Android XR"
     val voiceAvailable = speechState != SpeechState.UNAVAILABLE
-    val onListen = listen.onListen
     if (session != null) {
-        StatusStripPanel(session, placement) { StatusStrip(deviceLine, message, listening, voiceAvailable, onListen, onSwapLater) }
+        StatusStripPanel(session, placement) { StatusStrip(deviceLine, message, talking, voiceAvailable, talk.button, onSwapLater) }
     }
 
     run {
@@ -288,9 +286,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
             host = host,
             device = deviceLine,
             message = message,
-            listening = listening,
+            talking = talking,
             voiceAvailable = voiceAvailable,
-            onListen = onListen,
+            talk = talk.button,
             onSwapLater = onSwapLater,
             modifier = Modifier.onSizeChanged { contentPx = it },
         )

@@ -27,15 +27,25 @@ import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrMaterialTheme
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
-import com.datamesh.xr.toolkit.ui.XrSwitch
+import com.datamesh.xr.toolkit.voice.PushToTalkStatus
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 /** The card's width. */
 const val CardWidthDp = 640
 
 /**
  * What the main panel shows until the cards have panels of their own (off Android XR, and in Full Space until the head
- * pose is known): the current view's cards ([host]), then a short status block: the app's last message, the listen
- * switch, the button for device check D5 ([SwapLaterButton]) and the detected device (the "Device" line of the device
+ * pose is known): the current view's cards ([host]), then a short status block: the app's last message, "Hold to
+ * talk", the button for device check D5 ([SwapLaterButton]) and the detected device (the "Device" line of the device
  * checklist). It holds no state, so the screenshot test draws it directly.
  */
 @Composable
@@ -43,9 +53,9 @@ fun PumpScreen(
     host: XrUiHost,
     device: String,
     message: String?,
-    listening: Boolean,
+    talking: PushToTalkStatus,
     voiceAvailable: Boolean,
-    onListen: (Boolean) -> Unit,
+    talk: TalkButton,
     modifier: Modifier = Modifier,
     onSwapLater: () -> Unit = {},
 ) {
@@ -56,13 +66,13 @@ fun PumpScreen(
             if (message != null) {
                 Text(message, style = XrType.Meta, color = colors.text, modifier = Modifier.width(CardWidthDp.dp).padding(horizontal = 8.dp))
             }
-            // One line under the card: the listen switch and the detected device, so the panel stays low.
+            // One line under the card: "Hold to talk", the swap button and the detected device, so the panel stays low.
             Row(
                 Modifier.width(CardWidthDp.dp).padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (voiceAvailable) XrSwitch("Listen", listening, onListen)
+                if (voiceAvailable) HoldToTalkButton(talking, talk)
                 SwapLaterButton(onSwapLater)
                 Text("Device: $device", style = XrType.Meta, color = colors.meta)
             }
@@ -71,7 +81,7 @@ fun PumpScreen(
 }
 
 /**
- * The status strip, [StripWidthDp] x [StripHeightDp]: the listen switch, the button for device check D5
+ * The status strip, [StripWidthDp] x [StripHeightDp]: "Hold to talk" ([HoldToTalkButton]), the button for device check D5
  * ([SwapLaterButton]), and the detected device or the app's last message. In Full Space it is a small panel of its own
  * beside the cards ([StatusStripPanel]).
  */
@@ -79,9 +89,9 @@ fun PumpScreen(
 fun StatusStrip(
     device: String,
     message: String?,
-    listening: Boolean,
+    talking: PushToTalkStatus,
     voiceAvailable: Boolean,
-    onListen: (Boolean) -> Unit,
+    talk: TalkButton,
     onSwapLater: () -> Unit = {},
 ) {
     val colors = LocalXrTheme.current.colors
@@ -90,7 +100,7 @@ fun StatusStrip(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (voiceAvailable) XrSwitch("Listen", listening, onListen)
+            if (voiceAvailable) HoldToTalkButton(talking, talk)
             SwapLaterButton(onSwapLater)
         }
         // The app's message (a refused submit, a view swap) in the body text colour, on up to two lines, so the wearer
@@ -102,6 +112,48 @@ fun StatusStrip(
         }
     }
 }
+
+/**
+ * "Hold to talk": the recogniser listens while it is held and stops a moment after it is let go ([PumpTalk]). Pressed
+ * with the system's pointer (a pinch held) or a touch; TalkBack's double tap (its click action) listens for one
+ * utterance instead. At least 48 dp high, the same as the other buttons; it says "Listening" while it listens and
+ * "Wait" while the app reads something back.
+ */
+@Composable
+fun HoldToTalkButton(status: PushToTalkStatus, talk: TalkButton) {
+    val colors = LocalXrTheme.current.colors
+    val label = when (status) {
+        PushToTalkStatus.LISTENING, PushToTalkStatus.FINISHING -> "Listening"
+        PushToTalkStatus.WAITING -> "Wait"
+        PushToTalkStatus.IDLE -> HoldToTalkLabel
+    }
+    val active = status != PushToTalkStatus.IDLE
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 132.dp)
+            .background(if (active) colors.pressedFill else colors.tonalFill, RoundedCornerShape(24.dp))
+            .border(if (active) 2.dp else 1.dp, if (active) colors.accent else colors.edge, RoundedCornerShape(24.dp))
+            .pointerInput(talk) {
+                detectTapGestures(onPress = {
+                    talk.onPress()
+                    tryAwaitRelease()
+                    talk.onRelease()
+                })
+            }
+            .semantics {
+                role = Role.Button
+                contentDescription = HoldToTalkLabel
+                onClick(label = "Talk once") { talk.onTap(); true }
+            }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = XrType.Meta, color = if (active) colors.textHi else colors.text, maxLines = 1)
+    }
+}
+
+const val HoldToTalkLabel = "Hold to talk"
 
 /**
  * "Swap view in 2 s (test)", for device check D5: two seconds after it is pressed the app swaps to another view

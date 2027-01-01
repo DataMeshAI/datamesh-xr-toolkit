@@ -37,10 +37,10 @@ import kotlinx.coroutines.flow.merge
  * adb shell am broadcast -a com.example.pumpalarm.ONE_SHOT_SPEECH   # then the typed speech acts as a one-shot recogniser
  * ```
  *
- * After `ONE_SHOT_SPEECH` the typed speech stands in for the platform recogniser, one utterance per start: the Listen
- * switch shows up even where the emulator has no recognition service, typed text is heard only while it is listening,
- * and each utterance ends the attempt, as on a device. Each start is logged ("debug speech: start"), so the restarts
- * after every utterance can be counted in logcat.
+ * After `ONE_SHOT_SPEECH` the typed speech stands in for the platform recogniser, one utterance per start: "Hold to
+ * talk" shows up even where the emulator has no recognition service, typed text is heard only while it is listening
+ * (the button held), and each utterance ends the attempt, as on a device. Each start is logged ("debug speech:
+ * start"), so the starts per press can be counted in logcat.
  */
 @Composable
 fun rememberDebugSpeech(engine: SpeechEngine): SpeechEngine {

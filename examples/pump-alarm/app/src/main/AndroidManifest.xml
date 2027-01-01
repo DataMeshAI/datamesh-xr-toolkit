@@ -2,7 +2,7 @@
 <!-- Copyright 2026 DataMesh
      SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Voice commands. The app asks for it when the wearer turns listening on. -->
+    <!-- Voice commands. The app asks for it the first time the wearer presses "Hold to talk". -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Android XR, asked for at start on a headset: the device's hands and head pose, from which the pumps are
          placed. Refused, the card still shows and works by the system's pointer and voice. -->

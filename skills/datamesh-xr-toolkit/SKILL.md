@@ -264,10 +264,14 @@ fun MainScreen(hands: HandSource, confirm: () -> Unit, back: () -> Unit) {
 `PresenterPolicy.decide(...)` chooses the dock or the hand menu and falls back to the dock without hand tracking.
 Voice: `VoiceCommands(SystemSpeechEngine(context), CommandMatcher())`, then `voice.run(commands = { latest })`, and
 `CommandDock(voice.mark(commands), ...)` to show which command was heard; the app asks for `RECORD_AUDIO` itself.
-A Listen switch shows the wearer's choice, not `SpeechState.LISTENING` (the platform recognizer hears one utterance
-per start, so a switch bound to its state turns off after every phrase): bind it to `ContinuousListening.on` (newer
-than 0.14.0), listen only while the activity is resumed (`pause()` / `resume()`) and keep it off at first launch.
-The starter's `AppListen.kt` shows the whole pattern.
+On Android XR glasses and headsets with the platform recognizer, prefer push to talk: a "Hold to talk" button driving
+`PushToTalk` (newer than 0.14.0; `press()` on touch down, `release()` on touch up, `tapToTalk()` for TalkBack or a
+key). The platform recognizer is one-shot and its service plays a sound at every start and stop, so keeping it
+listening beeps every few seconds and is deaf between attempts. Keep listening (`ContinuousListening`, bound to a
+Listen switch that shows the wearer's choice, not `SpeechState.LISTENING`, off at first launch, paused with the
+activity) only with an engine that streams without sounds, such as `VoskSpeechEngine`. Pass
+`SystemTextToSpeech.speaking` to either and wrap the engine in `ReadBackGate` so the app's own read-backs are not
+heard. The pump example's `PumpTalk.kt` shows push to talk; the starter's `AppListen.kt` shows a Listen switch.
 Details and the device-side session code: [references/docs.md](references/docs.md).
 
 ## Verify every change
