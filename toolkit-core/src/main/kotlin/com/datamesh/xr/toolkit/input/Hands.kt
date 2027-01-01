@@ -133,17 +133,12 @@ public data class HandFrame(
  * @property right the right hand, or null when never seen.
  * @property head the head pose in ActivitySpace, or null when unknown.
  * @property timeMs a monotonic clock in milliseconds (for example `SystemClock.uptimeMillis`).
- * @property headTracked whether [head] is the device's current tracked pose. False while tracking is lost: [head] is
- *   then the last pose known, which may be stale (with device tracking in `LAST_KNOWN` mode, possibly from before the
- *   app entered Full Space). Place nothing from a head that is not tracked. A [HandSource] that cannot tell leaves it
- *   true.
  */
 public data class HandsFrame(
     val left: HandFrame? = null,
     val right: HandFrame? = null,
     val head: Pose3? = null,
     val timeMs: Long = 0L,
-    val headTracked: Boolean = true,
 ) {
     /** The hand on [side]. */
     public fun hand(side: HandSide): HandFrame? = if (side == HandSide.LEFT) left else right
@@ -175,6 +170,25 @@ public enum class HandAvailability {
     /** The hand-tracking permission is not granted. */
     NO_PERMISSION,
 }
+
+/**
+ * A [HandSource] that can tell whether its head pose is tracked. While device tracking is lost a source may keep the
+ * last head pose in [HandsFrame.head]; that pose can be stale (with device tracking in `LAST_KNOWN` mode, possibly from
+ * before the app entered Full Space), so place nothing from it. [ArCoreHandSource] implements it.
+ */
+public interface HeadTrackingSource {
+    /**
+     * Whether the head pose of the latest frame is the device's current tracked pose: false while tracking is lost.
+     * Set before the frame it describes is emitted.
+     */
+    public val headTracked: StateFlow<Boolean>
+}
+
+/**
+ * Whether this source's latest head pose is tracked: [HeadTrackingSource.headTracked] when it can tell, otherwise true
+ * (a source that cannot tell, such as a simulated one, is taken at its word).
+ */
+public fun HandSource.isHeadTracked(): Boolean = (this as? HeadTrackingSource)?.headTracked?.value ?: true
 
 /** A source of hand data. [start] and [stop] may be called repeatedly; [frames] keeps its last value. */
 public interface HandSource {

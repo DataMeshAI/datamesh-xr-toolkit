@@ -581,13 +581,13 @@ a pre-display probe and tests can call it on the same inputs.
 
 ```kotlin
 val latch = remember { XrUiHeadLatch() }
-val head = latch.offer(frame, fullSpace)               // a tracked head pose in Full Space, then the same one
+val head = latch.offer(frame, hands.isHeadTracked(), fullSpace)   // a tracked head pose in Full Space, then the same one
 val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> fixes[anchor.entityId] })
 ```
 
-- **The head pose is taken once.** `XrUiHeadLatch.offer(frame, fullSpace)` takes `HandsFrame.head` once the app is in
-  Full Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)) and the head has
-  been tracked (`HandsFrame.headTracked`) and plausible for `XrUiHeadLatchConfig.trackedFrames` (5) frames in a row,
+- **The head pose is taken once.** `XrUiHeadLatch.offer(frame, headTracked, fullSpace)` takes `HandsFrame.head` once
+  the app is in Full Space (turn on [device tracking](android-xr-gotchas.md#no-head-pose-without-device-tracking)) and
+  the head has been tracked (`HandSource.isHeadTracked()`) and plausible for `XrUiHeadLatchConfig.trackedFrames` (5) frames in a row,
   and keeps it until `reset()`. A head that is not tracked is the last pose known, possibly from before Full Space; a
   pose at the origin of ActivitySpace (within a millimetre) or with values that are not finite is what a runtime
   reports before it knows the head; neither is taken. After `timeoutMs` (3 s) it takes the latest plausible head
@@ -674,8 +674,8 @@ where it was when the cards were placed, for `dwellMs` (2 s) in a row, tracked a
 them on your device.
 
 ```kotlin
-val latched = latch.offer(frame, fullSpace)
-val head = rememberXrUiDriftingHead(host, latched, hands.frames, busy = { pressing }) { from, to -> Log.i("ui", "placed again") }
+val latched = latch.offer(frame, hands.isHeadTracked(), fullSpace)
+val head = rememberXrUiDriftingHead(host, latched, hands, busy = { pressing }) { from, to -> Log.i("ui", "placed again") }
 val placement = XrUiSpatialPanels(host, session, head, entityPose = { anchor -> fixes[anchor.entityId] })
 ```
 

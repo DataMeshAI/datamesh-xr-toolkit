@@ -36,12 +36,16 @@ Before 1.0, minor versions may contain breaking API changes.
   tested on a device.
 - **Voice**: `SystemTextToSpeech.speaking`, and `ReadBackGate`, which drops the results a recogniser hears while the
   app speaks ([while the app speaks](docs/voice.md#keeping-a-listen-switch-on)).
-- **Core**: `HandsFrame.headTracked`. `ArCoreHandSource` keeps the last head pose while device tracking is lost, and
-  now says so: it was passed on as if current.
+- **Core**: `HeadTrackingSource` and `HandSource.isHeadTracked()`. `ArCoreHandSource` keeps the last head pose while
+  device tracking is lost, and now says so: it was passed on as if current. (`HandsFrame` keeps its released shape.)
 
 ### Changed
 
-- **Render**: `XrUiHeadLatch` takes the head from several tracked frames in a row (`offer(frame, fullSpace)`,
+- **Build**: `scripts/check-api-additive.py`, run in CI, fails when a signature of the last release's `api/` dumps is
+  gone, which `apiCheck` cannot see once the dumps are regenerated: a property added to a released data class, a
+  default parameter added to a released function, a removed or renamed member. Meant removals are listed in
+  `scripts/api-removals-allowed.txt`.
+- **Render**: `XrUiHeadLatch` takes the head from several tracked frames in a row (`offer(frame, headTracked, fullSpace)`,
   `XrUiHeadLatchConfig`: 5 frames, then the latest plausible head after 3 s, with `timedOut`), and never a pose at the
   origin of ActivitySpace or with values that are not finite ([slot poses](docs/render.md#slot-poses)).
   `offer(head, fullSpace)` still takes the first plausible pose.

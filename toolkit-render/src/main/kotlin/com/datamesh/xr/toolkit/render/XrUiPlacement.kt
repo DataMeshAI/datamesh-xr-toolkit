@@ -334,9 +334,9 @@ public data class XrUiHeadLatchConfig(
  * camera is) belongs behind a switch the app owns. Not thread-safe: use it on one thread.
  *
  * A pose at the origin of ActivitySpace (within a millimetre), or with values that are not finite, is never taken: it is
- * what a runtime reports before it knows the head. A head that is not tracked ([HandsFrame.headTracked]) may be a
- * stale pose from before Full Space: [offer] with a frame waits for [XrUiHeadLatchConfig.trackedFrames] tracked frames
- * in a row.
+ * what a runtime reports before it knows the head. A head that is not tracked
+ * ([com.datamesh.xr.toolkit.input.HeadTrackingSource]) may be a stale pose from before Full Space: [offer] with a frame
+ * waits for [XrUiHeadLatchConfig.trackedFrames] tracked frames in a row.
  *
  * @param config the thresholds.
  */
@@ -365,13 +365,14 @@ public class XrUiHeadLatch @JvmOverloads constructor(public val config: XrUiHead
     }
 
     /**
-     * Offers [frame] and whether the app is in [fullSpace]. Returns the pose taken: the head of the
+     * Offers [frame], whether its head is [headTracked] (`HandSource.isHeadTracked()`) and whether the app is in
+     * [fullSpace]. Returns the pose taken: the head of the
      * [XrUiHeadLatchConfig.trackedFrames]-th frame in a row, in Full Space, whose head is tracked and plausible, then
      * the same one until [reset]. A frame offered again (no later [HandsFrame.timeMs]) does not count twice; a frame
      * without a tracked, plausible head starts the count again. After [XrUiHeadLatchConfig.timeoutMs] the latest
      * plausible head is taken anyway, with [timedOut] set.
      */
-    public fun offer(frame: HandsFrame, fullSpace: Boolean): Pose3? {
+    public fun offer(frame: HandsFrame, headTracked: Boolean, fullSpace: Boolean): Pose3? {
         if (this.head != null) return this.head
         if (!fullSpace) { run = 0; return null }
         val t = frame.timeMs
@@ -381,7 +382,7 @@ public class XrUiHeadLatch @JvmOverloads constructor(public val config: XrUiHead
         if (h != null && firstTimeMs == Long.MIN_VALUE) firstTimeMs = t
         val ok = h != null && plausible(h)
         if (ok) latest = h
-        run = if (ok && frame.headTracked) run + 1 else 0
+        run = if (ok && headTracked) run + 1 else 0
         if (run >= config.trackedFrames) {
             this.head = h
         } else if (config.timeoutMs > 0 && firstTimeMs != Long.MIN_VALUE && t - firstTimeMs >= config.timeoutMs && latest != null) {

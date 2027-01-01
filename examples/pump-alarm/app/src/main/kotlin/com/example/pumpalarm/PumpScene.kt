@@ -44,6 +44,7 @@ import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.entity.FixConfidence
 import com.datamesh.xr.toolkit.entity.FixedPoseLocator
 import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.input.isHeadTracked
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Vec3
@@ -300,7 +301,8 @@ fun PumpScene(
             while (source == null) { delay(200); source = currentHands }
             val latch = XrUiHeadLatch()
             val since = SystemClock.uptimeMillis()
-            source.frames.first { latch.offer(it, fullSpace = true) != null }
+            val hands = source
+            hands.frames.first { latch.offer(it, hands.isHeadTracked(), fullSpace = true) != null }
             val how = if (latch.timedOut) "TIMED OUT waiting for a tracked head: the last pose known, which may be stale" else "tracked"
             Log.i(PumpDevice.LogTag, "head taken after ${SystemClock.uptimeMillis() - since} ms ($how)")
             latch.head

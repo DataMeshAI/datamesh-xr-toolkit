@@ -94,7 +94,9 @@ Run these before the full CI line; they take seconds to a minute:
 
 1. `python3 scripts/check-links.py`, `python3 scripts/check-snippets.py` and `python3 scripts/check-skill.py`; and
    `python3 scripts/check-terms.py`, which needs the maintainers' term list (`PRODUCT_TERMS_FILE`) and skips without it
-2. `./gradlew apiCheck` (after `apiDump` if you meant to change the API)
+2. `./gradlew apiCheck` (after `apiDump` if you meant to change the API), then `python3 scripts/check-api-additive.py`,
+   which fails when a signature of the last release's dumps is gone (a property added to a released data class, a
+   default parameter added to a released function)
 3. The unit tests of the modules you touched, for example `./gradlew :toolkit-commands:testDebugUnitTest`
 4. `git diff --check` for whitespace errors, and `git log -1 --format='%an <%ae>%n%b'` for the sign-off
 

@@ -9,12 +9,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import com.datamesh.xr.toolkit.input.HandsFrame
+import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.input.isHeadTracked
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.atan2
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The thresholds of [XrUiHeadDrift]. Starting points; tune them on a device.
@@ -123,7 +123,7 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
 }
 
 /**
- * The head to place [host]'s cards from ([XrUiSpatialPanels]): [latched] at first, then the live head from [frames]
+ * The head to place [host]'s cards from ([XrUiSpatialPanels]): [latched] at first, then the live head from [hands]
  * each time [XrUiHeadDrift] says the wearer has changed posture (never for turning the head). Opt-in; pass [latched] straight to [XrUiSpatialPanels] to
  * place once.
  *
@@ -139,7 +139,8 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
  *
  * @param host the host whose view is shown.
  * @param latched the head taken once ([XrUiHeadLatch]); null before. A new one starts over from it.
- * @param frames the live frames (`HandSource.frames`), or null: then [latched] is returned.
+ * @param hands the live hands and head, or null: then [latched] is returned. Its head counts only while tracked
+ *   (`HandSource.isHeadTracked()`).
  * @param config the thresholds.
  * @param sampleMs how often the live head is compared, milliseconds.
  */
@@ -147,7 +148,7 @@ public class XrUiHeadDrift @JvmOverloads constructor(public val config: XrUiHead
 public fun rememberXrUiDriftingHead(
     host: XrUiHost,
     latched: Pose3?,
-    frames: StateFlow<HandsFrame>?,
+    hands: HandSource?,
     config: XrUiHeadDriftConfig = XrUiHeadDriftConfig(),
     busy: () -> Boolean = { false },
     sampleMs: Long = 100L,
@@ -166,8 +167,8 @@ public fun rememberXrUiDriftingHead(
         if (from != null) state.replaced = from to waiting
     }
     SideEffect { state.replaced?.let { (a, b) -> state.replaced = null; report(a, b) } }
-    LaunchedEffect(state, frames) {
-        val source = frames ?: return@LaunchedEffect
+    LaunchedEffect(state, hands) {
+        val source = hands ?: return@LaunchedEffect
         val drift = XrUiHeadDrift(config)
         while (true) {
             delay(sampleMs)
@@ -180,8 +181,8 @@ public fun rememberXrUiDriftingHead(
             }
             val tr = host.transition
             val hostBusy = tr.pendingId != null || tr.handsBusy || tr.fade(now) < 1f || host.awaitingConfirmation != null
-            val f = source.value
-            val next = drift.update(from, f.head, f.headTracked, now, hostBusy || appBusy()) ?: continue
+            val f = source.frames.value
+            val next = drift.update(from, f.head, source.isHeadTracked(), now, hostBusy || appBusy()) ?: continue
             val doc = host.doc ?: continue
             state.requestedOn = host.current
             state.requestedAtMs = now

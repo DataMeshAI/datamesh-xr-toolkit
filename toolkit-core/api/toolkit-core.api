@@ -211,13 +211,14 @@ public final class com/datamesh/xr/toolkit/input/AdaptivePinchRelease {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh/xr/toolkit/input/HandSource {
+public final class com/datamesh/xr/toolkit/input/ArCoreHandSource : com/datamesh/xr/toolkit/input/HandSource, com/datamesh/xr/toolkit/input/HeadTrackingSource {
 	public static final field Companion Lcom/datamesh/xr/toolkit/input/ArCoreHandSource$Companion;
 	public static final field TAG Ljava/lang/String;
 	public fun <init> (Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Landroidx/xr/runtime/Session;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getFrames ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getHeadTracked ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun start (Lkotlinx/coroutines/CoroutineScope;)V
 	public fun stop ()V
 }
@@ -579,19 +580,17 @@ public abstract interface class com/datamesh/xr/toolkit/input/HandSource {
 public final class com/datamesh/xr/toolkit/input/HandsFrame {
 	public static final field Companion Lcom/datamesh/xr/toolkit/input/HandsFrame$Companion;
 	public fun <init> ()V
-	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JZ)V
-	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;J)V
+	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/datamesh/xr/toolkit/input/HandFrame;
 	public final fun component2 ()Lcom/datamesh/xr/toolkit/input/HandFrame;
 	public final fun component3 ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun component4 ()J
-	public final fun component5 ()Z
-	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JZ)Lcom/datamesh/xr/toolkit/input/HandsFrame;
-	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JZILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public final fun copy (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;J)Lcom/datamesh/xr/toolkit/input/HandsFrame;
+	public static synthetic fun copy$default (Lcom/datamesh/xr/toolkit/input/HandsFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;JILjava/lang/Object;)Lcom/datamesh/xr/toolkit/input/HandsFrame;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnyTracked ()Z
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
-	public final fun getHeadTracked ()Z
 	public final fun getLeft ()Lcom/datamesh/xr/toolkit/input/HandFrame;
 	public final fun getRight ()Lcom/datamesh/xr/toolkit/input/HandFrame;
 	public final fun getTimeMs ()J
@@ -602,6 +601,10 @@ public final class com/datamesh/xr/toolkit/input/HandsFrame {
 
 public final class com/datamesh/xr/toolkit/input/HandsFrame$Companion {
 	public final fun getEMPTY ()Lcom/datamesh/xr/toolkit/input/HandsFrame;
+}
+
+public final class com/datamesh/xr/toolkit/input/HandsKt {
+	public static final fun isHeadTracked (Lcom/datamesh/xr/toolkit/input/HandSource;)Z
 }
 
 public final class com/datamesh/xr/toolkit/input/HeadGazeDwell {
@@ -625,6 +628,10 @@ public final class com/datamesh/xr/toolkit/input/HeadPose {
 	public final fun getDEFAULT ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun toHead (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
 	public final fun toWorld (Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/math/Vec3;)Lcom/datamesh/xr/toolkit/math/Vec3;
+}
+
+public abstract interface class com/datamesh/xr/toolkit/input/HeadTrackingSource {
+	public abstract fun getHeadTracked ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class com/datamesh/xr/toolkit/input/InputModality : java/lang/Enum {

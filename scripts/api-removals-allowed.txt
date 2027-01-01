@@ -1,0 +1,2 @@
+# Signatures of the last release that may be gone, one per line as scripts/check-api-additive.py prints them
+# (`<dump>: <class> :: <member>`). Only for a removal that is meant and is in CHANGELOG.md; empty after each release.

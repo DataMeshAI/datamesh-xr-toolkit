@@ -96,6 +96,9 @@ internal class DeviceXr(val activity: ComponentActivity) {
     var frame by mutableStateOf(HandsFrame.EMPTY)
         private set
 
+    /** Whether the head pose of [frame] is tracked ([com.datamesh.xr.toolkit.input.HeadTrackingSource]). */
+    val headTracked: Boolean get() = source?.headTracked?.value ?: false
+
     /** The hand source's availability. */
     var hands by mutableStateOf(HandAvailability.OFF)
         private set

@@ -39,6 +39,10 @@ Gradle Plugin's built-in Kotlin).
 - If you change the public API on purpose, run `./gradlew apiDump` and commit the updated `api/*.api` files.
   Reviewers read that diff.
 - Until 1.0 the API may change between minor versions. Breaking changes are listed in the [changelog](CHANGELOG.md).
+- `python3 scripts/check-api-additive.py` (run in CI) compares the dumps with those of the last release tag and fails
+  when a released signature is gone: a property added to a released data class changes its constructor, `copy` and
+  `componentN`; a default parameter added to a released function changes its signature. Add an overload instead. A
+  removal that is meant goes in `scripts/api-removals-allowed.txt`, with its changelog entry.
 
 ### Tuning values
 

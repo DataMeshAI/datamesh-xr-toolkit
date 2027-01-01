@@ -201,7 +201,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHeadDriftConfig {
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHeadDriftKt {
-	public static final fun rememberXrUiDriftingHead (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lkotlinx/coroutines/flow/StateFlow;Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public static final fun rememberXrUiDriftingHead (Lcom/datamesh/xr/toolkit/render/XrUiHost;Lcom/datamesh/xr/toolkit/math/Pose3;Lcom/datamesh/xr/toolkit/input/HandSource;Lcom/datamesh/xr/toolkit/render/XrUiHeadDriftConfig;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lcom/datamesh/xr/toolkit/math/Pose3;
 }
 
 public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
@@ -213,7 +213,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHeadLatch {
 	public final fun getConfig ()Lcom/datamesh/xr/toolkit/render/XrUiHeadLatchConfig;
 	public final fun getHead ()Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun getTimedOut ()Z
-	public final fun offer (Lcom/datamesh/xr/toolkit/input/HandsFrame;Z)Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun offer (Lcom/datamesh/xr/toolkit/input/HandsFrame;ZZ)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public final fun offer (Lcom/datamesh/xr/toolkit/math/Pose3;Z)Lcom/datamesh/xr/toolkit/math/Pose3;
 	public static final fun plausible (Lcom/datamesh/xr/toolkit/math/Pose3;)Z
 	public final fun reset ()V

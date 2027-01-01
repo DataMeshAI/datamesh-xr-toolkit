@@ -246,7 +246,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // never during a press, a hold or a swap.
     // Not on the emulator: its eye is estimated from the main panel, not the head the frames report.
     val cardsHead = rememberXrUiDriftingHead(
-        host, eye, if (eyeFromPanel) null else hands?.frames,
+        host, eye, if (eyeFromPanel) null else hands,
         busy = { swap?.isActive == true },
         onReplace = { from, to ->
             Log.i(PumpDevice.LogTag, "cards placed again from the live eye: the wearer moved ${"%.2f".format(XrUiHeadDrift.moveM(from, to))} m " +

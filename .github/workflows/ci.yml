@@ -38,6 +38,11 @@ jobs:
       # and the check's own test that a stale version is caught (no network).
       - name: Check README versions
         run: python3 scripts/check-readme.py && python3 scripts/check-readme.py --self-test
+      # The public API only grows: no signature of the last release's api/ dumps is gone (a property added to a
+      # released data class, a default parameter added to a released function), which apiCheck cannot see once the
+      # dumps are regenerated; and the check's own test (no network; the release tags come with fetch-depth 0).
+      - name: Check the API is additive
+        run: python3 scripts/check-api-additive.py && python3 scripts/check-api-additive.py --self-test
       # No product-, deployment- or organisation-specific terms in the files or in the new commits' messages. The term
       # list is kept outside the repository, in the PRODUCT_TERMS secret; the output names a term by its index only.
       # Pull requests from forks get no secrets, so there only the check's own test runs.

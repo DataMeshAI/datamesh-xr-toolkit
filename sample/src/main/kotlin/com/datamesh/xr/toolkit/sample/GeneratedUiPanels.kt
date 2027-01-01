@@ -84,7 +84,7 @@ internal fun GeneratedUiPanels(device: DeviceXr, initial: String, eyeEstimate: B
     val head = if (eyeEstimate) latch.offer(device.mainPanel()?.let { main ->
         val eye = SidePanels.eye(main, null)
         Pose3(eye, Quat.lookRotation(main.pose.position - eye))
-    }, device.fullSpace) else latch.offer(device.frame, device.fullSpace)
+    }, device.fullSpace) else latch.offer(device.frame, device.headTracked, device.fullSpace)
     val placement = XrUiSpatialPanels(host, session, head, entityPose = { pump(head) })
     LaunchedEffect(placement) { placement?.let { Log.i(ArCoreHandSource.TAG, "ui placement: $it".replace('\n', ' ')) } }
 }

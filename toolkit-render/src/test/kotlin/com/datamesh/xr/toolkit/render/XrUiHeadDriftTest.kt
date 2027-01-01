@@ -25,7 +25,9 @@ import org.junit.Test
 class XrUiHeadDriftTest {
     private val eye = Vec3(0.02f, 0.68f, 1.79f)
     private fun head(yawDeg: Float = 0f, at: Vec3 = eye) = Pose3(at, Quat.axisAngle(Vec3.UP, Math.toRadians(yawDeg.toDouble()).toFloat()))
-    private fun frame(t: Long, head: Pose3?, tracked: Boolean = true) = HandsFrame(head = head, timeMs = t, headTracked = tracked)
+    private class Offer(val frame: HandsFrame, val tracked: Boolean)
+    private fun frame(t: Long, head: Pose3?, tracked: Boolean = true) = Offer(HandsFrame(head = head, timeMs = t), tracked)
+    private fun XrUiHeadLatch.offer(o: Offer, fullSpace: Boolean): Pose3? = offer(o.frame, o.tracked, fullSpace)
 
     @Test fun theLatchWaitsForTrackedFramesInARow() {
         val latch = XrUiHeadLatch(XrUiHeadLatchConfig(trackedFrames = 3, timeoutMs = 0))

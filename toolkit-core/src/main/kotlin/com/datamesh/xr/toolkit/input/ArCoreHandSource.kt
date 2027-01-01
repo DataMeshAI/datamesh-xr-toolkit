@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  * The head pose ([HandsFrame.head]) needs device tracking, which this class does not turn on: without it the head is
  * null, and anything relative to the head (the palm-up hand menu, solvers that follow the head) does nothing. Call
  * [enableDeviceTracking] once with the session, before or after [start]. While device tracking is lost the last head
- * pose is kept and [HandsFrame.headTracked] is false.
+ * pose is kept and [headTracked] is false ([HeadTrackingSource]).
  *
  * Logs under [TAG] at most once a second: availability, which hands are tracked, each palm's position and its
  * palm-to-eye angle (useful for checking the joint-axis contract on a new device).
@@ -56,11 +56,13 @@ public class ArCoreHandSource(
     private val hasPermission: () -> Boolean,
     private val tickMs: Long = 16L,
     private val clock: () -> Long = { android.os.SystemClock.uptimeMillis() },
-) : HandSource {
+) : HandSource, HeadTrackingSource {
     private val _frames = MutableStateFlow(HandsFrame.EMPTY)
     private val _availability = MutableStateFlow(HandAvailability.OFF)
     override val frames: StateFlow<HandsFrame> = _frames.asStateFlow()
     override val availability: StateFlow<HandAvailability> = _availability.asStateFlow()
+    private val _headTracked = MutableStateFlow(false)
+    override val headTracked: StateFlow<Boolean> = _headTracked.asStateFlow()
 
     private var job: Job? = null
     private var enabledHandTracking = false
@@ -112,7 +114,7 @@ public class ArCoreHandSource(
     private suspend fun CoroutineScope.sample(left: Hand?, right: Hand?, device: ArDevice?) {
         // Convert only when the runtime hands over a new state; re-stamp the time every tick.
         var lastL: Hand.State? = null; var lastR: Hand.State? = null; var lastD: ArDevice.State? = null
-        var frameL: HandFrame? = null; var frameR: HandFrame? = null; var head: Pose3? = null; var headTracked = false
+        var frameL: HandFrame? = null; var frameR: HandFrame? = null; var head: Pose3? = null
         var lastLog = 0L
         while (isActive) {
             val l = left?.state?.value; val r = right?.state?.value; val d = device?.state?.value
@@ -121,10 +123,11 @@ public class ArCoreHandSource(
             if (d !== lastD) {
                 lastD = d
                 // While tracking is lost the last pose is kept, marked as not tracked: it may be stale.
-                headTracked = d != null && d.trackingState == TrackingState.TRACKING
-                if (headTracked) head = toActivity(d!!.devicePose)
+                val tracked = d != null && d.trackingState == TrackingState.TRACKING
+                if (tracked) head = toActivity(d!!.devicePose)
+                _headTracked.value = tracked
             }
-            val frame = HandsFrame(frameL, frameR, head, clock(), headTracked)
+            val frame = HandsFrame(frameL, frameR, head, clock())
             _frames.value = frame
             if (frame.timeMs - lastLog >= 1_000) { lastLog = frame.timeMs; log(frame) }
             delay(tickMs)
@@ -153,7 +156,7 @@ public class ArCoreHandSource(
             return "(%.3f, %.3f, %.3f) facing %s".format(p.x, p.y, p.z, angle)
         }
         Log.i(TAG, "availability=${_availability.value} left=${f.left?.tracked == true} right=${f.right?.tracked == true} " +
-            "head=${if (f.head == null) "none" else if (f.headTracked) "tracked" else "stale"} palmL=${palm(f.left)} palmR=${palm(f.right)}")
+            "head=${if (f.head == null) "none" else if (_headTracked.value) "tracked" else "stale"} palmL=${palm(f.left)} palmR=${palm(f.right)}")
     }
 
     /** Constants. */

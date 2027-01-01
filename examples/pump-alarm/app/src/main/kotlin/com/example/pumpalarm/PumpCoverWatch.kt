@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.datamesh.xr.toolkit.entity.FixedPoseLocator
 import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.input.isHeadTracked
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.render.XrUiCoverConfig
 import com.datamesh.xr.toolkit.render.XrUiHeadDrift
@@ -36,7 +37,7 @@ fun PumpCoverWatch(placement: XrUiPlacement, hands: HandSource?, locator: FixedP
         while (true) {
             delay(1_000)
             val f = source.frames.value
-            val live = f.head?.takeIf { f.headTracked } ?: continue
+            val live = f.head?.takeIf { source.isHeadTracked() } ?: continue
             if (kotlin.math.abs(XrUiHeadDrift.headingDeltaDeg(placement.head, live)) > PumpCoverWatchFacingDeg) continue
             val fixes = PumpViews.sceneEntities.associateWith { locator.fix(it) }
             val found = placement.covers(fixes, XrUiCoverConfig.DEFAULT, live.position).covers
