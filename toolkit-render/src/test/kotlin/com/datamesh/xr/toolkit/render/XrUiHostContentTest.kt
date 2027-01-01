@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -262,6 +263,47 @@ class XrUiHostContentTest {
         rule.onNodeWithText("Submit").performTouchInput { down(center); moveTo(back.center - submit.topLeft) }
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("Submit").performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    // The same with a mouse-type pointer (how some systems report a ray): moves outside the button, the release.
+    @Test fun aMouseTapThatDriftsWithinTheSlopRunsOnce() {
+        show(XrUi.doc("v", XrUi.card(XrUi.button("Back", action = "view.overview"))))
+        rule.onNodeWithText("Back").performMouseInput { moveTo(center); press(); moveTo(Offset(width + (slopDp / 2).dp.toPx(), centerY)); release() }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(listOf("view.overview"), calls.map { it.actionId }) }
+    }
+
+    @Test fun aMouseTapThatDriftsBeyondTheSlopRunsNothing() {
+        show(XrUi.doc("v", XrUi.card(XrUi.button("Back", action = "view.overview"))))
+        rule.onNodeWithText("Back").performMouseInput { moveTo(center); press(); moveTo(Offset(width + (slopDp * 1.5f).dp.toPx(), centerY)); release() }
+        rule.waitForIdle()
+        rule.runOnIdle { assertTrue(calls.isEmpty()) }
+    }
+
+    @Test fun aMouseHoldThatDriftsWithinTheSlopSubmitsOnce() {
+        show(Pump.json("pump-record"))
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Submit").performMouseInput { moveTo(center); press() }
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Submit").performMouseInput { moveTo(Offset(width + (slopDp / 2).dp.toPx(), centerY)) }
+        rule.mainClock.advanceTimeBy(900)
+        rule.onNodeWithText("Submit").performMouseInput { release() }
+        rule.mainClock.advanceTimeBy(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertEquals(listOf(XrConfirmInput.POINTER_HOLD), calls.map { it.confirmedWith }) }
+    }
+
+    @Test fun aMouseHoldThatDriftsBeyondTheSlopDoesNotSubmit() {
+        show(Pump.json("pump-record"))
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Submit").performMouseInput { moveTo(center); press() }
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Submit").performMouseInput { moveTo(Offset(width + (slopDp * 1.5f).dp.toPx(), centerY)) }
+        rule.mainClock.advanceTimeBy(900)
+        rule.onNodeWithText("Submit").performMouseInput { release() }
         rule.mainClock.advanceTimeBy(100)
         rule.mainClock.autoAdvance = true
         rule.runOnIdle { assertTrue(calls.isEmpty()) }

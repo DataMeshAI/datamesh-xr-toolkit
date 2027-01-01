@@ -193,7 +193,8 @@ the button's bounds alone.
   narrower than the margin, so a press that slips onto a neighbour's edge still taps or holds the button it started on;
   the bar that fills is that button's.
 - **A drag is not a press.** A drag that a scrolling list takes (past the touch slop, along the list) cancels, within
-  the margin or not.
+  the margin or not. So a button inside a `list` still cancels on a slip along the list of more than the touch slop
+  (about 8 dp, 0.4 degrees): the safe side, since the list scrolls under the pointer.
 - **Nothing else changes.** A hold still needs the whole `HoldConfig.holdMs` and fires once; a short press never runs
   a button that needs a confirmation; a card fading in still takes no press; a new view's controls are new, so a press
   never carries over ([a press held across a new view](#a-press-held-across-a-new-view)). The toolkit's own engines

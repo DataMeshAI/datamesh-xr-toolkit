@@ -4,9 +4,11 @@
 package com.datamesh.xr.toolkit.input
 
 import com.datamesh.xr.toolkit.math.Pose3
+import com.datamesh.xr.toolkit.math.Quat
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
 import kotlin.math.PI
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /*
@@ -174,20 +176,41 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
 
     /**
      * Whether [ray] meets [target]'s face within [pressSlopDeg] of button [button]'s edges, seen from [eye] (or the
-     * ray's origin). Allocates only while a press is held with the ray off its button.
+     * ray's origin). Scalar maths only: it allocates nothing (the same result as `ray.toLocal(target.pose)`).
      */
     private fun withinSlop(ray: Ray3, target: FarTarget, button: Int, eye: Vec3?): Boolean {
         if (slopTan <= 0f) return false
-        val local = ray.toLocal(target.pose)
-        if (local.origin.z <= 0f || local.direction.z >= 0f) return false
-        val t = -local.origin.z / local.direction.z
+        val q = target.pose.rotation
+        val o = ray.origin; val d = ray.direction; val c = target.pose.position
+        // The ray in the target's frame: the inverse rotation of the origin's offset and of the direction.
+        val ox = inv(q, 0, o.x - c.x, o.y - c.y, o.z - c.z); val oy = inv(q, 1, o.x - c.x, o.y - c.y, o.z - c.z)
+        val oz = inv(q, 2, o.x - c.x, o.y - c.y, o.z - c.z)
+        val dx = inv(q, 0, d.x, d.y, d.z); val dy = inv(q, 1, d.x, d.y, d.z); val dz = inv(q, 2, d.x, d.y, d.z)
+        if (oz <= 0f || dz >= 0f) return false
+        val t = -oz / dz
         if (t > config.maxDistanceM) return false
-        val x = local.origin.x + local.direction.x * t
-        val y = local.origin.y + local.direction.y * t
-        val d = if (eye == null) t else eye.distanceTo(ray.at(t))
-        val m = d * slopTan
+        val x = ox + dx * t
+        val y = oy + dy * t
+        val dist = if (eye == null) t else {
+            val ex = o.x + d.x * t - eye.x; val ey = o.y + d.y * t - eye.y; val ez = o.z + d.z * t - eye.z
+            sqrt(ex * ex + ey * ey + ez * ez)
+        }
+        val m = dist * slopTan
         val r = target.buttons[button].rect
         return x >= r.left - m && x <= r.right + m && y >= r.bottom - m && y <= r.top + m
+    }
+
+    /** Component [axis] of ([vx], [vy], [vz]) turned by the inverse of [q] (the formula of `Quat.rotate`). */
+    private fun inv(q: Quat, axis: Int, vx: Float, vy: Float, vz: Float): Float {
+        val qx = -q.x; val qy = -q.y; val qz = -q.z; val qw = q.w
+        val tx = (qy * vz - qz * vy) * 2f
+        val ty = (qz * vx - qx * vz) * 2f
+        val tz = (qx * vy - qy * vx) * 2f
+        return when (axis) {
+            0 -> vx + tx * qw + (qy * tz - qz * ty)
+            1 -> vy + ty * qw + (qz * tx - qx * tz)
+            else -> vz + tz * qw + (qx * ty - qy * tx)
+        }
     }
 
     /**

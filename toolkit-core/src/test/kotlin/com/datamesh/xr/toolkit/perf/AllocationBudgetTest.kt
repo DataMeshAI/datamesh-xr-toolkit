@@ -120,9 +120,14 @@ class AllocationBudgetTest {
         val step = { p: FarPointer, f: HandsFrame -> sink = p.update(f.right, f.head, farTargets, f.timeMs) }
         assertAtMost("FarPointer.update", perFrame(Recordings.frames("far-pointer"), { FarPointer() }, step = step), 998.0)
         assertAtMost("FarPointer.update, no hand", perFrame(noHands, { FarPointer() }, step = step), 39.0)
-        // A press whose ray slips off its button within the slop (the margin test runs only on those frames): the
-        // same budget as without a slip.
-        assertAtMost("FarPointer.update, slipping", perFrame(Recordings.frames("far-pointer-slip"), { FarPointer().apply { pressSlopDeg = 1f } }, step = step), 998.0)
+        // A press whose ray slips off its button within the slop: the margin test is scalar maths and allocates
+        // nothing. The slipping run costs a little more only because it reports the held button as PRESSED on frames
+        // where, without a slop, the ray on the gap reports nothing (the shared idle results).
+        val slipping = Recordings.frames("far-pointer-slip")
+        val without = perFrame(slipping, { FarPointer() }, step = step)
+        val with = perFrame(slipping, { FarPointer().apply { pressSlopDeg = 1f } }, step = step)
+        assertAtMost("FarPointer.update, slipping, no slop", without, 998.0)
+        assertAtMost("FarPointer.update, slipping", with, 998.0)
     }
 
     @Test fun handRay() {
