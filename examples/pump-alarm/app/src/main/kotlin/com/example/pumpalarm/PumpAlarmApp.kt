@@ -163,7 +163,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // Submit is held to confirm. Hands-free, it is confirmed in two steps instead: its label arms it, then "Confirm"
     // said on its own runs it (docs/render.md, "Confirming without a pointer").
     remember(host) {
-        host.voiceConfirm = XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" })
+        XrUiVoiceConfirm(listOf("Confirm"), prompt = { "Say \"Confirm\" to $it" }).also { host.voiceConfirm = it }
     }
     // Switching views: the transition waits while a hand holds a control in the app's arbiter, releases the old
     // view's claims and fades the new view in (docs/render.md, "Switching views"). The cards here are pressed with
