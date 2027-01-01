@@ -264,6 +264,10 @@ fun MainScreen(hands: HandSource, confirm: () -> Unit, back: () -> Unit) {
 `PresenterPolicy.decide(...)` chooses the dock or the hand menu and falls back to the dock without hand tracking.
 Voice: `VoiceCommands(SystemSpeechEngine(context), CommandMatcher())`, then `voice.run(commands = { latest })`, and
 `CommandDock(voice.mark(commands), ...)` to show which command was heard; the app asks for `RECORD_AUDIO` itself.
+A Listen switch shows the wearer's choice, not `SpeechState.LISTENING` (the platform recognizer hears one utterance
+per start, so a switch bound to its state turns off after every phrase): bind it to `ContinuousListening.on` (newer
+than 0.14.0), listen only while the activity is resumed (`pause()` / `resume()`) and keep it off at first launch.
+The starter's `AppListen.kt` shows the whole pattern.
 Details and the device-side session code: [references/docs.md](references/docs.md).
 
 ## Verify every change

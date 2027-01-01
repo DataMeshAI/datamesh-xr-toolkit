@@ -6,6 +6,8 @@ as the first example, [maintenance-app](../maintenance-app/README.md) (run 1, at
 what the agent does with the current skill, and so anyone can reproduce it, read the code and run it. The code is
 the agent's; changes made by hand are listed below.
 
+**Known issue, kept as generated:** the Listen switch shows the recognizer's state (`SpeechState.LISTENING`), so it turns itself off after every phrase; new apps should bind it to [`ContinuousListening`](../../docs/voice.md#keeping-a-listen-switch-on), as the starter template now does.
+
 ## How it was made
 
 **Starting point.** A copy of [templates/starter](../../templates/starter/README.md) at toolkit 0.10.1, renamed with

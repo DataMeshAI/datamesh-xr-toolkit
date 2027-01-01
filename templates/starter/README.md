@@ -40,17 +40,23 @@ Requirements: JDK 17 or newer and the Android SDK platform 37.1 (Android Studio,
 The toolkit version is `xrToolkitVersion` in [gradle.properties](gradle.properties), used for every
 `com.datamesh.xr` module.
 
+On `main`, the template's Listen switch uses `ContinuousListening`, which is newer than toolkit 0.14.0: until the
+next release, a copy taken from `main` builds only against the toolkit built from the same commit
+(`./gradlew publishToMavenLocal` in the toolkit, then `-PxrToolkitVersion=<its version> -PuseMavenLocal=true` here).
+A copy taken from a release tag builds against that release.
+
 ## What is where
 
 | File | What it does |
 |---|---|
 | `app/src/main/.../AppCommands.kt` | The commands, defined once as `XrCommand`s: the dock, the hand menu and voice all use this list |
 | `app/src/main/.../StarterApp.kt` | Voice (`VoiceCommands` on the platform recognizer) and the hand menu (`HandMenuEngine`) |
+| `app/src/main/.../AppListen.kt` | The Listen switch: the wearer's choice, kept across launches and off at first; `ContinuousListening` starts the one-shot recognizer again after each utterance while the app is in front |
 | `app/src/main/.../MainScreen.kt` | The card, the `CommandDock` and the `HandMenu`; stateless, so tests can draw it |
 | `app/src/main/.../StarterTheme.kt` | The theme preset |
 | `app/src/debug/.../AppHands.kt` | Debug builds: `SimulatedHandSource` and the adb receiver |
 | `app/src/release/.../AppHands.kt` | Release builds: no hand tracking yet (`NoHandSource`); replace with `ArCoreHandSource` |
-| `app/src/testDebug/...` | A screenshot test, a test of the adb commands (simulated hands on a virtual clock), a voice test, a record-and-replay test, and a test that starts the app and raises the hand menu over its receiver |
+| `app/src/testDebug/...` | A screenshot test, a test of the adb commands (simulated hands on a virtual clock), a voice test, a Listen switch test (`ListenTest`), a record-and-replay test, and a test that starts the app and raises the hand menu over its receiver |
 
 ## Simulated hands over adb (debug builds)
 

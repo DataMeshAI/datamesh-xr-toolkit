@@ -31,7 +31,10 @@ the code below). The test needs no microphone and no speech service.
 
 3. **Connect the recognizer to the commands** (`app/src/main/.../StarterApp.kt`). `SystemSpeechEngine` uses the
    platform's speech recognizer; `VoiceCommands` matches each final result against the commands (read again at every
-   result, so the list can change) and runs the match. The `toolkit-voice` dependency brings both.
+   result, so the list can change) and runs the match. The `toolkit-voice` dependency brings both. The platform
+   recognizer hears one utterance per start, so `rememberAppListen` (`app/src/main/.../AppListen.kt`) keeps it
+   listening with `ContinuousListening` while the switch is on and the app is in front
+   ([voice](../voice.md#keeping-a-listen-switch-on)). `ContinuousListening` is newer than toolkit 0.14.0.
 
    <!-- snippet: templates/starter/app/src/main/kotlin/com/example/xrstarter/StarterApp.kt#k2-voice -->
    ```kotlin
@@ -42,14 +45,16 @@ the code below). The test needs no microphone and no speech service.
    LaunchedEffect(voice) { voice.run(commands = { latest }) }
    val speechState by speech.state.collectAsState()
    voice.heard.collectAsState() // recompose when the heard highlight changes
-   val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-       if (granted) speech.start()
-   }
+   // Listen is the wearer's choice: the recognizer hears one utterance per start, and AppListen starts it again
+   // while the switch is on and the app is in front. Off at first launch, then kept across launches.
+   val listen = rememberAppListen(speech)
+   val listening by listen.listening.on.collectAsState()
    ```
 
 4. **Show what was heard and a listen switch.** `voice.mark(commands)` sets `heard` on the command matched last, and
-   the dock and the hand menu draw it highlighted. The switch starts the recognizer, asking for the permission first
-   when needed:
+   the dock and the hand menu draw it highlighted. The switch shows the wearer's choice, not the recognizer's state, so
+   it stays on between utterances. Turning it on asks for the permission first when needed; a refused permission turns
+   it back off. It is off at first launch and then remembered:
 
    <!-- snippet: templates/starter/app/src/main/kotlin/com/example/xrstarter/StarterApp.kt#k2-screen -->
    ```kotlin
@@ -58,16 +63,9 @@ the code below). The test needs no microphone and no speech service.
            commands = voice.mark(commands),
            menu = menu,
            status = status,
-           listening = speechState == SpeechState.LISTENING,
+           listening = listening,
            voiceAvailable = speechState != SpeechState.UNAVAILABLE,
-           onListen = { on ->
-               when {
-                   !on -> speech.stop()
-                   ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                       PackageManager.PERMISSION_GRANTED -> speech.start()
-                   else -> microphone.launch(Manifest.permission.RECORD_AUDIO)
-               }
-           },
+           onListen = listen.onListen,
        )
    }
    ```
@@ -115,3 +113,5 @@ the code below). The test needs no microphone and no speech service.
 - Matching ignores case and punctuation, finds a label inside a longer sentence ("next please"), and takes extra
   phrases per command as `CommandMatcher(aliases = ...)`; see [voice](../voice.md#matching-text-to-commands). To confirm a
   command aloud, and for the "say it" hints and the heard chip, see [voice feedback](../voice-feedback.md).
+- `ListenTest` in the starter checks the switch with a one-shot fake recognizer: off at first launch, still on after
+  an utterance, stopped while the app is paused, remembered, and off again without the permission.

@@ -50,6 +50,15 @@ Before 1.0, minor versions may contain breaking API changes.
 - **Pump example**: a completed hold on Submit for an empty record was written to the audit log like a submit.
   The line now ends with `outcome=refused: empty record` (or `outcome=submitted`). The refusal shows in the status
   strip in the body text colour, on up to two lines: "Not submitted: confirm a reading or a note first".
+- **Starter template and sample**: the Listen switch turned itself off after every phrase, because it showed the
+  recognizer's state (`SpeechState.LISTENING`) and the platform recognizer hears one utterance per start. The
+  starter's switch (`AppListen.kt`, tested in `ListenTest`) and the sample's Voice tab (a switch now, in place of a
+  one-shot Listen button) bind to `ContinuousListening` instead: the switch shows the wearer's choice, listens only
+  while the app is in front, is off at first launch and then kept in shared preferences, and turns back off if the
+  recording permission is refused. The [K2 tutorial](docs/tutorials/k2-voice-commands.md) and the skill follow. The
+  starter on `main` now needs the toolkit built from the same commit until the next release. The maintenance
+  examples are kept as generated; their READMEs note the issue. Tested on the JVM (Robolectric) with a one-shot fake
+  recognizer; not yet tested on the emulator or a device.
 
 ## [0.14.0] - 2027-01-01
 

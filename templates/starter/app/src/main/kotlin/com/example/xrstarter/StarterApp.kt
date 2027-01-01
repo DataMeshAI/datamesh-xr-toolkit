@@ -3,10 +3,6 @@
 
 package com.example.xrstarter
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.commands.HandMenuEngine
 import com.datamesh.xr.toolkit.solvers.ArPlacement
 import com.datamesh.xr.toolkit.voice.CommandMatcher
@@ -33,7 +28,8 @@ const val MenuMetresPerDp: Float = ArPlacement.MmPerDpAt1m / 1000f * HandMenuEng
 
 /**
  * The app: [appCommands] run from the dock, from the hand menu ([HandMenuEngine] on the hands from [rememberAppHands])
- * and by voice ([VoiceCommands] on the platform recognizer), drawn by [MainScreen].
+ * and by voice ([VoiceCommands] on the platform recognizer, kept listening by [rememberAppListen]), drawn by
+ * [MainScreen].
  */
 @Composable
 fun StarterApp() {
@@ -51,9 +47,10 @@ fun StarterApp() {
     LaunchedEffect(voice) { voice.run(commands = { latest }) }
     val speechState by speech.state.collectAsState()
     voice.heard.collectAsState() // recompose when the heard highlight changes
-    val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) speech.start()
-    }
+    // Listen is the wearer's choice: the recognizer hears one utterance per start, and AppListen starts it again
+    // while the switch is on and the app is in front. Off at first launch, then kept across launches.
+    val listen = rememberAppListen(speech)
+    val listening by listen.listening.on.collectAsState()
     // tutorial:k2-voice end
 
     // tutorial:k1-engine begin
@@ -84,16 +81,9 @@ fun StarterApp() {
             commands = voice.mark(commands),
             menu = menu,
             status = status,
-            listening = speechState == SpeechState.LISTENING,
+            listening = listening,
             voiceAvailable = speechState != SpeechState.UNAVAILABLE,
-            onListen = { on ->
-                when {
-                    !on -> speech.stop()
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED -> speech.start()
-                    else -> microphone.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            },
+            onListen = listen.onListen,
         )
     }
     // tutorial:k2-screen end

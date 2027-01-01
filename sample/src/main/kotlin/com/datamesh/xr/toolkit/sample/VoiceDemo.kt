@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.sample
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.datamesh.xr.toolkit.commands.CommandBar
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.theme.XrThemeProvider
@@ -45,7 +49,10 @@ import com.datamesh.xr.toolkit.ui.audio.XrAudioFeedback
 import com.datamesh.xr.toolkit.ui.audio.rememberXrSoundPlayer
 import com.datamesh.xr.toolkit.ui.audio.toggleSound
 import com.datamesh.xr.toolkit.voice.CommandMatcher
+import com.datamesh.xr.toolkit.voice.ContinuousListening
+import com.datamesh.xr.toolkit.voice.ListeningStatus
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
+import com.datamesh.xr.toolkit.voice.SpeechEngine
 import com.datamesh.xr.toolkit.voice.SpeechResult
 import com.datamesh.xr.toolkit.voice.SpeechState
 import com.datamesh.xr.toolkit.voice.SystemSpeechEngine
@@ -57,6 +64,9 @@ import com.datamesh.xr.toolkit.voice.VoiceCommands
  * phrases come from the platform recognizer ([SystemSpeechEngine]) when the device has one; otherwise type the phrase.
  * [VoiceCommands] runs the command a phrase names ([sampleMatcher]) and highlights it ("heard") in every presenter, and
  * with "Speak confirmations" on, says that it ran ([SystemTextToSpeech]). The switches click with synthesised sounds.
+ *
+ * The Listen switch is the user's choice, not the recognizer's moment-to-moment state: the platform recognizer hears
+ * one utterance per start, and [ContinuousListening] starts it again while the switch is on ([rememberListening]).
  */
 @Composable
 fun VoiceDemo(modifier: Modifier = Modifier) {
@@ -89,17 +99,28 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
         if (voice.handle(SpeechResult(listOf(SpeechAlternative(text)), isFinal = true), latest) == null) status = noMatch.format(text)
     }
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) engine.start() }
-    val listening = state == SpeechState.LISTENING
+    val listening = rememberListening(engine)
+    val listen by listening.on.collectAsState()
+    val listenStatus by listening.status.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> listening.setOn(granted) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.voice_intro), style = XrType.Meta, color = XrThemes.Additive.colors.meta)
         if (state != SpeechState.UNAVAILABLE) {
-            Button(enabled = !listening, onClick = {
-                // Recording permission is your app's job, not the engine's.
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) engine.start()
-                else permission.launch(Manifest.permission.RECORD_AUDIO)
-            }) { Text(stringResource(if (listening) R.string.voice_listening else R.string.voice_listen)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                XrSwitch(stringResource(R.string.voice_listen), listen, { on ->
+                    // Recording permission is your app's job, not the engine's.
+                    when {
+                        !on -> listening.setOn(false)
+                        hasMicrophone(context) -> listening.setOn(true)
+                        else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                })
+                // A subtle hint of what the recognizer is doing; the switch itself stays on between utterances.
+                if (listenStatus == ListeningStatus.LISTENING) {
+                    Text(stringResource(R.string.voice_listening), style = XrType.Meta, color = XrThemes.Additive.colors.meta)
+                }
+            }
         } else {
             Text(stringResource(R.string.voice_unavailable), style = XrType.Meta, color = XrThemes.Additive.colors.warn)
         }
@@ -120,6 +141,40 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
         XrThemeProvider(XrThemes.Mrtk3Style) { HandMenu(commands, emptyList()) }
     }
 }
+
+/**
+ * [engine] kept listening while the Listen switch is on and the activity is resumed. The choice is kept in shared
+ * preferences: off at first launch (the microphone is opt-in), then as the user left it, and turned back off when the
+ * recording permission is refused or missing.
+ */
+@Composable
+private fun rememberListening(engine: SpeechEngine): ContinuousListening {
+    val context = LocalContext.current
+    val listening = remember(engine) { ContinuousListening(engine) }
+    LaunchedEffect(listening) {
+        val prefs = context.applicationContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("listen", false) && hasMicrophone(context)) listening.setOn(true)
+        listening.on.collect { prefs.edit().putBoolean("listen", it).apply() }
+    }
+    LaunchedEffect(listening) { listening.run() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, listening) {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) listening.pause()
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> listening.pause()
+                Lifecycle.Event.ON_RESUME -> listening.resume()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    return listening
+}
+
+private fun hasMicrophone(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 /**
  * The sample's matcher: labels, plus a few extra phrases (aliases) keyed by the English labels. Apps with
