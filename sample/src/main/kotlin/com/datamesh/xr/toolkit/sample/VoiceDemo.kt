@@ -144,11 +144,11 @@ fun VoiceDemo(modifier: Modifier = Modifier) {
 
 /**
  * [engine] kept listening while the Listen switch is on and the activity is resumed. The choice is kept in shared
- * preferences: off at first launch (the microphone is opt-in), then as the user left it, and turned back off when the
- * recording permission is refused or missing.
+ * preferences, one for the whole sample (the Voice and Own controls tabs): off at first launch (the microphone is
+ * opt-in), then as the user left it, and turned back off when the recording permission is refused or missing.
  */
 @Composable
-private fun rememberListening(engine: SpeechEngine): ContinuousListening {
+internal fun rememberListening(engine: SpeechEngine): ContinuousListening {
     val context = LocalContext.current
     val listening = remember(engine) { ContinuousListening(engine) }
     LaunchedEffect(listening) {
@@ -173,7 +173,7 @@ private fun rememberListening(engine: SpeechEngine): ContinuousListening {
     return listening
 }
 
-private fun hasMicrophone(context: Context): Boolean =
+internal fun hasMicrophone(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 /**

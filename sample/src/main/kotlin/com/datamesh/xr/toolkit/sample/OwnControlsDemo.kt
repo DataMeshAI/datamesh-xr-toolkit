@@ -4,7 +4,6 @@
 package com.datamesh.xr.toolkit.sample
 
 import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -47,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.datamesh.xr.toolkit.commands.CommandStyle
 import com.datamesh.xr.toolkit.commands.XrCommand
 import com.datamesh.xr.toolkit.input.FarPointer
@@ -69,6 +67,7 @@ import com.datamesh.xr.toolkit.theme.XrThemeProvider
 import com.datamesh.xr.toolkit.theme.XrThemes
 import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.PressableButton
+import com.datamesh.xr.toolkit.ui.XrSwitch
 import com.datamesh.xr.toolkit.ui.xrMinTargetSize
 import com.datamesh.xr.toolkit.voice.SpeechAlternative
 import com.datamesh.xr.toolkit.voice.SpeechResult
@@ -205,7 +204,10 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
     LaunchedEffect(voice) { voice.reportHeardTo(script.registry) { heard -> script.keyOf(heard, latestLabel) } }
     var typed by remember { mutableStateOf("") }
     val speech by engine.state.collectAsState()
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) engine.start() }
+    // The Listen switch is the user's choice; ContinuousListening starts the one-shot recognizer again after each phrase.
+    val listening = rememberListening(engine)
+    val listen by listening.on.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> listening.setOn(granted) }
 
     XrThemeProvider(XrThemes.Additive) {
         val colors = LocalXrTheme.current.colors
@@ -226,13 +228,14 @@ fun OwnControlsDemo(modifier: Modifier = Modifier, atMs: Long? = null) {
                 Button(onClick = {
                     if (typed.isNotBlank()) voice.handle(SpeechResult(listOf(SpeechAlternative(typed)), isFinal = true), latestCommands)
                 }) { Text(stringResource(R.string.voice_run)) }
-                if (speech != SpeechState.UNAVAILABLE) Button(enabled = speech != SpeechState.LISTENING, onClick = {
+                if (speech != SpeechState.UNAVAILABLE) XrSwitch(stringResource(R.string.voice_listen), listen, { on ->
                     // Asking for the recording permission is up to the app, not the engine.
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) engine.start()
-                    else permission.launch(Manifest.permission.RECORD_AUDIO)
-                }) {
-                    Text(stringResource(R.string.voice_listen))
-                }
+                    when {
+                        !on -> listening.setOn(false)
+                        hasMicrophone(context) -> listening.setOn(true)
+                        else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                })
             }
         }
     }
