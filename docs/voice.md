@@ -129,6 +129,10 @@ Box(Modifier
 - **Errors**: without the permission the press ends and `stoppedBy` is `SpeechError.NO_PERMISSION`; any other error
   ends it too, without retrying. `status` (`IDLE`, `WAITING`, `LISTENING`, `FINISHING`) is for the button's look.
 - A dictated field (the industrial kit's voice field) takes the same gesture: hold, speak, let go.
+- **Hands-free**: the two-finger point (`TwoFingerPointRecognizer`, [commands](commands.md#two-finger-point)) can
+  hold it instead of a button: `press()` when it starts, `release()` when it ends. It is meant to point at the
+  equipment or the work area, not at people, and the thumb does not need to be raised. Show that it listens (the pump
+  example's status strip shows a "Listening…" chip); the recogniser's own start sound says so too.
 
 The [pump-alarm example](../examples/pump-alarm/README.md) has a "Hold to talk" button on its status strip.
 

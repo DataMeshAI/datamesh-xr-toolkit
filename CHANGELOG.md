@@ -42,6 +42,15 @@ Before 1.0, minor versions may contain breaking API changes.
   unchanged ([a press that slips](docs/render.md#a-press-that-slips)). On the pump example's overview, of 2240 rays
   slipping up to 1 degree past the card's edge, 22 now reach pump B's outline (140 without the margin). Not ported to
   the Godot plugin. Tested with Robolectric; expected to work, not yet tested on a device.
+- **Core**: `TwoFingerPointRecognizer`, opt-in: index and middle extended, ring and little curled, either hand, the
+  thumb not checked, pointing from level down toward the equipment or the work area (never more than 20 degrees above
+  level, so it cannot read as a raised V sign, and never back at the wearer). It starts after 200 ms, ends 150 ms
+  after the pose is lost, never starts while the hand pinches or while told it is blocked (the palm-up menu, a press
+  on the UI), and allocates nothing per frame ([two-finger point](docs/commands.md#two-finger-point)). Meant as a
+  hands-free "Hold to talk". Not ported to the Godot plugin. Tested on the JVM with synthetic hands; expected to
+  work, not yet tested on a device.
+- **Pump example**: the two-finger point holds "Hold to talk" too, and the status strip shows a "Listening…" chip
+  while the recognizer listens.
 - **Voice**: `PushToTalk`: the recognizer listens only while a button is held (`press()` / `release()`, with a short
   grace for the last words), or for one utterance (`tapToTalk()`, for a key or TalkBack), and never restarts by
   itself: one pair of start and stop sounds per utterance, only when the user means to speak. On Android XR the

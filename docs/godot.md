@@ -84,6 +84,8 @@ myRecognizer.FinalResult += text => voice.Submit(text);   // your recognizer's e
 - **In the editor and on the desktop**, `TextInput = true` shows a text box at the bottom of the window whose lines
   go to `Submit`, so voice flows can be tried and tested without a microphone. `XrHandSim` ignores the keyboard
   while the box has the focus.
+- The Kotlin toolkit's `PushToTalk` (listen only while a button is held) and the two-finger point that can hold it
+  (`TwoFingerPointRecognizer`) are not ported: start and stop your recognizer from your own button.
 - Call `Submit` on the main thread (use `CallDeferred` from a recognizer's worker thread). Recognisers that return
   several alternatives: match each in order with `Matcher.Match` and submit the first that names a command.
 

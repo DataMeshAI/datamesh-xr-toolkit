@@ -148,6 +148,19 @@ val engine = HandMenuEngine(palmUp = PalmUpConfig(dwellMs = 500)).apply {
 }
 ```
 
+### Two-finger point
+
+`TwoFingerPointRecognizer` (opt-in, toolkit-core) recognises index and middle extended, ring and little curled, on
+either hand; the thumb is not checked, so it may be tucked or relaxed and does not need to be raised. The gesture is
+meant to point at the equipment or the work area, not at people: it counts only when the two fingers point from level
+down to 60 degrees below (`maxDownDeg`), never more than 20 degrees above level (`maxUpDeg`, so it cannot read as a
+raised V sign) and never back at the wearer. It starts after 200 ms held (`startMs`) and ends 150 ms after the pose is
+lost (`releaseMs`), with looser thresholds while on. It never starts while the hand pinches, or while `update` is told
+it is `blocked`: pass the palm-up menu shown and a press or hold on the UI (a pinch on either hand). Its use in the
+toolkit is as a hands-free "Hold to talk" ([voice](voice.md#push-to-talk-or-keep-listening)): wire its rising edge
+to `PushToTalk.press()` and its falling edge to `release()`. `update` allocates nothing. Starting values, not measured
+on a device. Not ported to the Godot plugin.
+
 `metresPerDp` is the menu's real scale. `HandMenuEngine.HandMenuScale` (0.4) times 0.868 mm per dp gives buttons of
 about 33 mm, close to MRTK3's hand menu.
 

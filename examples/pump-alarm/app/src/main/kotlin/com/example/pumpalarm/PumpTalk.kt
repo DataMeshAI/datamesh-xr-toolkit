@@ -18,6 +18,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import com.datamesh.xr.toolkit.input.HandSource
+import com.datamesh.xr.toolkit.input.PalmUpRecognizer
+import com.datamesh.xr.toolkit.input.PinchRecognizer
+import com.datamesh.xr.toolkit.input.TwoFingerPointRecognizer
 import com.datamesh.xr.toolkit.voice.PushToTalk
 import com.datamesh.xr.toolkit.voice.SpeechEngine
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @property talk the recogniser's push to talk.
  * @property button what the button does: a press asks for the recording permission first when it is missing.
  */
-class PumpTalk(val talk: PushToTalk, val button: TalkButton)
+class PumpTalk(val talk: PushToTalk, val button: TalkButton, val hasMicrophone: () -> Boolean)
 
 /**
  * What the "Hold to talk" button does: [onPress] on touch down, [onRelease] on touch up, [onTap] for one utterance
@@ -70,7 +76,7 @@ fun rememberPumpTalk(engine: SpeechEngine, speaking: StateFlow<Boolean>? = null)
         onDispose { lifecycle.removeObserver(observer) }
     }
     return remember(talk) {
-        PumpTalk(talk, TalkButton(
+        PumpTalk(talk, hasMicrophone = { hasMicrophone(context) }, button = TalkButton(
             onPress = { if (hasMicrophone(context)) talk.press() else microphone.launch(Manifest.permission.RECORD_AUDIO) },
             onRelease = { talk.release() },
             onTap = { if (hasMicrophone(context)) talk.tapToTalk() else microphone.launch(Manifest.permission.RECORD_AUDIO) },
@@ -80,3 +86,42 @@ fun rememberPumpTalk(engine: SpeechEngine, speaking: StateFlow<Boolean>? = null)
 
 private fun hasMicrophone(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * The two-finger point as "Hold to talk" without a button: index and middle extended, ring and little curled, the
+ * thumb as it likes, pointing from level down toward the pumps (`TwoFingerPointRecognizer`). It presses [talk] when it
+ * starts (about 200 ms after the pose is made) and releases it when it ends. Meant to point at the equipment or the work
+ * area, not at people; the thumb does not need to be raised. It never starts while a hand pinches (a press or hold on a
+ * panel with the system's pointer) or while the palm-up gesture shows, nor without the recording permission
+ * ([allowed]).
+ */
+@Composable
+fun PumpTalkGesture(hands: HandSource?, talk: PushToTalk, allowed: () -> Boolean) {
+    val latestAllowed by rememberUpdatedState(allowed)
+    LaunchedEffect(hands, talk) {
+        val source = hands ?: return@LaunchedEffect
+        val gesture = TwoFingerPointRecognizer()
+        val palmUp = PalmUpRecognizer()
+        val pinchLeft = PinchRecognizer()
+        val pinchRight = PinchRecognizer()
+        var on = false
+        source.frames.collect { f ->
+            val left = pinchLeft.update(f.left)
+            val right = pinchRight.update(f.right)
+            val blocked = left || right || palmUp.update(f).shown
+            val now = gesture.update(f, blocked)
+            if (now && !on) {
+                if (latestAllowed()) {
+                    Log.i(PumpDevice.LogTag, "talk: two-finger point on (${gesture.side})")
+                    talk.press()
+                } else {
+                    Log.i(PumpDevice.LogTag, "talk: two-finger point, but no recording permission: press Hold to talk once")
+                }
+            } else if (!now && on) {
+                Log.i(PumpDevice.LogTag, "talk: two-finger point off")
+                talk.release()
+            }
+            on = now
+        }
+    }
+}
