@@ -61,6 +61,7 @@ import com.datamesh.xr.toolkit.theme.XrType
 import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import com.datamesh.xr.toolkit.ui.xrHighlightPanel
+import com.datamesh.xr.toolkit.ui.XrHighlightPanel
 import java.nio.file.Paths
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.atan2
@@ -240,6 +241,15 @@ object PumpLayout {
     class Label(val pose: Pose3, val widthM: Float, val heightM: Float)
 
     /**
+     * The panel an entity's outline is drawn on, for the highlight [style] a view asks for, seen from [eye]: the frame
+     * ([HighlightFrame.of]) grown only by what that style draws round it ([xrHighlightPanel]).
+     */
+    fun outlinePanel(eye: Vec3, fix: EntityFix, style: HighlightStyle): XrHighlightPanel? {
+        val frame = HighlightFrame.of(eye, fix) ?: return null
+        return xrHighlightPanel(frame, EntityHighlight.of(style, fix))
+    }
+
+    /**
      * An eye estimated in front of the main panel: for the emulator only, whose head pose is fixed and not where its
      * camera is (docs/android-xr-gotchas.md, "Turning things to face the emulator's head"). The app uses it only when
      * launched with `--ez eye_from_panel true`.
@@ -364,24 +374,28 @@ fun PumpScene(
             // Each outline's panel is shown only while its entity is highlighted: a panel drawn empty still takes the
             // system's pointer (SceneCore has no panel that ignores it), so none is left where nothing is drawn.
             val outlines = HashMap<String, PanelEntity>()
+            // Each panel is sized for the style its view asks for: only as large as what that style draws round the
+            // frame (a glow's halo only for a glow), since every part of it takes the pointer (PanelHitTest).
+            val outlinePanels = HashMap<String, androidx.compose.runtime.MutableState<XrHighlightPanel>>()
             for ((entity, label, temp) in outlined) {
                 val fix = locator.fix(entity)
-                val frame = HighlightFrame.of(eye.position, fix) ?: continue
-                // The panel has room for a glow's halo and the caption, outside the frame on a small part (the sensor).
-                val panel = xrHighlightPanel(frame, EntityHighlight.of(HighlightStyle.GLOW, fix))
-                composePanel(session, activity, parent, "$label highlight", panel.widthM to panel.heightM) {
+                val first = PumpLayout.outlinePanel(eye.position, fix, HighlightStyle.OUTLINE) ?: continue
+                val panelState = mutableStateOf(first)
+                composePanel(session, activity, parent, "$label highlight", first.widthM to first.heightM) {
                     val style = currentHighlights.value[entity] ?: HighlightStyle.NONE
                     val current by locator.locate(entity).collectAsState(EntityFix.lost(0L))
                     // A pump in alarm is outlined in the alarm colour; the view says why (its status line).
                     val level = temp?.let { data.observe(it).collectAsState().value?.level }
+                    val panel = panelState.value
                     XrEntityHighlight(
                         EntityHighlight.of(style, current), panel, Modifier.fillMaxSize(),
                         tone = if (level == XrUiLevel.ALARM) HighlightTone.ALERT else HighlightTone.NORMAL,
                         contentDescription = if (style == HighlightStyle.NONE) null else label,
                     )
                 }?.let { outline ->
-                    outline.setPose(panel.pose.toRuntime())
+                    outline.setPose(first.pose.toRuntime())
                     outlines[entity] = outline
+                    outlinePanels[entity] = panelState
                     entities += outline
                 }
             }
@@ -390,7 +404,18 @@ fun PumpScene(
             status = SceneStatus.SHOWN
             launch {
                 snapshotFlow { currentHighlights.value }.collect { h ->
-                    for ((id, outline) in outlines) outline.setEnabled(EntityHighlight.of(h[id] ?: HighlightStyle.NONE, locator.fix(id)).visible)
+                    for ((id, outline) in outlines) {
+                        val style = h[id] ?: HighlightStyle.NONE
+                        val fix = locator.fix(id)
+                        if (style != HighlightStyle.NONE) PumpLayout.outlinePanel(eye.position, fix, style)?.let { p ->
+                            val state = outlinePanels.getValue(id)
+                            if (p.widthM != state.value.widthM || p.heightM != state.value.heightM) {
+                                outline.size = FloatSize2d(p.widthM, p.heightM)
+                                state.value = p
+                            }
+                        }
+                        outline.setEnabled(EntityHighlight.of(style, fix).visible)
+                    }
                 }
             }
             // The cutaway in place of the whole pump while the kit shows it; the whole pump again after.

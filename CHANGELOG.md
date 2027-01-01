@@ -67,6 +67,13 @@ Before 1.0, minor versions may contain breaking API changes.
   view is checked again once the pumps are placed; and a watch logs a warning once a second while a card may cover a
   pump as seen from the live eye, logging only a change, while the wearer faces the cards. Tested on the JVM; expected
   to work, not yet tested on a device.
+- **Pump example**: on an XREAL Aura some pinches meant for the overview's buttons landed on pump B's outline
+  panel, logged as not taken: a ray that slips just past the card's edge goes on into the outline's panel 5 m away,
+  and a panel takes the pointer wherever it is, drawn or not. The outline's panel was sized for a glow's halo whatever
+  the view drew; it is now sized for the style the view asks for (an outline has no halo) and resized when the style
+  changes. `PanelHitTest` casts rays that slip up to 1 degree past each card's edges from several origins: on the
+  overview 140 of 2240 land on the outline, against 198 before. The rest is left to a hit margin on the card panels.
+  Tested on the JVM; expected to work, not yet tested on a device.
 - **Pump example**: a pump's temperature label sat on its outline's top edge, over the red frame of a pump in alarm.
   It now sits above the highlight as drawn, 0.5 degrees clear of it as seen from the eye.
 - **Pump example**: "Hold to talk" on the status strip replaces the Listen switch (`PushToTalk`): the recognizer

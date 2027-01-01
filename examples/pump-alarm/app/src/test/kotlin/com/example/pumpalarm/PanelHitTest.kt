@@ -147,6 +147,81 @@ class PanelHitTest {
         }
     }
 
+    /**
+     * Where the system pointer's ray may start: the eye, and points below it, a little ahead, either side (where a hand
+     * ray starts). Which one the Aura uses is not known; the misses logged there fit one a little below the eye.
+     */
+    private fun handOrigins(head: Pose3): List<Vec3> = listOf(
+        Vec3(0f, 0f, 0f), Vec3(0.2f, -0.15f, -0.1f), Vec3(-0.2f, -0.15f, -0.1f), Vec3(0.25f, -0.3f, -0.2f),
+        Vec3(-0.25f, -0.3f, -0.2f), Vec3(0.25f, -0.45f, -0.25f), Vec3(-0.25f, -0.45f, -0.25f), Vec3(0.15f, -0.6f, -0.3f),
+    ).map { head.transformPoint(it) }
+
+    /** A ray that slipped off a card: from [origin] along [dir]; [what] says which edge and how far past it. */
+    private class Slip(val origin: Vec3, val dir: Vec3, val what: String)
+
+    /** Rays from [origins] aimed at the card's edges, slipping 0.1 to [slopDeg] degrees past them (the press slop). */
+    private fun slips(card: Rect, origins: List<Vec3>, slopDeg: Float): List<Slip> {
+        val out = ArrayList<Slip>()
+        val up = card.pose.rotation.rotate(Vec3(0f, 1f, 0f))
+        val right = card.pose.rotation.rotate(Vec3(1f, 0f, 0f))
+        for (o in origins) {
+            val edges = (-4..4).flatMap { i -> listOf(Triple(card.point(i / 4f, 1f), up, "top"), Triple(card.point(i / 4f, -1f), -up, "bottom")) } +
+                (-2..2).flatMap { j -> listOf(Triple(card.point(1f, j / 2f), right, "right"), Triple(card.point(-1f, j / 2f), -right, "left")) }
+            for ((edge, outward, side) in edges) {
+                val d = (edge - o).length
+                var deg = 0.1f
+                while (deg <= slopDeg + 1e-4f) {
+                    val p = edge + outward * (d * kotlin.math.tan(Math.toRadians(deg.toDouble())).toFloat())
+                    out += Slip(o, (p - o).normalized(), "$side ${"%.1f".format(deg)} deg")
+                    deg += 0.1f
+                }
+            }
+        }
+        return out
+    }
+
+    /** The first panel of [others] each slip hits, with where on it from its bottom (0 to 1). */
+    private fun slipHits(slips: List<Slip>, others: List<Rect>): List<String> = slips.mapNotNull { s ->
+        others.mapNotNull { r -> r.hit(s.origin, s.dir)?.let { r to it } }.minByOrNull { it.second }?.let { (r, t) ->
+            val p = s.origin + s.dir * t - r.pose.position
+            val fromBottom = (p.dot(r.pose.rotation.rotate(Vec3(0f, 1f, 0f))) + r.h / 2) / r.h
+            "${s.what} -> ${r.name} at ${"%.0f".format(fromBottom * 100)} % from its bottom"
+        }
+    }
+
+    @Test fun aPressThatSlipsOffACardLandsOnTheOutlineNoMoreThanBefore() {
+        // On the Aura, pinches meant for the overview's buttons landed on pump B's outline panel: a ray that slips just
+        // past the card's edge goes on into the outline's panel 5 m away, and a panel takes the pointer wherever it is,
+        // drawn or not. Rays from several origins aim at each card's edges and slip 0.1 to 1 degree (the press slop)
+        // past them. The outline's panel is now only as large as the style the view draws (no glow halo round an
+        // outline), which must never make more of them land on it than the glow-sized panel did. Slips that still land
+        // on it, and on the labels, are printed.
+        for (eye in listOf(level, turned)) {
+            val poses = poses(eye, 0f)
+            val f = fixes(poses)
+            val labels = poses.mapIndexed { i, pose -> PumpLayout.label(pose, eye, limits.minTextArcmin).let { Rect("label $i", it.pose, it.widthM, it.heightM) } }
+            for (view in PumpViews.all) {
+                val p = placement(view, eye, poses)
+                val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
+                val styles = appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }
+                fun outlineRects(glow: Boolean) = styles.mapNotNull { (id, style) ->
+                    val fix = f[id] ?: return@mapNotNull null
+                    val panel = if (glow) HighlightFrame.of(eye.position, fix)?.let { xrHighlightPanel(it, EntityHighlight.of(HighlightStyle.GLOW, fix)) }
+                        else PumpLayout.outlinePanel(eye.position, fix, style)
+                    panel?.let { Rect("outline $id", it.pose, it.widthM, it.heightM) }
+                }
+                for (card in cards(p)) {
+                    val rays = slips(card, handOrigins(p.head), 1f)
+                    val before = slipHits(rays, outlineRects(glow = true) + labels).count { "outline" in it }
+                    val now = slipHits(rays, outlineRects(glow = false) + labels)
+                    val onOutline = now.count { "outline" in it }
+                    println("slips $view ${card.name}: ${rays.size} rays, on an outline $onOutline (glow-sized $before), on a label ${now.count { "label" in it }}")
+                    assertTrue("$view, ${card.name}, eye $eye: $onOutline slips on the outline, $before before", onOutline <= before)
+                }
+            }
+        }
+    }
+
     @Test fun theArrowIsNeverInFrontOfACard() {
         // The head-locked arrow, wherever the head turns while a card's panel is still placed: turned in 5-degree
         // steps, 40 degrees each way and from 45 degrees down to 15 up, at the 5 m layout and a nearer one.
