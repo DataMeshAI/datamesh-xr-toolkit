@@ -325,6 +325,11 @@ private fun TapButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.u
     Box(Modifier.pressWithSlop(host, unconsumedDown = true, onDown = { pointerPress = true }, onCancel = {}) { kept ->
         pointerPress = false
         if (kept && usable) host.tap(node)
+    }.marginTarget(host) {
+        // A press that went down in the card panel's margin, nearest this button: a tap like any other.
+        if (!usable) null else object : MarginTargets.Press {
+            override fun up(kept: Boolean) { if (kept && usable) host.tap(node) }
+        }
     }) {
         DockButton(node.label, icon, CommandStyle.TONAL, enabled = enabled, heard = heard, width = width, height = height) {
             if (!pointerPress) host.tap(node)
@@ -451,6 +456,15 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
             // Held while the pointer stays on the button or within the slop around it; moving beyond, or a drag that
             // the list it is in takes, cancels the hold until the pointer is lifted.
             .pressWithSlop(host, unconsumedDown = false, onDown = { pointerHeld = true }, onCancel = { pointerHeld = false }) { pointerHeld = false }
+            // A press that went down in the card panel's margin, nearest this button: held like any other, for the
+            // whole hold.
+            .marginTarget(host) {
+                pointerHeld = true
+                object : MarginTargets.Press {
+                    override fun up(kept: Boolean) { pointerHeld = false }
+                    override fun cancel() { pointerHeld = false }
+                }
+            }
             .drawWithContent {
                 drawContent()
                 val inset = (theme.button.ring + 18.dp).toPx()

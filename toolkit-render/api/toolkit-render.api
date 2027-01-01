@@ -250,6 +250,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getAccessibilityConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;
 	public final fun getActions ()Lcom/datamesh/xr/toolkit/render/XrActionRegistry;
 	public final fun getAwaitingConfirmation ()Ljava/lang/String;
+	public final fun getCardHitMarginDeg ()F
 	public final fun getCommands ()Ljava/util/List;
 	public final fun getData ()Lcom/datamesh/xr/toolkit/render/XrUiData;
 	public final fun getDefaultSlot ()Lcom/datamesh/xr/toolkit/spec/XrUiSlot;
@@ -267,6 +268,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getVoiceConfirm ()Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;
 	public final fun onUnmatchedSpeech (Ljava/lang/String;)Z
 	public final fun setAccessibilityConfirm (Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;)V
+	public final fun setCardHitMarginDeg (F)V
 	public final fun setField (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun setHeard (Ljava/lang/String;)V
 	public final fun setPressSlopDeg (F)V

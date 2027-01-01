@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
@@ -38,6 +40,7 @@ import com.datamesh.xr.toolkit.entity.EntityFix
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.solvers.RenderedPanelProbe
 import com.datamesh.xr.toolkit.spec.XrUiAnchor
+import com.datamesh.xr.toolkit.spec.XrUiLayout
 import com.datamesh.xr.toolkit.spec.XrUiSizeDp
 import kotlin.math.roundToInt
 
@@ -91,9 +94,10 @@ public fun XrUiSpatialPanels(
     // A panel per card index, kept while this is composed; those past the current view's cards are hidden.
     var made by remember { mutableStateOf(0) }
     if (count > made) made = count
+    val margins = remember(placement, host.cardHitMarginDeg) { placement?.let { cardMarginsDp(it, host.cardHitMarginDeg) } }
     for (i in 0 until made) key(i) {
         val pose = placement?.cards?.getOrNull(i)?.takeIf { it.pose != null }
-        CardPanel(host, view, session, i, pose, placed?.kept?.getOrNull(i) == true)
+        CardPanel(host, view, session, i, pose, placed?.kept?.getOrNull(i) == true, margins?.getOrNull(i) ?: 0f)
     }
     return placement
 }
@@ -102,8 +106,8 @@ public fun XrUiSpatialPanels(
 private class Placed(val view: RenderView, val placement: XrUiPlacement, val kept: BooleanArray)
 
 @Composable
-private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?, keeps: Boolean) {
-    val composeView = rememberCardView(host, view, index, card?.sizeDp, keeps, session)
+private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index: Int, card: XrUiCardPose?, keeps: Boolean, marginDp: Float) {
+    val composeView = rememberCardView(host, view, index, card?.sizeDp, keeps, session, marginDp)
     val panel = remember(session) {
         runCatching {
             PanelEntity.create(session, XrPointerLog.wrap(composeView, "xr-ui-card-$index"), FloatSize2d(0.1f, 0.1f), "xr-ui-card-$index", parent = session.scene.activitySpace)
@@ -121,9 +125,13 @@ private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index
             val pose = card?.pose
             if (card == null || pose == null) { e.setEnabled(false); return@runCatching }
             val scale = probe?.read()?.scale?.takeIf { it > 0f } ?: 1f
-            if (applied[0] != card.widthM || applied[1] != card.heightM || applied[2] != scale) {
-                e.size = FloatSize2d(card.widthM / scale, card.heightM / scale)
-                applied[0] = card.widthM; applied[1] = card.heightM; applied[2] = scale
+            // The card plus its hit margin on every side (drawn empty).
+            val m = 2 * marginDp * card.metresPerDp
+            val w = card.widthM + m
+            val h = card.heightM + m
+            if (applied[0] != w || applied[1] != h || applied[2] != scale) {
+                e.size = FloatSize2d(w / scale, h / scale)
+                applied[0] = w; applied[1] = h; applied[2] = scale
             }
             if (appliedPose[0] != pose) { e.setPose(pose.toRuntime()); appliedPose[0] = pose }
             e.setEnabled(true)
@@ -137,13 +145,16 @@ private fun CardPanel(host: XrUiHost, view: RenderView?, session: Session, index
  * draws its own view with its own kit bindings.
  */
 @Composable
-internal fun rememberCardView(host: XrUiHost, view: RenderView?, index: Int, sizeDp: XrUiSizeDp?, keeps: Boolean, key: Any?): ComposeView {
+internal fun rememberCardView(host: XrUiHost, view: RenderView?, index: Int, sizeDp: XrUiSizeDp?, keeps: Boolean, key: Any?, marginDp: Float = 0f): ComposeView {
     val composition = rememberCompositionContext()
     val parent = LocalView.current
     val drawer by rememberUpdatedState(host)
     val content by rememberUpdatedState(view)
     val size by rememberUpdatedState(sizeDp)
     val kept by rememberUpdatedState(keeps)
+    val margin by rememberUpdatedState(marginDp)
+    // The buttons of this card, for presses that go down in its panel's hit margin: this card's only.
+    val targets = remember(key) { MarginTargets() }
     return remember(key) {
         ComposeView(parent.context).apply {
             setViewTreeLifecycleOwner(parent.findViewTreeLifecycleOwner())
@@ -153,7 +164,7 @@ internal fun rememberCardView(host: XrUiHost, view: RenderView?, index: Int, siz
                 val s = size
                 val v = content
                 if (s != null && v != null) {
-                    FitPanel(s.width.toFloat(), s.height.toFloat()) { XrUiCardContent(drawer, v, index, keeps = kept) }
+                    FitPanel(s.width.toFloat(), s.height.toFloat(), margin, targets) { XrUiCardContent(drawer, v, index, keeps = kept) }
                 }
             }
         }
@@ -166,23 +177,59 @@ internal fun rememberCardView(host: XrUiHost, view: RenderView?, index: Int, siz
  * only by a mistake) is shrunk to fit and centred, never cut off.
  */
 @Composable
-private fun FitPanel(widthDp: Float, heightDp: Float, content: @Composable () -> Unit) {
-    Layout(content = { Box { content() } }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+private fun FitPanel(widthDp: Float, heightDp: Float, marginDp: Float, targets: MarginTargets, content: @Composable () -> Unit) {
+    val modifier = Modifier.fillMaxSize().testTag(CARD_PANEL_TAG).then(if (marginDp > 0f) Modifier.marginPresses(targets) else Modifier)
+    Layout(content = { CompositionLocalProvider(LocalMarginTargets provides (if (marginDp > 0f) targets else null)) { Box { content() } } },
+        modifier = modifier) { measurables, constraints ->
         val w = (widthDp * density).roundToInt().coerceAtLeast(1)
         val h = (heightDp * density).roundToInt().coerceAtLeast(1)
         val p = measurables.first().measure(Constraints(minWidth = w, maxWidth = w))
-        val sx = constraints.maxWidth.toFloat() / w
-        val sy = constraints.maxHeight.toFloat() / h
+        // The panel is the card plus the margin on every side: scale so the card covers the angle placed.
+        val sx = constraints.maxWidth.toFloat() / (w + 2 * marginDp * density)
+        val sy = constraints.maxHeight.toFloat() / (h + 2 * marginDp * density)
         val k = if (p.height > h) h.toFloat() / p.height else 1f
         layout(constraints.maxWidth, constraints.maxHeight) {
+            val mx = marginDp * density * sx
+            val my = marginDp * density * sy
             // Top-aligned at the estimate's size; a taller result is shrunk and centred across.
-            val x = ((constraints.maxWidth - w * sx * k) / 2).roundToInt()
-            p.placeWithLayer(x, 0) {
+            val x = (mx + (constraints.maxWidth - 2 * mx - w * sx * k) / 2).roundToInt()
+            p.placeWithLayer(x, my.roundToInt()) {
                 scaleX = sx * k; scaleY = sy * k
                 transformOrigin = TransformOrigin(0f, 0f)
             }
         }
     }
+}
+
+/** The test tag of a card panel's root, the card and its hit margin. */
+internal const val CARD_PANEL_TAG: String = "xr-ui-card-panel"
+
+/**
+ * Each card's hit margin for [placement], dp (a dp is an angle): [marginDeg], kept under half the gap to any other
+ * card beside or above it, so two cards' panels never overlap.
+ */
+internal fun cardMarginsDp(placement: XrUiPlacement, marginDeg: Float): FloatArray {
+    val cards = placement.cards
+    val out = FloatArray(cards.size)
+    for (i in cards.indices) {
+        var m = marginDeg.toDouble()
+        val a = cards[i]
+        for (j in cards.indices) {
+            if (i == j) continue
+            val b = cards[j]
+            if (a.pose == null || b.pose == null) continue
+            val overlapV = minOf(a.topDeg, b.topDeg) > maxOf(a.bottomDeg, b.bottomDeg)
+            val overlapH = minOf(a.rightDeg, b.rightDeg) > maxOf(a.leftDeg, b.leftDeg)
+            val gap = when {
+                overlapV && !overlapH -> maxOf(b.leftDeg - a.rightDeg, a.leftDeg - b.rightDeg)
+                overlapH && !overlapV -> maxOf(b.bottomDeg - a.topDeg, a.bottomDeg - b.topDeg)
+                else -> continue
+            }
+            m = minOf(m, maxOf(0.0, gap / 2 - 0.05))
+        }
+        out[i] = (m / XrUiLayout.DEG_PER_DP).toFloat()
+    }
+    return out
 }
 
 /**

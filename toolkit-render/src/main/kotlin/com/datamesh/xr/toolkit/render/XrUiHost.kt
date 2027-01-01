@@ -214,6 +214,27 @@ public class XrUiHost(
             field = value
         }
 
+    /**
+     * The hit margin round each card's panel in Full Space ([XrUiSpatialPanels]), as an angle seen from the eye, degrees
+     * (0 or more, below 10): the panel is this much larger than the card on every side, drawn empty, so a pointer ray
+     * that slips just past the card's edge stays on the card's panel instead of going on to whatever is behind it (a
+     * panel takes the pointer wherever it is, drawn or not). A pointer press that goes down on the card's panel but on
+     * no control (in the margin, or in the card's padding round its controls) counts as a press on a button only when
+     * exactly one button is within [pressSlopDeg] of where it went down, the nearest by a clear gap (the next one at
+     * least half the slop farther); otherwise it does nothing. (A card's controls are about 24 dp, over a degree, in
+     * from its edge, so it is mostly presses in the padding that reach a button; the margin keeps the pointer on the
+     * card's panel.) Such a press is then the
+     * button's like any other: it may slip within the slop, a tap runs a button that needs no confirmation, and a
+     * button that needs a hold still needs its whole hold. Never a button of another card or panel. Keys, TalkBack and
+     * voice are unchanged. The margin is kept under half the gap to a neighbouring card. 0.75 degrees (the default) is
+     * a starting value to tune on a device, not a precision figure. Read when the cards are placed.
+     */
+    public var cardHitMarginDeg: Float = 0.75f
+        set(value) {
+            require(value >= 0f && value < 10f) { "cardHitMarginDeg must be in 0 until 10: $value" }
+            field = value
+        }
+
     private var pendingConfirm by mutableStateOf<PendingConfirm?>(null)
     private var pendingTokens = 0L
     private var pendingTimeout: Job? = null

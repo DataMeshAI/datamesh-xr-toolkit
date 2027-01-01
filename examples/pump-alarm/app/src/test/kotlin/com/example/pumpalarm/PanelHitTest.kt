@@ -222,6 +222,43 @@ class PanelHitTest {
         }
     }
 
+    @Test fun theCardsHitMarginCatchesEverySlipWithinIt() {
+        // The card's panel is larger than the card by the host's hit margin (XrUiHost.cardHitMarginDeg, 0.75 degrees
+        // by default), drawn empty: a ray that slips up to that far past the card's edge stays on the card's panel and
+        // never reaches an outline or a label behind it. Slips beyond the margin, up to the 1-degree press slop, can
+        // still go on past it: they are printed (on the overview about 1 % of the slips). The margin stays clear of the
+        // status strip beside the card.
+        val marginDeg = 0.75f
+        for (eye in listOf(level, turned)) {
+            val poses = poses(eye, 0f)
+            val f = fixes(poses)
+            val labels = poses.mapIndexed { i, pose -> PumpLayout.label(pose, eye, limits.minTextArcmin).let { Rect("label $i", it.pose, it.widthM, it.heightM) } }
+            for (view in PumpViews.all) {
+                val p = placement(view, eye, poses)
+                val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
+                val outlines = appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }.mapNotNull { (id, style) ->
+                    PumpLayout.outlinePanel(eye.position, f.getValue(id), style)?.let { Rect("outline $id", it.pose, it.widthM, it.heightM) }
+                }
+                for ((card, pose) in cards(p).zip(p.cards.filter { it.pose != null })) {
+                    val m = pose.distanceM * kotlin.math.tan(Math.toRadians(marginDeg.toDouble())).toFloat()
+                    val panel = Rect(card.name, card.pose, card.w + 2 * m, card.h + 2 * m)
+                    // The margin is an angle from the eye; seen from a hand below it, the card is nearer and the same margin a
+                    // little smaller: 0.6 degrees from every origin.
+                    val within = slips(card, handOrigins(p.head), 0.6f).filter { panel.hit(it.origin, it.dir) == null }
+                    assertTrue("$view: slips within the margin that leave the card's panel: ${within.take(4).map { it.what }}", within.isEmpty())
+                    val beyond = slips(card, handOrigins(p.head), 1f).filter { panel.hit(it.origin, it.dir) == null }
+                    val hits = slipHits(beyond, outlines + labels)
+                    println("margin $view ${card.name}: of ${slips(card, handOrigins(p.head), 1f).size} slips, ${hits.count { "outline" in it }} reach an outline and ${hits.count { "label" in it }} a label past the margin")
+                    // The status strip beside the card, 32 dp away, is clear of the margin (about 15 dp).
+                    val mpd = PumpLayout.statusMetresPerDp(p) ?: continue
+                    val strip = PumpLayout.statusPose(p, mpd * StripWidthDp) ?: continue
+                    val stripLeft = (strip.position - card.pose.position).length - mpd * StripWidthDp / 2
+                    assertTrue("$view: the strip is ${stripLeft - card.w / 2} m from the card, the margin $m m", stripLeft - card.w / 2 > m)
+                }
+            }
+        }
+    }
+
     @Test fun theArrowIsNeverInFrontOfACard() {
         // The head-locked arrow, wherever the head turns while a card's panel is still placed: turned in 5-degree
         // steps, 40 degrees each way and from 45 degrees down to 15 up, at the 5 m layout and a nearer one.

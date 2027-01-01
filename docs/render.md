@@ -206,6 +206,26 @@ its edge. The toolkit's `FarPointer` has the same rule, off by default (`pressSl
 [far interaction](far-interaction.md#farpointer)); the Godot plugin's `XrFarPointer` turns it on at 1 degree. Tested
 with Robolectric; expected to work, not yet tested on a device.
 
+**The card's hit margin.** In Full Space each card's panel ([`XrUiSpatialPanels`](#slot-poses)) is larger than the
+card by `host.cardHitMarginDeg` on every side, 0.75 degrees by default, drawn empty. A panel takes the system's pointer
+wherever it is, drawn or not, so a ray that slips just past a card's edge would otherwise go on to whatever is behind
+it: on an XREAL Aura, pinches meant for the pump example's overview landed on pump B's outline panel 5 m behind the
+card. The margin keeps such a ray on the card's panel. It is kept under half the gap to a neighbouring card, so two
+cards' panels never overlap; leave the same room round your own panels beside the cards.
+
+A press that goes down on the card's panel but on no control (in the margin, or in the card's padding round its
+controls) counts as a press on a button only when exactly one button is within `pressSlopDeg` of where it went down,
+and the next nearest is at least half the slop farther. Otherwise it does nothing. Such a press is then that button's
+like any other: it may slip within the slop, a `NONE` button is tapped on release, and a button that needs a hold still
+needs its whole hold (a `CONFIRM` button's click still only arms it). It never reaches a button of another card or of
+another panel. Keys, TalkBack and voice are unchanged. A card's controls sit about 24 dp (over a degree) in from its
+edge, so in practice the presses that reach a button are those in the card's padding; the margin's job is to keep the
+pointer on the card. 0.75 degrees is a starting value to tune on a device, not a precision figure; 0 turns both off.
+`CardHitMarginTest` checks a press near one button, between two, far from any, a hold and a press that moves beyond the
+slop; the pump example's `PanelHitTest` counts the slips that still get past: on its overview 22 of 2240, all between
+0.75 and 1 degree past the card's edge. Not ported to the Godot plugin. Tested with Robolectric; expected to work, not
+yet tested on a device.
+
 ### A press held across a new view
 
 A press or an armed step that began on one view never runs a control of the next one, even a button drawn in the

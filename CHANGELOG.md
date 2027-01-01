@@ -34,6 +34,14 @@ Before 1.0, minor versions may contain breaking API changes.
   eyePosition)` runs the cover check from another eye position, such as the live head's. Tested on the JVM; an
   earlier version with a heading limit re-placed the cards on ordinary head turns on an XREAL Aura, this one is not yet
   tested on a device.
+- **Render**: each card's panel in Full Space (`XrUiSpatialPanels`) has a hit margin, `XrUiHost.cardHitMarginDeg`
+  (0.75 degrees by default, kept under half the gap to a neighbouring card), drawn empty, so a pointer ray that slips
+  just past a card's edge stays on the card's panel instead of reaching a panel behind it. A press that goes down on
+  the card's panel but on no control counts as a press on a button only when exactly one button is within
+  `pressSlopDeg`, the nearest by a clear gap; a hold still needs its whole hold, and keys, TalkBack and voice are
+  unchanged ([a press that slips](docs/render.md#a-press-that-slips)). On the pump example's overview, of 2240 rays
+  slipping up to 1 degree past the card's edge, 22 now reach pump B's outline (140 without the margin). Not ported to
+  the Godot plugin. Tested with Robolectric; expected to work, not yet tested on a device.
 - **Voice**: `PushToTalk`: the recognizer listens only while a button is held (`press()` / `release()`, with a short
   grace for the last words), or for one utterance (`tapToTalk()`, for a key or TalkBack), and never restarts by
   itself: one pair of start and stop sounds per utterance, only when the user means to speak. On Android XR the

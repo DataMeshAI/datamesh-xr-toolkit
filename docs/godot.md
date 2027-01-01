@@ -414,6 +414,9 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   the view transition and a list's scroll drag (which suppresses its buttons) apply as before, and a short press still
   runs nothing. The same rule is in the Kotlin renderer ([a press that slips](render.md#a-press-that-slips)); poke and
   pinch-at-button are unchanged. Tested headless with the simulated hands; expected to work, not yet tested on a device.
+- **A card's hit margin** (the Kotlin renderer's `XrUiHost.cardHitMarginDeg`, [a press that slips](render.md#a-press-that-slips))
+  is not ported: the plugin draws its own far ray and hit-tests the button faces itself, so a slip past a card's edge
+  never reaches a panel behind it the way the system's pointer on Android XR does.
 - **Only the toolkit runs an action.** As in Kotlin ([actions](render.md#actions)): code that shows its own controls
   (a radial menu, a dock) runs a `None` action through `registry.ToCommand(id, label)`, and puts an action that
   needs a confirmation in a view the host shows. `XrAction`'s `OnInvoke`, the `XrActionCall` constructor,
