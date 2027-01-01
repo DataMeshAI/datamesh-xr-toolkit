@@ -35,6 +35,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
@@ -54,6 +55,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -86,6 +88,7 @@ import com.datamesh.xr.toolkit.spec.XrUiHint
 import com.datamesh.xr.toolkit.spec.XrUiIcon
 import com.datamesh.xr.toolkit.spec.XrUiKitNode
 import com.datamesh.xr.toolkit.spec.XrUiLevel
+import com.datamesh.xr.toolkit.spec.XrUiLayout
 import com.datamesh.xr.toolkit.spec.XrUiList
 import com.datamesh.xr.toolkit.spec.XrUiNode
 import com.datamesh.xr.toolkit.spec.XrUiRow
@@ -298,7 +301,7 @@ private fun ButtonFace(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
         val lines = if (CommandBar.em(node.label) * CommandBar.LabelSp * 1.04f <= width.value - 2 * CommandBar.LabelInset) 1 else 2
         val height = (CommandBar.ButtonHeight + (lines - 1) * CommandBar.LabelLineHeight).dp
         if (confirm == null || confirm == XrUiConfirm.NONE) {
-            DockButton(node.label, icon, CommandStyle.TONAL, enabled = confirm != null, heard = heard, width = width, height = height) { host.tap(node) }
+            TapButton(host, node, icon, enabled = confirm != null, heard = heard, width = width, height = height)
         } else {
             Column {
                 // Room for the hold bar under an icon and its label.
@@ -310,9 +313,75 @@ private fun ButtonFace(host: XrUiHost, node: XrUiButton, modifier: Modifier) {
 }
 
 /**
+ * A button that runs on a tap. A pointer's tap is decided here, not by the button's own click, so that a press may
+ * slip a little off the button ([XrUiHost.pressSlopDeg], [pressWithSlop]) and still tap it, once; the button's own
+ * click then ignores that press. A key or TalkBack click still runs it through the button's click.
+ */
+@Composable
+private fun TapButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.ui.graphics.vector.ImageVector?, enabled: Boolean, heard: Boolean, width: Dp, height: Dp) {
+    // True from a pointer's down until after its release, so the button's click for that same press does nothing.
+    var pointerPress by remember { mutableStateOf(false) }
+    val usable by rememberUpdatedState(enabled)
+    Box(Modifier.pressWithSlop(host, unconsumedDown = true, onDown = { pointerPress = true }, onCancel = {}) { kept ->
+        pointerPress = false
+        if (kept && usable) host.tap(node)
+    }) {
+        DockButton(node.label, icon, CommandStyle.TONAL, enabled = enabled, heard = heard, width = width, height = height) {
+            if (!pointerPress) host.tap(node)
+        }
+    }
+}
+
+/**
+ * Watches a press on the control without taking it, so the control below still draws it. A press that goes down on
+ * the control counts as on it while the pointer stays within its bounds plus [XrUiHost.pressSlopDeg] (a dp is an
+ * angle, [XrUiLayout.DEG_PER_DP]). Moving beyond that, or a drag that something else takes (a scrolling list, a card
+ * fading in), cancels it until the pointer is lifted: [onCancel] once, then [onUp] with `kept` false. [onUp] gets
+ * `kept` true only for a press that was never cancelled. With [unconsumedDown], a down already consumed (by a card
+ * fading in) is ignored, as the button's own click ignores it. Allocates nothing per move beyond Compose's events.
+ */
+private fun Modifier.pressWithSlop(host: XrUiHost, unconsumedDown: Boolean, onDown: () -> Unit, onCancel: () -> Unit, onUp: (kept: Boolean) -> Unit): Modifier =
+    pointerInput(host) {
+        awaitPointerEventScope {
+            while (true) {
+                val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                var first: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                for (i in changes.indices) if (changes[i].changedToDownIgnoreConsumed()) { first = changes[i]; break }
+                if (first == null || (unconsumedDown && first.isConsumed)) continue
+                val id = first.id
+                onDown()
+                var kept = true
+                while (true) {
+                    // The release, before anything takes it: a release that arrives consumed is a cancellation (the
+                    // control went away under the pointer, or its card is fading in), never a tap.
+                    val early = awaitPointerEvent(PointerEventPass.Initial).changes
+                    var u: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                    for (i in early.indices) if (early[i].id == id) { u = early[i]; break }
+                    if (u == null) { onUp(false); break }
+                    val released = !u.pressed
+                    val clean = released && !u.isConsumed
+                    // The same event after the controls' own handling: a list that scrolls has consumed the move, and
+                    // the button's own click has seen the release (so it knows this press was a pointer's).
+                    val moved = awaitPointerEvent(PointerEventPass.Final).changes
+                    if (released) { onUp(kept && clean); break }
+                    var c: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                    for (i in moved.indices) if (moved[i].id == id) { c = moved[i]; break }
+                    if (c == null || !kept) continue
+                    val slop = (host.pressSlopDeg / XrUiLayout.DEG_PER_DP).toFloat().dp.toPx()
+                    val p = c.position
+                    val off = p.x < -slop || p.y < -slop || p.x > size.width + slop || p.y > size.height + slop
+                    val taken = c.isConsumed && c.previousPressed && c.position != c.previousPosition
+                    if (off || taken) { kept = false; onCancel() }
+                }
+            }
+        }
+    }
+
+/**
  * A button for an action that needs a confirmation: it runs only after being held for [HoldToConfirm]'s time, once per
  * press, with a bar along its bottom that fills while held (always drawn, so the button reads as hold to confirm). A
- * pointer that moves off the button or past the touch slop cancels the hold until it is lifted. The confirm key held
+ * pointer that moves beyond the button's bounds plus [XrUiHost.pressSlopDeg], or a drag that a scrolling list takes,
+ * cancels the hold until it is lifted ([pressWithSlop]). The confirm key held
  * while the button has focus holds it the same way; releasing it, any other key, focus or the window's focus moving
  * away cancels. With the app's words, TalkBack's custom actions and voice arm it for a second step (see
  * [XrUiAccessibilityConfirm], [XrUiVoiceConfirm]); the prompt for that step is shown under it. A click, a key press or
@@ -379,26 +448,9 @@ private fun HoldButton(host: XrUiHost, node: XrUiButton, icon: androidx.compose.
                     listOf(CustomAccessibilityAction(words.arm(host.confirmName(node))) { host.arm(node, XrConfirmInput.ACCESSIBILITY) })
                 }
             })
-            // Watches the press without taking it, so the button below still draws it.
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val first = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed } ?: continue
-                        val start = first.position
-                        pointerHeld = true
-                        // Held while the pointer stays down where it went down. Moving off the button or past the touch
-                        // slop (a drag, a scroll of the list it is in) cancels the hold until the pointer is lifted.
-                        while (true) {
-                            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == first.id }
-                            if (c == null || !c.pressed) break
-                            val p = c.position
-                            val off = p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height
-                            if (off || (p - start).getDistance() > viewConfiguration.touchSlop) pointerHeld = false
-                        }
-                        pointerHeld = false
-                    }
-                }
-            }
+            // Held while the pointer stays on the button or within the slop around it; moving beyond, or a drag that
+            // the list it is in takes, cancels the hold until the pointer is lifted.
+            .pressWithSlop(host, unconsumedDown = false, onDown = { pointerHeld = true }, onCancel = { pointerHeld = false }) { pointerHeld = false }
             .drawWithContent {
                 drawContent()
                 val inset = (theme.button.ring + 18.dp).toPx()

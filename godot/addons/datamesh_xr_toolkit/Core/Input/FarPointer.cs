@@ -85,7 +85,10 @@ public sealed record FarPointerResult(IReadOnlyList<PokeResult> Targets, Ray3? R
 /// the first update, or across <see cref="Reset"/>) does nothing until it is released.</item>
 /// <item>Releasing the pinch while the ray is still on the pressed button clicks it, once.</item>
 /// <item>The ray leaving the pressed button, losing the ray or the hand, or a changed button list cancels the press:
-/// no click. Moving targets (a pose change) do not cancel.</item>
+/// no click. Moving targets (a pose change) do not cancel. With <see cref="PressSlopDeg"/> above 0, the ray still
+/// counts as on the pressed button while it stays within that angle of the button's edges: closing and opening a
+/// pinch moves the ray a little. Only the button the pinch started on is ever pressed or clicked; once cancelled, a
+/// press stays cancelled until the pinch is released.</item>
 /// </list>
 /// A disabled button stays IDLE but still stops the ray.
 /// </summary>
@@ -99,6 +102,27 @@ public sealed class FarPointer
     private bool wasPinching = true;
     private (int Target, int Button)? pressed;
     private long? lastClickMs;
+    private float pressSlopDeg, slopTan;
+
+    /// <summary>
+    /// How far the ray may leave the button a pinch pressed before the press cancels, as an angle seen from the eye,
+    /// degrees (0 or more, below 45). 0 (the default) cancels as soon as the ray leaves the button's face. The margin
+    /// around the button is this angle at the hit's distance from the head (the update with a hand) or from the ray's
+    /// origin (the update with a ray, which has no head). A starting value to tune on a device, not a measure of
+    /// pointing precision: about 1 degree covers the small slip of a ray as a pinch closes and opens. Within the
+    /// margin the ray may cross the gap onto a neighbour's edge; the press stays with the button it started on, and
+    /// the neighbour is neither lit nor clicked. The Godot node XrFarPointer sets 1 degree.
+    /// </summary>
+    public float PressSlopDeg
+    {
+        get => pressSlopDeg;
+        set
+        {
+            if (!(value >= 0f && value < 45f)) throw new ArgumentOutOfRangeException(nameof(value), value, "PressSlopDeg must be in 0 until 45");
+            pressSlopDeg = value;
+            slopTan = MathF.Tan(value * MathF.PI / 180f);
+        }
+    }
 
     /// <summary>A pointer with <paramref name="config"/> (default <see cref="FarPointerConfig"/>).</summary>
     public FarPointer(FarPointerConfig? config = null)
@@ -116,14 +140,18 @@ public sealed class FarPointer
     {
         Ray3? ray = handRay.Update(hand, head, timeMs);
         bool pinching = pinch.Update(hand);
-        return Update(ray, pinching, targets, timeMs);
+        return Update(ray, pinching, targets, timeMs, head?.Position);
     }
 
     /// <summary>
     /// Feeds a <paramref name="ray"/> (tracking space, unit direction, or null for none), whether the hand is
     /// <paramref name="pinching"/>, the <paramref name="targets"/> and the time.
     /// </summary>
-    public FarPointerResult Update(Ray3? ray, bool pinching, IReadOnlyList<FarTarget> targets, long timeMs)
+    public FarPointerResult Update(Ray3? ray, bool pinching, IReadOnlyList<FarTarget> targets, long timeMs) =>
+        Update(ray, pinching, targets, timeMs, null);
+
+    /// <summary>The update with the <paramref name="eye"/> the press slop is measured from, or null for the ray's origin.</summary>
+    private FarPointerResult Update(Ray3? ray, bool pinching, IReadOnlyList<FarTarget> targets, long timeMs, Vec3? eye)
     {
         if (!SameLayout(targets)) { CopyLayout(targets); pressed = null; }
         if (ray is not Ray3 r)
@@ -140,7 +168,10 @@ public sealed class FarPointer
         (int Target, int Button)? clicked = null;
         if (pressed is { } p)
         {
-            if (on != p) pressed = null;
+            // Still on the pressed button: on its face, or (with a slop) within the margin around it, even where that
+            // margin reaches a neighbour's edge.
+            bool kept = on == p || WithinSlop(r, targets[p.Target], p.Button, eye);
+            if (!kept) pressed = null;
             else if (released) { clicked = p; pressed = null; lastClickMs = timeMs; }
         }
         else if (started && on != null && !Debouncing(timeMs))
@@ -148,9 +179,30 @@ public sealed class FarPointer
             pressed = on;
         }
 
-        if (on is not { } o) return new FarPointerResult(Idle(targets, null, null), r, hit, pinching);
-        PressVisual visual = pressed == o ? new PressVisual(PressPhase.Pressed, 1f, 1f) : new PressVisual(PressPhase.Near, 1f, 0f);
-        return new FarPointerResult(Idle(targets, (o, visual), clicked), r, hit, pinching);
+        // While a press holds, only its button is lit; otherwise the enabled button under the ray hovers.
+        (int Target, int Button)? held = pressed;
+        if ((held ?? on) is not { } lit) return new FarPointerResult(Idle(targets, null, clicked), r, hit, pinching);
+        PressVisual visual = held != null ? new PressVisual(PressPhase.Pressed, 1f, 1f) : new PressVisual(PressPhase.Near, 1f, 0f);
+        return new FarPointerResult(Idle(targets, (lit, visual), clicked), r, hit, pinching);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="ray"/> meets <paramref name="target"/>'s face within <see cref="PressSlopDeg"/> of
+    /// button <paramref name="button"/>'s edges, seen from <paramref name="eye"/> (or the ray's origin).
+    /// </summary>
+    private bool WithinSlop(Ray3 ray, FarTarget target, int button, Vec3? eye)
+    {
+        if (slopTan <= 0f) return false;
+        Ray3 local = ray.ToLocal(target.Pose);
+        if (local.Origin.Z <= 0f || local.Direction.Z >= 0f) return false;
+        float t = -local.Origin.Z / local.Direction.Z;
+        if (t > config.MaxDistanceM) return false;
+        float x = local.Origin.X + local.Direction.X * t;
+        float y = local.Origin.Y + local.Direction.Y * t;
+        float d = eye is Vec3 e ? e.DistanceTo(ray.At(t)) : t;
+        float m = d * slopTan;
+        RectM rect = target.Buttons[button].Rect;
+        return x >= rect.Left - m && x <= rect.Right + m && y >= rect.Bottom - m && y <= rect.Top + m;
     }
 
     /// <summary>

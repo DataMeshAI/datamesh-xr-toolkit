@@ -145,6 +145,7 @@ class ConformanceTest {
             "palm-up" to listOf("fingers open", "palm angle vs facing", "palm angle vs hide"),
             "hand-menu" to listOf("fingers open", "palm angle vs facing", "poke tip on button", "poke z vs start"),
             "far-pointer" to listOf("pinch gap vs start", "palm toward head", "palm up", "ray origin in front", "hit distance vs max", "ray on button"),
+            "far-pointer-slip" to listOf("ray on button", "ray in slop of button 1"),
             "manip-near" to listOf("right gap vs start", "right gap vs release", "right near grab distance"),
             "manip-far" to listOf("right near grab distance", "palm toward head", "palm up", "right ray on box", "right ray box ahead"),
             "manip-two-hands" to listOf("left gap vs start", "left near grab distance", "right near grab distance"),

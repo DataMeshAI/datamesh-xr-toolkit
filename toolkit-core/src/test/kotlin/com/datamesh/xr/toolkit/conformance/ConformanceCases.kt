@@ -273,6 +273,16 @@ internal object ConformanceCases {
         list += RecordingSpec("far-pointer", 900, listOf(ScriptedHand(R, Track.moves(0L to farPalm), rotation = farRotation,
             gap = Track.gaps(300L to 0.045f, 400L to 0.006f, 600L to 0.006f, 700L to 0.045f))), head = head)
 
+        // Far pointer slip: after the pinch closes on the middle button the hand drifts sideways while pinched, moving
+        // the ray off the button (as closing a pinch does on a device), then lets go: a little (onto the neighbour's
+        // edge, within a 1 degree slop), farther (beyond it), or farther and back onto the middle button.
+        val pinchedGap = Track.gaps(300L to 0.045f, 400L to 0.006f, 800L to 0.006f, 900L to 0.045f)
+        fun slip(name: String, vararg moves: Pair<Long, Vec3>) =
+            RecordingSpec(name, 1000, listOf(ScriptedHand(R, Track.moves(*moves), rotation = farRotation, gap = pinchedGap)), head = head)
+        list += slip("far-pointer-slip", 450L to farPalm, 600L to farPalm + Vec3(FAR_SLIP_M, 0f, 0f))
+        list += slip("far-pointer-slip-far", 450L to farPalm, 600L to farPalm + Vec3(FAR_SLIP_FAR_M, 0f, 0f))
+        list += slip("far-pointer-slip-back", 450L to farPalm, 550L to farPalm + Vec3(FAR_SLIP_FAR_M, 0f, 0f), 700L to farPalm)
+
         // Object manipulation. Near: the right hand pinches inside the box, carries it and turns it 30 degrees.
         val nearPalm = grabPalm(R, mm(manipNearMm) + Vec3(0.02f, 0.01f, 0.02f))
         list += RecordingSpec("manip-near", 1500, listOf(ScriptedHand(R, Track.moves(300L to nearPalm, 700L to nearPalm + Vec3(0.1f, 0.05f, -0.05f)),
@@ -331,6 +341,13 @@ internal object ConformanceCases {
     }
 
     private val farPalm = Vec3(0.15f, 1.30f, -0.30f)
+    /**
+     * The far pointer slips: how far the hand drifts sideways while pinched, metres. The ray's hit moves about 2.7
+     * times as far: to about 40 mm (on the right button's edge, 20 mm off the middle one, inside a 1 degree slop of
+     * about 27.6 mm at 1.58 m) and to about 65 mm (beyond it).
+     */
+    private const val FAR_SLIP_M = 0.015f
+    private const val FAR_SLIP_FAR_M = 0.0245f
     private val farRotation = Quat.axisAngle(Vec3.RIGHT, (-10.0 * PI / 180).toFloat())
 
     /**
@@ -339,6 +356,8 @@ internal object ConformanceCases {
      * the case's check (a click on the middle button) shows it still sits on the ray.
      */
     private val farPanelMm = floatArrayOf(195.8f, 1261.4f, -1529.1f, -0.013774f, -0.028688f, -0.000395f, 0.999493f)
+    /** The far panel with a 1 degree press slop. */
+    private val slopScene: String by lazy { scene(farPanelMm, buttonsMm).dropLast(1) + ",\"pressSlopDeg\":1}" }
 
     // ---- Cases ----
 
@@ -466,6 +485,28 @@ internal object ConformanceCases {
             scene = scene(farPanelMm, buttonsMm),
             about = "A hand ray on the middle button of a far panel; pinch and release click it") {
             require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
+        },
+        CaseSpec("far-pointer-slip", "far-pointer-slip.jsonl", "far-pointer", "right", scene = slopScene,
+            about = "The ray slips off the middle button while pinched, onto the right button's edge but within the 1 degree slop: the release clicks the middle button; the right one is not lit while the pinch holds, and only hovers after") {
+            require(it.mapNotNull { o -> o["clicked"] } == listOf(listOf(0.0, 1.0)))
+            require(it.none { o -> o["pinching"] == true && (o["phase"] as List<*>)[2] != "IDLE" }) { "the neighbour was lit" }
+            require(it.any { o -> o["pinching"] == true && (o["phase"] as List<*>)[1] == "PRESSED" })
+        },
+        CaseSpec("far-pointer-slip-no-slop", "far-pointer-slip.jsonl", "far-pointer", "right", scene = scene(farPanelMm, buttonsMm),
+            about = "The same slip without a slop (the default): the press cancels when the ray leaves the middle button, and nothing clicks") {
+            require(it.none { o -> o["clicked"] != null })
+            require(it.any { o -> (o["phase"] as List<*>)[2] == "NEAR" })
+        },
+        CaseSpec("far-pointer-slip-far", "far-pointer-slip-far.jsonl", "far-pointer", "right", scene = slopScene,
+            about = "The ray slips beyond the slop, onto the right button, and the pinch is released there: nothing clicks, and the right button only hovers") {
+            require(it.none { o -> o["clicked"] != null })
+            require(it.none { o -> "PRESSED" == (o["phase"] as List<*>)[2] })
+            require(it.last()["phase"] == listOf("IDLE", "IDLE", "NEAR"))
+        },
+        CaseSpec("far-pointer-slip-back", "far-pointer-slip-back.jsonl", "far-pointer", "right", scene = slopScene,
+            about = "The ray slips beyond the slop and comes back onto the middle button while still pinched: the press stays cancelled, and the release clicks nothing") {
+            require(it.none { o -> o["clicked"] != null })
+            require(it.last()["phase"] == listOf("IDLE", "NEAR", "IDLE"))
         },
         CaseSpec("manip-near", "manip-near.jsonl", "object-manipulation", null, scene = manipScene(manipNearMm, 50f),
             about = "A pinch inside the box grabs it near: it moves and turns 30 degrees with the hand, and stays when let go") {

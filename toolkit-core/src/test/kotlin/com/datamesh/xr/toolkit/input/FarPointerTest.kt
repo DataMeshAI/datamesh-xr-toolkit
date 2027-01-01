@@ -65,6 +65,71 @@ class FarPointerTest {
         assertNull(p.step(off, false).clicked)
     }
 
+    // The press slop: 1 degree at 1.5 m from the eye (the rays' origin here) is a margin of about 26 mm.
+    private fun slipping() = FarPointer().apply { pressSlopDeg = 1f }
+
+    @Test fun aRayThatSlipsWithinTheSlopKeepsThePressAndClicks() {
+        val p = slipping()
+        p.step(onA, false); p.step(onA, true)
+        val slipped = p.step(rayAt(-0.005f), true) // 15 mm off A's right edge, in the gap
+        assertEquals(PressVisual(PressPhase.PRESSED, 1f, 1f), slipped.targets[0].visuals[0])
+        assertEquals(PressVisual.IDLE, slipped.targets[0].visuals[1])
+        val up = p.step(rayAt(-0.005f), false)
+        assertEquals(0 to 0, up.clicked)
+        assertEquals(listOf(PressVisual.IDLE, PressVisual.IDLE), up.targets[0].visuals)
+        // Without the slop the same slip cancels.
+        val strict = FarPointer()
+        strict.step(onA, false); strict.step(onA, true); strict.step(rayAt(-0.005f), true)
+        assertNull(strict.step(rayAt(-0.005f), false).clicked)
+    }
+
+    @Test fun aRayThatSlipsBeyondTheSlopCancelsAndComingBackDoesNotRearm() {
+        val p = slipping()
+        p.step(onA, false); p.step(onA, true)
+        p.step(rayAt(0.01f), true) // 30 mm off A: beyond the slop, in the gap
+        assertEquals(PressPhase.NEAR, p.step(onA, true).targets[0].visuals[0].phase)
+        assertNull(p.step(onA, false).clicked)
+        // Onto the neighbour and released there: neither clicks.
+        p.step(onA, true); p.step(onB, true)
+        val up = p.step(onB, false)
+        assertNull(up.clicked)
+    }
+
+    @Test fun aSlipOntoANeighboursEdgeKeepsThePressOnTheButtonItStartedOn() {
+        // A 10 mm gap, narrower than the slop: the ray crosses onto B's edge and stays within A's margin.
+        val close = FarTarget(panel.pose, listOf(PokeButton(RectM(-0.11f, -0.05f, -0.005f, 0.05f)), PokeButton(RectM(0.005f, -0.05f, 0.11f, 0.05f))))
+        val p = slipping()
+        val onCloseA = rayAt(-0.05f); val onBEdge = rayAt(0.01f)
+        p.step(onCloseA, false, listOf(close)); p.step(onCloseA, true, listOf(close))
+        val over = p.step(onBEdge, true, listOf(close))
+        assertEquals(1, over.hit!!.button)
+        assertEquals(listOf(PressVisual(PressPhase.PRESSED, 1f, 1f), PressVisual.IDLE), over.targets[0].visuals)
+        assertEquals(0 to 0, p.step(onBEdge, false, listOf(close)).clicked)
+        // A pinch that starts on B's edge is B's.
+        p.step(onBEdge, true, listOf(close))
+        now += 300
+        p.step(onBEdge, false, listOf(close))
+        p.step(onBEdge, true, listOf(close))
+        assertEquals(0 to 1, p.step(onBEdge, false, listOf(close)).clicked)
+    }
+
+    @Test fun theSlopStillCancelsOnALostRayOrANewLayout() {
+        val p = slipping()
+        p.step(onA, false); p.step(onA, true); p.step(null, true)
+        assertNull(p.step(onA, false).clicked)
+        p.step(onA, true)
+        p.step(rayAt(-0.005f), true, listOf(panel.copy(buttons = buttons.reversed())))
+        assertNull(p.step(rayAt(-0.005f), false).clicked)
+    }
+
+    @Test fun theSlopMustBeAnAngleBelow45Degrees() {
+        val p = FarPointer()
+        assertEquals(0f, p.pressSlopDeg)
+        assertTrue(runCatching { p.pressSlopDeg = -1f }.isFailure)
+        assertTrue(runCatching { p.pressSlopDeg = 45f }.isFailure)
+        assertTrue(runCatching { p.pressSlopDeg = Float.NaN }.isFailure)
+    }
+
     @Test fun aPinchHeldBeforeTheRayArrivesDoesNothing() {
         val p = FarPointer()
         p.step(off, true)

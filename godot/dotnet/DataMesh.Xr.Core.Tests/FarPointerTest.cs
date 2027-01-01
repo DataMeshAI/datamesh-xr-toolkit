@@ -78,6 +78,80 @@ public class FarPointerTest
         Assert.Null(Step(p, Off, false).Clicked);
     }
 
+    // The press slop: 1 degree at 1.5 m from the eye (the rays' origin here) is a margin of about 26 mm.
+    private static FarPointer Slipping() => new() { PressSlopDeg = 1f };
+    private static readonly PressVisual Pressed = new(PressPhase.Pressed, 1f, 1f);
+
+    [Fact]
+    public void ARayThatSlipsWithinTheSlopKeepsThePressAndClicks()
+    {
+        var p = Slipping();
+        Step(p, OnA, false); Step(p, OnA, true);
+        FarPointerResult slipped = Step(p, RayAt(-0.005f), true); // 15 mm off A's right edge, in the gap
+        Assert.Equal(new[] { Pressed, PressVisual.Idle }, slipped.Targets[0].Visuals);
+        FarPointerResult up = Step(p, RayAt(-0.005f), false);
+        Assert.Equal((0, 0), up.Clicked);
+        Assert.Equal(new[] { PressVisual.Idle, PressVisual.Idle }, up.Targets[0].Visuals);
+        // Without the slop the same slip cancels.
+        var strict = new FarPointer();
+        Step(strict, OnA, false); Step(strict, OnA, true); Step(strict, RayAt(-0.005f), true);
+        Assert.Null(Step(strict, RayAt(-0.005f), false).Clicked);
+    }
+
+    [Fact]
+    public void ARayThatSlipsBeyondTheSlopCancelsAndComingBackDoesNotRearm()
+    {
+        var p = Slipping();
+        Step(p, OnA, false); Step(p, OnA, true);
+        Step(p, RayAt(0.01f), true); // 30 mm off A: beyond the slop, in the gap
+        Assert.Equal(PressPhase.Near, Step(p, OnA, true).Targets[0].Visuals[0].Phase);
+        Assert.Null(Step(p, OnA, false).Clicked);
+        // Onto the neighbour and released there: neither clicks.
+        Step(p, OnA, true); Step(p, OnB, true);
+        Assert.Null(Step(p, OnB, false).Clicked);
+    }
+
+    [Fact]
+    public void ASlipOntoANeighboursEdgeKeepsThePressOnTheButtonItStartedOn()
+    {
+        // A 10 mm gap, narrower than the slop: the ray crosses onto B's edge and stays within A's margin.
+        var close = new FarTarget(Panel.Pose, new[] { new PokeButton(new RectM(-0.11f, -0.05f, -0.005f, 0.05f)), new PokeButton(new RectM(0.005f, -0.05f, 0.11f, 0.05f)) });
+        var p = Slipping();
+        Ray3 onCloseA = RayAt(-0.05f), onBEdge = RayAt(0.01f);
+        Step(p, onCloseA, false, close); Step(p, onCloseA, true, close);
+        FarPointerResult over = Step(p, onBEdge, true, close);
+        Assert.Equal(1, over.Hit!.Value.Button);
+        Assert.Equal(new[] { Pressed, PressVisual.Idle }, over.Targets[0].Visuals);
+        Assert.Equal((0, 0), Step(p, onBEdge, false, close).Clicked);
+        // A pinch that starts on B's edge is B's.
+        Step(p, onBEdge, true, close);
+        now += 300;
+        Step(p, onBEdge, false, close);
+        Step(p, onBEdge, true, close);
+        Assert.Equal((0, 1), Step(p, onBEdge, false, close).Clicked);
+    }
+
+    [Fact]
+    public void TheSlopStillCancelsOnALostRayOrANewLayout()
+    {
+        var p = Slipping();
+        Step(p, OnA, false); Step(p, OnA, true); Step(p, null, true);
+        Assert.Null(Step(p, OnA, false).Clicked);
+        Step(p, OnA, true);
+        Step(p, RayAt(-0.005f), true, Panel with { Buttons = new[] { Buttons[1], Buttons[0] } });
+        Assert.Null(Step(p, RayAt(-0.005f), false).Clicked);
+    }
+
+    [Fact]
+    public void TheSlopMustBeAnAngleBelow45Degrees()
+    {
+        var p = new FarPointer();
+        Assert.Equal(0f, p.PressSlopDeg);
+        Assert.Throws<ArgumentOutOfRangeException>(() => p.PressSlopDeg = -1f);
+        Assert.Throws<ArgumentOutOfRangeException>(() => p.PressSlopDeg = 45f);
+        Assert.Throws<ArgumentOutOfRangeException>(() => p.PressSlopDeg = float.NaN);
+    }
+
     [Fact]
     public void APinchHeldBeforeTheRayArrivesDoesNothing()
     {

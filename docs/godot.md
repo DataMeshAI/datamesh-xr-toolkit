@@ -404,6 +404,16 @@ data.Set("pump-b.temp", new XrUiDatum("86.4", XrUiLevel.Alarm));   // values cha
   `XrActionCall.ConfirmedBy` `Hold` (the strength) and `ConfirmedWith` saying how: `PointerHold`, `KeyHold`,
   `Accessibility` or `Voice`. Every path goes through `XrActionRegistry`, which refuses a weaker confirmation, and
   such an action is never in `host.Commands`.
+- **A press that slips.** Closing a pinch moves the hand ray a little
+  ([gotchas](android-xr-gotchas.md#closing-a-pinch-moves-the-ray)). A far pinch that started on a button keeps holding
+  or tapping it while the ray stays within the button's face plus `XrFarPointer.PressSlopDeg`: an angle seen from the
+  eye, 1 degree by default (about 11 mm at 0.6 m). 1 degree is a starting value to tune on a device, not a precision
+  figure; 0 gives the face alone. Beyond it the press is cancelled until the pinch is released, even if the ray comes
+  back. Only the button the pinch started on is ever held or clicked: a slide onto a neighbour never fires the
+  neighbour, and a slip onto a neighbour's edge within the margin still belongs to the first button. The arm delay,
+  the view transition and a list's scroll drag (which suppresses its buttons) apply as before, and a short press still
+  runs nothing. The same rule is in the Kotlin renderer ([a press that slips](render.md#a-press-that-slips)); poke and
+  pinch-at-button are unchanged. Tested headless with the simulated hands; expected to work, not yet tested on a device.
 - **Only the toolkit runs an action.** As in Kotlin ([actions](render.md#actions)): code that shows its own controls
   (a radial menu, a dock) runs a `None` action through `registry.ToCommand(id, label)`, and puts an action that
   needs a confirmation in a view the host shows. `XrAction`'s `OnInvoke`, the `XrActionCall` constructor,
@@ -578,7 +588,7 @@ the engine holds the resource. The tests run on the simulated hands with a 16 ms
 | `test_stick` | Axes while dragging; short loss keeps the stick, long loss releases it; a new stick needs the fingers to open; `Release()`; axes follow the stick's frame |
 | `test_replay` | A scripted click recorded, written as text, read back and replayed (frame by frame and timed) clicks on the same frame; the `poke-or-pinch`, `pinch-drag-stick`, `hand-menu` and `far-pointer` conformance cases replayed through the nodes give the Kotlin clicks, stick activity and axes, menu visibility and side, and far pinches |
 | `test_hand_menu` | Palm up shows the menu beside the palm after the dwell, facing the eye; a poke clicks once and runs the command; a pinch at a menu button and a disabled button do nothing; it hides after the grace; the system-gesture profile limits it to the left hand, ignores a pinching palm, hides on a pinch and waits 500 ms; eight buttons at most; device families and their profiles |
-| `test_far_pointer` | Hover; pinch clicks once on release; a pinch held before reaching the button does nothing; leaving the button cancels; a far press never starts a stick; a group's bounds and a blocking panel stop the ray; a moving, rotated group still clicks; near input wins (a pinch at a button clicks once) |
+| `test_far_pointer` | Hover; pinch clicks once on release; a pinch held before reaching the button does nothing; leaving the button cancels; a far press never starts a stick; a group's bounds and a blocking panel stop the ray; a moving, rotated group still clicks; near input wins (a pinch at a button clicks once); a ray that slips within the press slop still completes a hold and a tap once, beyond it both cancel (also when it comes back), a slide onto the neighbour fires neither, and no slop cancels the small slip |
 | `test_manipulation` | A near grab moves the cube and emits the grab signals once; a grab is not a stick; the app bar sits under the cube, Adjust shows the 20 handles and Done hides them, and pinching the bar never grabs the cube; a corner drag scales it about its centre; the cube stops a far pointer's ray (a button behind it is not clicked); a far grab follows the ray; a blocking panel stops a far grab, also after it goes away mid-pinch; two hands scale it; a transform set while idle is the new start; `MoveAxes` from code keeps the height; Remove only signals; an arbiter that gives the hand to another owner keeps the cube still, and disabling mid-grab frees the hand; a far press on a button survives an object flickering in and out of the ray behind it |
 | `test_voice` | A transcript runs the matching command once and shows the app's heard text, which clears after the heard time; aliases; unmatched and disabled commands; the desktop text box submits through the same path; the simulated hands ignore the keyboard while it has the focus |
 | `test_solvers` | Follow rests ahead and below the gaze, stays inside the view cone and catches up after a turn; a pinned near menu stays, unpinned it follows; a solver chain places content and follows the head; the hand constraint holds content beside a raised palm (not the other one), hides when the palm goes down, follows a tracked hand without the palm-up rule |

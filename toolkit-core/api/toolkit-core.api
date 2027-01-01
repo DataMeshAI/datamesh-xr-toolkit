@@ -343,7 +343,9 @@ public final class com/datamesh/xr/toolkit/input/FarPointer {
 	public fun <init> ()V
 	public fun <init> (Lcom/datamesh/xr/toolkit/input/FarPointerConfig;)V
 	public synthetic fun <init> (Lcom/datamesh/xr/toolkit/input/FarPointerConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPressSlopDeg ()F
 	public final fun reset ()V
+	public final fun setPressSlopDeg (F)V
 	public final fun update (Lcom/datamesh/xr/toolkit/input/HandFrame;Lcom/datamesh/xr/toolkit/math/Pose3;Ljava/util/List;J)Lcom/datamesh/xr/toolkit/input/FarPointerResult;
 	public final fun update (Lcom/datamesh/xr/toolkit/math/Ray3;ZLjava/util/List;J)Lcom/datamesh/xr/toolkit/input/FarPointerResult;
 }

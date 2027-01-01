@@ -6,6 +6,8 @@ package com.datamesh.xr.toolkit.input
 import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Ray3
 import com.datamesh.xr.toolkit.math.Vec3
+import kotlin.math.PI
+import kotlin.math.tan
 
 /*
  * Far pointing: a hand ray plus pinch selecting buttons on flat targets whose hit test the toolkit owns (the hand menu,
@@ -88,7 +90,10 @@ public data class FarPointerResult(
  *    update, or across [reset]) does nothing until it is released.
  *  - Releasing the pinch while the ray is still on the pressed button clicks it, once.
  *  - The ray leaving the pressed button, losing the ray or the hand, or a changed button list cancels the press: no
- *    click. Moving targets (a pose change) do not cancel.
+ *    click. Moving targets (a pose change) do not cancel. With [pressSlopDeg] above 0, the ray still counts as on the
+ *    pressed button while it stays within that angle of the button's edges: closing and opening a pinch moves the
+ *    ray a little. Only the button the pinch started on
+ *    is ever pressed or clicked; once cancelled, a press stays cancelled until the pinch is released.
  *
  * A disabled button stays IDLE but still stops the ray.
  *
@@ -103,15 +108,36 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
     private var pressed: Pair<Int, Int>? = null
     private var lastClickMs: Long? = null
 
+    /**
+     * How far the ray may leave the button a pinch pressed before the press cancels, as an angle seen from the eye,
+     * degrees (0 or more, below 45). 0 (the default) cancels as soon as the ray leaves the button's face. The margin
+     * around the button is this angle at the hit's distance from the head ([update] with a hand) or from the ray's
+     * origin (the overload with a ray, which has no head). A starting value to tune on a device, not a measure of
+     * pointing precision: about 1 degree covers the small slip of a ray as a pinch closes and opens. Within the
+     * margin the ray may cross the gap onto a neighbour's edge; the press stays with the button it started on, and
+     * the neighbour is neither lit nor clicked.
+     */
+    public var pressSlopDeg: Float = 0f
+        set(value) {
+            require(value >= 0f && value < 45f) { "pressSlopDeg must be in 0 until 45: $value" }
+            field = value
+            slopTan = tan(value * PI.toFloat() / 180f)
+        }
+    private var slopTan = 0f
+
     /** Feeds [hand] (the pointing hand) and the [head] pose: the ray comes from [HandRay], the pinch from [PinchRecognizer]. */
     public fun update(hand: HandFrame?, head: Pose3?, targets: List<FarTarget>, timeMs: Long): FarPointerResult {
         val ray = handRay.update(hand, head, timeMs)
         val pinching = pinch.update(hand)
-        return update(ray, pinching, targets, timeMs)
+        return update(ray, pinching, targets, timeMs, head?.position)
     }
 
     /** Feeds a [ray] (ActivitySpace, unit direction, or null for none), whether the hand is [pinching], the [targets] and the time. */
-    public fun update(ray: Ray3?, pinching: Boolean, targets: List<FarTarget>, timeMs: Long): FarPointerResult {
+    public fun update(ray: Ray3?, pinching: Boolean, targets: List<FarTarget>, timeMs: Long): FarPointerResult =
+        update(ray, pinching, targets, timeMs, null)
+
+    /** [update] with the [eye] the press slop is measured from, or null for the ray's origin. */
+    private fun update(ray: Ray3?, pinching: Boolean, targets: List<FarTarget>, timeMs: Long, eye: Vec3?): FarPointerResult {
         if (layout.update(targets)) pressed = null
         val idle = layout.idle
         if (ray == null) { pressed = null; wasPinching = pinching; return FarPointerResult(idle, pinching = pinching) }
@@ -124,19 +150,44 @@ public class FarPointer(private val config: FarPointerConfig = FarPointerConfig(
         var clicked: Pair<Int, Int>? = null
         val p = pressed
         if (p != null) {
-            if (on != p) pressed = null
+            // Still on the pressed button: on its face, or (with a slop) within the margin around it, even where that
+            // margin reaches a neighbour's edge.
+            val kept = on == p || withinSlop(ray, targets[p.first], p.second, eye)
+            if (!kept) pressed = null
             else if (released) { clicked = p; pressed = null; lastClickMs = timeMs }
         } else if (started && on != null && !debouncing(timeMs)) {
             pressed = on
         }
 
-        if (on == null) return FarPointerResult(idle, ray, hit, pinching)
-        val visual = if (pressed == on) PressVisual(PressPhase.PRESSED, 1f, 1f) else PressVisual(PressPhase.NEAR, 1f, 0f)
+        // While a press holds, only its button is lit; otherwise the enabled button under the ray hovers.
+        val held = pressed
+        val lit = held ?: on
+        val c = clicked
+        if (lit == null && c == null) return FarPointerResult(idle, ray, hit, pinching)
+        val visual = if (held != null) PressVisual(PressPhase.PRESSED, 1f, 1f) else PressVisual(PressPhase.NEAR, 1f, 0f)
         val results = idle.mapIndexed { i, r ->
-            val v = if (i == on.first) r.visuals.toMutableList().also { it[on.second] = visual } else r.visuals
-            PokeResult(v, clicked?.takeIf { it.first == i }?.second)
+            val v = if (lit != null && i == lit.first) r.visuals.toMutableList().also { it[lit.second] = visual } else r.visuals
+            PokeResult(v, c?.takeIf { it.first == i }?.second)
         }
         return FarPointerResult(results, ray, hit, pinching)
+    }
+
+    /**
+     * Whether [ray] meets [target]'s face within [pressSlopDeg] of button [button]'s edges, seen from [eye] (or the
+     * ray's origin). Allocates only while a press is held with the ray off its button.
+     */
+    private fun withinSlop(ray: Ray3, target: FarTarget, button: Int, eye: Vec3?): Boolean {
+        if (slopTan <= 0f) return false
+        val local = ray.toLocal(target.pose)
+        if (local.origin.z <= 0f || local.direction.z >= 0f) return false
+        val t = -local.origin.z / local.direction.z
+        if (t > config.maxDistanceM) return false
+        val x = local.origin.x + local.direction.x * t
+        val y = local.origin.y + local.direction.y * t
+        val d = if (eye == null) t else eye.distanceTo(ray.at(t))
+        val m = d * slopTan
+        val r = target.buttons[button].rect
+        return x >= r.left - m && x <= r.right + m && y >= r.bottom - m && y <= r.top + m
     }
 
     /**

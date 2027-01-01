@@ -13,8 +13,8 @@ namespace DataMesh.Xr.Demo.Tests;
 /// <summary>
 /// The far ray through the real tracker path (simulated hands and head, virtual 16 ms clock): hover, pinch clicks once
 /// on release, a pinch already held does nothing, leaving the button cancels, a far press never starts a stick, a
-/// blocking panel and a group's bounds stop the ray, a moving and rotated group still clicks, and near input wins (a
-/// pinch at a button clicks once, not twice).
+/// blocking panel and a group's bounds stop the ray, a moving and rotated group still clicks, near input wins (a
+/// pinch at a button clicks once, not twice), and the press slop keeps a slipping ray's hold and tap on their button.
 /// </summary>
 public partial class FarPointerTest : XrTest
 {
@@ -140,6 +140,85 @@ public partial class FarPointerTest : XrTest
         sim.SetHand(false, B + new Vector3(0, 0, 0.02f), Pose.Open);
         await Frames(4);
         Check("a near pinch with a far pointer clicks once", clicksB == 1 && clicksA == 2, $"A {clicksA} B {clicksB}");
+        sim.SetHand(false, new Vector3(0.3f, -0.4f, -0.2f), Pose.Open);
+        await Frames(4);
+        group.Visible = false;
+        behind.Visible = false;
+        await Slip(pointer);
+    }
+
+    /// <summary>
+    /// The press slop (<see cref="XrFarPointer.PressSlopDeg"/>, 1 degree: about 11 mm at the row's 0.64 m from the eye):
+    /// a pinch whose ray slips a little off its button still holds and clicks it; beyond the slop it cancels; a slide
+    /// onto the neighbour never fires the neighbour.
+    /// </summary>
+    private async Task Slip(XrFarPointer pointer)
+    {
+        Check("the node's slop starts at 1 degree", pointer.PressSlopDeg == 1f, pointer.PressSlopDeg);
+        // A hold button and a tap button side by side, 2 cm apart.
+        var row = new XrButtonGroup { Position = new Vector3(0, -0.2f, -0.6f) };
+        AddChild(row);
+        var hold = new XrButton3D { Text = "Hold", Position = new Vector3(-0.065f, 0, 0), Hold = true, HoldMs = 600, Sounds = false };
+        var tap = new XrButton3D { Text = "Tap", Position = new Vector3(0.065f, 0, 0), Sounds = false };
+        row.AddChild(hold);
+        row.AddChild(tap);
+        int held = 0, tapped = 0;
+        hold.Pressed += () => held++;
+        tap.Pressed += () => tapped++;
+        await Frames(2);
+        Vector3 H = hold.GlobalPosition, T = tap.GlobalPosition;
+        // 5 mm off a face's edge (within the slop) and 25 mm off (beyond it), to the left of each button.
+        Vector3 leftOf(Vector3 c, float m) => c - new Vector3(0.055f + m, 0, 0);
+
+        // Within the slop: the hold completes and fires once; the tap clicks once.
+        await Aim(H, false, 20);
+        await Aim(H, true, 4);
+        await Aim(leftOf(H, 0.005f), true, 45);
+        Check("a hold whose ray slips within the slop completes once", held == 1 && hold.IsDown, $"held {held} down {hold.IsDown}");
+        await Aim(leftOf(H, 0.005f), false, 3);
+        Check("and its release adds nothing", held == 1, held);
+        await Aim(T, false, 20);
+        await Aim(T, true, 4);
+        await Aim(leftOf(T, 0.005f), true, 4);
+        Check("a tap whose ray slips within the slop stays pressed", tap.IsDown, tap.State);
+        await Aim(leftOf(T, 0.005f), false, 3);
+        Check("and clicks once on release", tapped == 1, tapped);
+
+        // Beyond the slop: cancelled, also after coming back, until the pinch is released.
+        await Aim(H, false, 20);
+        await Aim(H, true, 4);
+        await Aim(leftOf(H, 0.025f), true, 4);
+        Check("beyond the slop the hold is cancelled", !hold.IsDown && hold.Progress == 0, hold.Progress);
+        await Aim(H, true, 45);
+        await Aim(H, false, 3);
+        Check("and stays cancelled when the ray comes back", held == 1, held);
+        await Aim(T, false, 20);
+        await Aim(T, true, 4);
+        await Aim(leftOf(T, 0.025f), true, 4);
+        await Aim(leftOf(T, 0.025f), false, 3);
+        Check("a tap released beyond the slop clicks nothing", tapped == 1, tapped);
+
+        // A slide onto the neighbour, resting there longer than the hold and released there, fires neither.
+        await Aim(H, false, 20);
+        await Aim(H, true, 4);
+        await Aim(T, true, 45);
+        await Aim(T, false, 3);
+        Check("a hold slid onto the neighbour fires neither", held == 1 && tapped == 1, $"held {held} tapped {tapped}");
+        await Aim(T, false, 20);
+        await Aim(T, true, 4);
+        await Aim(H, true, 45);
+        await Aim(H, false, 3);
+        Check("a tap slid onto a hold button fires neither", held == 1 && tapped == 1, $"held {held} tapped {tapped}");
+
+        // With the slop at 0 the small slip cancels.
+        pointer.PressSlopDeg = 0;
+        await Aim(T, false, 20);
+        await Aim(T, true, 4);
+        await Aim(leftOf(T, 0.005f), true, 4);
+        await Aim(leftOf(T, 0.005f), false, 3);
+        Check("without a slop the small slip cancels", tapped == 1, tapped);
+        pointer.PressSlopDeg = 1;
+        row.Visible = false;
     }
 
     private async Task Aim(Vector3 at, bool pinch, int frames)

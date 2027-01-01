@@ -199,6 +199,21 @@ public class XrUiHost(
      */
     public var accessibilityConfirm: XrUiAccessibilityConfirm? by mutableStateOf(null)
 
+    /**
+     * How far a pointer or touch may move off the button it pressed and still tap or hold it, as an angle seen from the
+     * eye, degrees (0 or more, below 45; a dp is an angle on Android XR, about 20 dp per degree). The press counts as on
+     * the button while it stays within the button's bounds plus this margin; beyond it, the press is cancelled until
+     * the pointer is lifted. Closing and opening a pinch moves the system's ray a little (docs/android-xr-gotchas.md).
+     * 1 degree (the default) is a starting value to tune on a device, not a precision figure. Only the button the
+     * press started on is ever tapped or held, even where the margin reaches a neighbour's edge. A drag that a
+     * scrolling list takes is not a press, within the margin or not. Read when a press moves.
+     */
+    public var pressSlopDeg: Float = 1f
+        set(value) {
+            require(value >= 0f && value < 45f) { "pressSlopDeg must be in 0 until 45: $value" }
+            field = value
+        }
+
     private var pendingConfirm by mutableStateOf<PendingConfirm?>(null)
     private var pendingTokens = 0L
     private var pendingTimeout: Job? = null

@@ -82,6 +82,11 @@ result.ray; result.hit       // for drawing the ray and a cursor
 There is also `update(ray, pinching, targets, timeMs)` for a ray and pinch from elsewhere, for example a placement
 tool or a test.
 
+`pointer.pressSlopDeg` (0 by default) lets a press survive the small slip of the ray as a pinch closes and opens
+([gotchas](android-xr-gotchas.md#closing-a-pinch-moves-the-ray)): the ray counts as on the pressed button while it is
+within that angle of the button's edges, seen from the head (from the ray's origin with `update(ray, ...)`). About
+1 degree is a starting value to tune on a device, not a precision figure. The Godot plugin's `XrFarPointer` uses 1.
+
 Semantics:
 
 | Situation | Result |
@@ -89,7 +94,7 @@ Semantics:
 | The ray is on an enabled button | NEAR, proximity 1 (hover glow) |
 | A pinch starts on it | PRESSED, depth 1 |
 | Released while still on it | Click, once |
-| The ray leaves the pressed button while pinched | Cancelled: no click, even if it comes back |
+| The ray leaves the pressed button while pinched | Cancelled: no click, even if it comes back. With `pressSlopDeg` above 0, only once it is beyond that angle (seen from the head) of the button's edges; within it the button stays pressed and the release clicks it, never a neighbour the ray crossed onto |
 | A pinch already held when the ray arrives | Nothing, until it is released and pinched again |
 | Hand or ray lost, or the button list changes | Cancelled (losing the hand is not a release) |
 | Within `debounceMs` of a click | No new press |

@@ -370,6 +370,11 @@ internal sealed class FarPointerSubject : Subject
         NoConfig(config, "far-pointer");
         this.side = side;
         targets = new[] { new FarTarget(ScenePose(scene, "panel"), SceneButtons(scene)) };
+        foreach (JsonProperty p in scene.EnumerateObject())
+        {
+            if (p.Name is not ("panel" or "buttons" or "pressSlopDeg")) throw new FormatException($"unknown scene key \"{p.Name}\"");
+        }
+        if (scene.TryGetProperty("pressSlopDeg", out JsonElement slop)) pointer.PressSlopDeg = (float)slop.GetDouble();
     }
 
     public override string[] DiscreteKeys => new[] { "pinching", "clicked", "phase" };

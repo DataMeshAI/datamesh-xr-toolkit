@@ -237,6 +237,9 @@ public class AllocationTest
         var far = new FarPointer();
         FarTarget[] targets = { new(new Pose3(new Vec3(0.1958f, 1.2614f, -1.5291f), new Quat(-0.013774f, -0.028688f, -0.000395f, 0.999493f)), Buttons) };
         double farB = Measure("FarPointer", Looped("far-pointer.jsonl"), f => far.Update(f.Right, f.Head, targets, f.TimeMs));
+        // A press whose ray slips off its button within the slop: the margin test is struct maths only.
+        var slipping = new FarPointer { PressSlopDeg = 1f };
+        double slipB = Measure("FarPointer, slipping", Looped("far-pointer-slip.jsonl"), f => slipping.Update(f.Right, f.Head, targets, f.TimeMs));
         var menu = new HandMenuEngine();
         Func<int, bool> all = _ => true;
         double menuB = Measure("HandMenuEngine", Looped("../sample/src/main/assets/recordings/hand-menu-poke.jsonl"), f => menu.Update(f, 8, all, 0.0003472f));
@@ -260,6 +263,7 @@ public class AllocationTest
         Assert.InRange(pokeB, 0, Ceiling.Poke);
         Assert.InRange(popB, 0, Ceiling.PokeOrPinch);
         Assert.InRange(farB, 0, Ceiling.FarPointer);
+        Assert.InRange(slipB, 0, Ceiling.FarPointer);
         Assert.InRange(menuB, 0, Ceiling.HandMenu);
     }
 

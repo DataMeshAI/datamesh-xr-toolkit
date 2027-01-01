@@ -273,13 +273,19 @@ another panel; wrap your own panels' views the same way to see which (the pump e
 
 **What happens.** The wearer points at a small object a metre or more away, sees the cursor on it, pinches, and
 nothing is grabbed. Closing the thumb on the index finger can move the hand, and the hand ray with it, by a few
-degrees; by the frame the pinch is recognised the ray may have slipped off the object. (Reported on an XREAL Aura; how
-far the ray moves there is not measured yet.)
+degrees; by the frame the pinch is recognised the ray may have slipped off the object. The same slip cancels presses
+on buttons: on an XREAL Aura, one hold to confirm through the system pointer lasted 1.2 s but was cancelled because the
+pointer had moved about 29 px (about 5 % of the card's width) between the press and the release, and one tap of 35
+slipped off its button. That is one session's observation, not a measurement of how far the ray moves.
 
 **Fix.** Nothing to do from 0.9.1: `ObjectManipulator` grabs the object the ray was on within `farGrabGraceMs`
 (200 ms) before the pinch. With an `InputArbiter`, claim for the object with `rayHit(ray) ?: farGrabGrace(side, ray, timeMs)` as
 its distance ([how a far grab starts](manipulation.md#how-a-far-grab-starts)). For your own far targets, decide a pinch on
-the target hovered just before it, not on the ray of the pinch's frame alone.
+the target hovered just before it, not on the ray of the pinch's frame alone. For buttons, the Compose
+renderer's taps and holds keep a press on its button within a margin of 1 degree (`XrUiHost.pressSlopDeg`;
+[a press that slips](render.md#a-press-that-slips)); the Godot plugin's `XrFarPointer` does the same
+([godot](godot.md#showing-a-view)), and the toolkit's `FarPointer` has it as `pressSlopDeg`, off by default
+([far interaction](far-interaction.md#farpointer)).
 
 ### Objects out of reach
 

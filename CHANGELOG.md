@@ -25,6 +25,18 @@ Before 1.0, minor versions may contain breaking API changes.
 
 ### Fixed
 
+- **Render, Godot plugin, core**: a hold to confirm or a tap could be cancelled by the small slip of the ray as a
+  pinch closes. On an XREAL Aura one hold through the system pointer lasted 1.2 s but was cancelled because the
+  pointer moved about 29 px between press and release, and one tap of 35 slipped off its button. A press that went down
+  on a button now counts as on it while the pointer stays within the button's bounds plus a margin, an angle seen from
+  the eye: `XrUiHost.pressSlopDeg` for the Compose cards' taps and holds, and `XrFarPointer.PressSlopDeg` in the Godot
+  plugin, 1 degree by default (a starting value to tune on a device, not a precision figure). Beyond the margin the
+  press still cancels until it is lifted. Only the button the press started on is ever tapped or held, a short press
+  still runs nothing, a drag that a list takes is still not a press, and the arm delay and the view transition are
+  unchanged ([a press that slips](docs/render.md#a-press-that-slips)). The Compose hold no longer cancels at the touch
+  slop within the button. The core's `FarPointer` gains `pressSlopDeg`, 0 by default, so its behaviour and the
+  existing conformance cases are unchanged; four `far-pointer-slip` cases cover the margin in both implementations.
+  Tested with Robolectric, `dotnet test` and Godot headless; expected to work, not yet tested on a device.
 - **Pump example**: pinches on the overview card's buttons could do nothing on an XREAL Aura. The system's pointer
   takes any enabled panel, drawn or not. The pointer log on the Aura showed the pointer entering the empty outline
   panels of pumps that were not highlighted, and the transparent edge of pump B's outline panel right beside the card.

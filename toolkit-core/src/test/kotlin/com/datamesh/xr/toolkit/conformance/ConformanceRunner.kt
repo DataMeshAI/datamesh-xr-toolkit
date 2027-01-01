@@ -26,6 +26,7 @@ import com.datamesh.xr.toolkit.input.PokeButton
 import com.datamesh.xr.toolkit.input.PokeConfig
 import com.datamesh.xr.toolkit.input.PokeOrPinchButtons
 import com.datamesh.xr.toolkit.input.PokeStateMachine
+import com.datamesh.xr.toolkit.input.PressPhase
 import com.datamesh.xr.toolkit.input.PressVisual
 import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.input.TrackingGrace
@@ -53,7 +54,9 @@ import com.datamesh.xr.toolkit.solvers.manipulation.OrientedBox
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraint
 import com.datamesh.xr.toolkit.solvers.manipulation.TransformConstraints
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.tan
 
 /**
  * The Kotlin conformance runner: replays a recording through one subject as `conformance/README.md` describes and
@@ -298,8 +301,12 @@ internal object ConformanceRunner {
     private fun farPointer(s: Scenario, margins: MutableList<Margin>): (Int, HandsFrame) -> Map<String, Any?> {
         s.config.only()
         val panel = pose(s.scene["panel"]); val buttons = buttons(s.scene["buttons"])
+        s.scene.only("panel", "buttons", "pressSlopDeg")
         val config = FarPointerConfig()
         val pointer = FarPointer(config)
+        pointer.pressSlopDeg = s.scene.float("pressSlopDeg", 0f)
+        val slopTan = tan(pointer.pressSlopDeg * PI / 180).toFloat()
+        var pressedButton: Int? = null
         val shadow = GuardedPinch(config.pinch, null, "pinch")
         return { i, f ->
             val hand = f.hand(s.hand!!)
@@ -308,6 +315,18 @@ internal object ConformanceRunner {
             if (hand != null && hand.tracked && head != null) rayMargins(i, hand, head, config.ray, margins)
             val r = pointer.update(hand, f.head, listOf(FarTarget(panel, buttons)), f.timeMs)
             r.ray?.let { hitMargins(i, it, panel, buttons, config.maxDistanceM, margins) }
+            // While a press holds: the ray against the pressed button's margin (the slop seen from the head).
+            val ray = r.ray
+            val held = pressedButton
+            if (held != null && ray != null && head != null && slopTan > 0f) {
+                val local = ray.toLocal(panel)
+                if (local.origin.z > 0f && local.direction.z < 0f) {
+                    val t = -local.origin.z / local.direction.z
+                    val p = local.at(t)
+                    rectMargins(i, "ray in slop of button $held", p.x, p.y, buttons[held].rect, head.position.distanceTo(ray.at(t)) * slopTan, margins)
+                }
+            }
+            pressedButton = r.targets[0].visuals.indexOfFirst { it.phase == PressPhase.PRESSED }.takeIf { it >= 0 }
             linkedMapOf(
                 "pinching" to r.pinching, "clicked" to r.clicked?.let { listOf(it.first, it.second) },
                 "phase" to r.targets[0].visuals.map { it.phase.name },

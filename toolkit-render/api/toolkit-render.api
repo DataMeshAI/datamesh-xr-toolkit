@@ -189,6 +189,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun getKitBindings ()Ljava/util/List;
 	public final fun getKits ()Ljava/util/List;
 	public final fun getLimits ()Lcom/datamesh/xr/toolkit/spec/LayoutLimits;
+	public final fun getPressSlopDeg ()F
 	public final fun getSceneContent ()Ljava/util/List;
 	public final fun getSlots ()Ljava/util/Set;
 	public final fun getTransition ()Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;
@@ -198,6 +199,7 @@ public final class com/datamesh/xr/toolkit/render/XrUiHost {
 	public final fun setAccessibilityConfirm (Lcom/datamesh/xr/toolkit/render/XrUiAccessibilityConfirm;)V
 	public final fun setField (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun setHeard (Ljava/lang/String;)V
+	public final fun setPressSlopDeg (F)V
 	public final fun setTransition (Lcom/datamesh/xr/toolkit/render/XrUiViewTransition;)V
 	public final fun setVoiceConfirm (Lcom/datamesh/xr/toolkit/render/XrUiVoiceConfirm;)V
 	public final fun submit (Lcom/datamesh/xr/toolkit/spec/XrUiDoc;)Lkotlinx/coroutines/Job;

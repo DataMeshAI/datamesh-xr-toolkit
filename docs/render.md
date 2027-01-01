@@ -43,7 +43,7 @@ The swap and `onRejected` run on the dispatcher of the scope you give the host, 
 
 | Type | What it is |
 |---|---|
-| `XrUiHost(actions, data, scope, limits, check, onRejected, defaultSlot, worker)` | Holds the current view. `submit(json)`, `submit(bytes)`, `submit(doc)`, `clear()`; `doc`, `slots`, `commands`, `voiceCommands`, `heard`, `limits`; [confirming without a pointer](#confirming-without-a-pointer): `voiceConfirm`, `accessibilityConfirm`, `onUnmatchedSpeech(text)`, `awaitingConfirmation`, `cancelConfirmation()` |
+| `XrUiHost(actions, data, scope, limits, check, onRejected, defaultSlot, worker)` | Holds the current view. `submit(json)`, `submit(bytes)`, `submit(doc)`, `clear()`; `doc`, `slots`, `commands`, `voiceCommands`, `heard`, `limits`; [confirming without a pointer](#confirming-without-a-pointer): `voiceConfirm`, `accessibilityConfirm`, `onUnmatchedSpeech(text)`, `awaitingConfirmation`, `cancelConfirmation()`; [`pressSlopDeg`](#a-press-that-slips) |
 | `rememberXrUiHost(actions, data, check, onRejected)` | A host for the composition's lifetime, swapping views in on the main thread |
 | `rememberXrUiHost(limits, actions, data, check, onRejected)` | The same with the effective [layout limits](spec/validation.md) (`LayoutLimits.of(rule, device)`): the rule profile's default slot and least confirmation apply, and every description must pass the [pre-display checks](#pre-display-checks) |
 | `XrUiHostContent(host, modifier)` | Draws every card of the current view, one above the other, as wide as `modifier` allows |
@@ -72,9 +72,9 @@ A description names an action only by ID. The app registers each one, with the c
 
 | Consequence | How the renderer runs it |
 |---|---|
-| `XrUiConfirm.NONE` | On a tap, the focus list's confirm key or the button's voice phrase |
+| `XrUiConfirm.NONE` | On a tap (which may [slip](#a-press-that-slips) a little off the button), the focus list's confirm key or the button's voice phrase |
 | `XrUiConfirm.CONFIRM` | After hold to confirm, or another [second step](#confirming-without-a-pointer) (a confirmation dialog may come later; a hold is never weaker) |
-| `XrUiConfirm.HOLD` | After hold to confirm: the button must stay pressed for `HoldConfig.holdMs` (600 ms by default), and fires once per press. A bar along its bottom fills while it is held; moving off the button or past the touch slop (a drag, a scroll) cancels the hold until the pointer is lifted. The confirm key held on the focused button holds it the same way, and TalkBack and voice confirm it in [two steps](#confirming-without-a-pointer) |
+| `XrUiConfirm.HOLD` | After hold to confirm: the button must stay pressed for `HoldConfig.holdMs` (600 ms by default), and fires once per press. A bar along its bottom fills while it is held; moving beyond the button's bounds plus `host.pressSlopDeg` ([a press that slips](#a-press-that-slips)), or a drag that a scrolling list takes, cancels the hold until the pointer is lifted. The confirm key held on the focused button holds it the same way, and TalkBack and voice confirm it in [two steps](#confirming-without-a-pointer) |
 
 - **A description can only make it stronger.** The confirmation a button needs is the stronger of the registered
   consequence and its `confirm`. `"confirm": "none"` on an action registered as `HOLD` still needs a hold. With
@@ -142,7 +142,7 @@ which one was used (`confirmedBy` is `HOLD` for each).
 
 | Input | First step | Second step | Cancelled by |
 |---|---|---|---|
-| Pointer or touch | Press the button | Keep it pressed for `HoldConfig.holdMs`, the bar filling | Lifting early; moving off the button or past the touch slop |
+| Pointer or touch | Press the button | Keep it pressed for `HoldConfig.holdMs`, the bar filling | Lifting early; moving beyond the button's bounds plus `pressSlopDeg` ([a press that slips](#a-press-that-slips)); a drag that a scrolling list takes |
 | Confirm key (Enter, the numeric keypad's Enter, the D-pad centre, Space) | Press it while the button has focus | Keep it down for the same time, with the same bar | Releasing early; any other key; focus or the window's focus moving away; a key already down before the button had focus (its auto-repeat never starts a hold) |
 | TalkBack | The button's custom action `arm` | Its custom action `confirm`, which exists only while it is armed | Its `cancel` action; the timeout (10 s by default); any other control or command; a new view |
 | Voice | The button's label, or a `voice` phrase of its action | A confirm word said on its own | Any other phrase or command, including the confirm word in a longer phrase ("submit confirm", "do not confirm"); the timeout (5 s by default); a new view |
@@ -177,6 +177,32 @@ LaunchedEffect(voice) {
   grammar-limited engine, add the confirm words to the grammar. Unmatched speech that is not a confirm word cancels.
 - **The focus list and the hand menu** run a command on one press, so they never get these buttons. On a screen
   driven only by a D-pad, draw the view's buttons (they take D-pad focus) and hold the confirm key on them.
+
+### A press that slips
+
+Closing and opening a pinch moves the system's ray a little ([gotchas](android-xr-gotchas.md#closing-a-pinch-moves-the-ray)).
+So a press that went down on a button keeps counting as on that button while the pointer stays within the button's
+bounds plus a margin, `host.pressSlopDeg`: an angle seen from the eye, 1 degree by default (a dp is an angle on
+Android XR, so about 20 dp). It applies to the tap of a `NONE` button and to the hold of a button that needs a
+confirmation, by pointer or touch. 1 degree is a starting value to tune on a device, not a precision figure; 0 gives
+the button's bounds alone.
+
+- **Beyond the margin** the press is cancelled until the pointer is lifted: no tap, no hold, even if it comes back.
+- **Only the button it started on.** Compose sends a pointer's events only to the control it went down on, so a press
+  that slides onto a neighbour never taps or holds the neighbour. The gap between a row's buttons (8 to 12 dp) is
+  narrower than the margin, so a press that slips onto a neighbour's edge still taps or holds the button it started on;
+  the bar that fills is that button's.
+- **A drag is not a press.** A drag that a scrolling list takes (past the touch slop, along the list) cancels, within
+  the margin or not.
+- **Nothing else changes.** A hold still needs the whole `HoldConfig.holdMs` and fires once; a short press never runs
+  a button that needs a confirmation; a card fading in still takes no press; a new view's controls are new, so a press
+  never carries over ([a press held across a new view](#a-press-held-across-a-new-view)). The toolkit's own engines
+  (`XrUiTargetEngines`) keep their arm delay. The button's own click (a key, TalkBack's double tap) runs it as before.
+
+`XrUiHostContentTest` checks a drift within and beyond the margin for both, a slide onto a neighbour and a slip onto
+its edge. The toolkit's `FarPointer` has the same rule, off by default (`pressSlopDeg` 0;
+[far interaction](far-interaction.md#farpointer)); the Godot plugin's `XrFarPointer` turns it on at 1 degree. Tested
+with Robolectric; expected to work, not yet tested on a device.
 
 ### A press held across a new view
 

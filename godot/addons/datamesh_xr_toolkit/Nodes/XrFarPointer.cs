@@ -40,7 +40,8 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
 
     private readonly List<FarTarget> targets = new();
     private readonly List<XrButtonGroup?> owners = new();
-    private FarPointer pointer = new();
+    private FarPointer pointer = new() { PressSlopDeg = DefaultPressSlopDeg };
+    private const float DefaultPressSlopDeg = 1f;
     private FarPointerConfig config = new();
     private MeshInstance3D? beam, cursor;
     private StandardMaterial3D? material;
@@ -66,14 +67,23 @@ public partial class XrFarPointer : Node3D, IXrArbitrated
     /// <summary>How long the ray is drawn when it hits nothing, metres.</summary>
     [Export] public float RayLengthM { get; set; } = 0.6f;
 
-    /// <summary>The ray, pinch and debounce tuning (the core's defaults; tune per device). Setting it resets the pointer.</summary>
+    /// <summary>
+    /// How far, as an angle seen from the eye, the ray may slip off the button a pinch pressed and still hold and click
+    /// it (<see cref="FarPointer.PressSlopDeg"/>), degrees. Closing a pinch moves the ray a little (docs/android-xr-gotchas.md).
+    /// 1 degree is a starting value to tune on a device, not a precision figure; 0 cancels as soon as the ray leaves
+    /// the button. Only the button the pinch started on is ever held or clicked.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,10,0.1")]
+    public float PressSlopDeg { get => pointer.PressSlopDeg; set => pointer.PressSlopDeg = value; }
+
+    /// <summary>The ray, pinch and debounce tuning (the core's defaults; tune per device). Setting it resets the pointer and keeps <see cref="PressSlopDeg"/>.</summary>
     public FarPointerConfig Config
     {
         get => config;
         set
         {
             config = value;
-            pointer = new FarPointer(value);
+            pointer = new FarPointer(value) { PressSlopDeg = pointer.PressSlopDeg };
         }
     }
 

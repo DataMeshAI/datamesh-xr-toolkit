@@ -387,8 +387,10 @@ select; the case uses neither.
 ### `far-pointer`
 
 `FarPointer` (default config) on one hand and the frame's head, with one `FarTarget` built from the scene: `panel` and
-`buttons` as for `poke` (no bounds). Config: none. Output: `pinching` (discrete), `clicked` (discrete, `[target,
-button]` or `null`), `phase` (discrete, list per button of the target).
+`buttons` as for `poke` (no bounds), and optionally `pressSlopDeg` (the pointer's press slop in degrees, default 0).
+Config: none. Output: `pinching` (discrete), `clicked` (discrete, `[target, button]` or `null`), `phase` (discrete,
+list per button of the target). The `far-pointer-slip` cases drift the ray
+off the pressed button while pinched, within and beyond a 1 degree slop.
 
 The default `FarPointerConfig`: `maxDistanceM = 10`, `debounceMs = 250`, `pinch = PinchConfig()` and `ray =
 HandRayConfig(pivotBaseX = 0.03, pivotGainX = 0.65, pivotMinX = 0.08, pivotMaxX = 0.15, pivotBaseY = -0.1, pivotGainY =
@@ -437,10 +439,19 @@ hit = hitTest(ray, targets, maxDistanceM)
 on = (hit.target, hit.button) if hit has a button and that button is enabled, else null
 started = pinching and not wasPinching;  released = not pinching and wasPinching;  wasPinching = pinching
 if pressed != null:
-    if on != pressed: pressed = null                                   // the ray left: cancel, no click
+    if on != pressed and not inSlop(ray, pressed): pressed = null      // the ray left: cancel, no click
     else if released: clicked = pressed; pressed = null; lastClickT = t
 else if started and on != null and not (lastClickT != null and t - lastClickT < debounceMs): pressed = on
-visuals: every button IDLE, except `on`: PRESSED (proximity 1, depth 1) if pressed == on, else NEAR (proximity 1, depth 0)
+lit = pressed if pressed != null, else on
+visuals: every button IDLE, except `lit`: PRESSED (proximity 1, depth 1) if pressed != null, else NEAR (proximity 1, depth 0)
+clicked: on its target, also when nothing is lit
+
+inSlop(ray, (i, b)):                                 // false when pressSlopDeg is 0
+  local = the ray in target i's frame;  false unless local.origin.z > 0 and local.direction.z < 0
+  d = -local.origin.z / local.direction.z;  false if d > maxDistanceM
+  p = local.origin + local.direction * d
+  m = |head.position - (ray.origin + ray.direction * d)| * tan(pressSlopDeg)    // with a hand; d without a head
+  (p.x, p.y) within button b's rect grown by m on every side (edges included)
 
 hitTest(ray, targets, maxDistanceM):                 // the nearest front-facing hit
   for each target i, in order:
