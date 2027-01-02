@@ -4,6 +4,7 @@
 package com.datamesh.xr.toolkit.ui
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,11 +41,14 @@ import com.datamesh.xr.toolkit.solvers.HighlightFrame
 import com.datamesh.xr.toolkit.solvers.HighlightStyle
 import com.datamesh.xr.toolkit.theme.LocalXrTheme
 import com.datamesh.xr.toolkit.theme.XrType
+import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The line of a highlight at [frame] as a glTF binary (pure): flat bands along the frame's rounded rectangle, in the
@@ -174,15 +178,12 @@ public class XrHighlightModels(private val session: Session, private val parent:
      * Shows [glb] (from [xrHighlightGlb]) at [pose] (the frame's) for [key], hiding what [key] showed before; with a
      * null [glb], hides it. Suspends while a new glb is made into a model. Returns false when the model could not be made.
      */
-    // GltfModel.create from bytes is restricted in SceneCore 1.0.1, but the only way to load a model made at run time
-    // without writing a file; it loaded and drew the debug bar on an XREAL Aura.
-    @SuppressLint("RestrictedApi")
     public suspend fun show(key: String, glb: ByteArray?, pose: Pose3): Boolean {
         if (glb == null) { hide(key); return true }
         val id = glb.contentHashCode() * 31 + glb.size
         val forKey = made.getOrPut(key) { LinkedHashMap() }
         val m = forKey[id] ?: runCatching {
-            val model = GltfModel.create(session, glb, "xrtk-highlight-$key-${Integer.toHexString(id)}")
+            val model = load(glb, "xrtk-highlight-$key-${Integer.toHexString(id)}")
             val e = GltfModelEntity.create(session, model, pose.toRuntime(), parent ?: session.scene.activitySpace)
             e.setEnabled(false)
             Made(model, e)
@@ -199,6 +200,40 @@ public class XrHighlightModels(private val session: Session, private val parent:
         shown[key] = m
         return true
     }
+
+    /**
+     * [glb] as a model: written to a file in the app's cache and loaded through the public `GltfModel.create(session,
+     * Uri)`. If that fails (SceneCore 1.0.1 documents only URLs and asset paths for it, and its `Path` overload refuses
+     * absolute paths), loaded from the bytes through the restricted `GltfModel.create(session, bytes, key)`, which
+     * loaded and drew a model made at run time on an XREAL Aura. The route that worked is logged once.
+     */
+    private suspend fun load(glb: ByteArray, name: String): GltfModel {
+        if (!fileFailed) {
+            val file = runCatching {
+                withContext(Dispatchers.IO) {
+                    File(File(session.context.cacheDir, CacheDir).apply { mkdirs() }, "$name.glb").apply { writeBytes(glb) }
+                }
+            }.getOrNull()
+            if (file != null) {
+                val model = runCatching { GltfModel.create(session, Uri.fromFile(file)) }
+                    .onFailure { Log.w(TAG, "highlight model not loaded from ${file.name}; loading from its bytes instead", it) }
+                    .getOrNull()
+                if (model != null) {
+                    if (!logged) { Log.i(TAG, "highlight models load from a file in the cache (public GltfModel.create(session, Uri))"); logged = true }
+                    return model
+                }
+                fileFailed = true
+            }
+        }
+        if (!logged) { Log.i(TAG, "highlight models load from bytes (restricted GltfModel.create(session, bytes, key))"); logged = true }
+        return createFromBytes(glb, name)
+    }
+
+    @SuppressLint("RestrictedApi")
+    private suspend fun createFromBytes(glb: ByteArray, name: String): GltfModel = GltfModel.create(session, glb, name)
+
+    private var fileFailed = false
+    private var logged = false
 
     /** Hides what [key] shows. */
     public fun hide(key: String) {
@@ -231,6 +266,9 @@ public class XrHighlightModels(private val session: Session, private val parent:
 }
 
 private const val TAG = "XrToolkitHighlight"
+
+/** The folder in the app's cache the highlight models are written to before they are loaded. */
+private const val CacheDir = "xrtk-highlights"
 
 /** The looks of one key [XrHighlightModels] keeps made. */
 private const val KeptPerKey = 8

@@ -66,7 +66,10 @@ Before 1.0, minor versions may contain breaking API changes.
   pointer wherever it is, drawn or not: on an XREAL Aura the pointer went from a card to pump B's outline panel behind
   it while the ray stayed still on the card. A model takes no pointer: on the Aura, a ray crossing a glTF bar in front
   of a card stayed on the card. The industrial kit's highlights are drawn this way (`IndustrialHighlightDraw.captions`).
-  Not ported to the Godot plugin. Tested on the JVM; the look of the new outline is not yet tested on a device.
+  `XrHighlightModels` writes each model to the app's cache and loads it through the public `GltfModel.create(session,
+  Uri)`, falling back to the restricted load from bytes (SceneCore 1.0.1) if that fails; which route worked is logged.
+  Not ported to the Godot plugin. Tested on the JVM; the look of the new outline and the load from a file are not yet
+  tested on a device.
 - **Pump example**: each outline is a glTF model that follows the view's style, the fix and the alarm colour, with all
   four sides drawn; only the sensor's "Approximate position" caption is a panel. Of 1224 rays through the overview
   card, none meets anything of the outline that takes the pointer (270 met the outline's panel before).
