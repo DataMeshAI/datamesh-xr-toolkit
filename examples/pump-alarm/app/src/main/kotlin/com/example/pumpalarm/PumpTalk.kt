@@ -21,9 +21,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.datamesh.xr.toolkit.input.HandSource
-import com.datamesh.xr.toolkit.input.PalmUpRecognizer
 import com.datamesh.xr.toolkit.input.PinchRecognizer
-import com.datamesh.xr.toolkit.input.TwoFingerPointRecognizer
+import com.datamesh.xr.toolkit.input.FourFingerPalmUpRecognizer
 import com.datamesh.xr.toolkit.voice.PushToTalk
 import com.datamesh.xr.toolkit.voice.SpeechEngine
 import kotlinx.coroutines.flow.StateFlow
@@ -88,37 +87,36 @@ private fun hasMicrophone(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 /**
- * The two-finger point as "Hold to talk" without a button: index and middle extended, ring and little curled, the
- * thumb as it likes, pointing from level down toward the pumps (`TwoFingerPointRecognizer`). It presses [talk] when it
- * starts (about 200 ms after the pose is made) and releases it when it ends. Meant to point at the equipment or the work
- * area, not at people; the thumb does not need to be raised. It never starts while a hand pinches (a press or hold on a
- * panel with the system's pointer) or while the palm-up gesture shows, nor without the recording permission
- * ([allowed]).
+ * Four fingers forward, palm up, as "Hold to talk" without a button: index to little roughly extended and together, the
+ * palm facing up, the fingers pointing forward with the hand out in front, the thumb as it likes
+ * (`FourFingerPalmUpRecognizer`). It presses [talk] when it starts (about 200 ms after the pose is made) and releases it
+ * when it ends (300 ms after the pose is lost). It never starts while a hand pinches (a press or hold on a panel with the
+ * system's pointer, or the system's palm-up-then-pinch), nor without the recording permission ([allowed]). The app has no
+ * palm-up hand menu, so nothing else reads a palm turned up here; in the same poses the toolkit's palm-up recogniser
+ * would often fire too, so in an app with a hand menu one of the two must give way (docs/commands.md).
  */
 @Composable
 fun PumpTalkGesture(hands: HandSource?, talk: PushToTalk, allowed: () -> Boolean) {
     val latestAllowed by rememberUpdatedState(allowed)
     LaunchedEffect(hands, talk) {
         val source = hands ?: return@LaunchedEffect
-        val gesture = TwoFingerPointRecognizer()
-        val palmUp = PalmUpRecognizer()
+        val gesture = FourFingerPalmUpRecognizer()
         val pinchLeft = PinchRecognizer()
         val pinchRight = PinchRecognizer()
         var on = false
         source.frames.collect { f ->
             val left = pinchLeft.update(f.left)
             val right = pinchRight.update(f.right)
-            val blocked = left || right || palmUp.update(f).shown
-            val now = gesture.update(f, blocked)
+            val now = gesture.update(f, blocked = left || right)
             if (now && !on) {
                 if (latestAllowed()) {
-                    Log.i(PumpDevice.LogTag, "talk: two-finger point on (${gesture.side})")
+                    Log.i(PumpDevice.LogTag, "talk: four-finger palm-up on (${gesture.side})")
                     talk.press()
                 } else {
-                    Log.i(PumpDevice.LogTag, "talk: two-finger point, but no recording permission: press Hold to talk once")
+                    Log.i(PumpDevice.LogTag, "talk: four-finger palm-up, but no recording permission: press Hold to talk once")
                 }
             } else if (!now && on) {
-                Log.i(PumpDevice.LogTag, "talk: two-finger point off")
+                Log.i(PumpDevice.LogTag, "talk: four-finger palm-up off")
                 talk.release()
             }
             on = now

@@ -148,18 +148,29 @@ val engine = HandMenuEngine(palmUp = PalmUpConfig(dwellMs = 500)).apply {
 }
 ```
 
-### Two-finger point
+### Four fingers forward, palm up
 
-`TwoFingerPointRecognizer` (opt-in, toolkit-core) recognises index and middle extended, ring and little curled, on
-either hand; the thumb is not checked, so it may be tucked or relaxed and does not need to be raised. The gesture is
-meant to point at the equipment or the work area, not at people: it counts only when the two fingers point from level
-down to 60 degrees below (`maxDownDeg`), never more than 20 degrees above level (`maxUpDeg`, so it cannot read as a
-raised V sign) and never back at the wearer. It starts after 200 ms held (`startMs`) and ends 150 ms after the pose is
-lost (`releaseMs`), with looser thresholds while on. It never starts while the hand pinches, or while `update` is told
-it is `blocked`: pass the palm-up menu shown and a press or hold on the UI (a pinch on either hand). Its use in the
-toolkit is as a hands-free "Hold to talk" ([voice](voice.md#push-to-talk-or-keep-listening)): wire its rising edge
-to `PushToTalk.press()` and its falling edge to `release()`. `update` allocates nothing. Starting values, not measured
-on a device. Not ported to the Godot plugin.
+`FourFingerPalmUpRecognizer` (opt-in, toolkit-core) recognises index to little roughly extended and together, the palm
+facing up, the fingers pointing forward away from the body with the hand out in front, on either hand; the thumb is not
+checked. Its use in the toolkit is as a hands-free "Hold to talk" ([voice](voice.md#push-to-talk-or-keep-listening)):
+wire its rising edge to `PushToTalk.press()` and its falling edge to `release()`.
+
+- **Lenient.** A finger counts as extended from 0.85 straightness to start and 0.75 to stay on
+  (`FourFingerPalmUpConfig`), fingertips within 5 cm of their neighbours (6.5 cm to stay on), the palm's normal within
+  45 degrees of straight up (60 to stay on), the fingers from 40 degrees below level to 35 above and within 60 degrees of
+  the way the head faces, the palm at least 0.2 m ahead of the eye. On an XREAL Aura a finger held out reads 0.97 to
+  1.00 and a curled one 0.45 to 0.72, so 0.85 leaves room for a relaxed hand. It starts after 200 ms and ends 300 ms
+  after the pose is lost. Starting values: tune them on your device.
+- **Never during a pinch**, and never while `update` is told it is `blocked` (a press or hold on the UI).
+- **Against the palm-up menu.** The hand menu's trigger (`PalmUpRecognizer`, [system gestures](#system-gestures)) is a
+  palm turned toward the face, near the body, and the system's home gesture is that, then a pinch. This gesture has
+  the palm facing up and the fingers forward with the hand out in front, and it never starts in the menu's pose. The
+  other way round does not hold: over 36 positions of this pose (the palm 0.25 to 0.45 m ahead, 0.2 to 0.4 m below the
+  eye, the fingers 30 degrees down to 30 up) the palm-up recogniser also shows in 15. An app with both decides which
+  wins: the pump example has no hand menu, so the gesture wins there; an app with one can pass the menu's state as
+  `blocked`, or keep the menu on the dock or on the other hand (`menuSides`).
+
+`update` allocates nothing. Not ported to the Godot plugin.
 
 `metresPerDp` is the menu's real scale. `HandMenuEngine.HandMenuScale` (0.4) times 0.868 mm per dp gives buttons of
 about 33 mm, close to MRTK3's hand menu.

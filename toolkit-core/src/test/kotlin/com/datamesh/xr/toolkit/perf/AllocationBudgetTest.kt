@@ -22,7 +22,7 @@ import com.datamesh.xr.toolkit.input.PokeOrPinchButtons
 import com.datamesh.xr.toolkit.input.PokeStateMachine
 import com.datamesh.xr.toolkit.input.RectM
 import com.datamesh.xr.toolkit.input.TrackingGrace
-import com.datamesh.xr.toolkit.input.TwoFingerPointRecognizer
+import com.datamesh.xr.toolkit.input.FourFingerPalmUpRecognizer
 import com.datamesh.xr.toolkit.input.HandFrame
 import com.datamesh.xr.toolkit.input.recording.HandRecording
 import com.datamesh.xr.toolkit.interaction.HoldToConfirm
@@ -67,15 +67,15 @@ class AllocationBudgetTest {
         assertAtMost("PinchRecognizer.update, no hand", perFrame(noHands, { PinchRecognizer() }) { r, f -> flag = r.update(f.right) }, 0.0)
     }
 
-    @Test fun twoFingerPoint() {
-        // Synthetic frames: the pose held (on after 200 ms), then an open hand; and no hands.
+    @Test fun fourFingerPalmUp() {
+        // Synthetic frames: the pose held (on after 200 ms), then a fist; and no hands.
         val head = Pose3(Vec3(0f, 1.6f, 0f))
-        val palm = Pose3(Vec3(0.15f, 1.3f, -0.4f), Quat.axisAngle(Vec3.RIGHT, -0.35f))
-        val two = HandFrame(HandSide.RIGHT, true, HandShapeModel.joints(HandSide.RIGHT, palm, HandShape(thumb = 0.6f, ring = 1f, little = 1f)))
+        val palm = Pose3(Vec3(0.15f, 1.3f, -0.4f), Quat.axisAngle(Vec3.RIGHT, -0.17f) * Quat.axisAngle(Vec3(0f, 0f, 1f), Math.PI.toFloat()))
         val open = HandFrame(HandSide.RIGHT, true, HandShapeModel.joints(HandSide.RIGHT, palm, HandShape.OPEN))
-        val frames = (0 until 120).map { i -> HandsFrame(null, if (i < 80) two else open, head, i * 16L) }
-        assertAtMost("TwoFingerPointRecognizer.update", perFrame(frames, { TwoFingerPointRecognizer() }) { r, f -> flag = r.update(f) }, 0.0)
-        assertAtMost("TwoFingerPointRecognizer.update, no hand", perFrame(noHands, { TwoFingerPointRecognizer() }) { r, f -> flag = r.update(f) }, 0.0)
+        val fist = HandFrame(HandSide.RIGHT, true, HandShapeModel.joints(HandSide.RIGHT, palm, HandShape(thumb = 1f, index = 1f, middle = 1f, ring = 1f, little = 1f)))
+        val frames = (0 until 120).map { i -> HandsFrame(null, if (i < 80) open else fist, head, i * 16L) }
+        assertAtMost("FourFingerPalmUpRecognizer.update", perFrame(frames, { FourFingerPalmUpRecognizer() }) { r, f -> flag = r.update(f) }, 0.0)
+        assertAtMost("FourFingerPalmUpRecognizer.update, no hand", perFrame(noHands, { FourFingerPalmUpRecognizer() }) { r, f -> flag = r.update(f) }, 0.0)
     }
 
     @Test fun trackingGrace() {

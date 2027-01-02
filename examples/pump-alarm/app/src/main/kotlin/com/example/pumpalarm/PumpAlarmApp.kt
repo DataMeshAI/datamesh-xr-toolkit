@@ -219,7 +219,7 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
 
     // The device's hands give the head pose the pumps are placed from.
     val hands = device?.hands
-    // The two-finger point is "Hold to talk" too, hands-free (PumpTalkGesture).
+    // Four fingers forward, palm up, is "Hold to talk" too, hands-free (PumpTalkGesture).
     PumpTalkGesture(hands, talk.talk, talk.hasMicrophone)
     LaunchedEffect(hands) {
         hands ?: return@LaunchedEffect

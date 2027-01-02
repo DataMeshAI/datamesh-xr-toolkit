@@ -103,7 +103,7 @@ fun StatusStrip(
             if (voiceAvailable) HoldToTalkButton(talking, talk)
             SwapLaterButton(onSwapLater)
         }
-        // While the recogniser listens (the button held, or the two-finger point): a "Listening…" chip. Otherwise the
+        // While the recogniser listens (the button held, or four fingers forward, palm up): a "Listening…" chip. Otherwise the
         // app's message (a refused submit, a view swap) in the body text colour, on up to two lines, so the wearer
         // reads why a hold did nothing; the device line, when there is no message, stays dim.
         if (talking != PushToTalkStatus.IDLE) {
