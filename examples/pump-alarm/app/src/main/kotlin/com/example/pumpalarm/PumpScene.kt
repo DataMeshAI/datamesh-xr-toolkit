@@ -63,7 +63,6 @@ import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import com.datamesh.xr.toolkit.ui.xrHighlightPanel
 import com.datamesh.xr.toolkit.ui.XrHighlightPanel
 import com.datamesh.xr.toolkit.ui.XrHighlightStrip
-import com.datamesh.xr.toolkit.ui.HighlightEdge
 import com.datamesh.xr.toolkit.ui.XrEntityHighlightStrip
 import com.datamesh.xr.toolkit.ui.xrHighlightStrips
 import java.nio.file.Paths
@@ -255,11 +254,11 @@ object PumpLayout {
 
     /**
      * [panel] (an entity's outline panel, [outlinePanel]) cut into the bands along its edges where something is drawn
-     * ([xrHighlightStrips]), for the widest style, without the bottom band: the cards are below the pumps, and a hand's
-     * ray on a card passes behind the outline's bottom edge. The whole panel for a small part.
+     * ([xrHighlightStrips]), for the widest style, all four: without the bottom one the outline looked broken on the
+     * Aura, though a hand's ray on a card passes behind that band. The whole panel for a small part.
      */
     fun outlineStrips(panel: XrHighlightPanel, fix: EntityFix): List<XrHighlightStrip> =
-        xrHighlightStrips(panel, EntityHighlight.of(HighlightStyle.GLOW, fix), open = HighlightEdge.BOTTOM)
+        xrHighlightStrips(panel, EntityHighlight.of(HighlightStyle.GLOW, fix))
 
     /**
      * An eye estimated in front of the main panel: for the emulator only, whose head pose is fixed and not where its

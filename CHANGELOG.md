@@ -65,9 +65,10 @@ Before 1.0, minor versions may contain breaking API changes.
   Aura the system's pointer went from a card to the bottom row of the outline behind it while the ray stayed still on
   the card. The industrial kit's highlights use bands. Not ported to the Godot plugin. Tested on the JVM; expected to
   work, not yet tested on a device.
-- **Pump example**: each pump's outline is drawn on three bands, without the bottom one behind the cards. Rays on the
-  overview card's lower half that met the outline's bottom row now meet nothing; of all the rays on the card, 66 of
-  1224 still reach a side or the top band, against 270 with the whole panel.
+- **Pump example**: each pump's outline is drawn on its four bands. Without the bottom one, behind the cards, the
+  outline looked broken on an XREAL Aura, so it is drawn again; rays on the overview card's lower half that meet the
+  outline's bottom row still reach that band. Of all the rays on the card, 138 of 1224 reach a band, against 270 with
+  the whole panel.
 - **Voice**: `CommandMatcher.prefixMatching` (and `CommandMatcher.forGlasses()`, which turns it on): an utterance
   that starts with a command's leading words names it ("fill", "fill in ..." or "fill in records" for "Fill in
   record"), whole words, plurals taken for their singular, at least the first word and three letters, and only when

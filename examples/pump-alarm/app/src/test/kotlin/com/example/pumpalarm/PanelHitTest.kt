@@ -261,17 +261,18 @@ class PanelHitTest {
                     }
                     println("through the card $view ${card.name}: $rays rays, $onWhole also cross the outline's whole panel, ${onBands.size} a band")
                     assertTrue("$view, ${card.name}, eye $eye: ${onBands.size} rays on the card cross a band, $onWhole the whole panel",
-                        onBands.size <= onWhole / 2 || (bands.size == ids.size && onBands.size <= onWhole))   // a small part: one panel
+                        onBands.size * 5 <= onWhole * 3 || (bands.size == ids.size && onBands.size <= onWhole))   // a small part: one panel
                 }
             }
         }
     }
 
-    @Test fun theRecordedCaseARayOnTheCardsLowerHalfAndTheOutlinesBottomRow() {
+    @Test fun theRecordedCaseMeetsOnlyTheOutlinesBottomBand() {
         // Recorded on an XREAL Aura (pid 30599): the ray steady on the overview card's lower half (y 180 to 280 of
         // 316 px) and the pointer then on pump B's outline panel at its bottom row (y 2433 to 2486 of 2487). Rays from
         // the hand origins through the card's lower half that meet the outline's whole panel in its bottom 3 % are that
-        // case; with the outline on bands and its bottom band left out, none of them meets a band.
+        // case. The outline is drawn on all four bands (without the bottom one it looked broken), so these rays still
+        // meet its bottom band, and only that one: the sides and the top add nothing to the case.
         for (eye in listOf(level, turned)) {
             val poses = poses(eye, 0f)
             val f = fixes(poses)
@@ -293,9 +294,11 @@ class PanelHitTest {
                 recorded++
                 bands.firstOrNull { it.hit(o, dir) != null }?.let { onBands += it.name }
             }
+            val up = whole.pose.rotation.rotate(Vec3(0f, 1f, 0f))
+            val bottom = bands.minByOrNull { (it.pose.position - whole.pose.position).dot(up) }?.name
             println("recorded case, eye $eye: $recorded rays on the card's lower half meet the outline's bottom row; ${onBands.size} meet a band")
             assertTrue("the geometry reproduces the case", recorded > 0 || eye === turned)
-            assertTrue("$eye: ${onBands.take(5)}", onBands.isEmpty())
+            assertTrue("$eye: ${onBands.filter { it != bottom }.take(5)}", onBands.all { it == bottom })
         }
     }
 

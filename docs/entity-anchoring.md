@@ -155,10 +155,11 @@ for (strip in strips) {
 - `XrEntityHighlightStrip` draws the part of the highlight that falls on a strip; `XrHighlightStripLayout` does the
   same for any other full-panel content. The industrial kit draws its highlights on bands too.
 
-The pump example's `PanelHitTest` replays the recorded case, rays on the card's lower half that meet the outline's
-bottom row: none meets a band. Rays on the card from the lowest hand origins can still reach a side or the top band
-(on the overview 66 of 1224 rays, against 270 with the whole panel); only an outline the pointer cannot hit at all
-would remove those. Not ported to the Godot plugin, which hit-tests its own ray.
+Leaving an edge out has a cost: on the Aura an outline without its bottom line looked broken. The pump example draws
+all four bands. Its `PanelHitTest` replays the recorded case, rays on the card's lower half that meet the outline's
+bottom row: they still meet the bottom band, and only that one. Of all the rays on the overview card, 138 of 1224
+reach a band (66 without the bottom band), against 270 with the whole panel; only an outline the pointer cannot hit
+at all would remove those. Not ported to the Godot plugin, which hit-tests its own ray.
 
 ## Arrow
 
