@@ -67,6 +67,14 @@ matcher.match(result, commands)             // tries each alternative, most like
 2. **Contains**: the text contains a phrase. The longest phrase wins ("next page" beats "next"), then the earlier
    command. In scripts written with spaces a phrase must sit on word boundaries ("next" is not found in "nextdoor");
    in Chinese, Japanese, Thai and other scripts written without spaces, any substring counts.
+3. **Leading words**, with `prefixMatching` on (`CommandMatcher.forGlasses()` turns it on): the text starts with a
+   phrase's leading words. Whole words are compared one by one, a plural is taken for its singular ("records" for
+   "record"), and words after them are ignored, so "fill", "fill in ..." and "fill in records" all name "Fill in
+   record". At least the first word and at least three letters (`MIN_PREFIX_CHARS`) must match. The command whose
+   phrase matches the most leading words wins; when two commands match as many ("fill in" with "Fill in record" and
+   "Fill in note"), none does. Only in scripts written with spaces. Recognisers on glasses often return a little more
+   or less than the label, and the wearer has no list of phrases in view: use it there. A command that needs a
+   confirmation still needs it; the matcher only says which command was named.
 
 Normalisation applies Unicode NFKC (full-width letters become ASCII), lower-cases with the matcher's locale (pass a
 Turkish locale for dotted and dotless i), turns punctuation into spaces and collapses whitespace. Aliases can also be

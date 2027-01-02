@@ -52,6 +52,13 @@ Before 1.0, minor versions may contain breaking API changes.
   work, not yet tested on a device.
 - **Pump example**: four fingers forward, palm up, holds "Hold to talk" too, and the status strip shows a
   "Listening…" chip while the recognizer listens.
+- **Voice**: `CommandMatcher.prefixMatching` (and `CommandMatcher.forGlasses()`, which turns it on): an utterance
+  that starts with a command's leading words names it ("fill", "fill in ..." or "fill in records" for "Fill in
+  record"), whole words, plurals taken for their singular, at least the first word and three letters, and only when
+  the prefix names one command of the view ([matching](docs/voice.md#matching-text-to-commands)). Off by default; the
+  exact and contains rules still come first, and commands that need a confirmation keep it. Tested on the JVM.
+- **Pump example**: voice matches by leading words (`CommandMatcher.forGlasses()`); speech that names no command is
+  logged with every alternative the recogniser returned, and the status strip says "Didn't catch that".
 - **Voice**: `PushToTalk`: the recognizer listens only while a button is held (`press()` / `release()`, with a short
   grace for the last words), or for one utterance (`tapToTalk()`, for a key or TalkBack), and never restarts by
   itself: one pair of start and stop sounds per utterance, only when the user means to speak. On Android XR the

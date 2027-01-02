@@ -207,9 +207,21 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     // Debug builds: speech typed in with adb, for the emulator. Whatever the microphone hears while a read-back is
     // spoken is dropped (ReadBackGate): it is the app's own voice.
     val speech = remember(system) { ReadBackGate(system, tts.speaking) }.let { rememberDebugSpeech(it) }
-    val voice = remember(speech) { VoiceCommands(speech, CommandMatcher()) }
+    // Glasses: a command is also named by its leading words ("fill", "fill in records" for "Fill in record") when they
+    // name only one command of the view (CommandMatcher.forGlasses); a held or confirmed action keeps its confirmation.
+    val voice = remember(speech) { VoiceCommands(speech, CommandMatcher.forGlasses()) }
     DisposableEffect(system) { onDispose { system.close() } }
-    LaunchedEffect(voice, host) { voice.run(commands = { host.voiceCommands }, onUnmatched = { host.onUnmatchedSpeech(it.text) }) }
+    LaunchedEffect(voice, host) {
+        voice.run(commands = { host.voiceCommands }, onUnmatched = { r ->
+            // Speech that names no command goes to the host (a held button's confirmation, a field being dictated).
+            // Otherwise: what the recogniser heard, to logcat (every alternative) and, briefly, to the status strip.
+            if (!host.onUnmatchedSpeech(r.text)) {
+                Log.i(PumpDevice.LogTag, "voice: no command matches ${r.alternatives.joinToString(" | ") { "\"${it.text}\"" }} " +
+                    "(commands: ${host.voiceCommands.joinToString { it.label }})")
+                message = "Didn't catch that: \"${r.text}\""
+            }
+        })
+    }
     val speechState by speech.state.collectAsState()
     val heard by voice.heard.collectAsState()
     host.heard = heard

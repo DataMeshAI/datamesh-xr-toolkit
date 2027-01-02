@@ -1,13 +1,27 @@
 public final class com/datamesh/xr/toolkit/voice/CommandMatcher {
+	public static final field Companion Lcom/datamesh/xr/toolkit/voice/CommandMatcher$Companion;
+	public static final field MIN_PREFIX_CHARS I
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Locale;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Ljava/util/Locale;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/util/Map;Ljava/util/Locale;)V
 	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Locale;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun forGlasses ()Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public static final fun forGlasses (Ljava/util/Locale;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public static final fun forGlasses (Ljava/util/Locale;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public final fun getPrefixMatching ()Z
 	public final fun match (Lcom/datamesh/xr/toolkit/voice/SpeechResult;Ljava/util/List;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public final fun match (Ljava/lang/String;Ljava/util/List;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public final fun normalize (Ljava/lang/String;)Ljava/lang/String;
 	public final fun phrases (Ljava/util/List;)Ljava/util/List;
+	public final fun setPrefixMatching (Z)V
+}
+
+public final class com/datamesh/xr/toolkit/voice/CommandMatcher$Companion {
+	public final fun forGlasses ()Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public final fun forGlasses (Ljava/util/Locale;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public final fun forGlasses (Ljava/util/Locale;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public static synthetic fun forGlasses$default (Lcom/datamesh/xr/toolkit/voice/CommandMatcher$Companion;Ljava/util/Locale;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
 }
 
 public final class com/datamesh/xr/toolkit/voice/ContinuousListening {

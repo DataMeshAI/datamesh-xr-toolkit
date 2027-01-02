@@ -271,7 +271,9 @@ listening beeps every few seconds and is deaf between attempts. Keep listening (
 Listen switch that shows the wearer's choice, not `SpeechState.LISTENING`, off at first launch, paused with the
 activity) only with an engine that streams without sounds, such as `VoskSpeechEngine`. Pass
 `SystemTextToSpeech.speaking` to either and wrap the engine in `ReadBackGate` so the app's own read-backs are not
-heard. The starter's `AppTalk.kt` and the pump example's `PumpTalk.kt` show push to talk.
+heard. The starter's `AppTalk.kt` and the pump example's `PumpTalk.kt` show push to talk. On glasses, match with
+`CommandMatcher.forGlasses()` (newer than 0.14.0) so that an utterance starting with a command's leading words names it
+("fill" for "Fill in record") when no other command of the view starts the same way.
 Details and the device-side session code: [references/docs.md](references/docs.md).
 
 ## Verify every change

@@ -16,6 +16,11 @@ import java.util.Locale
  *    then the earlier command. In scripts written with spaces, a phrase must sit on word boundaries ("next" is not
  *    found in "nextdoor"); in scripts written without spaces (Chinese, Japanese, Thai and similar) any substring
  *    counts.
+ * 3. **Leading words** (only with [prefixMatching], in scripts written with spaces): the text starts with a phrase's
+ *    leading words, whole words compared one by one, a plural taken for its singular ("records" for "record"), words
+ *    after them ignored. "fill", "fill in ..." and "fill in records" all name "Fill in record". At least the first word
+ *    and at least [MIN_PREFIX_CHARS] letters must match; the command whose phrase matches the most leading words wins,
+ *    and when two commands match as many, none does (the text is ambiguous).
  *
  * Normalisation ([normalize]) applies Unicode NFKC (full-width letters become ASCII), lower-cases with [locale],
  * turns punctuation and symbols into spaces and collapses whitespace.
@@ -27,6 +32,14 @@ public class CommandMatcher(
     private val locale: Locale = Locale.ROOT,
     private val aliases: (XrCommand) -> Collection<String> = { emptyList() },
 ) {
+    /**
+     * Whether rule 3, leading words, applies. Off by default; [forGlasses] turns it on. Recognisers on glasses often
+     * return a little more or a little less than the label ("fill in records", "fill"), and the wearer cannot see a
+     * list of phrases. A command that needs a confirmation still needs it: the matcher only says which command was
+     * named.
+     */
+    public var prefixMatching: Boolean = false
+
     /** A matcher whose extra phrases are looked up by command label in [aliases]. */
     public constructor(aliases: Map<String, Collection<String>>, locale: Locale = Locale.ROOT) :
         this(locale, { aliases[it.label].orEmpty() })
@@ -42,7 +55,34 @@ public class CommandMatcher(
         for ((c, ps) in candidates) for (p in ps) {
             if (p.length > bestLength && containsPhrase(t, p)) { best = c; bestLength = p.length }
         }
-        return best
+        if (best != null || !prefixMatching) return best
+        return leadingWords(t, candidates)
+    }
+
+    /** Rule 3: the command whose phrase's leading words [t] starts with, most words first; null when none or tied. */
+    private fun leadingWords(t: String, candidates: List<Pair<XrCommand, List<String>>>): XrCommand? {
+        if (t.any(::isUnspaced)) return null
+        val words = t.split(' ')
+        var best: XrCommand? = null
+        var bestWords = 0
+        var tied = false
+        for ((c, ps) in candidates) {
+            var most = 0
+            for (p in ps) {
+                if (p.any(::isUnspaced)) continue
+                val pw = p.split(' ')
+                var n = 0
+                var chars = 0
+                while (n < words.size && n < pw.size && sameWord(words[n], pw[n])) { chars += pw[n].length; n++ }
+                if (n >= 1 && chars >= MIN_PREFIX_CHARS && n > most) most = n
+            }
+            if (most == 0) continue
+            when {
+                most > bestWords -> { best = c; bestWords = most; tied = false }
+                most == bestWords && c !== best -> tied = true
+            }
+        }
+        return if (tied) null else best
     }
 
     /** The first alternative of [result] that names a command, tried most likely first, or null. */
@@ -76,6 +116,18 @@ public class CommandMatcher(
         return sb.toString()
     }
 
+    /** Constants and factories. */
+    public companion object {
+        /** The fewest letters the leading words must match (rule 3). */
+        public const val MIN_PREFIX_CHARS: Int = 3
+
+        /** A matcher for glasses: [prefixMatching] on. */
+        @JvmStatic
+        @JvmOverloads
+        public fun forGlasses(locale: Locale = Locale.ROOT, aliases: (XrCommand) -> Collection<String> = { emptyList() }): CommandMatcher =
+            CommandMatcher(locale, aliases).also { it.prefixMatching = true }
+    }
+
     private fun phrasesOf(c: XrCommand): List<String> =
         (listOf(c.label) + aliases(c)).map(::normalize).filter { it.isNotEmpty() }.distinct()
 }
@@ -101,4 +153,15 @@ internal fun isUnspaced(ch: Char): Boolean = ch == '\u30FC' || when (Character.U
     Character.UnicodeScript.MYANMAR, Character.UnicodeScript.TIBETAN,
     -> true
     else -> false
+}
+
+/** Whether two normalised words are the same, a plural taken for its singular ("records", "record"; "boxes", "box"). */
+internal fun sameWord(a: String, b: String): Boolean {
+    if (a == b) return true
+    fun singular(w: String) = when {
+        w.length > 4 && w.endsWith("es") && (w.endsWith("ses") || w.endsWith("xes") || w.endsWith("ches") || w.endsWith("shes")) -> w.dropLast(2)
+        w.length > 3 && w.endsWith("s") && !w.endsWith("ss") -> w.dropLast(1)
+        else -> w
+    }
+    return singular(a) == singular(b)
 }

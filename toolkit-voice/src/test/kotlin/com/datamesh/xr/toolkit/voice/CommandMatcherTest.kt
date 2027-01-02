@@ -114,4 +114,56 @@ class CommandMatcherTest {
         assertTrue(containsPhrase("go next", "next"))
         assertFalse(containsPhrase("gonext", "next"))
     }
+
+    // ---- Leading words (prefixMatching) ----
+
+    private val view = listOf(cmd("Details"), cmd("Fill in record"), cmd("Sensor location"), cmd("Back"), cmd("Submit record"))
+
+    @Test fun leadingWordsAreOffUnlessAskedFor() {
+        assertNull(CommandMatcher().match("fill", view))
+        assertNull(CommandMatcher().match("fill in records", view))
+        assertFalse(CommandMatcher().prefixMatching)
+        assertTrue(CommandMatcher.forGlasses().prefixMatching)
+    }
+
+    @Test fun anUtteranceStartingWithACommandsLeadingWordsNamesIt() {
+        val m = CommandMatcher.forGlasses()
+        for (said in listOf("fill", "Fill in", "fill in records", "fill in the form please", "fill in record now", "sensor", "sensors location", "detail")) {
+            val expected = if (said.startsWith("sensor")) "Sensor location" else if (said.startsWith("detail")) "Details" else "Fill in record"
+            assertEquals(said, expected, m.match(said, view)?.label)
+        }
+    }
+
+    @Test fun anAmbiguousOrTooShortPrefixNamesNothing() {
+        val m = CommandMatcher.forGlasses()
+        val both = listOf(cmd("Fill in record"), cmd("Fill in note"))
+        assertNull("two commands start with fill in", m.match("fill in", both))
+        assertNull(m.match("fill in the form", both))
+        // The one that matches more leading words wins.
+        assertEquals("Fill in note", m.match("fill in notes", both)?.label)
+        // At least three letters, whole words only, and the first word must match.
+        assertNull(m.match("in", listOf(cmd("In place"), cmd("Back"))))
+        assertNull("two letters", m.match("go", listOf(cmd("Go home"))))
+        assertEquals("Go home", m.match("go home", listOf(cmd("Go home")))?.label)
+        assertNull(m.match("fil", view))
+        assertNull(m.match("record", view))
+        assertNull(m.match("please fill in", listOf(cmd("Fill in record"), cmd("Fill in note"))))
+        // Disabled commands do not count, for the match nor for the tie.
+        assertEquals("Fill in record", m.match("fill in", listOf(cmd("Fill in record"), cmd("Fill in note", enabled = false)))?.label)
+    }
+
+    @Test fun exactAndContainsStillComeFirst() {
+        val m = CommandMatcher.forGlasses()
+        // "Submit record" is named whole, not taken as the leading word of another command.
+        assertEquals("Submit record", m.match("submit record", view)?.label)
+        assertEquals("Back", m.match("go back", view)?.label)
+    }
+
+    @Test fun pluralsAreTakenForTheirSingular() {
+        assertTrue(sameWord("records", "record"))
+        assertTrue(sameWord("boxes", "box"))
+        assertTrue(sameWord("record", "records"))
+        assertFalse(sameWord("class", "clas"))
+        assertFalse(sameWord("bus", "bu"))
+    }
 }
