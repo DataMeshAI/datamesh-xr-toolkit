@@ -52,6 +52,13 @@ Before 1.0, minor versions may contain breaking API changes.
   work, not yet tested on a device.
 - **Pump example**: four fingers forward, palm up, holds "Hold to talk" too, and the status strip shows a
   "Listening…" chip while the recognizer listens.
+- **Voice**: `CommandMatcher.keywords` (and `keywordsByLabel`): app-declared whole-word keywords; a text that contains
+  a command's keyword names it when no other enabled command of the view has a keyword in the text ("billion record",
+  heard on an XREAL Aura for "fill in record", names "Fill in record" with the keyword "record"; "billion" alone names
+  nothing). No fuzzy matching; commands that need a confirmation keep it
+  ([matching](docs/voice.md#matching-text-to-commands)). Tested on the JVM with the recorded alternatives.
+- **Pump example**: voice keywords (`PumpVoice.Keywords`): "record" for Fill in record, "sensor" and "location" for
+  Sensor location, "note" for Add note, "save" for Save note; Submit has none.
 - **Voice**: `CommandMatcher.prefixMatching` (and `CommandMatcher.forGlasses()`, which turns it on): an utterance
   that starts with a command's leading words names it ("fill", "fill in ..." or "fill in records" for "Fill in
   record"), whole words, plurals taken for their singular, at least the first word and three letters, and only when

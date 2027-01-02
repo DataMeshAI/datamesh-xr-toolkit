@@ -21,6 +21,10 @@ import java.util.Locale
  *    after them ignored. "fill", "fill in ..." and "fill in records" all name "Fill in record". At least the first word
  *    and at least [MIN_PREFIX_CHARS] letters must match; the command whose phrase matches the most leading words wins,
  *    and when two commands match as many, none does (the text is ambiguous).
+ * 4. **Keywords** (only for commands with [keywords]): the text contains a command's keyword as a whole word (a plural
+ *    taken for its singular), and no other enabled command has a keyword in the text: "billion record" names "Fill in
+ *    record" when it has the keyword "record". Two commands' keywords in the text name neither. For words the
+ *    recogniser hears reliably when it mishears the rest of the label; no fuzzy or phonetic matching.
  *
  * Normalisation ([normalize]) applies Unicode NFKC (full-width letters become ASCII), lower-cases with [locale],
  * turns punctuation and symbols into spaces and collapses whitespace.
@@ -40,6 +44,17 @@ public class CommandMatcher(
      */
     public var prefixMatching: Boolean = false
 
+    /**
+     * The keywords of each command, declared by the app: single whole words (rule 4), for example `"record"` for "Fill
+     * in record". Empty by default. Set it with a function of the command, or with [keywordsByLabel].
+     */
+    public var keywords: (XrCommand) -> Collection<String> = { emptyList() }
+
+    /** Sets [keywords] from a map of command label to its keywords. */
+    public fun keywordsByLabel(byLabel: Map<String, Collection<String>>) {
+        keywords = { byLabel[it.label].orEmpty() }
+    }
+
     /** A matcher whose extra phrases are looked up by command label in [aliases]. */
     public constructor(aliases: Map<String, Collection<String>>, locale: Locale = Locale.ROOT) :
         this(locale, { aliases[it.label].orEmpty() })
@@ -55,8 +70,23 @@ public class CommandMatcher(
         for ((c, ps) in candidates) for (p in ps) {
             if (p.length > bestLength && containsPhrase(t, p)) { best = c; bestLength = p.length }
         }
-        if (best != null || !prefixMatching) return best
-        return leadingWords(t, candidates)
+        if (best != null) return best
+        if (prefixMatching) leadingWords(t, candidates)?.let { return it }
+        return keyword(t, candidates.map { it.first })
+    }
+
+    /** Rule 4: the only enabled command with a keyword in [t], as a whole word; null when none or more than one. */
+    private fun keyword(t: String, commands: List<XrCommand>): XrCommand? {
+        if (t.any(::isUnspaced)) return null
+        val words = t.split(' ')
+        var found: XrCommand? = null
+        for (c in commands) {
+            val ks = keywords(c).map(::normalize).filter { it.isNotEmpty() && !it.contains(' ') }
+            if (ks.none { k -> words.any { w -> sameWord(w, k) } }) continue
+            if (found != null) return null
+            found = c
+        }
+        return found
     }
 
     /** Rule 3: the command whose phrase's leading words [t] starts with, most words first; null when none or tied. */

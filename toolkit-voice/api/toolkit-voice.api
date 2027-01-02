@@ -9,11 +9,14 @@ public final class com/datamesh/xr/toolkit/voice/CommandMatcher {
 	public static final fun forGlasses ()Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
 	public static final fun forGlasses (Ljava/util/Locale;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
 	public static final fun forGlasses (Ljava/util/Locale;Lkotlin/jvm/functions/Function1;)Lcom/datamesh/xr/toolkit/voice/CommandMatcher;
+	public final fun getKeywords ()Lkotlin/jvm/functions/Function1;
 	public final fun getPrefixMatching ()Z
+	public final fun keywordsByLabel (Ljava/util/Map;)V
 	public final fun match (Lcom/datamesh/xr/toolkit/voice/SpeechResult;Ljava/util/List;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public final fun match (Ljava/lang/String;Ljava/util/List;)Lcom/datamesh/xr/toolkit/commands/XrCommand;
 	public final fun normalize (Ljava/lang/String;)Ljava/lang/String;
 	public final fun phrases (Ljava/util/List;)Ljava/util/List;
+	public final fun setKeywords (Lkotlin/jvm/functions/Function1;)V
 	public final fun setPrefixMatching (Z)V
 }
 

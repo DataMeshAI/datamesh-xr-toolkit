@@ -166,4 +166,40 @@ class CommandMatcherTest {
         assertFalse(sameWord("class", "clas"))
         assertFalse(sameWord("bus", "bu"))
     }
+
+    // ---- Keywords ----
+
+    @Test fun aKeywordNamesItsCommandWhenTheRestIsMisheard() {
+        val m = CommandMatcher.forGlasses().apply { keywordsByLabel(mapOf("Fill in record" to listOf("record"), "Sensor location" to listOf("location"))) }
+        // What the recogniser returned on an XREAL Aura for "fill in record".
+        for (heard in listOf("billion record", "feeling record", "Fillion record", "Philly in record", "phillian record", "feel any record", "Philly and record")) {
+            assertEquals(heard, "Fill in record", m.match(heard, view)?.label)
+        }
+        assertEquals("Fill in record", m.match("the records", view)?.label)
+        // Its other alternatives name nothing.
+        for (heard in listOf("billion", "pillion", "Fillion", ".", "Killian", "feeling red heart", "feeling red card")) {
+            assertNull(heard, m.match(heard, view))
+        }
+        // The first alternative that names a command wins.
+        val alternatives = SpeechResult(listOf("billion", "pillion", "Fillion record").map { SpeechAlternative(it) }, isFinal = true)
+        assertEquals("Fill in record", m.match(alternatives, view)?.label)
+    }
+
+    @Test fun aKeywordOfTwoCommandsNamesNeither() {
+        val m = CommandMatcher().apply { keywordsByLabel(mapOf("Fill in record" to listOf("record"), "Sensor location" to listOf("location"))) }
+        assertNull("two commands' keywords", m.match("record location", view))
+        val shared = CommandMatcher().apply { keywordsByLabel(mapOf("Add note" to listOf("note"), "Save note" to listOf("note"))) }
+        assertNull("the same keyword on two commands", shared.match("a note", listOf(cmd("Add note"), cmd("Save note"))))
+        // Only the current view's enabled commands count: with Save note disabled, "note" names Add note.
+        assertEquals("Add note", shared.match("a note", listOf(cmd("Add note"), cmd("Save note", enabled = false)))?.label)
+        // Whole words only, and no keywords unless declared.
+        assertNull(m.match("recordings", view))
+        assertNull(CommandMatcher().match("billion record", view))
+    }
+
+    @Test fun earlierRulesStillComeFirst() {
+        val m = CommandMatcher.forGlasses().apply { keywordsByLabel(mapOf("Fill in record" to listOf("record"))) }
+        assertEquals("Submit record", m.match("submit record", view)?.label)
+        assertEquals("Back", m.match("go back to the record", view)?.label)
+    }
 }

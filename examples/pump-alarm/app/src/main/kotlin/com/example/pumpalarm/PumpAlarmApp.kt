@@ -209,7 +209,9 @@ private fun PumpAlarmContent(device: PumpDevice?, eyeFromPanel: Boolean, clock: 
     val speech = remember(system) { ReadBackGate(system, tts.speaking) }.let { rememberDebugSpeech(it) }
     // Glasses: a command is also named by its leading words ("fill", "fill in records" for "Fill in record") when they
     // name only one command of the view (CommandMatcher.forGlasses); a held or confirmed action keeps its confirmation.
-    val voice = remember(speech) { VoiceCommands(speech, CommandMatcher.forGlasses()) }
+    // Keywords (PumpVoice.Keywords): a word the recogniser hears reliably names its command when it mishears the rest
+    // ("billion record" on an XREAL Aura for "fill in record"), if no other command of the view has it.
+    val voice = remember(speech) { VoiceCommands(speech, CommandMatcher.forGlasses().apply { keywordsByLabel(PumpVoice.Keywords) }) }
     DisposableEffect(system) { onDispose { system.close() } }
     LaunchedEffect(voice, host) {
         voice.run(commands = { host.voiceCommands }, onUnmatched = { r ->
@@ -332,3 +334,18 @@ fun highlightStyle(h: XrUiHighlight): HighlightStyle = when (h) {
 private val refusedEverywhere = com.datamesh.xr.toolkit.spec.XrUiIssue(
     com.datamesh.xr.toolkit.spec.XrUiSeverity.ERROR, "app.incompatible", "", "the device cannot show this rule profile's views", 0, 0,
 )
+
+/** The example's voice keywords. */
+object PumpVoice {
+    /**
+     * Keywords by button label (`CommandMatcher.keywords`): whole words, each unique among its view's commands. Submit
+     * has none: it needs its confirmation anyway, and a keyword would only arm it. On an XREAL Aura "fill in record" was
+     * heard as "billion record", "feeling record", "Philly in record" and the like.
+     */
+    val Keywords: Map<String, List<String>> = mapOf(
+        "Fill in record" to listOf("record"),
+        "Sensor location" to listOf("sensor", "location"),
+        "Add note" to listOf("note"),
+        "Save note" to listOf("save"),
+    )
+}

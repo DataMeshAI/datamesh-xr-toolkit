@@ -75,6 +75,13 @@ matcher.match(result, commands)             // tries each alternative, most like
    "Fill in note"), none does. Only in scripts written with spaces. Recognisers on glasses often return a little more
    or less than the label, and the wearer has no list of phrases in view: use it there. A command that needs a
    confirmation still needs it; the matcher only says which command was named.
+4. **Keywords** the app declares (`keywords`, or `keywordsByLabel(mapOf("Fill in record" to listOf("record")))`): the
+   text contains a command's keyword as a whole word (a plural taken for its singular), and no other enabled command
+   of the view has a keyword in it. On an XREAL Aura "fill in record" came back as "billion record", "feeling record"
+   and "Philly in record": with the keyword "record" each of them names "Fill in record", while "billion" alone names
+   nothing. Two commands' keywords in the same text name neither. Choose words the recogniser hears reliably and that
+   no other command of the same view uses. There is no fuzzy or phonetic matching; commands that need a confirmation
+   keep it.
 
 Normalisation applies Unicode NFKC (full-width letters become ASCII), lower-cases with the matcher's locale (pass a
 Turkish locale for dotted and dotless i), turns punctuation into spaces and collapses whitespace. Aliases can also be
