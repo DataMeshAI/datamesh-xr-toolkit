@@ -59,16 +59,17 @@ Before 1.0, minor versions may contain breaking API changes.
   ([matching](docs/voice.md#matching-text-to-commands)). Tested on the JVM with the recorded alternatives.
 - **Pump example**: voice keywords (`PumpVoice.Keywords`): "record" for Fill in record, "sensor" and "location" for
   Sensor location, "note" for Add note, "save" for Save note; Submit has none.
-- **UI**: `xrHighlightStrips`, `XrEntityHighlightStrip` and `XrHighlightStripLayout`: a highlight drawn on the bands
-  along its panel's edges, so the frame's middle takes no pointer, optionally without the band facing the cards
-  (`HighlightEdge`) ([an outline behind the cards](docs/entity-anchoring.md#an-outline-behind-the-cards)). On an XREAL
-  Aura the system's pointer went from a card to the bottom row of the outline behind it while the ray stayed still on
-  the card. The industrial kit's highlights use bands. Not ported to the Godot plugin. Tested on the JVM; expected to
-  work, not yet tested on a device.
-- **Pump example**: each pump's outline is drawn on its four bands. Without the bottom one, behind the cards, the
-  outline looked broken on an XREAL Aura, so it is drawn again; rays on the overview card's lower half that meet the
-  outline's bottom row still reach that band. Of all the rays on the card, 138 of 1224 reach a band, against 270 with
-  the whole panel.
+- **UI**: `xrHighlightGlb`, `XrHighlightModels`, `xrHighlightCaptions` and `XrHighlightCaptionContent`: a highlight's
+  line drawn as a glTF model, written at run time (flat, unlit bands along the frame; a glow's two faint bands under
+  it; dashes for an approximate fix), and its captions on small panels of their own
+  ([an outline behind the cards](docs/entity-anchoring.md#an-outline-behind-the-cards)). A panel takes the system's
+  pointer wherever it is, drawn or not: on an XREAL Aura the pointer went from a card to pump B's outline panel behind
+  it while the ray stayed still on the card. A model takes no pointer: on the Aura, a ray crossing a glTF bar in front
+  of a card stayed on the card. The industrial kit's highlights are drawn this way (`IndustrialHighlightDraw.captions`).
+  Not ported to the Godot plugin. Tested on the JVM; the look of the new outline is not yet tested on a device.
+- **Pump example**: each outline is a glTF model that follows the view's style, the fix and the alarm colour, with all
+  four sides drawn; only the sensor's "Approximate position" caption is a panel. Of 1224 rays through the overview
+  card, none meets anything of the outline that takes the pointer (270 met the outline's panel before).
 - **Voice**: `CommandMatcher.prefixMatching` (and `CommandMatcher.forGlasses()`, which turns it on): an utterance
   that starts with a command's leading words names it ("fill", "fill in ..." or "fill in records" for "Fill in
   record"), whole words, plurals taken for their singular, at least the first word and three letters, and only when

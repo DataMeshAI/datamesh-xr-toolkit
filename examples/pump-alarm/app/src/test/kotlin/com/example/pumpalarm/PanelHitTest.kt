@@ -193,9 +193,9 @@ class PanelHitTest {
         // On the Aura, pinches meant for the overview's buttons landed on pump B's outline panel: a ray that slips just
         // past the card's edge goes on into the outline's panel 5 m away, and a panel takes the pointer wherever it is,
         // drawn or not. Rays from several origins aim at each card's edges and slip 0.1 to 1 degree (the press slop)
-        // past them. The outline's panel is now only as large as the style the view draws (no glow halo round an
-        // outline), which must never make more of them land on it than the glow-sized panel did. Slips that still land
-        // on it, and on the labels, are printed.
+        // past them. The outline's line is now a glTF model, which takes no pointer; only its caption panels (the
+        // sensor's) can, and never more than the glow-sized panel did. Slips that still land on one, and on the labels,
+        // are printed.
         for (eye in listOf(level, turned)) {
             val poses = poses(eye, 0f)
             val f = fixes(poses)
@@ -208,7 +208,7 @@ class PanelHitTest {
                     val fix = f[id] ?: return@mapNotNull null
                     HighlightFrame.of(eye.position, fix)?.let { xrHighlightPanel(it, EntityHighlight.of(HighlightStyle.GLOW, fix)) }
                         ?.let { Rect("outline $id", it.pose, it.widthM, it.heightM) }
-                } else outlineStripRects(styles.keys, eye, f)
+                } else outlineHitRects(styles.keys, eye, f, styles)
                 for (card in cards(p)) {
                     val rays = slips(card, handOrigins(p.head), 1f)
                     val before = slipHits(rays, outlineRects(glow = true) + labels).count { "outline" in it }
@@ -221,58 +221,57 @@ class PanelHitTest {
         }
     }
 
-    /** The bands of each outline the scene draws ([PumpLayout.outlineStrips]), as rectangles. */
-    private fun outlineStripRects(ids: Collection<String>, eye: Pose3, f: Map<String, EntityFix>): List<Rect> = ids.flatMap { id ->
+    /**
+     * What of each outline takes the pointer: its caption panels only ([PumpLayout.outlineCaptions], the sensor's
+     * "Approximate position"), as rectangles. The line is a glTF model, which takes no pointer.
+     */
+    private fun outlineHitRects(ids: Collection<String>, eye: Pose3, f: Map<String, EntityFix>, styles: Map<String, HighlightStyle> = emptyMap()): List<Rect> = ids.flatMap { id ->
         val fix = f[id] ?: return@flatMap emptyList()
-        val panel = PumpLayout.outlinePanel(eye.position, fix, HighlightStyle.GLOW) ?: return@flatMap emptyList()
-        PumpLayout.outlineStrips(panel, fix).mapIndexed { j, st -> Rect("outline $id band $j", st.pose, st.widthM, st.heightM) }
+        val style = styles[id] ?: HighlightStyle.GLOW
+        val panel = PumpLayout.outlinePanel(eye.position, fix, style) ?: return@flatMap emptyList()
+        PumpLayout.outlineCaptions(panel, EntityHighlight.of(style, fix)).mapIndexed { j, c -> Rect("outline $id caption $j", c.pose, c.widthM, c.heightM) }
     }
 
-    @Test fun aRayOnTheCardCrossesFarLessOutline() {
+    @Test fun aRayOnTheCardMeetsNoOutline() {
         // On the Aura the pointer went from the card to pump B's outline panel 4 to 5 m behind it while the ray stayed
-        // still on the card: SceneCore gave it the outline, not the nearer card, always at the outline's bottom row.
-        // Rays from several origins through a grid over each card's interior: with the outline on one panel the size of
-        // the entity, many also cross that panel; on bands along its edges, without the bottom one, at most half as
-        // many cross a band (on the overview 66 of 1224, against 270; a small part, the sensor, stays on one panel). The rays that still do are from the lowest hand
-        // origins, steep enough to reach the sides and the top; the bottom row, where the device's switches landed, is
-        // not there any more (theRecordedCase...).
+        // still on the card: SceneCore gave it the outline, not the nearer card. With the outline on one panel the size of
+        // the entity, many rays through the card also cross that panel (on the overview 270 of 1224); on bands along its
+        // edges, still 66 to 138. The line is now a glTF model, which takes no pointer (checked on the Aura: a ray crossing
+        // a model in front of a card stays on the card), so only an outline's caption panels can. No ray meets a pump's
+        // outline; in the sensor view the sensor's "Approximate position" caption, below its small frame, catches a few
+        // rays from the lowest hand origins (4 of 1224, against 24 on the sensor's whole panel).
         for (eye in listOf(level, turned)) {
             val poses = poses(eye, 0f)
             val f = fixes(poses)
             for (view in PumpViews.all) {
                 val p = placement(view, eye, poses)
                 val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
-                val ids = appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }.keys
-                val whole = ids.mapNotNull { id -> PumpLayout.outlinePanel(eye.position, f.getValue(id), HighlightStyle.GLOW)?.let { Rect("outline $id", it.pose, it.widthM, it.heightM) } }
-                val bands = outlineStripRects(ids, eye, f)
+                val styles = appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }
+                val whole = styles.keys.mapNotNull { id -> PumpLayout.outlinePanel(eye.position, f.getValue(id), HighlightStyle.GLOW)?.let { Rect("outline $id", it.pose, it.widthM, it.heightM) } }
+                val hitAreas = outlineHitRects(styles.keys, eye, f, styles)
                 for (card in cards(p)) {
                     var rays = 0
                     var onWhole = 0
-                    val onBands = ArrayList<String>()
+                    val onOutline = ArrayList<String>()
                     for (o in handOrigins(p.head)) for (i in -8..8) for (j in -4..4) {
                         val dir = (card.point(i / 9f, j / 5f) - o).normalized()
                         rays++
                         if (whole.any { it.hit(o, dir) != null }) onWhole++
-                        bands.firstOrNull { it.hit(o, dir) != null }?.let { b ->
-                            val w0 = whole.firstOrNull()
-                            val frac = w0?.hit(o, dir)?.let { tt -> val hp = o + dir * tt - w0.pose.position; (hp.dot(w0.pose.rotation.rotate(Vec3(0f, 1f, 0f))) + w0.h / 2) / w0.h }
-                            onBands += "${b.name} (card ${i / 9f}, ${j / 5f}) at ${"%.2f".format(frac ?: -1f)} of the outline's height"
-                        }
+                        hitAreas.firstOrNull { it.hit(o, dir) != null }?.let { onOutline += "${it.name} (card ${i / 9f}, ${j / 5f})" }
                     }
-                    println("through the card $view ${card.name}: $rays rays, $onWhole also cross the outline's whole panel, ${onBands.size} a band")
-                    assertTrue("$view, ${card.name}, eye $eye: ${onBands.size} rays on the card cross a band, $onWhole the whole panel",
-                        onBands.size * 5 <= onWhole * 3 || (bands.size == ids.size && onBands.size <= onWhole))   // a small part: one panel
+                    println("through the card $view ${card.name}: $rays rays, $onWhole also cross the outline's whole panel, ${onOutline.size} an outline's caption (${hitAreas.size} caption panels)")
+                    val captioned = hitAreas.isNotEmpty()
+                    assertTrue("$view, ${card.name}, eye $eye: ${onOutline.take(5)}", onOutline.isEmpty() || (captioned && onOutline.size * 100 <= rays && onOutline.size < onWhole))
                 }
             }
         }
     }
 
-    @Test fun theRecordedCaseMeetsOnlyTheOutlinesBottomBand() {
+    @Test fun theRecordedCaseMeetsNoOutline() {
         // Recorded on an XREAL Aura (pid 30599): the ray steady on the overview card's lower half (y 180 to 280 of
         // 316 px) and the pointer then on pump B's outline panel at its bottom row (y 2433 to 2486 of 2487). Rays from
         // the hand origins through the card's lower half that meet the outline's whole panel in its bottom 3 % are that
-        // case. The outline is drawn on all four bands (without the bottom one it looked broken), so these rays still
-        // meet its bottom band, and only that one: the sides and the top add nothing to the case.
+        // case; with the line a glTF model, none of them meets anything of the outline that takes the pointer.
         for (eye in listOf(level, turned)) {
             val poses = poses(eye, 0f)
             val f = fixes(poses)
@@ -280,10 +279,10 @@ class PanelHitTest {
             val fixB = f.getValue(Pump.B.id)
             val whole = PumpLayout.outlinePanel(eye.position, fixB, HighlightStyle.GLOW)!!
             val wholeRect = Rect("outline", whole.pose, whole.widthM, whole.heightM)
-            val bands = outlineStripRects(listOf(Pump.B.id), eye, f)
+            val hitAreas = outlineHitRects(listOf(Pump.B.id), eye, f)
             val card = cards(p).single()
             var recorded = 0
-            val onBands = ArrayList<String>()
+            val onOutline = ArrayList<String>()
             for (o in handOrigins(p.head)) for (i in -9..9) for (j in 0..10) {
                 // The card's lower half: v from -1 (bottom) to 0 (middle).
                 val dir = (card.point(i / 10f, -j / 10f) - o).normalized()
@@ -292,13 +291,11 @@ class PanelHitTest {
                 val fromBottom = (hit.dot(whole.pose.rotation.rotate(Vec3(0f, 1f, 0f))) + whole.heightM / 2) / whole.heightM
                 if (fromBottom > 0.03f) continue
                 recorded++
-                bands.firstOrNull { it.hit(o, dir) != null }?.let { onBands += it.name }
+                hitAreas.firstOrNull { it.hit(o, dir) != null }?.let { onOutline += it.name }
             }
-            val up = whole.pose.rotation.rotate(Vec3(0f, 1f, 0f))
-            val bottom = bands.minByOrNull { (it.pose.position - whole.pose.position).dot(up) }?.name
-            println("recorded case, eye $eye: $recorded rays on the card's lower half meet the outline's bottom row; ${onBands.size} meet a band")
+            println("recorded case, eye $eye: $recorded rays on the card's lower half meet the outline's bottom row; ${onOutline.size} meet what of it takes the pointer")
             assertTrue("the geometry reproduces the case", recorded > 0 || eye === turned)
-            assertTrue("$eye: ${onBands.filter { it != bottom }.take(5)}", onBands.all { it == bottom })
+            assertTrue("$eye: ${onOutline.take(5)}", onOutline.isEmpty())
         }
     }
 
@@ -316,7 +313,7 @@ class PanelHitTest {
             for (view in PumpViews.all) {
                 val p = placement(view, eye, poses)
                 val doc = XrUiDoc.parse(File("src/main/assets/$view").readText()).orThrow()
-                val outlines = outlineStripRects(appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }.keys, eye, f)
+                val outlines = appHighlights(doc, emptyList()).filterValues { it != HighlightStyle.NONE }.let { outlineHitRects(it.keys, eye, f, it) }
                 for ((card, pose) in cards(p).zip(p.cards.filter { it.pose != null })) {
                     val m = pose.distanceM * kotlin.math.tan(Math.toRadians(marginDeg.toDouble())).toFloat()
                     val panel = Rect(card.name, card.pose, card.w + 2 * m, card.h + 2 * m)

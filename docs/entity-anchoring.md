@@ -137,29 +137,32 @@ halo, and its caption goes below a frame too small to hold it (`CaptionOutside`)
 A SceneCore panel takes the system's pointer wherever it is, drawn or not, and an entity's highlight panel is as
 large as the entity. When a row of cards sits below the entity, a hand's ray on a card passes behind the panel's
 lower part on its way up. On an XREAL Aura the system's pointer then went from the card to the outline's bottom row
-while the ray stayed still on the card, nearer as the card was. Draw the highlight on bands instead:
+while the ray stayed still on the card. A glTF model takes no pointer (on the Aura, a ray crossing a glTF bar in front
+of a card stayed on the card), so draw the line as a model and keep only the captions on panels:
 
 ```kotlin
-val strips = xrHighlightStrips(panel, highlight, open = HighlightEdge.BOTTOM)   // the cards are below
-for (strip in strips) {
-    // A panel at strip.pose, strip.widthM x strip.heightM, filled with:
-    XrEntityHighlightStrip(highlight, panel, strip, Modifier.fillMaxSize())
+val models = XrHighlightModels(session)              // close() when done
+val panel = xrHighlightPanel(frame, highlight)
+models.show("pump-b", xrHighlightGlb(highlight, frame, colors.accent), frame.pose)   // suspends while a new look is made
+for (caption in xrHighlightCaptions(panel, highlight)) {
+    // A small panel at caption.pose, caption.widthM x caption.heightM, filled with:
+    XrHighlightCaptionContent(caption)
 }
 ```
 
-- **Bands, not the whole panel.** `xrHighlightStrips` cuts the panel into the bands along its edges where the line, a
-  glow's halo, the rounded corners and the captions are drawn: the frame's middle takes no pointer. A small part, or a
-  frame whose bands would cover most of it, stays on one panel.
-- **The edge facing the cards left out.** `open` drops that band altogether, so that edge of the outline is not drawn:
-  the bottom one when the cards are below. A band that holds a caption is kept.
-- `XrEntityHighlightStrip` draws the part of the highlight that falls on a strip; `XrHighlightStripLayout` does the
-  same for any other full-panel content. The industrial kit draws its highlights on bands too.
+- **The line is a model.** `xrHighlightGlb` writes the line as a glb at run time: flat, unlit, double-sided bands
+  along the frame's rounded rectangle, the same widths in angle as `XrEntityHighlight` (a glow's two fainter, wider
+  bands under the line; dashes, at least eight, for an approximate fix). Nothing binary ships with the library.
+  `XrHighlightModels` shows one model per key and keeps each look it has made, so switching to the alarm colour and
+  back is immediate.
+- **Captions stay on panels**, as small as their text: the approximate caption below the line, a top caption above
+  it, inside the frame or outside a small one ([a small part far away](#a-small-part-far-away)). A caption panel takes
+  the pointer; enable it only while it shows.
 
-Leaving an edge out has a cost: on the Aura an outline without its bottom line looked broken. The pump example draws
-all four bands. Its `PanelHitTest` replays the recorded case, rays on the card's lower half that meet the outline's
-bottom row: they still meet the bottom band, and only that one. Of all the rays on the overview card, 138 of 1224
-reach a band (66 without the bottom band), against 270 with the whole panel; only an outline the pointer cannot hit
-at all would remove those. Not ported to the Godot plugin, which hit-tests its own ray.
+The pump example's `PanelHitTest` replays the recorded case, rays on the card's lower half that meet the outline's
+bottom row: none meets anything of the outline that takes the pointer. Of all the rays on the overview card, none
+does either (270 of 1224 met the outline's panel). In the sensor view, the sensor's caption below its small frame
+catches 4 of 1224 rays from the lowest hand origins. Not ported to the Godot plugin, which hit-tests its own ray.
 
 ## Arrow
 

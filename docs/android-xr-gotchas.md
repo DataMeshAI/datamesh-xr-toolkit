@@ -261,6 +261,9 @@ another panel; wrap your own panels' views the same way to see which (the pump e
 
 **Fix.** Keep decorative panels out of the way of the ones the wearer presses:
 
+- Draw decoration that need not be pressed as a glTF model rather than a panel: a model takes no system pointer. On
+  an XREAL Aura, a ray crossing a glTF bar in front of a card stayed on the card. The toolkit draws entity outlines
+  this way ([an outline behind the cards](entity-anchoring.md#an-outline-behind-the-cards)).
 - Disable a decorative panel (`setEnabled(false)`) while it draws nothing, for example an outline whose entity is not
   highlighted in the current view ([entity anchoring](entity-anchoring.md)).
 - Size it to what it draws, not larger.

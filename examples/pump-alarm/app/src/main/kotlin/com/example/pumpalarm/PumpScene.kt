@@ -62,9 +62,13 @@ import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import com.datamesh.xr.toolkit.ui.xrHighlightPanel
 import com.datamesh.xr.toolkit.ui.XrHighlightPanel
-import com.datamesh.xr.toolkit.ui.XrHighlightStrip
-import com.datamesh.xr.toolkit.ui.XrEntityHighlightStrip
-import com.datamesh.xr.toolkit.ui.xrHighlightStrips
+import com.datamesh.xr.toolkit.ui.XrHighlightCaption
+import com.datamesh.xr.toolkit.ui.XrHighlightCaptionContent
+import com.datamesh.xr.toolkit.ui.XrHighlightModels
+import com.datamesh.xr.toolkit.ui.xrHighlightCaptions
+import com.datamesh.xr.toolkit.ui.xrHighlightGlb
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import java.nio.file.Paths
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.atan2
@@ -253,12 +257,13 @@ object PumpLayout {
     }
 
     /**
-     * [panel] (an entity's outline panel, [outlinePanel]) cut into the bands along its edges where something is drawn
-     * ([xrHighlightStrips]), for the widest style, all four: without the bottom one the outline looked broken on the
-     * Aura, though a hand's ray on a card passes behind that band. The whole panel for a small part.
+     * The captions of an entity's outline on [panel] for [highlight], each on a small panel of its own
+     * ([xrHighlightCaptions]): the approximate one for the sensor. The line itself is a glTF model
+     * ([com.datamesh.xr.toolkit.ui.xrHighlightGlb]), which takes no pointer, so it never catches a ray meant for the
+     * card in front of it.
      */
-    fun outlineStrips(panel: XrHighlightPanel, fix: EntityFix): List<XrHighlightStrip> =
-        xrHighlightStrips(panel, EntityHighlight.of(HighlightStyle.GLOW, fix))
+    fun outlineCaptions(panel: XrHighlightPanel, highlight: EntityHighlight): List<XrHighlightCaption> =
+        xrHighlightCaptions(panel, highlight)
 
     /**
      * An eye estimated in front of the main panel: for the emulator only, whose head pose is fixed and not where its
@@ -283,11 +288,12 @@ enum class SceneStatus { NO_XR, WAITING_FOR_HEAD, LOADING, SHOWN, FAILED }
  * [onEye] gets that eye, once: the renderer places the view's cards from it too.
  *
  * The pumps' poses go into [locator], and each pump the current view anchors to with a highlight ([highlights], by
- * entity ID: pump B in the overview) is outlined ([XrEntityHighlight]). The outline only shows roughly where the pump
+ * entity ID: pump B in the overview) is outlined with a glTF model ([xrHighlightGlb]), which takes no system pointer.
+ * The outline only shows roughly where the pump
  * is (docs/entity-anchoring.md). Pump B's cutaway model is placed with it, hidden, and shown in place of the whole
  * pump while [cutaways] shows it (the industrial kit asks, for the sensor view); its label is hidden meanwhile, as the
- * cutaway's caption goes there. An outline's panel is enabled only while it has something to draw: a panel takes the
- * system's pointer even where it draws nothing. The labels are sized by angle from [minTextArcmin] ([PumpLayout.label]).
+ * cutaway's caption goes there. An outline's caption panel (the sensor's) is enabled only while it shows: a panel takes
+ * the system's pointer even where it draws nothing. The labels are sized by angle from [minTextArcmin] ([PumpLayout.label]).
  */
 @Composable
 fun PumpScene(
@@ -307,6 +313,9 @@ fun PumpScene(
     val parent = rememberCompositionContext()
     val currentHands by rememberUpdatedState(hands)
     var status by remember(session) { mutableStateOf(SceneStatus.WAITING_FOR_HEAD) }
+    val currentColors = rememberUpdatedState(LocalXrTheme.current.colors)
+    // The caption each outline shows now, by entity (the sensor's "Approximate position"), for its panel's content.
+    val outlineCaptionShown = remember(session) { mutableStateOf(emptyMap<String, XrHighlightCaption>()) }
     LaunchedEffect(session) {
         awaitFullSpace(session)
         val eye = if (eyeFromPanel) {
@@ -341,6 +350,7 @@ fun PumpScene(
             return@LaunchedEffect
         }
         val entities = mutableListOf<Entity>()
+        val models = XrHighlightModels(session)
         try {
             val poses = PumpLayout.poses(eye)
             val whole = HashMap<String, Entity>()
@@ -382,47 +392,39 @@ fun PumpScene(
             locator.set(PumpLayout.SensorEntity, sensor)
             val outlined = Pump.entries.map { Triple(it.id, it.label, it.temp) } +
                 Triple(PumpLayout.SensorEntity, "Pump B temperature sensor", null)
-            // Each outline is drawn on up to four panels, the bands along its edges (xrHighlightStrips): a panel takes
-            // the system's pointer wherever it is, drawn or not, and the outline's middle sits right behind the cards
-            // (on the Aura the pointer went to pump B's outline while on the card in front of it). The bands are sized
-            // for the widest style (a glow's halo), so one set serves every view; each is shown only while its entity is
-            // highlighted, as a panel drawn empty still takes the pointer.
-            val outlines = HashMap<String, List<PanelEntity>>()
+            // Each outline's line is a glTF model (xrHighlightGlb): a model takes no system pointer, unlike a panel,
+            // which takes it wherever it is, drawn or not (on the Aura the pointer went to pump B's outline panel while on
+            // the card in front of it). Only the sensor's caption ("Approximate position") is on a panel, as small as
+            // its text, and enabled only while shown. The model follows the view's style, the fix and the alarm colour.
             for ((entity, label, temp) in outlined) {
-                val fix = locator.fix(entity)
-                val panel = PumpLayout.outlinePanel(eye.position, fix, HighlightStyle.GLOW) ?: continue
-                val strips = PumpLayout.outlineStrips(panel, fix)
-                val made = ArrayList<PanelEntity>()
-                for ((j, strip) in strips.withIndex()) {
-                    composePanel(session, activity, parent, "$label highlight ${j + 1}", strip.widthM to strip.heightM) {
-                        val style = currentHighlights.value[entity] ?: HighlightStyle.NONE
-                        val current by locator.locate(entity).collectAsState(EntityFix.lost(0L))
-                        // A pump in alarm is outlined in the alarm colour; the view says why (its status line).
-                        val level = temp?.let { data.observe(it).collectAsState().value?.level }
-                        XrEntityHighlightStrip(
-                            EntityHighlight.of(style, current), panel, strip, Modifier.fillMaxSize(),
-                            tone = if (level == XrUiLevel.ALARM) HighlightTone.ALERT else HighlightTone.NORMAL,
-                            contentDescription = if (style == HighlightStyle.NONE || j > 0) null else label,
-                        )
-                    }?.let { e ->
-                        e.setPose(strip.pose.toRuntime())
-                        made += e
-                        entities += e
+                val caption = composePanel(session, activity, parent, "$label caption", 0.1f to 0.05f) {
+                    val c = outlineCaptionShown.value[entity]
+                    if (c != null) XrHighlightCaptionContent(c, contentDescription = "$label, ${c.text}")
+                }?.also { entities += it }
+                launch {
+                    val level = temp?.let { data.observe(it) } ?: flowOf(null)
+                    combine(snapshotFlow { currentHighlights.value[entity] ?: HighlightStyle.NONE }, locator.locate(entity), level, snapshotFlow { currentColors.value }) { style, fix, datum, colors ->
+                        Triple(EntityHighlight.of(style, fix), fix to style, if (datum?.level == XrUiLevel.ALARM) colors.fail else colors.accent)
+                    }.collect { (h, fixStyle, color) ->
+                        val panel = if (h.visible) PumpLayout.outlinePanel(eye.position, fixStyle.first, fixStyle.second) else null
+                        models.show(entity, panel?.let { xrHighlightGlb(h, it.frame, color) }, panel?.pose ?: Pose3())
+                        val c = panel?.let { PumpLayout.outlineCaptions(it, h).firstOrNull() }
+                        outlineCaptionShown.value = outlineCaptionShown.value - entity + (if (c != null) mapOf(entity to c) else emptyMap())
+                        caption?.let { e ->
+                            runCatching {
+                                if (c == null) e.setEnabled(false) else {
+                                    e.size = FloatSize2d(c.widthM, c.heightM)
+                                    e.setPose(c.pose.toRuntime())
+                                    e.setEnabled(true)
+                                }
+                            }
+                        }
                     }
                 }
-                outlines[entity] = made
             }
             onEye(eye)   // after the fixes are in the locator, so the first placement of the cards finds pump B
             Log.i(PumpDevice.LogTag, "pumps placed from eye ${eye.position}, first at ${poses[0].position}")
             status = SceneStatus.SHOWN
-            launch {
-                snapshotFlow { currentHighlights.value }.collect { h ->
-                    for ((id, strips) in outlines) {
-                        val on = EntityHighlight.of(h[id] ?: HighlightStyle.NONE, locator.fix(id)).visible
-                        for (e in strips) e.setEnabled(on)
-                    }
-                }
-            }
             // The cutaway in place of the whole pump while the kit shows it; the whole pump again after.
             if (cutaways == null) kotlinx.coroutines.awaitCancellation()
             snapshotFlow { cutaways.showing }.collect { showing ->
@@ -443,6 +445,7 @@ fun PumpScene(
             status = SceneStatus.FAILED
         } finally {
             for (e in entities) runCatching { e.setEnabled(false) }
+            runCatching { models.close() }
             runCatching { model.close() }
             runCatching { pad?.close() }
             runCatching { cutawayModel?.close() }

@@ -163,10 +163,12 @@ XrUiSpatialPanels(host, session, head, entityPose = { fixes[it.entityId] })
 IndustrialScene(host, myCutaways, session, head?.position, entityPose = { fixes[it.entityId] })
 ```
 
-It keeps the cutaways in step with the view (`IndustrialCutawayController`) and puts one SceneCore panel per highlight
-(and per cutaway focus) at the near side of the part's box, facing the eye. Each panel is the draw's `panel`
-(`IndustrialHighlightDraw.panel`, [a small part far away](entity-anchoring.md#a-small-part-far-away)): the line on the
-part's frame, the captions outside it when the part is too small to hold them, never cut off. A part inside an entity
+It keeps the cutaways in step with the view (`IndustrialCutawayController`) and draws each highlight (and each
+cutaway focus) at the near side of the part's box, facing the eye: the line as a glTF model, which takes no pointer
+([an outline behind the cards](entity-anchoring.md#an-outline-behind-the-cards)), and the captions on small panels
+of their own (`IndustrialHighlightDraw.captions`), laid out on the draw's `panel` (`IndustrialHighlightDraw.panel`,
+[a small part far away](entity-anchoring.md#a-small-part-far-away)): outside the part's frame when it is too small to
+hold them, never cut off. A part inside an entity
 of the view (the cutaway's own anchor; for `entity:<x>/part:<y>`, an anchor of `entity:<x>`) is drawn just in front of
 that entity's near side, moved along the line of sight and scaled to look the same (`HighlightFrame.toward`), so the
 entity's own geometry never hides the line or its captions. The highlights are placed again when the

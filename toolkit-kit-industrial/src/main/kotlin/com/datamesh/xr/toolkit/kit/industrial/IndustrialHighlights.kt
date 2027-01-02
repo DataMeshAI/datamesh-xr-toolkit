@@ -21,8 +21,8 @@ import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import com.datamesh.xr.toolkit.ui.XrHighlightPanel
 import com.datamesh.xr.toolkit.ui.xrHighlightPanel
-import com.datamesh.xr.toolkit.ui.XrHighlightStrip
-import com.datamesh.xr.toolkit.ui.xrHighlightStrips
+import com.datamesh.xr.toolkit.ui.XrHighlightCaption
+import com.datamesh.xr.toolkit.ui.xrHighlightCaptions
 import kotlin.math.max
 
 /**
@@ -78,10 +78,11 @@ public class IndustrialHighlightDraw internal constructor(
     public val panel: XrHighlightPanel = xrHighlightPanel(frame, highlight, approximateCaption, caption, strokeDeg)
 
     /**
-     * [panel] cut into the bands where something is drawn ([xrHighlightStrips]): one panel each, so the frame's middle,
-     * where nothing is drawn, takes no pointer. One strip, the whole panel, for a small part.
+     * The captions, each on a small panel of its own ([xrHighlightCaptions]): the approximate caption while the fix is
+     * approximate, and a cutaway's caption above the line. The line itself is a glTF model ([com.datamesh.xr.toolkit.ui.xrHighlightGlb]), which
+     * takes no pointer.
      */
-    public val strips: List<XrHighlightStrip> = xrHighlightStrips(panel, highlight, approximateCaption, caption, strokeDeg)
+    public val captions: List<XrHighlightCaption> = xrHighlightCaptions(panel, highlight, approximateCaption, caption, strokeDeg)
 }
 
 /** The entity of [anchorId] in [doc], or null. */
