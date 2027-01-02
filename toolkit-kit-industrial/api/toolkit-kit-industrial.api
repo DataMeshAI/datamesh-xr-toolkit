@@ -22,6 +22,7 @@ public final class com/datamesh/xr/toolkit/kit/industrial/IndustrialHighlightDra
 	public final fun getFrame ()Lcom/datamesh/xr/toolkit/solvers/HighlightFrame;
 	public final fun getHighlight ()Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;
 	public final fun getPanel ()Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;
+	public final fun getStrips ()Ljava/util/List;
 	public final fun getStrokeDeg ()F
 	public final fun getTone ()Lcom/datamesh/xr/toolkit/ui/HighlightTone;
 }

@@ -360,6 +360,16 @@ public final class com/datamesh/xr/toolkit/ui/HandMenuKt {
 	public static final fun HandMenu (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/datamesh/xr/toolkit/ui/HighlightEdge : java/lang/Enum {
+	public static final field BOTTOM Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+	public static final field LEFT Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+	public static final field RIGHT Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+	public static final field TOP Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+	public static fun values ()[Lcom/datamesh/xr/toolkit/ui/HighlightEdge;
+}
+
 public final class com/datamesh/xr/toolkit/ui/HighlightTone : java/lang/Enum {
 	public static final field ALERT Lcom/datamesh/xr/toolkit/ui/HighlightTone;
 	public static final field NORMAL Lcom/datamesh/xr/toolkit/ui/HighlightTone;
@@ -453,6 +463,23 @@ public final class com/datamesh/xr/toolkit/ui/XrHighlightPanel {
 	public final fun getWidthM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrHighlightStrip {
+	public static final field $stable I
+	public final fun getHeightM ()F
+	public final fun getLeftM ()F
+	public final fun getPose ()Lcom/datamesh/xr/toolkit/math/Pose3;
+	public final fun getTopM ()F
+	public final fun getWidthM ()F
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/datamesh/xr/toolkit/ui/XrHighlightStripsKt {
+	public static final fun XrEntityHighlightStrip (Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;Lcom/datamesh/xr/toolkit/ui/XrHighlightStrip;Landroidx/compose/ui/Modifier;Lcom/datamesh/xr/toolkit/ui/HighlightTone;FFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
+	public static final fun XrHighlightStripLayout (Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;Lcom/datamesh/xr/toolkit/ui/XrHighlightStrip;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun xrHighlightStrips (Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Ljava/lang/String;Ljava/lang/String;FFFLcom/datamesh/xr/toolkit/ui/HighlightEdge;)Ljava/util/List;
+	public static synthetic fun xrHighlightStrips$default (Lcom/datamesh/xr/toolkit/ui/XrHighlightPanel;Lcom/datamesh/xr/toolkit/solvers/EntityHighlight;Ljava/lang/String;Ljava/lang/String;FFFLcom/datamesh/xr/toolkit/ui/HighlightEdge;ILjava/lang/Object;)Ljava/util/List;
 }
 
 public final class com/datamesh/xr/toolkit/ui/XrListKt {

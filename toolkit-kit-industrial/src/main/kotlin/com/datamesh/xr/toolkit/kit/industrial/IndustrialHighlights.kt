@@ -21,6 +21,8 @@ import com.datamesh.xr.toolkit.ui.HighlightTone
 import com.datamesh.xr.toolkit.ui.XrEntityHighlight
 import com.datamesh.xr.toolkit.ui.XrHighlightPanel
 import com.datamesh.xr.toolkit.ui.xrHighlightPanel
+import com.datamesh.xr.toolkit.ui.XrHighlightStrip
+import com.datamesh.xr.toolkit.ui.xrHighlightStrips
 import kotlin.math.max
 
 /**
@@ -74,6 +76,12 @@ public class IndustrialHighlightDraw internal constructor(
      * the eye ([xrHighlightPanel]).
      */
     public val panel: XrHighlightPanel = xrHighlightPanel(frame, highlight, approximateCaption, caption, strokeDeg)
+
+    /**
+     * [panel] cut into the bands where something is drawn ([xrHighlightStrips]): one panel each, so the frame's middle,
+     * where nothing is drawn, takes no pointer. One strip, the whole panel, for a small part.
+     */
+    public val strips: List<XrHighlightStrip> = xrHighlightStrips(panel, highlight, approximateCaption, caption, strokeDeg)
 }
 
 /** The entity of [anchorId] in [doc], or null. */

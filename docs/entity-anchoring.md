@@ -132,6 +132,34 @@ part and may not fit. Use the
 panel for parts that may be small or far away. The Godot node does the same on its own: its quad has room for the
 halo, and its caption goes below a frame too small to hold it (`CaptionOutside`).
 
+### An outline behind the cards
+
+A SceneCore panel takes the system's pointer wherever it is, drawn or not, and an entity's highlight panel is as
+large as the entity. When a row of cards sits below the entity, a hand's ray on a card passes behind the panel's
+lower part on its way up. On an XREAL Aura the system's pointer then went from the card to the outline's bottom row
+while the ray stayed still on the card, nearer as the card was. Draw the highlight on bands instead:
+
+```kotlin
+val strips = xrHighlightStrips(panel, highlight, open = HighlightEdge.BOTTOM)   // the cards are below
+for (strip in strips) {
+    // A panel at strip.pose, strip.widthM x strip.heightM, filled with:
+    XrEntityHighlightStrip(highlight, panel, strip, Modifier.fillMaxSize())
+}
+```
+
+- **Bands, not the whole panel.** `xrHighlightStrips` cuts the panel into the bands along its edges where the line, a
+  glow's halo, the rounded corners and the captions are drawn: the frame's middle takes no pointer. A small part, or a
+  frame whose bands would cover most of it, stays on one panel.
+- **The edge facing the cards left out.** `open` drops that band altogether, so that edge of the outline is not drawn:
+  the bottom one when the cards are below. A band that holds a caption is kept.
+- `XrEntityHighlightStrip` draws the part of the highlight that falls on a strip; `XrHighlightStripLayout` does the
+  same for any other full-panel content. The industrial kit draws its highlights on bands too.
+
+The pump example's `PanelHitTest` replays the recorded case, rays on the card's lower half that meet the outline's
+bottom row: none meets a band. Rays on the card from the lowest hand origins can still reach a side or the top band
+(on the overview 66 of 1224 rays, against 270 with the whole panel); only an outline the pointer cannot hit at all
+would remove those. Not ported to the Godot plugin, which hit-tests its own ray.
+
 ## Arrow
 
 `EntityIndicator` feeds an existing `DirectionalIndicator` from the fixes, and `XrDirectionalArrow` draws it as before

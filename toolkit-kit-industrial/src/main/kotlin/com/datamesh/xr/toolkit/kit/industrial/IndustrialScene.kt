@@ -33,15 +33,17 @@ import com.datamesh.xr.toolkit.math.Pose3
 import com.datamesh.xr.toolkit.math.Vec3
 import com.datamesh.xr.toolkit.render.XrUiHost
 import com.datamesh.xr.toolkit.spec.XrUiAnchor
+import com.datamesh.xr.toolkit.ui.XrHighlightStripLayout
 
 /**
  * Draws the industrial kit's 3D content of [host]'s current view in Full Space (docs/kit-industrial.md, "In the scene"):
  *
  * - **Cutaways**: [cutaways] swaps each entity a cutaway names for the app's cutaway model while the view is shown,
  *   and back when it goes or this leaves the composition ([IndustrialCutawayController]).
- * - **Highlights**: one SceneCore panel per `industrial.highlight` and per cutaway with a `focus`, at the near side of
- *   the part's box as seen from [eye], from the fix [entityPose] gives its anchor ([industrialHighlights]), sized so
- *   its line and captions are never cut off (a small part's captions go outside its frame). A lost part is not drawn;
+ * - **Highlights**: for each `industrial.highlight` and each cutaway with a `focus`, at the near side of the part's box
+ *   as seen from [eye], from the fix [entityPose] gives its anchor ([industrialHighlights]), sized so its line and
+ *   captions are never cut off (a small part's captions go outside its frame). Each is drawn on up to four SceneCore
+ *   panels, the bands along its edges ([IndustrialHighlightDraw.strips]), so the frame's middle takes no pointer. A lost part is not drawn;
  *   an approximate one is dashed and captioned. Overlays only show roughly where a part is.
  *
  * [eye] is the head position taken once (`XrUiHeadLatch`), as for the cards; the highlights are placed again when the
@@ -64,11 +66,11 @@ public fun IndustrialScene(
     val draws = remember(content, eye) { if (eye == null) emptyList() else industrialHighlights(host, eye) { latestEntity(it) } }
     var made by remember { mutableStateOf(0) }
     if (draws.size > made) made = draws.size
-    for (i in 0 until made) key(i) { HighlightPanel(session, i, draws.getOrNull(i)) }
+    for (i in 0 until made) for (j in 0 until MaxStrips) key(i, j) { HighlightPanel(session, i, j, draws.getOrNull(i)) }
 }
 
 @Composable
-private fun HighlightPanel(session: Session, index: Int, item: Pair<com.datamesh.xr.toolkit.render.XrUiKitBinding, IndustrialHighlightDraw>?) {
+private fun HighlightPanel(session: Session, index: Int, stripIndex: Int, item: Pair<com.datamesh.xr.toolkit.render.XrUiKitBinding, IndustrialHighlightDraw>?) {
     val composition = rememberCompositionContext()
     val parent = LocalView.current
     val current by rememberUpdatedState(item)
@@ -80,13 +82,14 @@ private fun HighlightPanel(session: Session, index: Int, item: Pair<com.datamesh
             setContent {
                 val c = current
                 val b = c?.first as? SceneBinding
-                if (c != null && b != null) b.Overlay(c.second)
+                val strip = c?.second?.strips?.getOrNull(stripIndex)
+                if (c != null && b != null && strip != null) XrHighlightStripLayout(c.second.panel, strip) { b.Overlay(c.second) }
             }
         }
     }
     val panel = remember(session) {
         runCatching {
-            PanelEntity.create(session, composeView, FloatSize2d(0.1f, 0.1f), "industrial-highlight-$index", parent = session.scene.activitySpace)
+            PanelEntity.create(session, composeView, FloatSize2d(0.1f, 0.1f), "industrial-highlight-$index-$stripIndex", parent = session.scene.activitySpace)
                 .also { it.cornerRadius = 0f; it.setEnabled(false) }
         }.onFailure { Log.w(TAG, "highlight panel $index not created", it) }.getOrNull()
     }
@@ -94,13 +97,13 @@ private fun HighlightPanel(session: Session, index: Int, item: Pair<com.datamesh
     SideEffect {
         val e = panel ?: return@SideEffect
         runCatching {
-            val d = item?.second
-            // Nothing to draw (no highlight in the view, a lost fix): disabled, since an enabled panel takes the
-            // system's pointer even where it draws nothing (docs/android-xr-gotchas.md).
-            if (d == null) { e.setEnabled(false); return@runCatching }
-            // The panel, not the bare frame: room for the line's halo and the captions, outside the frame for a small part.
-            e.size = FloatSize2d(d.panel.widthM, d.panel.heightM)
-            e.setPose(d.panel.pose.toRuntime())
+            val strip = item?.second?.strips?.getOrNull(stripIndex)
+            // Nothing to draw (no highlight in the view, a lost fix, fewer strips): disabled, since an enabled panel
+            // takes the system's pointer even where it draws nothing (docs/android-xr-gotchas.md).
+            if (strip == null) { e.setEnabled(false); return@runCatching }
+            // A band of the highlight's panel: room for the line's halo and the captions, the frame's middle left out.
+            e.size = FloatSize2d(strip.widthM, strip.heightM)
+            e.setPose(strip.pose.toRuntime())
             e.setEnabled(true)
         }.onFailure { Log.w(TAG, "highlight panel $index not updated", it) }
     }
@@ -117,3 +120,6 @@ private fun Pose3.toRuntime(): Pose =
     Pose(Vector3(position.x, position.y, position.z), Quaternion(rotation.x, rotation.y, rotation.z, rotation.w))
 
 private const val TAG = "XrToolkitIndustrial"
+
+/** The most panels a highlight is drawn on ([com.datamesh.xr.toolkit.ui.xrHighlightStrips]: four bands). */
+private const val MaxStrips = 4
